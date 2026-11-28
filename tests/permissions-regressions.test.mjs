@@ -193,3 +193,21 @@ test('UI and LoungeContext expose promoteToHost and Make Host action for room ho
   assert.match(roomPage, /HOST/);
   assert.match(roomPage, /handlePromoteHost/);
 });
+
+test('host promotion upserts listener membership on room join and wraps error notices cleanly', () => {
+  const lounge = read('../src/context/LoungeContext.tsx');
+  const promoteRoute = read('../src/pages/api/rooms/[id]/promote.ts');
+  const roomPage = read('../src/pages/room/[id].tsx');
+  const grantsMigration = read('../supabase/migrations/20261128_promote_upsert_and_rename_grants.sql');
+
+  // Listeners upsert room_memberships immediately on room join
+  assert.match(lounge, /touch_room_membership/);
+  // Promote route still enforces 403 for non-host and upserts target membership
+  assert.match(promoteRoute, /status\(403\)/);
+  assert.match(promoteRoute, /\.from\('room_memberships'\)\s*\.upsert\(/);
+  // Service-role grants allow INSERT & UPDATE on room_memberships
+  assert.match(grantsMigration, /GRANT INSERT[\s\S]*?ON TABLE public\.room_memberships TO service_role/);
+  assert.match(grantsMigration, /GRANT UPDATE[\s\S]*?ON TABLE public\.room_memberships TO service_role/);
+  // Connected Listeners popover wraps error notices instead of truncating
+  assert.match(roomPage, /whitespace-normal break-words leading-snug/);
+});

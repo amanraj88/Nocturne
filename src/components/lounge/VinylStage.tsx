@@ -56,6 +56,7 @@ export const VinylStage: React.FC = () => {
   const [isLiked, setIsLiked] = useState(false);
   const [likeBurst, setLikeBurst] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const [controlsVisible, setControlsVisible] = useState(true);
   const [ytErrorNotice, setYtErrorNotice] = useState<string | null>(null);
   const [showTapToUnmute, setShowTapToUnmute] = useState(false);
 
@@ -79,6 +80,7 @@ export const VinylStage: React.FC = () => {
 
   const stageRootRef = useRef<HTMLDivElement | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
+  const idleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const ytPlayerInstanceRef = useRef<any>(null);
   const isInitializingPlayerRef = useRef(false);
   const loadedYoutubeIdRef = useRef<string | null>(null);
@@ -140,6 +142,43 @@ export const VinylStage: React.FC = () => {
     document.addEventListener('fullscreenchange', handleFsChange);
     return () => document.removeEventListener('fullscreenchange', handleFsChange);
   }, []);
+
+  const resetFullscreenIdleTimer = useCallback(() => {
+    setControlsVisible(true);
+    if (idleTimerRef.current) {
+      clearTimeout(idleTimerRef.current);
+      idleTimerRef.current = null;
+    }
+    if (isFullscreen && isPlaying) {
+      idleTimerRef.current = setTimeout(() => {
+        setControlsVisible(false);
+      }, 2500);
+    }
+  }, [isFullscreen, isPlaying]);
+
+  useEffect(() => {
+    if (!isFullscreen || !isPlaying) {
+      if (idleTimerRef.current) {
+        clearTimeout(idleTimerRef.current);
+        idleTimerRef.current = null;
+      }
+      setControlsVisible(true);
+      return;
+    }
+
+    resetFullscreenIdleTimer();
+
+    const events: Array<keyof WindowEventMap> = ['mousemove', 'mousedown', 'touchstart', 'keydown'];
+    events.forEach((evt) => window.addEventListener(evt, resetFullscreenIdleTimer, { passive: true }));
+
+    return () => {
+      if (idleTimerRef.current) {
+        clearTimeout(idleTimerRef.current);
+        idleTimerRef.current = null;
+      }
+      events.forEach((evt) => window.removeEventListener(evt, resetFullscreenIdleTimer));
+    };
+  }, [isFullscreen, isPlaying, resetFullscreenIdleTimer]);
 
   // Dynamically load YouTube IFrame API script
   useEffect(() => {
@@ -471,7 +510,7 @@ export const VinylStage: React.FC = () => {
       ref={stageRootRef}
       className={`flex-1 w-full h-full flex flex-col justify-between relative overflow-hidden ${
         isFullscreen
-          ? '!fixed inset-0 !w-screen !h-screen bg-black z-[9999]'
+          ? `!fixed inset-0 !w-screen !h-screen bg-black z-[9999]${!controlsVisible ? ' cursor-none' : ''}`
           : 'bg-[var(--bg-canvas)]'
       }`}
     >
@@ -523,7 +562,7 @@ export const VinylStage: React.FC = () => {
       {/* CENTER STAGE: Frameless Artwork-First Vinyl Stage / Video Display   */}
       {/* ================================================================== */}
       <div className={`flex-1 min-h-0 w-full flex items-center justify-center relative overflow-hidden select-none ${
-        isFullscreen ? 'p-0' : 'p-4'
+        isFullscreen ? 'p-0' : isVideoVisible ? 'px-4 py-2' : 'p-4'
       }`}>
         {/* Dynamic Ambient Backlight (Adapts to current album art) */}
         <div
@@ -543,7 +582,7 @@ export const VinylStage: React.FC = () => {
           ref={containerRef}
           className={`relative z-10 overflow-hidden bg-black transition-opacity duration-300 ${
             isVideoVisible
-              ? 'w-full aspect-video min-h-[205px] opacity-100 flex items-center justify-center' + (isFullscreen ? ' h-full !aspect-auto !max-w-none' : ' max-w-[640px] rounded-xl border border-[var(--border-subtle)] shadow-2xl')
+              ? 'w-full aspect-video min-h-[205px] opacity-100 flex items-center justify-center' + (isFullscreen ? ' h-full !aspect-auto !max-w-none' : ' max-w-[min(100%,calc((100vh-250px)*16/9))] xl:max-w-[min(100%,calc((100vh-240px)*16/9))] rounded-xl border border-[var(--border-subtle)] shadow-2xl')
               : 'fixed -left-[9999px] top-0 w-[240px] h-[240px] min-h-[205px] opacity-0 pointer-events-none'
           }`}
         >
@@ -649,11 +688,20 @@ export const VinylStage: React.FC = () => {
       {/* ================================================================== */}
       {/* 148px 3-TIER INTEGRATED PLAYER DECK                                */}
       {/* ================================================================== */}
-      <div className={`w-full mx-auto flex flex-col justify-between shrink-0 z-20 ${
-        isFullscreen
-          ? 'absolute bottom-0 inset-x-0 bg-gradient-to-t from-black/90 via-black/60 to-transparent px-6 pb-5 pt-12 max-w-none gap-2'
-          : 'max-w-[840px] border-t border-[var(--border-subtle)] px-3 sm:px-6 py-2 sm:py-3 gap-1 sm:gap-2 bg-[var(--bg-canvas)]/95'
-      }`}>
+      <div
+        onMouseMove={isFullscreen ? resetFullscreenIdleTimer : undefined}
+        onMouseDown={isFullscreen ? resetFullscreenIdleTimer : undefined}
+        onTouchStart={isFullscreen ? resetFullscreenIdleTimer : undefined}
+        className={`w-full mx-auto flex flex-col justify-between shrink-0 ${
+          isFullscreen
+            ? `absolute bottom-0 inset-x-0 z-30 bg-gradient-to-t from-black/90 via-black/60 to-transparent px-6 pb-5 pt-12 max-w-none gap-2 transition-all duration-300 ${
+                controlsVisible
+                  ? 'opacity-100 translate-y-0 pointer-events-auto'
+                  : 'opacity-0 translate-y-2 pointer-events-none'
+              }`
+            : 'z-20 max-w-[840px] border-t border-[var(--border-subtle)] px-3 sm:px-6 py-2 sm:py-3 gap-1 sm:gap-2 bg-[var(--bg-canvas)]/95'
+        }`}
+      >
         {/* Tier 1 (44px): Track Identity & Mode Switcher */}
         <div className="h-10 flex items-center justify-between gap-2 sm:gap-3">
           <div className="min-w-0 flex-1 overflow-hidden pr-1 sm:pr-2">

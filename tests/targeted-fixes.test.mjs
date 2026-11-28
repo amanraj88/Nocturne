@@ -109,3 +109,23 @@ test('BUG 5: Unsupported claims "Dynamic Spatial Stereo" and "NOCTURNE Shared Sp
   assert.doesNotMatch(vinylStage, /NOCTURNE Shared Spatial Audio/);
   assert.match(vinylStage, /Room Audio • Stereo/);
 });
+
+test('POLISH: Fullscreen auto-hides idle transport controls and scales non-fullscreen video', () => {
+  const vinylStage = readFileSync('src/components/lounge/VinylStage.tsx', 'utf8');
+  assert.match(vinylStage, /controlsVisible/);
+  assert.match(vinylStage, /idleTimerRef/);
+  assert.match(vinylStage, /2500/);
+  assert.match(vinylStage, /cursor-none/);
+  assert.match(vinylStage, /max-w-\[min\(100%,calc\(\(100vh-250px\)\*16\/9\)\)\]/);
+});
+
+test('POLISH: Live display name propagation updates sessionNameMap, chat, queue, and persists via rename API', () => {
+  const lounge = readFileSync('src/context/LoungeContext.tsx', 'utf8');
+  assert.match(lounge, /sessionNameMap/);
+  assert.match(lounge, /member_renamed/);
+  assert.match(lounge, /\/rename/);
+  assert.ok(existsSync('src/pages/api/rooms/[id]/rename.ts'), 'src/pages/api/rooms/[id]/rename.ts must exist');
+  const renameApi = readFileSync('src/pages/api/rooms/[id]/rename.ts', 'utf8');
+  assert.match(renameApi, /chat_messages/);
+  assert.match(renameApi, /tracks/);
+});
