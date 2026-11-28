@@ -348,7 +348,7 @@ export default function RoomPage() {
                     </div>
 
                     {promoteNotice && (
-                      <div className="mb-2 p-1.5 rounded-md bg-[var(--bg-recessed)] border border-[var(--border-subtle)] text-[11px] font-mono text-[#8B5CF6] text-center truncate">
+                      <div className="mb-2 p-2 rounded-md bg-[var(--bg-recessed)] border border-[var(--border-subtle)] text-[11px] font-mono text-[#8B5CF6] text-center whitespace-normal break-words leading-snug">
                         {promoteNotice}
                       </div>
                     )}

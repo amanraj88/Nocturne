@@ -25,6 +25,7 @@ interface LoungeContextType {
   lastVisitedRoom: { id: string; slug: string; title: string; artworkUrl?: string | null } | null;
   clientId: string;
   clientName: string;
+  sessionNameMap: Record<string, string>;
   setClientName: (name: string) => void;
   theme: 'dark' | 'light';
   setTheme: (t: 'dark' | 'light') => void;
@@ -102,6 +103,11 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   // Persistent anonymous client identity for room participation (deterministic SSR defaults)
   const [clientId, setClientId] = useState<string>('usr-guest');
   const [clientName, setClientName] = useState<string>('Guest 101');
+  const clientNameRef = useRef<string>(clientName);
+  clientNameRef.current = clientName;
+  const [sessionNameMap, setSessionNameMap] = useState<Record<string, string>>({});
+  const sessionNameMapRef = useRef<Record<string, string>>({});
+  sessionNameMapRef.current = sessionNameMap;
   const [lastVisitedRoom, setLastVisitedRoom] = useState<{
     id: string;
     slug: string;
@@ -824,6 +830,17 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
             const membersList = Array.from(uniqueUsers.values());
             setMembers(membersList);
+            setSessionNameMap((prev) => {
+              let changed = false;
+              const next = { ...prev };
+              for (const m of membersList) {
+                if (m.id && m.name && next[m.id] !== m.name) {
+                  next[m.id] = m.name;
+                  changed = true;
+                }
+              }
+              return changed ? next : prev;
+            });
             setCurrentRoom((prev) => ({
               ...prev,
               listenerCount: membersList.length,
@@ -911,6 +928,38 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
               })
             );
             void refreshPersistedRoomState();
+          })
+          .on('broadcast', { event: 'member_renamed' }, ({ payload }) => {
+            if (isCancelled || !payload?.userId || typeof payload?.displayName !== 'string') return;
+            const renamedId = payload.userId;
+            const newName = payload.displayName.trim();
+            if (!newName) return;
+
+            setSessionNameMap((prev) => ({ ...prev, [renamedId]: newName }));
+            setMembers((prev) => prev.map((m) => (m.id === renamedId ? { ...m, name: newName } : m)));
+            setCurrentRoom((prev) =>
+              prev.host?.id === renamedId ? { ...prev, host: { ...prev.host, name: newName } } : prev
+            );
+            if (currentRoomRef.current?.host?.id === renamedId) {
+              currentRoomRef.current = {
+                ...currentRoomRef.current,
+                host: { ...currentRoomRef.current.host, name: newName },
+              };
+            }
+            setChatMessages((prev) =>
+              prev.map((m) =>
+                m.user?.id === renamedId && !m.isSystem
+                  ? { ...m, user: { ...m.user, name: newName } }
+                  : m
+              )
+            );
+            setQueue((prev) =>
+              prev.map((t) =>
+                t.addedBy?.id === renamedId
+                  ? { ...t, addedBy: { ...t.addedBy, name: newName } }
+                  : t
+              )
+            );
           })
           .on('broadcast', { event: 'room_ended' }, () => {
             if (isCancelled) return;
@@ -2694,15 +2743,41 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         playbackRevisionRef.current = initialRevision;
         lastReceivedRevisionRef.current = initialRevision;
         lastReceivedTimestampRef.current = data.playback.updatedAt ? new Date(data.playback.updatedAt).getTime() : Date.now();
-        setMembers(Array.isArray(data.participants) ? data.participants.map((p: any) => ({
+        const loadedParticipants = Array.isArray(data.participants) ? data.participants.map((p: any) => ({
           id: p.id,
           name: p.name,
           role: p.role || 'listener',
           isListening: true,
           joinedAt: p.joinedAt || 'Just now',
           avatar: p.avatar,
-        })) : []);
+        })) : [];
+        setMembers(loadedParticipants);
+        setSessionNameMap((prev) => {
+          const next = { ...prev };
+          for (const p of loadedParticipants) {
+            if (p.id && p.name) next[p.id] = p.name;
+          }
+          if (data.room?.host?.id && data.room?.host?.name) {
+            next[data.room.host.id] = data.room.host.name;
+          }
+          return next;
+        });
         setChatMessages(Array.isArray(data.chatMessages) ? data.chatMessages : []);
+
+        // Ensure every guest listener upserts their room_memberships row immediately on room join
+        if (isSupabaseConfigured() && authUidRef.current && data.room?.id) {
+          const uid = authUidRef.current;
+          const isJoiningAsHost = data.room.host?.id === uid;
+          Promise.resolve(
+            supabase.rpc('touch_room_membership', {
+              p_room_id: data.room.id,
+              p_user_id: uid,
+              p_display_name: clientNameRef.current || 'Anonymous Listener',
+              p_role: isJoiningAsHost ? 'host' : 'listener',
+              p_is_active: true,
+            })
+          ).catch(() => {});
+        }
         setRooms((prev) => prev.some((room) => room.id === data.room.id) ? prev : [...prev, data.room]);
         if (data.playback.sourceType === 'shared-audio' && Number.isFinite(data.playback.progressSeconds)) {
           pendingSharedSeekRef.current = Math.max(0, data.playback.progressSeconds);
@@ -3093,12 +3168,101 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     const trimmed = name.trim();
     if (!trimmed) return;
     setClientName(trimmed);
+    clientNameRef.current = trimmed;
     if (typeof window !== 'undefined') {
       try {
         sessionStorage.setItem('nocturne_client_name', trimmed);
       } catch (e) {}
     }
-  }, []);
+
+    const effectiveUid = authUidRef.current || clientId;
+    const matchingIds = new Set([effectiveUid, clientId].filter(Boolean));
+
+    // 1. Update live sessionNameMap and propagate instantaneously to members, host, chat, and queue
+    setSessionNameMap((prev) => {
+      const next = { ...prev };
+      matchingIds.forEach((id) => {
+        next[id] = trimmed;
+      });
+      return next;
+    });
+    setMembers((prev) => prev.map((m) => (matchingIds.has(m.id) ? { ...m, name: trimmed } : m)));
+    setCurrentRoom((prev) =>
+      prev.host?.id && matchingIds.has(prev.host.id)
+        ? { ...prev, host: { ...prev.host, name: trimmed } }
+        : prev
+    );
+    if (currentRoomRef.current?.host?.id && matchingIds.has(currentRoomRef.current.host.id)) {
+      currentRoomRef.current = {
+        ...currentRoomRef.current,
+        host: { ...currentRoomRef.current.host, name: trimmed },
+      };
+    }
+    setChatMessages((prev) =>
+      prev.map((m) =>
+        m.user?.id && matchingIds.has(m.user.id) && !m.isSystem
+          ? { ...m, user: { ...m.user, name: trimmed } }
+          : m
+      )
+    );
+    setQueue((prev) =>
+      prev.map((t) =>
+        t.addedBy?.id && matchingIds.has(t.addedBy.id)
+          ? { ...t, addedBy: { ...t.addedBy, name: trimmed } }
+          : t
+      )
+    );
+
+    const room = currentRoomRef.current;
+    if (!room?.id) return;
+
+    // 2. Re-track Realtime Presence & broadcast live rename to room peers
+    if (realtimeChannelRef.current) {
+      const isRoomHost = Boolean(room.host?.id && matchingIds.has(room.host.id));
+      try {
+        Promise.resolve(
+          realtimeChannelRef.current.track({
+            userId: effectiveUid,
+            name: trimmed,
+            role: isRoomHost ? 'host' : 'listener',
+            isListening: true,
+            joinedAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+            avatar: undefined,
+          })
+        ).catch(() => {});
+        Promise.resolve(
+          realtimeChannelRef.current.send({
+            type: 'broadcast',
+            event: 'member_renamed',
+            payload: {
+              userId: effectiveUid,
+              displayName: trimmed,
+              senderId: effectiveUid,
+            },
+          })
+        ).catch(() => {});
+      } catch (e) {}
+    }
+
+    // 3. Persist rename to database (room_memberships, chat_messages, tracks, rooms)
+    const roomSlug = room.slug || room.id;
+    (async () => {
+      try {
+        const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+        if (isSupabaseConfigured()) {
+          const { data: { session } } = await supabase.auth.getSession();
+          if (session?.access_token) {
+            headers.Authorization = `Bearer ${session.access_token}`;
+          }
+        }
+        await fetch(`/api/rooms/${encodeURIComponent(roomSlug)}/rename`, {
+          method: 'POST',
+          headers,
+          body: JSON.stringify({ displayName: trimmed, userId: effectiveUid }),
+        });
+      } catch (e) {}
+    })();
+  }, [clientId]);
 
   const leaveRoom = useCallback(async (): Promise<void> => {
     const room = currentRoomRef.current;
@@ -3195,6 +3359,7 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         lastVisitedRoom,
         clientId,
         clientName,
+        sessionNameMap,
         setClientName: updateClientName,
         theme,
         setTheme,
