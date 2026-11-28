@@ -56,4 +56,26 @@ test('Playback Synchronization & Light Theme Invariants', async (t) => {
     assert.ok(footerSrc.includes('border-[#EDEAF5] dark:border-[#2D2945]'), 'Footer border must be light in light mode');
     assert.ok(footerSrc.includes('text-[#12101F] dark:text-white'), 'Footer title must be dark in light mode');
   });
+
+  await t.test('9. Host Pause is not reverted by stale echo — lastLocalIntentRef guards incoming isPlaying', () => {
+    // LoungeContext must record local intent in togglePlay so stale echoes are suppressed
+    assert.ok(loungeCtxSrc.includes('lastLocalIntentRef'), 'LoungeContext must have lastLocalIntentRef for echo suppression');
+    assert.ok(loungeCtxSrc.includes('localRevisionCounterRef'), 'LoungeContext must track local revision counter');
+    assert.ok(loungeCtxSrc.includes('lastLocalIntentRef.current = { isPlaying: next, timestamp: Date.now()'), 'togglePlay must record intent with isPlaying and timestamp');
+    // handleRealtimePlayback must check the local intent window before applying remote isPlaying
+    assert.ok(loungeCtxSrc.includes('payload.isPlaying !== localIntent.isPlaying'), 'handleRealtimePlayback must compare incoming isPlaying against local intent');
+    assert.ok(loungeCtxSrc.includes('Date.now() - localIntent.timestamp < 1500'), 'Echo suppression window must be 1500ms');
+  });
+
+  await t.test('10. Small-drift and position-0 seeks are suppressed to prevent micro-seek backward loops', () => {
+    // VinylStage onStateChange PLAYING handler must use 2.5s deadband, not 0.8s
+    assert.ok(vinylStageSrc.includes('drift > 2.5'), 'onStateChange PLAYING must use 2.5s drift deadband');
+    assert.ok(!vinylStageSrc.includes('drift > 0.9'), 'drift > 0.9 threshold must be removed — it caused the micro-seek loop');
+    // Must not seek backward to 0 when player is near the start of a track
+    assert.ok(vinylStageSrc.includes('targetSeconds === 0 && currentTime > 0.2 && currentTime < 3.5'), 'Must guard against backward seek to 0 during early playback');
+    assert.ok(vinylStageSrc.includes('targetSeconds === 0 && curTime > 0.2 && curTime < 3.5'), 'Drift correction must also guard against backward seek to 0');
+    // VinylStage must track programmatic seek timestamps to suppress BUFFERING→PLAYING re-broadcasts
+    assert.ok(vinylStageSrc.includes('lastProgrammaticSeekAtRef'), 'VinylStage must have lastProgrammaticSeekAtRef');
+    assert.ok(vinylStageSrc.includes('Date.now() - lastProgrammaticSeekAtRef.current > 1500'), 'syncYouTubePlaybackState must be suppressed within 1500ms of a programmatic seek');
+  });
 });
