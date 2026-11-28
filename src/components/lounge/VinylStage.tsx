@@ -24,6 +24,8 @@ export const VinylStage: React.FC = () => {
     currentRoom,
     currentTrack,
     isPlaying,
+    playbackRate,
+    setPlaybackRate,
     progressSeconds,
     durationSeconds,
     youtubePlaybackBlocked,
@@ -38,6 +40,7 @@ export const VinylStage: React.FC = () => {
     toggleMute,
     clientId,
     clientName,
+    isHost: contextIsHost,
     registerYouTubePlayer,
     registerYouTubeDuration,
     syncYouTubePlaybackState,
@@ -47,7 +50,8 @@ export const VinylStage: React.FC = () => {
 
   // Role check: Host vs Member
   const isHost = Boolean(
-    currentRoom?.host?.id && (currentRoom.host.id === clientId || currentRoom.host.name === clientName)
+    contextIsHost ||
+    (currentRoom?.host?.id && (currentRoom.host.id === clientId || currentRoom.host.name === clientName))
   );
 
   // View mode: default to 'artwork'
@@ -59,6 +63,8 @@ export const VinylStage: React.FC = () => {
   const [controlsVisible, setControlsVisible] = useState(true);
   const [ytErrorNotice, setYtErrorNotice] = useState<string | null>(null);
   const [showTapToUnmute, setShowTapToUnmute] = useState(false);
+  const [preferredQuality, setPreferredQuality] = useState<'default' | 'hd1080' | 'hd720' | 'large' | 'medium'>('default');
+  const [activeQualityLabel, setActiveQualityLabel] = useState<string>('Auto');
 
   // Expose test & automation hooks on window
   useEffect(() => {
@@ -88,6 +94,17 @@ export const VinylStage: React.FC = () => {
   const isScriptLoadedRef = useRef(false);
   // Track programmatic seek timestamps to suppress BUFFERING→PLAYING re-broadcasts
   const lastProgrammaticSeekAtRef = useRef(0);
+  // Track last observed player timestamp to detect native YouTube iframe seeks (arrow keys / scrubber)
+  const lastObservedPlayerTimeRef = useRef(0);
+
+  const isHostRef = useRef(isHost);
+  isHostRef.current = isHost;
+  const seekToRef = useRef(seekTo);
+  seekToRef.current = seekTo;
+  const playbackRateRef = useRef(playbackRate);
+  playbackRateRef.current = playbackRate;
+  const preferredQualityRef = useRef(preferredQuality);
+  preferredQualityRef.current = preferredQuality;
 
   const skipTrackRef = useRef(skipTrack);
   skipTrackRef.current = skipTrack;
@@ -121,6 +138,8 @@ export const VinylStage: React.FC = () => {
     const targetRatio = clickX / rect.width;
     const targetSeconds = Math.round(targetRatio * durationSeconds);
     isSeekingDueToSyncRef.current = true;
+    lastProgrammaticSeekAtRef.current = Date.now();
+    lastObservedPlayerTimeRef.current = targetSeconds;
     seekTo(targetSeconds, true);
     setTimeout(() => {
       isSeekingDueToSyncRef.current = false;
@@ -179,6 +198,44 @@ export const VinylStage: React.FC = () => {
       events.forEach((evt) => window.removeEventListener(evt, resetFullscreenIdleTimer));
     };
   }, [isFullscreen, isPlaying, resetFullscreenIdleTimer]);
+
+  // Global ArrowLeft / ArrowRight -10s / +10s shortcuts for Host
+  useEffect(() => {
+    if (typeof window === 'undefined' || !isHost) return;
+
+    const handleSeekKeyDown = (e: KeyboardEvent) => {
+      if (e.code !== 'ArrowLeft' && e.code !== 'ArrowRight') return;
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.tagName === 'SELECT' ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+
+      e.preventDefault();
+      const player = ytPlayerInstanceRef.current;
+      const curTime =
+        player && typeof player.getCurrentTime === 'function'
+          ? player.getCurrentTime() || progressSecondsRef.current
+          : progressSecondsRef.current;
+      const delta = e.code === 'ArrowLeft' ? -10 : 10;
+      const maxDur = durationSeconds > 0 ? durationSeconds : Infinity;
+      const nextTime = Math.max(0, Math.min(maxDur, curTime + delta));
+
+      lastProgrammaticSeekAtRef.current = Date.now();
+      lastObservedPlayerTimeRef.current = nextTime;
+      seekToRef.current(nextTime, true);
+      setControlsVisible(true);
+      resetFullscreenIdleTimer();
+    };
+
+    window.addEventListener('keydown', handleSeekKeyDown);
+    return () => window.removeEventListener('keydown', handleSeekKeyDown);
+  }, [isHost, durationSeconds, resetFullscreenIdleTimer]);
 
   // Dynamically load YouTube IFrame API script
   useEffect(() => {
@@ -255,6 +312,11 @@ export const VinylStage: React.FC = () => {
                   event.target.unMute();
                   event.target.setVolume(Math.round(volumeRef.current));
                 }
+                event.target.setPlaybackRate?.(playbackRateRef.current);
+                if (preferredQualityRef.current !== 'default') {
+                  event.target.setPlaybackQuality?.(preferredQualityRef.current);
+                  event.target.setPlaybackQualityRange?.(preferredQualityRef.current, preferredQualityRef.current);
+                }
               } catch (e) {}
 
               if (activeYtId) {
@@ -285,22 +347,57 @@ export const VinylStage: React.FC = () => {
 
               if (state === window.YT.PlayerState.PLAYING) {
                 setYouTubePlaybackBlockedRef.current(false);
+                const player = event.target || ytPlayerInstanceRef.current;
+                try {
+                  player?.setPlaybackRate?.(playbackRateRef.current);
+                  const liveQuality = player?.getPlaybackQuality?.();
+                  if (liveQuality) {
+                    const labelMap: Record<string, string> = {
+                      highres: '4K',
+                      hd2160: '4K',
+                      hd1440: '1440p',
+                      hd1080: '1080p',
+                      hd720: '720p',
+                      large: '480p',
+                      medium: '360p',
+                      small: '240p',
+                      tiny: '144p',
+                    };
+                    setActiveQualityLabel(labelMap[liveQuality] || 'Auto');
+                  }
+                } catch {}
+
                 // Suppress sync re-broadcast if this PLAYING event was triggered by a programmatic seek/buffer
                 if (Date.now() - lastProgrammaticSeekAtRef.current > 1500) {
                   syncYouTubePlaybackStateRef.current(true);
                 }
-                const player = event.target || ytPlayerInstanceRef.current;
+
                 const targetSeconds = progressSecondsRef.current;
                 const currentTime = player && typeof player.getCurrentTime === 'function' ? player.getCurrentTime() : 0;
-                const drift = Math.abs(currentTime - targetSeconds);
-                // Only seek if drift exceeds 2.5s deadband to avoid micro-seek loops;
-                // never seek backward to 0 when already playing near the start (< 3.5s)
-                if (drift > 2.5 && !(targetSeconds === 0 && currentTime > 0.2 && currentTime < 3.5)) {
+
+                // Detect host-initiated native iframe seek (arrow keys / scrubber inside YouTube iframe)
+                if (
+                  isHostRef.current &&
+                  Date.now() - lastProgrammaticSeekAtRef.current > 1500 &&
+                  Math.abs(currentTime - lastObservedPlayerTimeRef.current) > 3.5
+                ) {
+                  lastObservedPlayerTimeRef.current = currentTime;
                   lastProgrammaticSeekAtRef.current = Date.now();
-                  if (player && typeof player.seekTo === 'function') {
-                    try {
-                      player.seekTo(targetSeconds, true);
-                    } catch (err) {}
+                  seekToRef.current(currentTime, true);
+                } else {
+                  const drift = Math.abs(currentTime - targetSeconds);
+                  // Only seek if drift exceeds 2.5s deadband to avoid micro-seek loops;
+                  // never seek backward to 0 when already playing near the start (< 3.5s)
+                  if (drift > 2.5 && !(targetSeconds === 0 && currentTime > 0.2 && currentTime < 3.5)) {
+                    lastProgrammaticSeekAtRef.current = Date.now();
+                    lastObservedPlayerTimeRef.current = targetSeconds;
+                    if (player && typeof player.seekTo === 'function') {
+                      try {
+                        player.seekTo(targetSeconds, true);
+                      } catch (err) {}
+                    }
+                  } else {
+                    lastObservedPlayerTimeRef.current = currentTime;
                   }
                 }
               } else if (state === window.YT.PlayerState.PAUSED) {
@@ -311,6 +408,23 @@ export const VinylStage: React.FC = () => {
                 syncYouTubePlaybackStateRef.current(false);
               } else if (state === window.YT.PlayerState.ENDED) {
                 skipTrackRef.current(true);
+              }
+            },
+            onPlaybackQualityChange: (event: any) => {
+              const q = event?.data;
+              if (typeof q === 'string') {
+                const labelMap: Record<string, string> = {
+                  highres: '4K',
+                  hd2160: '4K',
+                  hd1440: '1440p',
+                  hd1080: '1080p',
+                  hd720: '720p',
+                  large: '480p',
+                  medium: '360p',
+                  small: '240p',
+                  tiny: '144p',
+                };
+                setActiveQualityLabel(labelMap[q] || 'Auto');
               }
             },
             onError: (event: any) => {
@@ -371,6 +485,7 @@ export const VinylStage: React.FC = () => {
       // Only reload or cue if the track itself has changed
       if (loadedYoutubeIdRef.current !== targetYtId) {
         loadedYoutubeIdRef.current = targetYtId;
+        lastObservedPlayerTimeRef.current = Math.floor(progressSecondsRef.current || 0);
         setYtErrorNotice(null);
         const startSec = Math.floor(progressSecondsRef.current || 0);
         if (isPlaying) {
@@ -421,6 +536,18 @@ export const VinylStage: React.FC = () => {
         const curTime = player.getCurrentTime?.();
         if (typeof curTime !== 'number' || !isFinite(curTime)) return;
 
+        // Detect host-initiated jump inside the YouTube iframe (e.g. arrow keys / native scrubber)
+        if (
+          isHostRef.current &&
+          Date.now() - lastProgrammaticSeekAtRef.current > 1500 &&
+          Math.abs(curTime - lastObservedPlayerTimeRef.current) > 3.5
+        ) {
+          lastObservedPlayerTimeRef.current = curTime;
+          lastProgrammaticSeekAtRef.current = Date.now();
+          seekToRef.current(curTime, true);
+          return;
+        }
+
         // If local player drifts from authoritative progressSeconds by > 2.5s, gently seek
         // Never seek backward to 0 during the first few seconds of a track (buffer-jitter deadband)
         const targetSeconds = progressSecondsRef.current;
@@ -428,18 +555,30 @@ export const VinylStage: React.FC = () => {
         if (drift > 2.5 && !isSeekingDueToSyncRef.current && !(targetSeconds === 0 && curTime > 0.2 && curTime < 3.5)) {
           isSeekingDueToSyncRef.current = true;
           lastProgrammaticSeekAtRef.current = Date.now();
+          lastObservedPlayerTimeRef.current = targetSeconds;
           if (typeof player.seekTo === 'function') {
             player.seekTo(targetSeconds, true);
           }
           setTimeout(() => {
             isSeekingDueToSyncRef.current = false;
           }, 800);
+        } else {
+          lastObservedPlayerTimeRef.current = curTime;
         }
       } catch (err) {}
     }, 1500);
 
     return () => clearInterval(interval);
   }, [isPlaying]);
+
+  // Synchronize playbackRate to live YouTube player
+  useEffect(() => {
+    const player = ytPlayerInstanceRef.current || (typeof window !== 'undefined' ? (window as any).__nocturneYtPlayer : null);
+    if (!player) return;
+    try {
+      player.setPlaybackRate?.(playbackRate);
+    } catch (e) {}
+  }, [playbackRate]);
 
   // Synchronize volume and mute states
   useEffect(() => {
@@ -835,6 +974,24 @@ export const VinylStage: React.FC = () => {
               <SkipBack className="w-4 h-4 fill-current" />
             </button>
 
+            {/* -10s Seek Button */}
+            <button
+              type="button"
+              onClick={() => {
+                if (!isHost) return;
+                const cur = ytPlayerInstanceRef.current?.getCurrentTime?.() ?? progressSeconds;
+                const next = Math.max(0, cur - 10);
+                lastProgrammaticSeekAtRef.current = Date.now();
+                lastObservedPlayerTimeRef.current = next;
+                seekTo(next, true);
+              }}
+              disabled={!isHost || !currentTrack}
+              className="px-1.5 h-8 rounded-lg flex items-center justify-center text-[11px] font-mono font-semibold text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-recessed)] disabled:opacity-40 transition-colors"
+              title={isHost ? 'Seek back 10s (Left Arrow)' : 'Host controls playback'}
+            >
+              -10s
+            </button>
+
             {/* Circular Primary Coral Play/Pause Button (Strictly 42px) */}
             <button
               type="button"
@@ -854,6 +1011,24 @@ export const VinylStage: React.FC = () => {
               )}
             </button>
 
+            {/* +10s Seek Button */}
+            <button
+              type="button"
+              onClick={() => {
+                if (!isHost) return;
+                const cur = ytPlayerInstanceRef.current?.getCurrentTime?.() ?? progressSeconds;
+                const next = Math.min(durationSeconds || Infinity, cur + 10);
+                lastProgrammaticSeekAtRef.current = Date.now();
+                lastObservedPlayerTimeRef.current = next;
+                seekTo(next, true);
+              }}
+              disabled={!isHost || !currentTrack}
+              className="px-1.5 h-8 rounded-lg flex items-center justify-center text-[11px] font-mono font-semibold text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-recessed)] disabled:opacity-40 transition-colors"
+              title={isHost ? 'Seek forward 10s (Right Arrow)' : 'Host controls playback'}
+            >
+              +10s
+            </button>
+
             {/* Skip Track Button */}
             <button
               type="button"
@@ -870,8 +1045,67 @@ export const VinylStage: React.FC = () => {
             </button>
           </div>
 
-          {/* Right: Honest Sync Indicator + Local Elastic Volume Slider */}
-          <div className="flex items-center gap-1.5 sm:gap-5 min-w-0">
+          {/* Right: Speed, Quality, Honest Sync Indicator + Local Elastic Volume Slider */}
+          <div className="flex items-center gap-1.5 sm:gap-3 min-w-0">
+            {/* Synced Playback Speed Pill */}
+            {currentTrack && (
+              isHost ? (
+                <select
+                  aria-label="Playback speed"
+                  value={playbackRate}
+                  onChange={(e) => setPlaybackRate(Number(e.target.value))}
+                  className="h-7 px-1.5 rounded-md bg-[var(--bg-recessed)] border border-[var(--border-subtle)] text-[10px] sm:text-xs font-mono text-[var(--text-primary)] cursor-pointer focus:outline-none focus:border-[#8B5CF6]"
+                  title="Synced playback speed"
+                >
+                  {[0.75, 1, 1.25, 1.5, 2].map((rate) => (
+                    <option key={rate} value={rate}>
+                      {rate}x
+                    </option>
+                  ))}
+                </select>
+              ) : playbackRate !== 1 ? (
+                <span
+                  className="px-1.5 py-0.5 rounded-md bg-[#8B5CF6]/15 border border-[#8B5CF6]/30 text-[10px] sm:text-xs font-mono text-[#8B5CF6] shrink-0"
+                  title="Synced playback speed (Host controlled)"
+                >
+                  {playbackRate}x
+                </span>
+              ) : null
+            )}
+
+            {/* Local Video Quality Pill (per-viewer, never broadcast) */}
+            {isVideoVisible && (
+              <select
+                aria-label="Video quality"
+                value={preferredQuality}
+                onChange={(e) => {
+                  const q = e.target.value as 'default' | 'hd1080' | 'hd720' | 'large' | 'medium';
+                  setPreferredQuality(q);
+                  const qMap: Record<string, string> = {
+                    default: 'Auto',
+                    hd1080: '1080p',
+                    hd720: '720p',
+                    large: '480p',
+                    medium: '360p',
+                  };
+                  setActiveQualityLabel(qMap[q] || 'Auto');
+                  const player = ytPlayerInstanceRef.current;
+                  try {
+                    player?.setPlaybackQuality?.(q);
+                    player?.setPlaybackQualityRange?.(q, q);
+                  } catch {}
+                }}
+                className="h-7 px-1.5 rounded-md bg-[var(--bg-recessed)] border border-[var(--border-subtle)] text-[10px] sm:text-xs font-mono text-[var(--text-primary)] cursor-pointer focus:outline-none focus:border-[#8B5CF6]"
+                title={`Local video quality (${activeQualityLabel})`}
+              >
+                <option value="default">Auto</option>
+                <option value="hd1080">1080p</option>
+                <option value="hd720">720p</option>
+                <option value="large">480p</option>
+                <option value="medium">360p</option>
+              </select>
+            )}
+
             {/* Honest Sync Indicator (Zero fake ms telemetry) */}
             {!currentTrack ? (
               <span className="inline-flex items-center gap-1 sm:gap-1.5 text-[10px] sm:text-xs font-mono text-[var(--text-muted)] shrink-0" title="No track playing">

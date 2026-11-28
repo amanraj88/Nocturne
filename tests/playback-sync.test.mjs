@@ -78,4 +78,21 @@ test('Playback Synchronization & Light Theme Invariants', async (t) => {
     assert.ok(vinylStageSrc.includes('lastProgrammaticSeekAtRef'), 'VinylStage must have lastProgrammaticSeekAtRef');
     assert.ok(vinylStageSrc.includes('Date.now() - lastProgrammaticSeekAtRef.current > 1500'), 'syncYouTubePlaybackState must be suppressed within 1500ms of a programmatic seek');
   });
+
+  await t.test('11. Host native iframe seek jump detection prevents arrow-key snap-back, with -10s/+10s controls', () => {
+    assert.ok(vinylStageSrc.includes('lastObservedPlayerTimeRef'), 'VinylStage must track lastObservedPlayerTimeRef');
+    assert.ok(vinylStageSrc.includes('seekToRef.current(currentTime, true)') || vinylStageSrc.includes('seekToRef.current(curTime, true)'), 'Host iframe seek jump must promote new timestamp via seekTo');
+    assert.ok(vinylStageSrc.includes('-10s'), 'Transport deck must expose -10s seek button');
+    assert.ok(vinylStageSrc.includes('+10s'), 'Transport deck must expose +10s seek button');
+    assert.ok(vinylStageSrc.includes("'ArrowLeft'") && vinylStageSrc.includes("'ArrowRight'"), 'Global ArrowLeft/ArrowRight -10s/+10s shortcuts must be wired for Host');
+  });
+
+  await t.test('12. Synced playbackRate (0.75x-2x) and local video quality selector are wired into LoungeContext and VinylStage', () => {
+    assert.ok(loungeCtxSrc.includes('playbackRate'), 'LoungeContext must expose playbackRate');
+    assert.ok(loungeCtxSrc.includes('setPlaybackRate'), 'LoungeContext must expose setPlaybackRate');
+    assert.ok(loungeCtxSrc.includes('transitDelaySec * incomingRate'), 'Transit delay compensation must scale by playbackRate');
+    assert.ok(vinylStageSrc.includes('setPlaybackRate'), 'VinylStage must call player.setPlaybackRate');
+    assert.ok(vinylStageSrc.includes('1.25') && vinylStageSrc.includes('1.5') && vinylStageSrc.includes('2'), 'Speed selector must support 1.25x, 1.5x, and 2x');
+    assert.ok(vinylStageSrc.includes('preferredQuality') && vinylStageSrc.includes('setPlaybackQuality'), 'VinylStage must include local video quality selector');
+  });
 });
