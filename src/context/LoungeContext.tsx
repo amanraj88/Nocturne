@@ -12,6 +12,8 @@ interface LoungeContextType {
   queue: Track[];
   currentTrack: Track | null;
   isPlaying: boolean;
+  playbackRate: number;
+  setPlaybackRate: (rate: number) => void;
   progressSeconds: number;
   durationSeconds: number;
   volume: number;
@@ -200,6 +202,9 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   const [queue, setQueue] = useState<Track[]>([]);
   const [currentTrackIndex, setCurrentTrackIndex] = useState(0);
   const [isPlaying, setIsPlaying] = useState(false);
+  const [playbackRate, setPlaybackRateState] = useState<number>(1);
+  const playbackRateRef = useRef<number>(1);
+  playbackRateRef.current = playbackRate;
   const [progressSeconds, setProgressSeconds] = useState(0);
   const [physicalDuration, setPhysicalDuration] = useState<number | null>(null);
   const [volume, setVolumeState] = useState<number>(82);
@@ -508,12 +513,26 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         }
       }
 
-      // 7. Apply seek / drift correction with transit delay compensation
+      // 6b. Apply synced playbackRate if present
+      const allowedRates = [0.75, 1, 1.25, 1.5, 2];
+      const incomingRate = typeof payload.playbackRate === 'number' && allowedRates.includes(payload.playbackRate)
+        ? payload.playbackRate
+        : playbackRateRef.current;
+      if (incomingRate !== playbackRateRef.current) {
+        playbackRateRef.current = incomingRate;
+        setPlaybackRateState(incomingRate);
+        try { ytPlayerRef.current?.setPlaybackRate?.(incomingRate); } catch (err) {}
+        if (audioRef.current) {
+          try { audioRef.current.playbackRate = incomingRate; } catch (err) {}
+        }
+      }
+
+      // 7. Apply seek / drift correction with transit delay compensation (scaled by playbackRate)
       if (typeof payload.progressSeconds === 'number') {
         const transitDelaySec = (typeof payload.timestamp === 'number' && (payload.isPlaying ?? isPlayingRef.current))
           ? Math.max(0, Math.min(5, (Date.now() - payload.timestamp) / 1000))
           : 0;
-        const targetSeconds = payload.progressSeconds + transitDelaySec;
+        const targetSeconds = payload.progressSeconds + transitDelaySec * incomingRate;
 
         const localCurrentTime = isYouTubeActiveRef.current && ytPlayerRef.current?.getCurrentTime
           ? (ytPlayerRef.current.getCurrentTime() || 0)
@@ -562,6 +581,7 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       trackId?: string;
       progressSeconds?: number;
       isPlaying?: boolean;
+      playbackRate?: number;
     }) => {
       const room = currentRoomRef.current;
       const track = currentTrackRef.current;
@@ -660,6 +680,7 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
                   trackId: nextTrackId,
                   isPlaying: nextPlaying,
                   progressSeconds: Math.round(nextProgress),
+                  playbackRate: action.playbackRate ?? playbackRateRef.current,
                   revision: authoritativeRev,
                 },
               })
@@ -1629,6 +1650,7 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
                     trackId: currentTrack.id,
                     isPlaying: true,
                     progressSeconds: currentSecs,
+                    playbackRate: playbackRateRef.current,
                     revision: currentRev,
                   },
                 })
@@ -1654,6 +1676,47 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       document.documentElement.setAttribute('data-quality', q);
     }
   };
+
+  // Host-controlled synced playback rate (0.75x - 2x)
+  const setPlaybackRate = useCallback(
+    (rate: number) => {
+      const allowed = [0.75, 1, 1.25, 1.5, 2];
+      if (!allowed.includes(rate)) return;
+      const room = currentRoomRef.current;
+      const effectiveMyId = authUidRef.current || clientId;
+      const callerIsHost = Boolean(
+        room?.host?.id && (room.host.id === effectiveMyId || room.host.name === clientNameRef.current)
+      );
+      if (!callerIsHost) return;
+
+      playbackRateRef.current = rate;
+      setPlaybackRateState(rate);
+      try {
+        ytPlayerRef.current?.setPlaybackRate?.(rate);
+      } catch (e) {}
+      if (audioRef.current) {
+        try {
+          audioRef.current.playbackRate = rate;
+        } catch (e) {}
+      }
+
+      const track = currentTrackRef.current;
+      if (track && !isBrowserLocalTrack(track)) {
+        const liveTime =
+          isYouTubeActiveRef.current && ytPlayerRef.current?.getCurrentTime
+            ? ytPlayerRef.current.getCurrentTime() || progressSecondsRef.current
+            : progressSecondsRef.current;
+        void broadcastPlayback({
+          type: isPlayingRef.current ? 'PLAY' : 'PAUSE',
+          isPlaying: isPlayingRef.current,
+          progressSeconds: liveTime,
+          trackId: track.id,
+          playbackRate: rate,
+        });
+      }
+    },
+    [broadcastPlayback, clientId]
+  );
 
   const togglePlay = (broadcast = true) => {
     if (isYouTubeActive && isPlayingRef.current && youtubePlaybackBlocked) {
@@ -2727,10 +2790,15 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         isPlayingRef.current = isPlayingNow;
 
         let initialProgress = nextIndex >= 0 && Number.isFinite(data.playback.progressSeconds) ? Math.max(0, data.playback.progressSeconds) : 0;
+        const initialRate = typeof data.playback.playbackRate === 'number' && [0.75, 1, 1.25, 1.5, 2].includes(data.playback.playbackRate)
+          ? data.playback.playbackRate
+          : 1;
+        playbackRateRef.current = initialRate;
+        setPlaybackRateState(initialRate);
         const lastTimestamp = data.playback.lastUpdatedTimestamp || (data.playback.updatedAt ? new Date(data.playback.updatedAt).getTime() : 0);
         if (isPlayingNow && lastTimestamp > 0) {
           const elapsed = Math.max(0, (Date.now() - lastTimestamp) / 1000);
-          initialProgress = Math.floor(initialProgress + elapsed);
+          initialProgress = Math.floor(initialProgress + elapsed * initialRate);
         }
         setProgressSeconds(initialProgress);
         progressSecondsRef.current = initialProgress;
@@ -3310,12 +3378,6 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       if (e.code === 'Space') {
         e.preventDefault();
         togglePlay(true);
-      } else if (e.code === 'ArrowLeft') {
-        e.preventDefault();
-        seekTo(Math.max(0, progressSeconds - 5), true);
-      } else if (e.code === 'ArrowRight') {
-        e.preventDefault();
-        seekTo(Math.min(durationSeconds, progressSeconds + 5), true);
       } else if (e.code === 'ArrowUp') {
         e.preventDefault();
         setVolume(Math.min(100, volume + 5));
@@ -3346,6 +3408,8 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         queue,
         currentTrack,
         isPlaying,
+        playbackRate,
+        setPlaybackRate,
         progressSeconds,
         durationSeconds,
         volume,
