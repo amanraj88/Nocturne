@@ -302,6 +302,10 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   const seenEventIdsRef = useRef<Set<string>>(new Set());
   const isUploadingRef = useRef(false);
 
+  // Local intent lock: prevents stale echoes from reverting a recent host play/pause/seek action
+  const lastLocalIntentRef = useRef<{ isPlaying: boolean; timestamp: number; revision: number } | null>(null);
+  const localRevisionCounterRef = useRef(0);
+
   // Refs for stable access in SSE and Realtime event handlers
   const currentTrackIndexRef = useRef(currentTrackIndex);
   currentTrackIndexRef.current = currentTrackIndex;
@@ -469,25 +473,32 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         }
       }
 
-      // 6. Apply play/pause
+      // 6. Apply play/pause — guarded by local intent lock to prevent echo-reversal
       if (typeof payload.isPlaying === 'boolean' && payload.isPlaying !== isPlayingRef.current) {
-        setIsPlaying(payload.isPlaying);
-        if (isYouTubeActiveRef.current && ytPlayerRef.current) {
-          try {
-            if (payload.isPlaying && typeof ytPlayerRef.current.playVideo === 'function') {
-              ytPlayerRef.current.playVideo();
-            } else if (!payload.isPlaying && typeof ytPlayerRef.current.pauseVideo === 'function') {
-              ytPlayerRef.current.pauseVideo();
-            }
-          } catch (err) {}
-        } else if (isLocalAudioActiveRef.current && audioRef.current) {
-          try {
-            if (payload.isPlaying) {
-              audioRef.current.play().catch(() => {});
-            } else {
-              audioRef.current.pause();
-            }
-          } catch (err) {}
+        // If the local user (Host) just toggled play/pause within the last 1500ms,
+        // ignore any incoming isPlaying that contradicts the local intent (stale echo suppression)
+        const localIntent = lastLocalIntentRef.current;
+        if (localIntent && Date.now() - localIntent.timestamp < 1500 && payload.isPlaying !== localIntent.isPlaying) {
+          // Stale echo: the remote packet predates our local toggle — ignore it
+        } else {
+          setIsPlaying(payload.isPlaying);
+          if (isYouTubeActiveRef.current && ytPlayerRef.current) {
+            try {
+              if (payload.isPlaying && typeof ytPlayerRef.current.playVideo === 'function') {
+                ytPlayerRef.current.playVideo();
+              } else if (!payload.isPlaying && typeof ytPlayerRef.current.pauseVideo === 'function') {
+                ytPlayerRef.current.pauseVideo();
+              }
+            } catch (err) {}
+          } else if (isLocalAudioActiveRef.current && audioRef.current) {
+            try {
+              if (payload.isPlaying) {
+                audioRef.current.play().catch(() => {});
+              } else {
+                audioRef.current.pause();
+              }
+            } catch (err) {}
+          }
         }
       }
 
@@ -1626,6 +1637,10 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     setAudioError(null);
     setIsPlaying((prev) => {
       const next = !prev;
+
+      // Record local intent to suppress stale echo-reversals from Realtime
+      localRevisionCounterRef.current += 1;
+      lastLocalIntentRef.current = { isPlaying: next, timestamp: Date.now(), revision: localRevisionCounterRef.current };
 
       if (next) {
         if (isYouTubeActive) {

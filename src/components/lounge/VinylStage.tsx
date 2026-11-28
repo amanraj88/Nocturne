@@ -84,6 +84,8 @@ export const VinylStage: React.FC = () => {
   const loadedYoutubeIdRef = useRef<string | null>(null);
   const isSeekingDueToSyncRef = useRef(false);
   const isScriptLoadedRef = useRef(false);
+  // Track programmatic seek timestamps to suppress BUFFERING→PLAYING re-broadcasts
+  const lastProgrammaticSeekAtRef = useRef(0);
 
   const skipTrackRef = useRef(skipTrack);
   skipTrackRef.current = skipTrack;
@@ -244,11 +246,18 @@ export const VinylStage: React.FC = () => {
 
               if (state === window.YT.PlayerState.PLAYING) {
                 setYouTubePlaybackBlockedRef.current(false);
-                syncYouTubePlaybackStateRef.current(true);
+                // Suppress sync re-broadcast if this PLAYING event was triggered by a programmatic seek/buffer
+                if (Date.now() - lastProgrammaticSeekAtRef.current > 1500) {
+                  syncYouTubePlaybackStateRef.current(true);
+                }
                 const player = event.target || ytPlayerInstanceRef.current;
                 const targetSeconds = progressSecondsRef.current;
                 const currentTime = player && typeof player.getCurrentTime === 'function' ? player.getCurrentTime() : 0;
-                if (Math.abs(currentTime - targetSeconds) > 0.8) {
+                const drift = Math.abs(currentTime - targetSeconds);
+                // Only seek if drift exceeds 2.5s deadband to avoid micro-seek loops;
+                // never seek backward to 0 when already playing near the start (< 3.5s)
+                if (drift > 2.5 && !(targetSeconds === 0 && currentTime > 0.2 && currentTime < 3.5)) {
+                  lastProgrammaticSeekAtRef.current = Date.now();
                   if (player && typeof player.seekTo === 'function') {
                     try {
                       player.seekTo(targetSeconds, true);
@@ -349,6 +358,7 @@ export const VinylStage: React.FC = () => {
             const curTime = player.getCurrentTime?.() || 0;
             const targetSec = progressSecondsRef.current || 0;
             if (Math.abs(curTime - targetSec) > 2.0 && typeof player.seekTo === 'function') {
+              lastProgrammaticSeekAtRef.current = Date.now();
               try { player.seekTo(targetSec, true); } catch (e) {}
             }
             player.playVideo?.();
@@ -372,11 +382,13 @@ export const VinylStage: React.FC = () => {
         const curTime = player.getCurrentTime?.();
         if (typeof curTime !== 'number' || !isFinite(curTime)) return;
 
-        // If local player drifts from authoritative progressSeconds by > 2.5s (or > 0.9s), gently seek
+        // If local player drifts from authoritative progressSeconds by > 2.5s, gently seek
+        // Never seek backward to 0 during the first few seconds of a track (buffer-jitter deadband)
         const targetSeconds = progressSecondsRef.current;
         const drift = Math.abs(curTime - targetSeconds);
-        if ((drift > 2.5 || drift > 0.9) && !isSeekingDueToSyncRef.current) {
+        if (drift > 2.5 && !isSeekingDueToSyncRef.current && !(targetSeconds === 0 && curTime > 0.2 && curTime < 3.5)) {
           isSeekingDueToSyncRef.current = true;
+          lastProgrammaticSeekAtRef.current = Date.now();
           if (typeof player.seekTo === 'function') {
             player.seekTo(targetSeconds, true);
           }
