@@ -95,4 +95,9 @@ test('Playback Synchronization & Light Theme Invariants', async (t) => {
     assert.ok(vinylStageSrc.includes('1.25') && vinylStageSrc.includes('1.5') && vinylStageSrc.includes('2'), 'Speed selector must support 1.25x, 1.5x, and 2x');
     assert.ok(vinylStageSrc.includes('preferredQuality') && vinylStageSrc.includes('setPlaybackQuality'), 'VinylStage must include local video quality selector');
   });
+
+  await t.test('13. Play/Pause toggle updates isPlayingRef synchronously and Play/Pause button has high-z click target', () => {
+    assert.ok(loungeCtxSrc.includes('const next = !isPlayingRef.current;\n    isPlayingRef.current = next;\n    setIsPlaying(next);'), 'togglePlay must update isPlayingRef synchronously outside setIsPlaying updater');
+    assert.ok(vinylStageSrc.includes('e.stopPropagation();') && vinylStageSrc.includes('relative z-30 max-w-[840px]'), 'Play/Pause button and non-fullscreen deck must sit above stage overlays');
+  });
 });

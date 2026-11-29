@@ -129,3 +129,23 @@ test('POLISH: Live display name propagation updates sessionNameMap, chat, queue,
   assert.match(renameApi, /chat_messages/);
   assert.match(renameApi, /tracks/);
 });
+
+test('CHAT & IDENTITY: state API fetches newest chat messages, heartbeat refreshes session, and guest identity persists in localStorage', () => {
+  const stateApi = readFileSync('src/pages/api/rooms/[id]/state.ts', 'utf8');
+  const lounge = readFileSync('src/context/LoungeContext.tsx', 'utf8');
+
+  // Latest messages must be fetched descending then reversed so >50 messages never drop new chats
+  assert.match(stateApi, /from\('chat_messages'\)[\s\S]*?ascending:\s*false[\s\S]*?\.limit\(100\)/);
+  assert.match(stateApi, /\.slice\(\)\.reverse\(\)\.map\(mapDbChatToChat\)/);
+
+  // LoungeContext must merge recent local/Realtime messages on refresh and refresh auth session in heartbeat
+  assert.match(lounge, /recentUnpersisted/);
+  assert.match(lounge, /refreshSession\(\)/);
+  assert.match(lounge, /failed to send/);
+
+  // Guest ID and display name must persist across page refreshes in localStorage
+  assert.match(lounge, /localStorage\.getItem\('nocturne_client_id'\)/);
+  assert.match(lounge, /localStorage\.setItem\('nocturne_client_id'/);
+  assert.match(lounge, /localStorage\.getItem\('nocturne_client_name'\)/);
+  assert.match(lounge, /localStorage\.setItem\('nocturne_client_name'/);
+});

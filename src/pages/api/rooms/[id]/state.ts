@@ -69,7 +69,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       const [tracksRes, playbackRes, chatRes] = await Promise.all([
         client.from('tracks').select('*').eq('room_id', dbRoom.id).order('position', { ascending: true }),
         client.from('room_playback').select('*').eq('room_id', dbRoom.id).maybeSingle(),
-        client.from('chat_messages').select('*').eq('room_id', dbRoom.id).order('created_at', { ascending: true }).limit(50),
+        client.from('chat_messages').select('*').eq('room_id', dbRoom.id).order('created_at', { ascending: false }).limit(100),
       ]);
 
       if (tracksRes.error || playbackRes.error || chatRes.error) {
@@ -140,7 +140,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         return mapped;
       });
       const playback = mapDbPlaybackToPlayback(playbackRes.data);
-      const chatMessages = (chatRes.data || []).map(mapDbChatToChat);
+      const chatMessages = (chatRes.data || []).slice().reverse().map(mapDbChatToChat);
 
       return res.status(200).json({
         room,

@@ -120,19 +120,22 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   useEffect(() => {
     if (typeof window === 'undefined') return;
     try {
-      let id = sessionStorage.getItem('nocturne_client_id');
+      let id = localStorage.getItem('nocturne_client_id') || sessionStorage.getItem('nocturne_client_id');
       if (!id) {
         id = 'usr-' + Math.random().toString(36).substring(2, 9);
-        sessionStorage.setItem('nocturne_client_id', id);
       }
+      localStorage.setItem('nocturne_client_id', id);
+      sessionStorage.setItem('nocturne_client_id', id);
       setClientId(id);
 
-      let name = sessionStorage.getItem('nocturne_client_name');
+      let name = localStorage.getItem('nocturne_client_name') || sessionStorage.getItem('nocturne_client_name');
       if (!name) {
         name = `Guest ${100 + Math.floor(Math.random() * 900)}`;
-        sessionStorage.setItem('nocturne_client_name', name);
       }
+      localStorage.setItem('nocturne_client_name', name);
+      sessionStorage.setItem('nocturne_client_name', name);
       setClientName(name);
+      clientNameRef.current = name;
 
       const storedRoom = sessionStorage.getItem('nocturne_last_room');
       if (storedRoom) {
@@ -794,7 +797,21 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
               else if (merged.queue.length === 0) setCurrentTrackIndex(0);
               else setCurrentTrackIndex((index) => Math.min(index, merged.queue.length - 1));
             }
-            if (Array.isArray(state.chatMessages)) setChatMessages(state.chatMessages);
+            if (Array.isArray(state.chatMessages)) {
+              setChatMessages((prev) => {
+                const persisted = state.chatMessages as ChatMessage[];
+                const persistedIds = new Set(persisted.map((m) => m.id));
+                const nowMs = Date.now();
+                // Preserve any recently sent/received or failed local messages not yet in persisted snapshot
+                const recentUnpersisted = prev.filter((m) => {
+                  if (persistedIds.has(m.id)) return false;
+                  if ((m as any).failed) return true;
+                  const ts = new Date(m.createdAt || m.timestamp || 0).getTime();
+                  return Number.isFinite(ts) && nowMs - ts < 15000;
+                });
+                return [...persisted, ...recentUnpersisted];
+              });
+            }
             if (state.room && state.room.id) {
               setCurrentRoom((prev) => ({
                 ...prev,
@@ -1033,16 +1050,20 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
               });
             } catch (e) {}
 
-            // Periodic heartbeat every 15s while active
+            // Periodic heartbeat every 15s while active (keeps membership & auth session alive in multi-hour sessions)
             if (!channelHeartbeatTimer) {
               channelHeartbeatTimer = setInterval(async () => {
                 if (isCancelled) return;
                 try {
+                  const { data: { session } } = await supabase.auth.getSession();
+                  if (session?.expires_at && session.expires_at * 1000 - Date.now() < 5 * 60 * 1000) {
+                    await supabase.auth.refreshSession();
+                  }
                   await supabase.rpc('touch_room_membership', {
                     p_room_id: roomId,
                     p_user_id: effectiveUid,
-                    p_display_name: clientName || 'Anonymous Listener',
-                    p_role: isHost ? 'host' : 'listener',
+                    p_display_name: clientNameRef.current || 'Anonymous Listener',
+                    p_role: currentRoomRef.current?.host?.id === effectiveUid ? 'host' : 'listener',
                     p_is_active: true,
                   });
                 } catch (e) {}
@@ -1721,6 +1742,7 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   const togglePlay = (broadcast = true) => {
     if (isYouTubeActive && isPlayingRef.current && youtubePlaybackBlocked) {
       setAudioError(null);
+      setYouTubePlaybackBlocked(false);
       try {
         ytPlayerRef.current?.playVideo?.();
       } catch {
@@ -1731,6 +1753,7 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
     if (isLocalAudioActive && isPlayingRef.current && audioPlaybackBlocked) {
       setAudioError(null);
+      setAudioPlaybackBlocked(false);
       audioRef.current?.play().catch(() => {
         setAudioPlaybackBlocked(true);
         setAudioError('Playback in this tab needs a tap. Press play to join the room.');
@@ -1739,6 +1762,7 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     }
 
     if (!currentTrack || (!isYouTubeActive && !isLocalAudioActive)) {
+      isPlayingRef.current = false;
       setIsPlaying(false);
       setAudioError(currentTrack
         ? 'This queue item has no playable audio source.'
@@ -1747,63 +1771,63 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     }
 
     setAudioError(null);
-    setIsPlaying((prev) => {
-      const next = !prev;
+    const next = !isPlayingRef.current;
+    isPlayingRef.current = next;
+    setIsPlaying(next);
 
-      // Record local intent to suppress stale echo-reversals from Realtime
-      localRevisionCounterRef.current += 1;
-      lastLocalIntentRef.current = { isPlaying: next, timestamp: Date.now(), revision: localRevisionCounterRef.current };
+    // Record local intent to suppress stale echo-reversals from Realtime
+    localRevisionCounterRef.current += 1;
+    lastLocalIntentRef.current = { isPlaying: next, timestamp: Date.now(), revision: localRevisionCounterRef.current };
 
-      if (next) {
-        if (isYouTubeActive) {
-          if (audioRef.current && !audioRef.current.paused) audioRef.current.pause();
-          if (ytPlayerRef.current && typeof ytPlayerRef.current.playVideo === 'function') {
-            try { ytPlayerRef.current.playVideo(); } catch (e) {}
-          }
-        } else if (isLocalAudioActive && currentTrack.audioUrl) {
-          if (ytPlayerRef.current && typeof ytPlayerRef.current.pauseVideo === 'function') {
-            try { ytPlayerRef.current.pauseVideo(); } catch (e) {}
-          }
-          if (audioRef.current) {
-            audioRef.current.play().catch(() => {
-              setAudioError('This browser could not play the selected audio file. Try another format.');
-              setIsPlaying(false);
-            });
-          }
+    if (next) {
+      if (isYouTubeActive) {
+        if (audioRef.current && !audioRef.current.paused) audioRef.current.pause();
+        if (ytPlayerRef.current && typeof ytPlayerRef.current.playVideo === 'function') {
+          try { ytPlayerRef.current.playVideo(); } catch (e) {}
         }
-      } else if (isYouTubeActive) {
+      } else if (isLocalAudioActive && currentTrack.audioUrl) {
         if (ytPlayerRef.current && typeof ytPlayerRef.current.pauseVideo === 'function') {
           try { ytPlayerRef.current.pauseVideo(); } catch (e) {}
         }
-      } else if (audioRef.current) {
-        audioRef.current.pause();
+        if (audioRef.current) {
+          audioRef.current.play().catch(() => {
+            setAudioError('This browser could not play the selected audio file. Try another format.');
+            isPlayingRef.current = false;
+            setIsPlaying(false);
+          });
+        }
       }
+    } else if (isYouTubeActive) {
+      if (ytPlayerRef.current && typeof ytPlayerRef.current.pauseVideo === 'function') {
+        try { ytPlayerRef.current.pauseVideo(); } catch (e) {}
+      }
+    } else if (audioRef.current) {
+      audioRef.current.pause();
+    }
 
-      // Authoritative read of exact real-time playback position at the moment of toggle
-      let realTime = progressSecondsRef.current;
-      if (isYouTubeActive && ytPlayerRef.current && typeof ytPlayerRef.current.getCurrentTime === 'function') {
-        try {
-          const t = ytPlayerRef.current.getCurrentTime();
-          if (typeof t === 'number' && isFinite(t)) {
-            realTime = t;
-          }
-        } catch {}
-      } else if (isLocalAudioActive && audioRef.current && isFinite(audioRef.current.currentTime)) {
-        realTime = audioRef.current.currentTime;
-      }
-      progressSecondsRef.current = realTime;
-      setProgressSeconds(Math.floor(realTime));
+    // Authoritative read of exact real-time playback position at the moment of toggle
+    let realTime = progressSecondsRef.current;
+    if (isYouTubeActive && ytPlayerRef.current && typeof ytPlayerRef.current.getCurrentTime === 'function') {
+      try {
+        const t = ytPlayerRef.current.getCurrentTime();
+        if (typeof t === 'number' && isFinite(t)) {
+          realTime = t;
+        }
+      } catch {}
+    } else if (isLocalAudioActive && audioRef.current && isFinite(audioRef.current.currentTime)) {
+      realTime = audioRef.current.currentTime;
+    }
+    progressSecondsRef.current = realTime;
+    setProgressSeconds(Math.floor(realTime));
 
-      if (broadcast && !isBrowserLocalTrack(currentTrack)) {
-        broadcastPlayback({
-          type: next ? 'PLAY' : 'PAUSE',
-          isPlaying: next,
-          progressSeconds: realTime,
-          trackId: currentTrack.id,
-        });
-      }
-      return next;
-    });
+    if (broadcast && !isBrowserLocalTrack(currentTrack)) {
+      broadcastPlayback({
+        type: next ? 'PLAY' : 'PAUSE',
+        isPlaying: next,
+        progressSeconds: realTime,
+        trackId: currentTrack.id,
+      });
+    }
   };
 
   const seekTo = (seconds: number, broadcast = true) => {
@@ -2607,18 +2631,41 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         createdAt: nowIso,
       };
 
-      // STRICT PERSISTENCE: Write to PostgreSQL before treating as sent
-      const { error: insertError } = await supabase.from('chat_messages').insert({
+      // STRICT PERSISTENCE: Write to PostgreSQL before treating as sent (retry once if session/membership expired)
+      let { error: insertError } = await supabase.from('chat_messages').insert({
         id: newMsgId,
         room_id: currentRoomRef.current.id,
         user_id: session.user.id,
-        user_name: clientName,
+        user_name: clientNameRef.current || clientName,
         text: text.trim(),
       });
 
       if (insertError) {
+        try {
+          await supabase.auth.refreshSession();
+          await supabase.rpc('touch_room_membership', {
+            p_room_id: currentRoomRef.current.id,
+            p_user_id: session.user.id,
+            p_display_name: clientNameRef.current || clientName || 'Anonymous Listener',
+            p_role: isHost ? 'host' : 'listener',
+            p_is_active: true,
+          });
+          const retryRes = await supabase.from('chat_messages').insert({
+            id: newMsgId,
+            room_id: currentRoomRef.current.id,
+            user_id: session.user.id,
+            user_name: clientNameRef.current || clientName,
+            text: text.trim(),
+          });
+          insertError = retryRes.error;
+        } catch (e) {}
+      }
+
+      if (insertError) {
         console.warn('[NOCTURNE Chat] Message delivery failed:', insertError.message);
         setAudioError('Failed to send message: ' + insertError.message);
+        // Keep message visible with failed indicator rather than silently dropping it
+        setChatMessages((prev) => [...prev, { ...newMsg, text: `${newMsg.text} (failed to send)`, failed: true } as any]);
         return;
       }
 
@@ -3239,6 +3286,7 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     clientNameRef.current = trimmed;
     if (typeof window !== 'undefined') {
       try {
+        localStorage.setItem('nocturne_client_name', trimmed);
         sessionStorage.setItem('nocturne_client_name', trimmed);
       } catch (e) {}
     }

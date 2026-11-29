@@ -838,7 +838,7 @@ export const VinylStage: React.FC = () => {
                   ? 'opacity-100 translate-y-0 pointer-events-auto'
                   : 'opacity-0 translate-y-2 pointer-events-none'
               }`
-            : 'z-20 max-w-[840px] border-t border-[var(--border-subtle)] px-3 sm:px-6 py-2 sm:py-3 gap-1 sm:gap-2 bg-[var(--bg-canvas)]/95'
+            : 'relative z-30 max-w-[840px] border-t border-[var(--border-subtle)] px-3 sm:px-6 py-2 sm:py-3 gap-1 sm:gap-2 bg-[var(--bg-canvas)]/95'
         }`}
       >
         {/* Tier 1 (44px): Track Identity & Mode Switcher */}
@@ -995,13 +995,14 @@ export const VinylStage: React.FC = () => {
             {/* Circular Primary Coral Play/Pause Button (Strictly 42px) */}
             <button
               type="button"
-              onClick={() => {
+              onClick={(e) => {
+                e.stopPropagation();
                 if (isHost) {
                   togglePlay();
                 }
               }}
               disabled={!isHost || !currentTrack}
-              className="w-[42px] h-[42px] rounded-full bg-[#F43F5E] hover:bg-[#E11D48] text-white flex items-center justify-center transition-all active:scale-95 shadow-none disabled:opacity-50 shrink-0"
+              className="relative z-10 w-[42px] h-[42px] rounded-full bg-[#F43F5E] hover:bg-[#E11D48] text-white flex items-center justify-center transition-all active:scale-95 shadow-none disabled:opacity-50 shrink-0 cursor-pointer disabled:cursor-not-allowed"
               title={isHost ? (isPlaying ? 'Pause' : 'Play') : 'Host controls playback'}
             >
               {isPlaying ? (
