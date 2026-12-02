@@ -4,6 +4,14 @@ import { FEATURED_ROOMS, INITIAL_TRACKS } from '@/lib/mockData';
 import { initAnonymousAuth, isSupabaseConfigured, supabase } from '@/lib/supabase';
 import { validateAudioBuffer } from '@/lib/audioValidation';
 import { StarterTape } from '@/data/starterTapes';
+import {
+  InFlightSeek,
+  PlaybackTimelineAnchor,
+  SeekSignal,
+  computeAccumulatedSeekTarget,
+  computeExpectedPosition,
+  shouldAcceptIncomingPlaybackPacket,
+} from '@/lib/playbackSync';
 
 interface LoungeContextType {
   currentRoom: Room;
@@ -14,6 +22,8 @@ interface LoungeContextType {
   isPlaying: boolean;
   playbackRate: number;
   setPlaybackRate: (rate: number) => void;
+  playbackAnchor: PlaybackTimelineAnchor;
+  lastSeekSignal: SeekSignal | null;
   progressSeconds: number;
   durationSeconds: number;
   volume: number;
@@ -49,6 +59,7 @@ interface LoungeContextType {
   setQuality: (q: GraphicsQuality) => void;
   togglePlay: () => void;
   seekTo: (seconds: number, broadcast?: boolean) => void;
+  seekByDelta: (deltaSeconds: number) => void;
   skipTrack: (broadcast?: boolean) => void;
   previousTrack: (broadcast?: boolean) => void;
   selectTrack: (trackId: string, broadcast?: boolean) => void;
@@ -315,6 +326,18 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   const lastSeekTimestampRef = useRef<number | null>(null);
   const lastLocalSeekAtRef = useRef<number>(0);
   const lastLocalSeekTargetRef = useRef<number>(0);
+  const playbackSeqRef = useRef<number>(0);
+  const lastAppliedSeqRef = useRef<number>(0);
+  const inFlightSeekRef = useRef<InFlightSeek | null>(null);
+  const playbackAnchorRef = useRef<PlaybackTimelineAnchor>({
+    anchorPosition: 0,
+    anchorTimestamp: Date.now(),
+    isPlaying: false,
+    playbackRate: 1,
+    seq: 0,
+  });
+  const [playbackAnchor, setPlaybackAnchor] = useState<PlaybackTimelineAnchor>(playbackAnchorRef.current);
+  const [lastSeekSignal, setLastSeekSignal] = useState<SeekSignal | null>(null);
   const seenEventIdsRef = useRef<Set<string>>(new Set());
   const isUploadingRef = useRef(false);
 
@@ -338,6 +361,8 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   const currentTrackRef = useRef<Track | null>(currentTrack);
   currentTrackRef.current = currentTrack;
   const durationSeconds = physicalDuration ?? (currentTrack ? currentTrack.durationSeconds : 0);
+  const durationSecondsRef = useRef<number>(durationSeconds);
+  durationSecondsRef.current = durationSeconds;
 
   useEffect(() => {
     setYouTubePlaybackBlocked(false);
@@ -456,24 +481,33 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         return;
       }
 
-      // 4. Stale and out-of-order rejection
+      // 4. Stale and out-of-order rejection (monotonic seq + revision + timestamp)
+      const packetCheck = shouldAcceptIncomingPlaybackPacket({
+        incomingSeq: payload.seq,
+        lastAppliedSeq: lastAppliedSeqRef.current,
+        incomingRevision: payload.revision,
+        lastReceivedRevision: lastReceivedRevisionRef.current,
+        incomingTimestamp: payload.timestamp,
+        lastLocalSeekAt: lastLocalSeekAtRef.current,
+        packetType: payload.type,
+        intentKind: payload.intentKind,
+      });
+      if (!packetCheck.acceptPacket) {
+        return;
+      }
+      lastAppliedSeqRef.current = packetCheck.nextSeq;
+
       const hasRevision = typeof payload.revision === 'number' && payload.revision > 0;
       if (hasRevision) {
-        if (payload.revision <= lastReceivedRevisionRef.current) {
-          return;
-        }
-        lastReceivedRevisionRef.current = payload.revision;
+        lastReceivedRevisionRef.current = Math.max(lastReceivedRevisionRef.current, payload.revision);
         if (typeof payload.timestamp === 'number') {
           lastReceivedTimestampRef.current = Math.max(lastReceivedTimestampRef.current, payload.timestamp);
         }
       } else if (typeof payload.timestamp === 'number') {
-        if (payload.timestamp < lastReceivedTimestampRef.current) {
+        if (payload.timestamp < lastReceivedTimestampRef.current && !payload.seq) {
           return;
         }
-        lastReceivedTimestampRef.current = payload.timestamp;
-        if (typeof payload.revision === 'number') {
-          lastReceivedRevisionRef.current = payload.revision;
-        }
+        lastReceivedTimestampRef.current = Math.max(lastReceivedTimestampRef.current, payload.timestamp);
       }
 
       // 5. Apply track change
@@ -532,11 +566,35 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         }
       }
 
-      // 7. Apply seek / drift correction with transit delay compensation (scaled by playbackRate)
+      // 7. Apply seek / drift correction with timeline anchor & transit delay compensation (scaled by playbackRate)
+      const rawAnchorPos =
+        typeof payload.anchorPosition === 'number'
+          ? payload.anchorPosition
+          : typeof payload.progressSeconds === 'number'
+            ? payload.progressSeconds
+            : progressSecondsRef.current;
+      const rawAnchorTs =
+        typeof payload.anchorTimestamp === 'number'
+          ? payload.anchorTimestamp
+          : typeof payload.timestamp === 'number'
+            ? payload.timestamp
+            : Date.now();
+      const nextAnchor: PlaybackTimelineAnchor = {
+        anchorPosition: rawAnchorPos,
+        anchorTimestamp: rawAnchorTs,
+        isPlaying: typeof payload.isPlaying === 'boolean' ? payload.isPlaying : isPlayingRef.current,
+        playbackRate: incomingRate,
+        seq: packetCheck.nextSeq,
+      };
+      if (packetCheck.acceptPosition) {
+        playbackAnchorRef.current = nextAnchor;
+        setPlaybackAnchor(nextAnchor);
+      }
+
       if (typeof payload.progressSeconds === 'number') {
-        const withinLocalSeekWindow = Date.now() - lastLocalSeekAtRef.current < 1500;
+        const withinLocalSeekWindow = !packetCheck.acceptPosition || Date.now() - lastLocalSeekAtRef.current < 1500;
         const isNewerSeekAfterLocal =
-          payload.type === 'SEEK' &&
+          (payload.type === 'SEEK' || payload.intentKind === 'SEEK') &&
           typeof payload.timestamp === 'number' &&
           payload.timestamp > lastLocalSeekAtRef.current;
 
@@ -546,16 +604,21 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
           const transitDelaySec = (typeof payload.timestamp === 'number' && (payload.isPlaying ?? isPlayingRef.current))
             ? Math.max(0, Math.min(5, (Date.now() - payload.timestamp) / 1000))
             : 0;
-          const targetSeconds = payload.progressSeconds + transitDelaySec * incomingRate;
-
+          const expectedPos = typeof payload.anchorPosition === 'number'
+            ? computeExpectedPosition(nextAnchor)
+            : payload.progressSeconds + transitDelaySec * incomingRate;
           const localCurrentTime = isYouTubeActiveRef.current && ytPlayerRef.current?.getCurrentTime
             ? (ytPlayerRef.current.getCurrentTime() || 0)
             : (audioRef.current && isFinite(audioRef.current.currentTime) ? audioRef.current.currentTime : progressSecondsRef.current);
           const drift = Math.abs(localCurrentTime - payload.progressSeconds);
-          if (payload.type === 'SEEK') {
-            const effectiveTarget = payload.progressSeconds;
-            lastSeekTimestampRef.current = Date.now();
-            setProgressSeconds(effectiveTarget);
+          const expectedDrift = Math.abs(localCurrentTime - expectedPos);
+
+          const applyAnchorSeek = (effectiveTarget: number) => {
+            const nowMs = Date.now();
+            lastSeekTimestampRef.current = nowMs;
+            inFlightSeekRef.current = { target: effectiveTarget, issuedAt: nowMs };
+            setLastSeekSignal({ target: effectiveTarget, issuedAt: nowMs, seq: packetCheck.nextSeq });
+            setProgressSeconds(Math.floor(effectiveTarget));
             progressSecondsRef.current = effectiveTarget;
             if (isYouTubeActiveRef.current && ytPlayerRef.current && typeof ytPlayerRef.current.seekTo === 'function') {
               try {
@@ -566,20 +629,14 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
                 audioRef.current.currentTime = effectiveTarget;
               } catch (err) {}
             }
+          };
+
+          if (payload.type === 'SEEK' || payload.intentKind === 'SEEK') {
+            applyAnchorSeek(expectedPos);
           } else if (drift > 2.0) {
-            const effectiveTarget = Math.round(targetSeconds);
-            lastSeekTimestampRef.current = Date.now();
-            setProgressSeconds(effectiveTarget);
-            progressSecondsRef.current = effectiveTarget;
-            if (isYouTubeActiveRef.current && ytPlayerRef.current && typeof ytPlayerRef.current.seekTo === 'function') {
-              try {
-                ytPlayerRef.current.seekTo(effectiveTarget, true);
-              } catch (err) {}
-            } else if (isLocalAudioActiveRef.current && audioRef.current && isFinite(audioRef.current.duration)) {
-              try {
-                audioRef.current.currentTime = effectiveTarget;
-              } catch (err) {}
-            }
+            applyAnchorSeek(Math.round(expectedPos));
+          } else if (expectedDrift > 1.2) {
+            applyAnchorSeek(expectedPos);
           }
         }
       }
@@ -597,6 +654,7 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       progressSeconds?: number;
       isPlaying?: boolean;
       playbackRate?: number;
+      intentKind?: 'PLAY' | 'PAUSE' | 'SEEK' | 'RATE_CHANGE' | 'HEARTBEAT' | 'SELECT_TRACK';
     }) => {
       const room = currentRoomRef.current;
       const track = currentTrackRef.current;
@@ -619,6 +677,18 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       const nextPlaying = action.isPlaying ?? isPlayingRef.current;
       const nextProgress = action.progressSeconds ?? progressSecondsRef.current;
       const nextTrackId = action.trackId ?? track.id;
+      const nextRate = action.playbackRate ?? playbackRateRef.current;
+      const nextSeq = ++playbackSeqRef.current;
+      const anchorNow = Date.now();
+      const nextAnchor: PlaybackTimelineAnchor = {
+        anchorPosition: nextProgress,
+        anchorTimestamp: anchorNow,
+        isPlaying: nextPlaying,
+        playbackRate: nextRate,
+        seq: nextSeq,
+      };
+      playbackAnchorRef.current = nextAnchor;
+      setPlaybackAnchor(nextAnchor);
 
       if (isSupabase) {
         // Authoritative PostgreSQL persistence first with optimistic revision validation
@@ -690,13 +760,17 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
                 event: 'playback',
                 payload: {
                   type: action.type,
+                  intentKind: action.intentKind || action.type,
                   eventId,
                   senderId: activeUserId,
                   timestamp,
                   trackId: nextTrackId,
                   isPlaying: nextPlaying,
                   progressSeconds: Math.round(nextProgress),
-                  playbackRate: action.playbackRate ?? playbackRateRef.current,
+                  anchorPosition: nextProgress,
+                  anchorTimestamp: anchorNow,
+                  playbackRate: nextRate,
+                  seq: nextSeq,
                   revision: authoritativeRev,
                 },
               })
@@ -1681,13 +1755,17 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
                   event: 'playback',
                   payload: {
                     type: 'PLAY',
+                    intentKind: 'HEARTBEAT',
                     eventId: `sync-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
                     senderId: authUidRef.current || clientId,
                     timestamp: Date.now(),
                     trackId: currentTrack.id,
                     isPlaying: true,
                     progressSeconds: currentSecs,
+                    anchorPosition: time,
+                    anchorTimestamp: Date.now(),
                     playbackRate: playbackRateRef.current,
+                    seq: ++playbackSeqRef.current,
                     revision: currentRev,
                   },
                 })
@@ -1701,10 +1779,60 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
           progressSeconds: currentSecs,
         });
       }
-    }, 2500);
+    }, 3000);
 
     return () => clearInterval(interval);
   }, [isPlaying, currentTrack?.id, isYouTubeActive, dispatchServerAction, clientId]);
+
+  // Listener continuous 1000ms drift check against authoritative timeline anchor
+  useEffect(() => {
+    if (!isPlaying || !currentTrack || isBrowserLocalTrack(currentTrack)) return;
+
+    const myId = authUidRef.current || clientId;
+    const isRoomHost = Boolean(
+      currentRoomRef.current?.host?.id &&
+      (currentRoomRef.current.host.id === myId || currentRoomRef.current.host.name === clientNameRef.current)
+    );
+    if (isRoomHost) return;
+
+    const interval = setInterval(() => {
+      if (Date.now() - lastLocalSeekAtRef.current < 1500) return;
+      const anchor = playbackAnchorRef.current;
+      if (!anchor.isPlaying) return;
+
+      const expectedPos = computeExpectedPosition(anchor);
+      const playerTime = isYouTubeActiveRef.current && ytPlayerRef.current?.getCurrentTime
+        ? ytPlayerRef.current.getCurrentTime()
+        : audioRef.current && isFinite(audioRef.current.currentTime)
+          ? audioRef.current.currentTime
+          : null;
+      if (typeof playerTime !== 'number' || !isFinite(playerTime)) return;
+
+      const recentSeek = lastSeekTimestampRef.current && Date.now() - lastSeekTimestampRef.current < 3000;
+      const driftThreshold = recentSeek ? 0.6 : 1.2;
+
+      if (Math.abs(playerTime - expectedPos) > driftThreshold) {
+        const nowMs = Date.now();
+        lastSeekTimestampRef.current = nowMs;
+        inFlightSeekRef.current = { target: expectedPos, issuedAt: nowMs };
+        setLastSeekSignal({ target: expectedPos, issuedAt: nowMs, seq: anchor.seq });
+        setProgressSeconds(Math.floor(expectedPos));
+        progressSecondsRef.current = expectedPos;
+
+        if (isYouTubeActiveRef.current && ytPlayerRef.current && typeof ytPlayerRef.current.seekTo === 'function') {
+          try {
+            ytPlayerRef.current.seekTo(expectedPos, true);
+          } catch {}
+        } else if (isLocalAudioActiveRef.current && audioRef.current && isFinite(audioRef.current.duration)) {
+          try {
+            audioRef.current.currentTime = expectedPos;
+          } catch {}
+        }
+      }
+    }, 1000);
+
+    return () => clearInterval(interval);
+  }, [isPlaying, currentTrack?.id, clientId]);
 
   // Sync quality to document attribute for CSS switches
   const setQuality = (q: GraphicsQuality) => {
@@ -1745,6 +1873,7 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
             : progressSecondsRef.current;
         void broadcastPlayback({
           type: isPlayingRef.current ? 'PLAY' : 'PAUSE',
+          intentKind: 'RATE_CHANGE',
           isPlaying: isPlayingRef.current,
           progressSeconds: liveTime,
           trackId: track.id,
@@ -1848,11 +1977,26 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
   const seekTo = (seconds: number, broadcast = true) => {
     if (!currentTrack) return;
-    const clamped = Math.max(0, Math.min(seconds, durationSeconds));
+    const maxDur = durationSecondsRef.current > 0 ? durationSecondsRef.current : Infinity;
+    const clamped = Math.max(0, Math.min(seconds, maxDur));
     const now = Date.now();
+    const nextSeq = ++playbackSeqRef.current;
+
     lastSeekTimestampRef.current = now;
     lastLocalSeekAtRef.current = now;
     lastLocalSeekTargetRef.current = clamped;
+    inFlightSeekRef.current = { target: clamped, issuedAt: now };
+
+    const nextAnchor: PlaybackTimelineAnchor = {
+      anchorPosition: clamped,
+      anchorTimestamp: now,
+      isPlaying: isPlayingRef.current,
+      playbackRate: playbackRateRef.current,
+      seq: nextSeq,
+    };
+    playbackAnchorRef.current = nextAnchor;
+    setPlaybackAnchor(nextAnchor);
+    setLastSeekSignal({ target: clamped, issuedAt: now, seq: nextSeq });
     setProgressSeconds(Math.floor(clamped));
     progressSecondsRef.current = clamped;
 
@@ -1872,11 +2016,35 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     if (broadcast && !isBrowserLocalTrack(currentTrack)) {
       broadcastPlayback({
         type: 'SEEK',
+        intentKind: 'SEEK',
         progressSeconds: clamped,
         trackId: currentTrack?.id,
       });
     }
   };
+
+  const seekByDelta = useCallback(
+    (deltaSeconds: number) => {
+      if (!currentTrackRef.current) return;
+      const liveTime =
+        isYouTubeActiveRef.current && ytPlayerRef.current?.getCurrentTime
+          ? ytPlayerRef.current.getCurrentTime()
+          : isLocalAudioActiveRef.current && audioRef.current && isFinite(audioRef.current.currentTime)
+            ? audioRef.current.currentTime
+            : progressSecondsRef.current;
+      const { target, nextInFlightSeek } = computeAccumulatedSeekTarget({
+        deltaSeconds,
+        playerCurrentTime: typeof liveTime === 'number' && isFinite(liveTime) ? liveTime : progressSecondsRef.current,
+        progressSeconds: progressSecondsRef.current,
+        durationSeconds: durationSecondsRef.current,
+        inFlightSeek: inFlightSeekRef.current,
+      });
+      inFlightSeekRef.current = nextInFlightSeek;
+      seekTo(target, true);
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [broadcastPlayback]
+  );
 
   const skipTrack = (broadcast = true) => {
     if (queue.length === 0) return;
@@ -2794,6 +2962,9 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         playbackRevisionRef.current = 0;
         lastReceivedRevisionRef.current = 0;
         lastReceivedTimestampRef.current = 0;
+        playbackSeqRef.current = 0;
+        lastAppliedSeqRef.current = 0;
+        inFlightSeekRef.current = null;
         seenEventIdsRef.current.clear();
         if (audioRef.current) {
           audioRef.current.pause();
@@ -2877,6 +3048,15 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         playbackRevisionRef.current = initialRevision;
         lastReceivedRevisionRef.current = initialRevision;
         lastReceivedTimestampRef.current = data.playback.updatedAt ? new Date(data.playback.updatedAt).getTime() : Date.now();
+        const loadedAnchor: PlaybackTimelineAnchor = {
+          anchorPosition: initialProgress,
+          anchorTimestamp: Date.now(),
+          isPlaying: isPlayingNow,
+          playbackRate: initialRate,
+          seq: 0,
+        };
+        playbackAnchorRef.current = loadedAnchor;
+        setPlaybackAnchor(loadedAnchor);
         const loadedParticipants = Array.isArray(data.participants) ? data.participants.map((p: any) => ({
           id: p.id,
           name: p.name,
@@ -3477,6 +3657,8 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         isPlaying,
         playbackRate,
         setPlaybackRate,
+        playbackAnchor,
+        lastSeekSignal,
         progressSeconds,
         durationSeconds,
         volume,
@@ -3510,6 +3692,7 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         setQuality,
         togglePlay,
         seekTo,
+        seekByDelta,
         skipTrack,
         previousTrack,
         selectTrack,

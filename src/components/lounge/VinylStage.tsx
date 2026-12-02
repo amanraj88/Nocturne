@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useLounge } from '@/context/LoungeContext';
 import { ArtworkRenderer } from '@/components/artwork';
 import { formatTime } from '@/lib/utils';
+import { InFlightSeek, computeAccumulatedSeekTarget, evaluatePlayerTick } from '@/lib/playbackSync';
 import {
   Heart,
   Maximize2,
@@ -26,12 +27,14 @@ export const VinylStage: React.FC = () => {
     isPlaying,
     playbackRate,
     setPlaybackRate,
+    lastSeekSignal,
     progressSeconds,
     durationSeconds,
     youtubePlaybackBlocked,
     audioPlaybackBlocked,
     togglePlay,
     seekTo,
+    seekByDelta,
     skipTrack,
     previousTrack,
     volume,
@@ -96,6 +99,15 @@ export const VinylStage: React.FC = () => {
   const lastProgrammaticSeekAtRef = useRef(0);
   // Track last observed player timestamp to detect native YouTube iframe seeks (arrow keys / scrubber)
   const lastObservedPlayerTimeRef = useRef(0);
+  // Track active in-flight programmatic seek target so rapid ±10s clicks accumulate & never fight drift
+  const inFlightSeekRef = useRef<InFlightSeek | null>(null);
+
+  useEffect(() => {
+    if (!lastSeekSignal) return;
+    inFlightSeekRef.current = { target: lastSeekSignal.target, issuedAt: lastSeekSignal.issuedAt };
+    lastObservedPlayerTimeRef.current = lastSeekSignal.target;
+    lastProgrammaticSeekAtRef.current = lastSeekSignal.issuedAt;
+  }, [lastSeekSignal]);
 
   const isHostRef = useRef(isHost);
   isHostRef.current = isHost;
@@ -137,9 +149,11 @@ export const VinylStage: React.FC = () => {
     const clickX = Math.max(0, Math.min(rect.width, e.clientX - rect.left));
     const targetRatio = clickX / rect.width;
     const targetSeconds = Math.round(targetRatio * durationSeconds);
+    const nowMs = Date.now();
     isSeekingDueToSyncRef.current = true;
-    lastProgrammaticSeekAtRef.current = Date.now();
+    lastProgrammaticSeekAtRef.current = nowMs;
     lastObservedPlayerTimeRef.current = targetSeconds;
+    inFlightSeekRef.current = { target: targetSeconds, issuedAt: nowMs };
     seekTo(targetSeconds, true);
     setTimeout(() => {
       isSeekingDueToSyncRef.current = false;
@@ -220,22 +234,28 @@ export const VinylStage: React.FC = () => {
       const player = ytPlayerInstanceRef.current;
       const curTime =
         player && typeof player.getCurrentTime === 'function'
-          ? player.getCurrentTime() || progressSecondsRef.current
+          ? player.getCurrentTime()
           : progressSecondsRef.current;
       const delta = e.code === 'ArrowLeft' ? -10 : 10;
-      const maxDur = durationSeconds > 0 ? durationSeconds : Infinity;
-      const nextTime = Math.max(0, Math.min(maxDur, curTime + delta));
+      const { target: seekTarget, nextInFlightSeek } = computeAccumulatedSeekTarget({
+        deltaSeconds: delta,
+        playerCurrentTime: typeof curTime === 'number' && isFinite(curTime) ? curTime : progressSecondsRef.current,
+        progressSeconds: progressSecondsRef.current,
+        durationSeconds,
+        inFlightSeek: inFlightSeekRef.current,
+      });
 
-      lastProgrammaticSeekAtRef.current = Date.now();
-      lastObservedPlayerTimeRef.current = nextTime;
-      seekToRef.current(nextTime, true);
+      inFlightSeekRef.current = nextInFlightSeek;
+      lastProgrammaticSeekAtRef.current = nextInFlightSeek.issuedAt;
+      lastObservedPlayerTimeRef.current = seekTarget;
+      seekByDelta(delta);
       setControlsVisible(true);
       resetFullscreenIdleTimer();
     };
 
     window.addEventListener('keydown', handleSeekKeyDown);
     return () => window.removeEventListener('keydown', handleSeekKeyDown);
-  }, [isHost, durationSeconds, resetFullscreenIdleTimer]);
+  }, [isHost, durationSeconds, resetFullscreenIdleTimer, seekByDelta]);
 
   // Dynamically load YouTube IFrame API script
   useEffect(() => {
@@ -375,29 +395,35 @@ export const VinylStage: React.FC = () => {
                 const targetSeconds = progressSecondsRef.current;
                 const currentTime = player && typeof player.getCurrentTime === 'function' ? player.getCurrentTime() : 0;
 
-                // Detect host-initiated native iframe seek (arrow keys / scrubber inside YouTube iframe)
-                if (
-                  isHostRef.current &&
-                  Date.now() - lastProgrammaticSeekAtRef.current > 1500 &&
-                  Math.abs(currentTime - lastObservedPlayerTimeRef.current) > 3.5
-                ) {
-                  lastObservedPlayerTimeRef.current = currentTime;
+                const tick = evaluatePlayerTick({
+                  playerTime: currentTime,
+                  authoritativeTarget: targetSeconds,
+                  isHost: isHostRef.current,
+                  inFlightSeek: inFlightSeekRef.current,
+                  lastProgrammaticSeekAt: lastProgrammaticSeekAtRef.current,
+                  lastObservedPlayerTime: lastObservedPlayerTimeRef.current,
+                });
+
+                if (tick.clearInFlight) {
+                  inFlightSeekRef.current = null;
+                }
+                lastObservedPlayerTimeRef.current = tick.nextObservedTime;
+
+                if (tick.action === 'promote-native-seek' && typeof tick.seekTarget === 'number') {
                   lastProgrammaticSeekAtRef.current = Date.now();
+                  inFlightSeekRef.current = { target: tick.seekTarget, issuedAt: Date.now() };
                   seekToRef.current(currentTime, true);
-                } else {
+                } else if (tick.action === 'correct-drift') {
                   const drift = Math.abs(currentTime - targetSeconds);
-                  // Only seek if drift exceeds 2.5s deadband to avoid micro-seek loops;
-                  // never seek backward to 0 when already playing near the start (< 3.5s)
+                  // Only seek if drift exceeds 2.5s deadband; never seek backward to 0 near start (< 3.5s)
                   if (drift > 2.5 && !(targetSeconds === 0 && currentTime > 0.2 && currentTime < 3.5)) {
                     lastProgrammaticSeekAtRef.current = Date.now();
-                    lastObservedPlayerTimeRef.current = targetSeconds;
+                    inFlightSeekRef.current = { target: targetSeconds, issuedAt: Date.now() };
                     if (player && typeof player.seekTo === 'function') {
                       try {
                         player.seekTo(targetSeconds, true);
                       } catch (err) {}
                     }
-                  } else {
-                    lastObservedPlayerTimeRef.current = currentTime;
                   }
                 }
               } else if (state === window.YT.PlayerState.PAUSED) {
@@ -536,34 +562,41 @@ export const VinylStage: React.FC = () => {
         const curTime = player.getCurrentTime?.();
         if (typeof curTime !== 'number' || !isFinite(curTime)) return;
 
-        // Detect host-initiated jump inside the YouTube iframe (e.g. arrow keys / native scrubber)
-        if (
-          isHostRef.current &&
-          Date.now() - lastProgrammaticSeekAtRef.current > 1500 &&
-          Math.abs(curTime - lastObservedPlayerTimeRef.current) > 3.5
-        ) {
-          lastObservedPlayerTimeRef.current = curTime;
+        const targetSeconds = progressSecondsRef.current;
+        const tick = evaluatePlayerTick({
+          playerTime: curTime,
+          authoritativeTarget: targetSeconds,
+          isHost: isHostRef.current,
+          inFlightSeek: inFlightSeekRef.current,
+          lastProgrammaticSeekAt: lastProgrammaticSeekAtRef.current,
+          lastObservedPlayerTime: lastObservedPlayerTimeRef.current,
+        });
+
+        if (tick.clearInFlight) {
+          inFlightSeekRef.current = null;
+        }
+        lastObservedPlayerTimeRef.current = tick.nextObservedTime;
+
+        if (tick.action === 'promote-native-seek' && typeof tick.seekTarget === 'number') {
           lastProgrammaticSeekAtRef.current = Date.now();
+          inFlightSeekRef.current = { target: tick.seekTarget, issuedAt: Date.now() };
           seekToRef.current(curTime, true);
           return;
         }
 
         // If local player drifts from authoritative progressSeconds by > 2.5s, gently seek
         // Never seek backward to 0 during the first few seconds of a track (buffer-jitter deadband)
-        const targetSeconds = progressSecondsRef.current;
         const drift = Math.abs(curTime - targetSeconds);
-        if (drift > 2.5 && !isSeekingDueToSyncRef.current && !(targetSeconds === 0 && curTime > 0.2 && curTime < 3.5)) {
+        if (tick.action === 'correct-drift' && drift > 2.5 && !isSeekingDueToSyncRef.current && !(targetSeconds === 0 && curTime > 0.2 && curTime < 3.5)) {
           isSeekingDueToSyncRef.current = true;
           lastProgrammaticSeekAtRef.current = Date.now();
-          lastObservedPlayerTimeRef.current = targetSeconds;
+          inFlightSeekRef.current = { target: targetSeconds, issuedAt: Date.now() };
           if (typeof player.seekTo === 'function') {
             player.seekTo(targetSeconds, true);
           }
           setTimeout(() => {
             isSeekingDueToSyncRef.current = false;
           }, 800);
-        } else {
-          lastObservedPlayerTimeRef.current = curTime;
         }
       } catch (err) {}
     }, 1500);
@@ -964,6 +997,10 @@ export const VinylStage: React.FC = () => {
               type="button"
               onClick={() => {
                 if (isHost) {
+                  const nowMs = Date.now();
+                  inFlightSeekRef.current = { target: 0, issuedAt: nowMs };
+                  lastProgrammaticSeekAtRef.current = nowMs;
+                  lastObservedPlayerTimeRef.current = 0;
                   seekTo(0, true);
                 }
               }}
@@ -980,10 +1017,17 @@ export const VinylStage: React.FC = () => {
               onClick={() => {
                 if (!isHost) return;
                 const cur = ytPlayerInstanceRef.current?.getCurrentTime?.() ?? progressSeconds;
-                const next = Math.max(0, cur - 10);
-                lastProgrammaticSeekAtRef.current = Date.now();
-                lastObservedPlayerTimeRef.current = next;
-                seekTo(next, true);
+                const { target, nextInFlightSeek } = computeAccumulatedSeekTarget({
+                  deltaSeconds: -10,
+                  playerCurrentTime: typeof cur === 'number' && isFinite(cur) ? cur : progressSeconds,
+                  progressSeconds,
+                  durationSeconds,
+                  inFlightSeek: inFlightSeekRef.current,
+                });
+                inFlightSeekRef.current = nextInFlightSeek;
+                lastProgrammaticSeekAtRef.current = nextInFlightSeek.issuedAt;
+                lastObservedPlayerTimeRef.current = target;
+                seekByDelta(-10);
               }}
               disabled={!isHost || !currentTrack}
               className="px-1.5 h-8 rounded-lg flex items-center justify-center text-[11px] font-mono font-semibold text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-recessed)] disabled:opacity-40 transition-colors"
@@ -1018,10 +1062,17 @@ export const VinylStage: React.FC = () => {
               onClick={() => {
                 if (!isHost) return;
                 const cur = ytPlayerInstanceRef.current?.getCurrentTime?.() ?? progressSeconds;
-                const next = Math.min(durationSeconds || Infinity, cur + 10);
-                lastProgrammaticSeekAtRef.current = Date.now();
-                lastObservedPlayerTimeRef.current = next;
-                seekTo(next, true);
+                const { target, nextInFlightSeek } = computeAccumulatedSeekTarget({
+                  deltaSeconds: 10,
+                  playerCurrentTime: typeof cur === 'number' && isFinite(cur) ? cur : progressSeconds,
+                  progressSeconds,
+                  durationSeconds,
+                  inFlightSeek: inFlightSeekRef.current,
+                });
+                inFlightSeekRef.current = nextInFlightSeek;
+                lastProgrammaticSeekAtRef.current = nextInFlightSeek.issuedAt;
+                lastObservedPlayerTimeRef.current = target;
+                seekByDelta(10);
               }}
               disabled={!isHost || !currentTrack}
               className="px-1.5 h-8 rounded-lg flex items-center justify-center text-[11px] font-mono font-semibold text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-recessed)] disabled:opacity-40 transition-colors"
