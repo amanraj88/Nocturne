@@ -739,25 +739,25 @@ export const VinylStage: React.FC = () => {
           <div className={`relative z-10 flex items-center justify-center mx-auto ${currentTrack ? '-translate-x-3 sm:-translate-x-4' : ''}`}>
             {/* Peeking Grooved Vinyl Disc (spins smoothly when isPlaying) */}
             <div
-              className={`absolute w-[140px] h-[140px] sm:w-[240px] sm:h-[240px] lg:w-[340px] lg:h-[340px] rounded-full vinyl-grooves border border-white/[0.08] flex items-center justify-center translate-x-[45px] sm:translate-x-[70px] lg:translate-x-[90px] shadow-2xl z-0 transition-transform duration-500`}
+              className={`absolute w-[140px] h-[140px] sm:w-[240px] sm:h-[240px] lg:w-[340px] lg:h-[340px] rounded-full vinyl-grooves border border-black/15 dark:border-white/15 flex items-center justify-center translate-x-[45px] sm:translate-x-[70px] lg:translate-x-[90px] shadow-[0_14px_38px_rgba(0,0,0,0.65)] z-0 transition-transform duration-500`}
               style={{
                 animation: isPlaying ? 'spin 18s linear infinite' : 'none',
               }}
             >
               {/* Center Spindle Paper Label */}
-              <div className="w-14 h-14 sm:w-20 sm:h-20 lg:w-28 lg:h-28 rounded-full bg-[#181324] border border-white/10 flex flex-col items-center justify-center relative shadow-inner">
+              <div className="w-14 h-14 sm:w-20 sm:h-20 lg:w-28 lg:h-28 rounded-full bg-[#181324] ring-1 ring-black/10 dark:ring-white/15 flex flex-col items-center justify-center relative shadow-inner">
                 <span className="text-[7px] sm:text-[8px] lg:text-[9px] font-syne font-bold tracking-wider text-rose-400 uppercase">
                   NOCTURNE
                 </span>
                 <span className="text-[5.5px] sm:text-[6.5px] lg:text-[7.5px] font-mono tracking-widest text-zinc-400 mt-0.5">
                   NOC-01 · 33 RPM
                 </span>
-                <span className="w-1 h-1 sm:w-1.5 sm:h-1.5 rounded-full bg-[#09090D] border border-white/20 mt-0.5 sm:mt-1" />
+                <span className="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-zinc-200 dark:bg-zinc-900 ring-1 ring-black/20 dark:ring-white/25 mt-0.5 sm:mt-1" />
               </div>
             </div>
 
             {/* Square Album Artwork Sleeve */}
-            <div className="w-[136px] h-[136px] sm:w-56 sm:h-56 lg:w-72 lg:h-72 rounded-xl border border-white/10 shadow-2xl relative z-10 overflow-hidden bg-[#121218] shrink-0">
+            <div className="w-[136px] h-[136px] sm:w-56 sm:h-56 lg:w-72 lg:h-72 rounded-xl border border-black/15 dark:border-white/15 shadow-[0_14px_38px_rgba(0,0,0,0.65)] relative z-10 overflow-hidden bg-[#121218] shrink-0">
               {currentTrack && trackArtworkUrl ? (
                 <img
                   src={trackArtworkUrl}
@@ -765,9 +765,9 @@ export const VinylStage: React.FC = () => {
                   className="w-full h-full object-cover scale-[1.35]"
                 />
               ) : (
-                <div className="w-full h-full flex items-center justify-center bg-[#0E0E13] relative overflow-hidden select-none">
+                <div className="w-full h-full flex items-center justify-center vinyl-grooves relative overflow-hidden select-none">
                   {/* Pressed-Vinyl Disc SVG: Concentric subtle grooves */}
-                  <svg viewBox="0 0 200 200" className="w-full h-full text-white/[0.05]">
+                  <svg viewBox="0 0 200 200" className="w-full h-full text-black/[0.08] dark:text-white/[0.07]">
                     <circle cx="100" cy="100" r="92" fill="none" stroke="currentColor" strokeWidth="1" />
                     <circle cx="100" cy="100" r="82" fill="none" stroke="currentColor" strokeWidth="0.8" />
                     <circle cx="100" cy="100" r="72" fill="none" stroke="currentColor" strokeWidth="0.8" />
@@ -775,14 +775,14 @@ export const VinylStage: React.FC = () => {
                     <circle cx="100" cy="100" r="52" fill="none" stroke="currentColor" strokeWidth="0.8" />
                   </svg>
                   {/* Center Label */}
-                  <div className="absolute w-14 h-14 sm:w-20 sm:h-20 lg:w-24 lg:h-24 rounded-full bg-[#181624] border border-[#8B5CF6]/40 flex flex-col items-center justify-center shadow-inner">
+                  <div className="absolute w-14 h-14 sm:w-20 sm:h-20 lg:w-24 lg:h-24 rounded-full bg-[#181624] ring-1 ring-black/10 dark:ring-white/15 border border-[#8B5CF6]/40 flex flex-col items-center justify-center shadow-inner">
                     <span className="text-[7px] sm:text-[8px] lg:text-[9px] font-syne font-bold tracking-wider text-[#8B5CF6] uppercase">
                       NOCTURNE
                     </span>
                     <span className="text-[5.5px] sm:text-[6.5px] lg:text-[7.5px] font-mono tracking-widest text-[var(--text-muted)] mt-0.5">
                       33 RPM
                     </span>
-                    <span className="w-1 h-1 sm:w-1.5 sm:h-1.5 rounded-full bg-[#0E0E13] border border-white/20 mt-0.5 sm:mt-1" />
+                    <span className="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-zinc-200 dark:bg-zinc-900 ring-1 ring-black/20 dark:ring-white/25 mt-0.5 sm:mt-1" />
                   </div>
                 </div>
               )}

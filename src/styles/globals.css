@@ -489,6 +489,31 @@ html.light .bg-\[\#FBBF24\]\/10,
 
 
 /* ================================================================
+   Pressed Vinyl Disc Surface & Light Sheen
+   ================================================================ */
+.vinyl-grooves {
+  background-color: #0B0B10;
+  background-image:
+    conic-gradient(
+      from 35deg at 50% 50%,
+      rgba(255, 255, 255, 0.06) 0deg,
+      rgba(255, 255, 255, 0.01) 55deg,
+      transparent 110deg,
+      rgba(255, 255, 255, 0.05) 180deg,
+      rgba(255, 255, 255, 0.01) 235deg,
+      transparent 300deg,
+      rgba(255, 255, 255, 0.06) 360deg
+    ),
+    repeating-radial-gradient(
+      circle at center,
+      rgba(255, 255, 255, 0.035) 0px,
+      rgba(255, 255, 255, 0.035) 1px,
+      transparent 1px,
+      transparent 4px
+    );
+}
+
+/* ================================================================
    Fullscreen Player — CSS safety net for browser Esc key exit
    ================================================================ */
 :fullscreen {

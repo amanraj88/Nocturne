@@ -170,9 +170,9 @@ export const LiveLoungesGrid: React.FC = () => {
                 <div className="mt-3.5 flex items-center gap-3.5 min-w-0 w-full overflow-hidden">
                   {/* Tactile Vinyl Sleeve Preview */}
                   <div className="relative w-[72px] h-[72px] shrink-0">
-                    <div className="absolute -right-3 top-1/2 -translate-y-1/2 w-14 h-14 rounded-full bg-[#0E0E13] border border-[#2D2945] flex items-center justify-center shadow-md">
-                      <div className="w-5 h-5 rounded-full border border-[#8B5CF6]/40 bg-[#181624] flex items-center justify-center">
-                        <div className="w-1 h-1 rounded-full bg-[#0E0E13]" />
+                    <div className="absolute -right-3 top-1/2 -translate-y-1/2 w-14 h-14 rounded-full vinyl-grooves border border-black/15 dark:border-white/15 flex items-center justify-center shadow-[0_10px_24px_rgba(0,0,0,0.55)]">
+                      <div className="w-5 h-5 rounded-full ring-1 ring-black/10 dark:ring-white/15 bg-[#181624] flex items-center justify-center">
+                        <div className="w-1.5 h-1.5 rounded-full bg-zinc-200 dark:bg-zinc-900 ring-1 ring-black/20 dark:ring-white/25" />
                       </div>
                     </div>
                     <div className="relative w-[72px] h-[72px] rounded-lg overflow-hidden bg-[#181624] border border-[var(--border-subtle)] shadow-md">
@@ -258,9 +258,9 @@ export const LiveLoungesGrid: React.FC = () => {
                 <div className="mt-3.5 flex items-center gap-3.5 min-w-0 w-full overflow-hidden">
                   {/* Tactile Vinyl Sleeve Preview */}
                   <div className="relative w-[72px] h-[72px] shrink-0">
-                    <div className="absolute -right-3 top-1/2 -translate-y-1/2 w-14 h-14 rounded-full bg-[#0E0E13] border border-[#2D2945] flex items-center justify-center shadow-md">
-                      <div className="w-5 h-5 rounded-full border border-[#8B5CF6]/40 bg-[#181624] flex items-center justify-center">
-                        <div className="w-1 h-1 rounded-full bg-[#0E0E13]" />
+                    <div className="absolute -right-3 top-1/2 -translate-y-1/2 w-14 h-14 rounded-full vinyl-grooves border border-black/15 dark:border-white/15 flex items-center justify-center shadow-[0_10px_24px_rgba(0,0,0,0.55)]">
+                      <div className="w-5 h-5 rounded-full ring-1 ring-black/10 dark:ring-white/15 bg-[#181624] flex items-center justify-center">
+                        <div className="w-1.5 h-1.5 rounded-full bg-zinc-200 dark:bg-zinc-900 ring-1 ring-black/20 dark:ring-white/25" />
                       </div>
                     </div>
                     <div className="relative w-[72px] h-[72px] rounded-lg overflow-hidden bg-[#181624] border border-[var(--border-subtle)] shadow-md">

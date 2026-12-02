@@ -183,9 +183,9 @@ export const HeroSection: React.FC = () => {
                   <div className="flex items-center gap-4">
                     {/* Vinyl Sleeve Preview */}
                     <div className="relative w-20 h-20 shrink-0">
-                      <div className="absolute right-0 top-1/2 -translate-y-1/2 w-16 h-16 rounded-full bg-[#0E0E13] border border-[#2D2945] flex items-center justify-center shadow-md">
-                        <div className="w-6 h-6 rounded-full border border-[#8B5CF6]/40 bg-[#181624] flex items-center justify-center">
-                          <div className="w-1.5 h-1.5 rounded-full bg-[#0E0E13]" />
+                      <div className="absolute right-0 top-1/2 -translate-y-1/2 w-16 h-16 rounded-full vinyl-grooves border border-black/15 dark:border-white/15 flex items-center justify-center shadow-[0_10px_24px_rgba(0,0,0,0.55)]">
+                        <div className="w-6 h-6 rounded-full ring-1 ring-black/10 dark:ring-white/15 bg-[#181624] flex items-center justify-center">
+                          <div className="w-1.5 h-1.5 rounded-full bg-zinc-200 dark:bg-zinc-900 ring-1 ring-black/20 dark:ring-white/25" />
                         </div>
                       </div>
                       <div className="relative w-20 h-20 rounded-lg overflow-hidden bg-[#181624] border border-[var(--border-subtle)] shadow-md">
