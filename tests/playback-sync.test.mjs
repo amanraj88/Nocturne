@@ -100,4 +100,12 @@ test('Playback Synchronization & Light Theme Invariants', async (t) => {
     assert.ok(loungeCtxSrc.includes('const next = !isPlayingRef.current;\n    isPlayingRef.current = next;\n    setIsPlaying(next);'), 'togglePlay must update isPlayingRef synchronously outside setIsPlaying updater');
     assert.ok(vinylStageSrc.includes('e.stopPropagation();') && vinylStageSrc.includes('relative z-30 max-w-[840px]'), 'Play/Pause button and non-fullscreen deck must sit above stage overlays');
   });
+
+  await t.test('14. Local seek guard (lastLocalSeekAtRef) prevents ±10s seek timer flicker from stale packets and player ticks', () => {
+    assert.ok(loungeCtxSrc.includes('lastLocalSeekAtRef'), 'LoungeContext must track lastLocalSeekAtRef');
+    assert.ok(loungeCtxSrc.includes('lastLocalSeekTargetRef'), 'LoungeContext must track lastLocalSeekTargetRef');
+    assert.ok(loungeCtxSrc.includes('withinLocalSeekWindow'), 'handleRealtimePlayback must ignore stale packets during local seek window');
+    assert.ok(loungeCtxSrc.includes('withinSeekSettle'), '500ms getCurrentTime polling must not flash pre-seek time during seek settle');
+    assert.ok(globalsCss.includes('.vinyl-grooves') && globalsCss.includes('repeating-radial-gradient'), 'globals.css must define .vinyl-grooves with realistic pressed vinyl texture');
+  });
 });

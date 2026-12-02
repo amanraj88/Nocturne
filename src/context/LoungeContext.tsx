@@ -313,6 +313,8 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   const lastReceivedRevisionRef = useRef(0);
   const lastReceivedTimestampRef = useRef(0);
   const lastSeekTimestampRef = useRef<number | null>(null);
+  const lastLocalSeekAtRef = useRef<number>(0);
+  const lastLocalSeekTargetRef = useRef<number>(0);
   const seenEventIdsRef = useRef<Set<string>>(new Set());
   const isUploadingRef = useRef(false);
 
@@ -532,42 +534,52 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
       // 7. Apply seek / drift correction with transit delay compensation (scaled by playbackRate)
       if (typeof payload.progressSeconds === 'number') {
-        const transitDelaySec = (typeof payload.timestamp === 'number' && (payload.isPlaying ?? isPlayingRef.current))
-          ? Math.max(0, Math.min(5, (Date.now() - payload.timestamp) / 1000))
-          : 0;
-        const targetSeconds = payload.progressSeconds + transitDelaySec * incomingRate;
+        const withinLocalSeekWindow = Date.now() - lastLocalSeekAtRef.current < 1500;
+        const isNewerSeekAfterLocal =
+          payload.type === 'SEEK' &&
+          typeof payload.timestamp === 'number' &&
+          payload.timestamp > lastLocalSeekAtRef.current;
 
-        const localCurrentTime = isYouTubeActiveRef.current && ytPlayerRef.current?.getCurrentTime
-          ? (ytPlayerRef.current.getCurrentTime() || 0)
-          : (audioRef.current && isFinite(audioRef.current.currentTime) ? audioRef.current.currentTime : progressSecondsRef.current);
-        const drift = Math.abs(localCurrentTime - payload.progressSeconds);
-        if (payload.type === 'SEEK') {
-          const effectiveTarget = payload.progressSeconds;
-          lastSeekTimestampRef.current = Date.now();
-          setProgressSeconds(effectiveTarget);
-          progressSecondsRef.current = effectiveTarget;
-          if (isYouTubeActiveRef.current && ytPlayerRef.current && typeof ytPlayerRef.current.seekTo === 'function') {
-            try {
-              ytPlayerRef.current.seekTo(effectiveTarget, true);
-            } catch (err) {}
-          } else if (isLocalAudioActiveRef.current && audioRef.current && isFinite(audioRef.current.duration)) {
-            try {
-              audioRef.current.currentTime = effectiveTarget;
-            } catch (err) {}
-          }
-        } else if (drift > 2.0) {
-          const effectiveTarget = Math.round(targetSeconds);
-          lastSeekTimestampRef.current = Date.now();
-          setProgressSeconds(effectiveTarget);
-          progressSecondsRef.current = effectiveTarget;
-          if (isYouTubeActiveRef.current && ytPlayerRef.current && typeof ytPlayerRef.current.seekTo === 'function') {
-            try {
-              ytPlayerRef.current.seekTo(effectiveTarget, true);
-            } catch (err) {}
-          } else if (isLocalAudioActiveRef.current && audioRef.current && isFinite(audioRef.current.duration)) {
-            try {
-              audioRef.current.currentTime = effectiveTarget;
-            } catch (err) {}
+        if (withinLocalSeekWindow && !isNewerSeekAfterLocal) {
+          // Ignore stale pre-seek packet / heartbeat so timer never flashes backward
+        } else {
+          const transitDelaySec = (typeof payload.timestamp === 'number' && (payload.isPlaying ?? isPlayingRef.current))
+            ? Math.max(0, Math.min(5, (Date.now() - payload.timestamp) / 1000))
+            : 0;
+          const targetSeconds = payload.progressSeconds + transitDelaySec * incomingRate;
+
+          const localCurrentTime = isYouTubeActiveRef.current && ytPlayerRef.current?.getCurrentTime
+            ? (ytPlayerRef.current.getCurrentTime() || 0)
+            : (audioRef.current && isFinite(audioRef.current.currentTime) ? audioRef.current.currentTime : progressSecondsRef.current);
+          const drift = Math.abs(localCurrentTime - payload.progressSeconds);
+          if (payload.type === 'SEEK') {
+            const effectiveTarget = payload.progressSeconds;
+            lastSeekTimestampRef.current = Date.now();
+            setProgressSeconds(effectiveTarget);
+            progressSecondsRef.current = effectiveTarget;
+            if (isYouTubeActiveRef.current && ytPlayerRef.current && typeof ytPlayerRef.current.seekTo === 'function') {
+              try {
+                ytPlayerRef.current.seekTo(effectiveTarget, true);
+              } catch (err) {}
+            } else if (isLocalAudioActiveRef.current && audioRef.current && isFinite(audioRef.current.duration)) {
+              try {
+                audioRef.current.currentTime = effectiveTarget;
+              } catch (err) {}
+            }
+          } else if (drift > 2.0) {
+            const effectiveTarget = Math.round(targetSeconds);
+            lastSeekTimestampRef.current = Date.now();
+            setProgressSeconds(effectiveTarget);
+            progressSecondsRef.current = effectiveTarget;
+            if (isYouTubeActiveRef.current && ytPlayerRef.current && typeof ytPlayerRef.current.seekTo === 'function') {
+              try {
+                ytPlayerRef.current.seekTo(effectiveTarget, true);
+              } catch (err) {}
+            } else if (isLocalAudioActiveRef.current && audioRef.current && isFinite(audioRef.current.duration)) {
+              try {
+                audioRef.current.currentTime = effectiveTarget;
+              } catch (err) {}
+            }
           }
         }
       }
@@ -642,8 +654,9 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
               if (typeof pb.is_playing === 'boolean' && pb.is_playing !== isPlayingRef.current) {
                 setIsPlaying(pb.is_playing);
               }
-              if (typeof pb.progress_seconds === 'number') {
+              if (typeof pb.progress_seconds === 'number' && Date.now() - lastLocalSeekAtRef.current >= 1500) {
                 setProgressSeconds(pb.progress_seconds);
+                progressSecondsRef.current = pb.progress_seconds;
               }
             }
             return;
@@ -1595,7 +1608,10 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
             const curTime = yt.getCurrentTime();
             const playerState = typeof yt.getPlayerState === 'function' ? yt.getPlayerState() : -1;
             if (isPlayingRef.current && typeof curTime === 'number' && isFinite(curTime)) {
-              if (curTime > 0 || playerState === window.YT?.PlayerState?.PLAYING) {
+              const withinSeekSettle =
+                Date.now() - lastLocalSeekAtRef.current < 1500 &&
+                Math.abs(curTime - lastLocalSeekTargetRef.current) > 2.0;
+              if (!withinSeekSettle && (curTime > 0 || playerState === window.YT?.PlayerState?.PLAYING)) {
                 const floored = Math.floor(curTime);
                 setProgressSeconds(floored);
                 progressSecondsRef.current = floored;
@@ -1833,8 +1849,11 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   const seekTo = (seconds: number, broadcast = true) => {
     if (!currentTrack) return;
     const clamped = Math.max(0, Math.min(seconds, durationSeconds));
-    lastSeekTimestampRef.current = Date.now();
-    setProgressSeconds(clamped);
+    const now = Date.now();
+    lastSeekTimestampRef.current = now;
+    lastLocalSeekAtRef.current = now;
+    lastLocalSeekTargetRef.current = clamped;
+    setProgressSeconds(Math.floor(clamped));
     progressSecondsRef.current = clamped;
 
     if (isYouTubeActive) {
