@@ -2,6 +2,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import {
+  computeAccumulatedSeekTarget,
+  computeExpectedPosition,
+  shouldAcceptIncomingPlaybackPacket,
+  evaluatePlayerTick,
+} from '../src/lib/playbackSync.ts';
 
 test('Playback Synchronization & Light Theme Invariants', async (t) => {
   const vinylStageSrc = fs.readFileSync(path.join(process.cwd(), 'src/components/lounge/VinylStage.tsx'), 'utf8');
@@ -107,5 +113,128 @@ test('Playback Synchronization & Light Theme Invariants', async (t) => {
     assert.ok(loungeCtxSrc.includes('withinLocalSeekWindow'), 'handleRealtimePlayback must ignore stale packets during local seek window');
     assert.ok(loungeCtxSrc.includes('withinSeekSettle'), '500ms getCurrentTime polling must not flash pre-seek time during seek settle');
     assert.ok(globalsCss.includes('.vinyl-grooves') && globalsCss.includes('repeating-radial-gradient'), 'globals.css must define .vinyl-grooves with realistic pressed vinyl texture');
+  });
+
+  await t.test('15. Rapid consecutive +10s -> +10s -> -10s seeks accumulate off inFlightSeekRef despite lagging player time', () => {
+    const t0 = 100000;
+    const step1 = computeAccumulatedSeekTarget({
+      deltaSeconds: 10,
+      playerCurrentTime: 84,
+      progressSeconds: 84,
+      durationSeconds: 300,
+      inFlightSeek: null,
+      now: t0,
+    });
+    assert.equal(step1.target, 94);
+
+    // 150ms later, iframe is still buffering and reports old time 84 — must still advance to 104!
+    const step2 = computeAccumulatedSeekTarget({
+      deltaSeconds: 10,
+      playerCurrentTime: 84,
+      progressSeconds: 94,
+      durationSeconds: 300,
+      inFlightSeek: step1.nextInFlightSeek,
+      now: t0 + 150,
+    });
+    assert.equal(step2.target, 104);
+
+    // 150ms later, -10s seeks cleanly back to 94 (never jumping back to 74)
+    const step3 = computeAccumulatedSeekTarget({
+      deltaSeconds: -10,
+      playerCurrentTime: 84,
+      progressSeconds: 104,
+      durationSeconds: 300,
+      inFlightSeek: step2.nextInFlightSeek,
+      now: t0 + 300,
+    });
+    assert.equal(step3.target, 94);
+  });
+
+  await t.test('16. Programmatic seeks suppress duplicate drift/native-jump feedback until player settles', () => {
+    const t0 = 200000;
+    const inFlight = { target: 94, issuedAt: t0 };
+
+    // While player still reports 84 (buffering), tick must hold observed=94 and NOT re-seek or promote native jump
+    const bufferingTick = evaluatePlayerTick({
+      playerTime: 84,
+      authoritativeTarget: 94,
+      isHost: true,
+      inFlightSeek: inFlight,
+      lastProgrammaticSeekAt: t0,
+      lastObservedPlayerTime: 94,
+      now: t0 + 300,
+    });
+    assert.equal(bufferingTick.action, 'none');
+    assert.equal(bufferingTick.clearInFlight, false);
+    assert.equal(bufferingTick.nextObservedTime, 94);
+
+    // Once player arrives near 94 (<1.2s), lock observed=playerTime and clear inFlight
+    const arrivedTick = evaluatePlayerTick({
+      playerTime: 94.3,
+      authoritativeTarget: 94,
+      isHost: true,
+      inFlightSeek: inFlight,
+      lastProgrammaticSeekAt: t0,
+      lastObservedPlayerTime: 94,
+      now: t0 + 700,
+    });
+    assert.equal(arrivedTick.action, 'none');
+    assert.equal(arrivedTick.clearInFlight, true);
+    assert.equal(arrivedTick.nextObservedTime, 94.3);
+
+    // Later, a genuine user native iframe arrow-key jump (>3.5s outside cooldown) promotes cleanly
+    const nativeJumpTick = evaluatePlayerTick({
+      playerTime: 106,
+      authoritativeTarget: 95,
+      isHost: true,
+      inFlightSeek: null,
+      lastProgrammaticSeekAt: t0,
+      lastObservedPlayerTime: 95,
+      now: t0 + 2200,
+    });
+    assert.equal(nativeJumpTick.action, 'promote-native-seek');
+    assert.equal(nativeJumpTick.seekTarget, 106);
+  });
+
+  await t.test('17. Monotonic seq rejects out-of-order/stale packets & timeline anchor scales by playbackRate', () => {
+    const t0 = 300000;
+
+    // Out-of-order seq <= lastAppliedSeq is rejected completely
+    const staleSeq = shouldAcceptIncomingPlaybackPacket({
+      incomingSeq: 4,
+      lastAppliedSeq: 5,
+      incomingTimestamp: t0 + 500,
+      lastLocalSeekAt: t0 - 5000,
+      packetType: 'PLAY',
+      now: t0 + 500,
+    });
+    assert.equal(staleSeq.acceptPacket, false);
+    assert.equal(staleSeq.acceptPosition, false);
+
+    // Heartbeat arriving within 2000ms of a local seek cannot overwrite position even with higher seq
+    const heartbeatDuringSeek = shouldAcceptIncomingPlaybackPacket({
+      incomingSeq: 6,
+      lastAppliedSeq: 5,
+      incomingTimestamp: t0 + 100,
+      lastLocalSeekAt: t0,
+      packetType: 'PLAY',
+      intentKind: 'HEARTBEAT',
+      now: t0 + 400,
+    });
+    assert.equal(heartbeatDuringSeek.acceptPacket, true);
+    assert.equal(heartbeatDuringSeek.acceptPosition, false);
+
+    // Timeline anchor computes exact synced position across speeds (1x, 1.5x, 2x)
+    const pos15x = computeExpectedPosition(
+      { anchorPosition: 60, anchorTimestamp: t0, isPlaying: true, playbackRate: 1.5, seq: 6 },
+      t0 + 4000
+    );
+    assert.equal(pos15x, 66);
+
+    const posPaused = computeExpectedPosition(
+      { anchorPosition: 60, anchorTimestamp: t0, isPlaying: false, playbackRate: 2, seq: 7 },
+      t0 + 10000
+    );
+    assert.equal(posPaused, 60);
   });
 });
