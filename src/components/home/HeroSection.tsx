@@ -5,7 +5,7 @@ import { useLounge } from '@/context/LoungeContext';
 import { Room } from '@/types';
 import { STARTER_TAPES } from '@/data/starterTapes';
 import { formatRoomTitle } from '@/lib/utils';
-import { Plus, Disc, Loader2, ArrowRight } from 'lucide-react';
+import { Disc, Loader2, ArrowRight } from 'lucide-react';
 
 const getLiveRoomCover = (room: Room): string | null => {
   const current = (room as any).currentTrack;
@@ -91,13 +91,13 @@ export const HeroSection: React.FC = () => {
   };
 
   return (
-    <section className="max-w-[1280px] mx-auto px-4 sm:px-6 pt-8 pb-10">
-      <div className="flex flex-col lg:flex-row items-stretch gap-8 lg:gap-12">
+    <section className="max-w-[1280px] mx-auto px-4 sm:px-6 pt-6 pb-6">
+      <div className="flex flex-col lg:flex-row items-stretch gap-8 lg:gap-10">
         {/* ============================================================== */}
         {/* Left Zone (lg:w-[58%] flex flex-col justify-center)            */}
         {/* ============================================================== */}
         <div className="lg:w-[58%] flex flex-col justify-center">
-          <h1 className="font-syne font-bold text-3xl sm:text-5xl tracking-[-0.02em] text-[var(--text-primary)] leading-[1.15]">
+          <h1 className="font-syne font-bold text-[28px] sm:text-[42px] lg:text-[44px] tracking-[-0.025em] text-[var(--text-primary)] leading-[1.12]">
             Listen to YouTube together, in real time.
           </h1>
           <p className="mt-3 text-sm sm:text-base text-[var(--text-muted)] max-w-xl leading-relaxed">
@@ -105,14 +105,13 @@ export const HeroSection: React.FC = () => {
           </p>
 
           {/* Action Row: Stack full-width on mobile (< sm), inline on desktop */}
-          <div className="mt-6 flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+          <div className="mt-5 flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
             {/* Primary Coral Button (Full-width on mobile, auto on desktop) */}
             <button
               type="button"
               onClick={() => setIsCreateRoomOpen(true)}
-              className="h-11 px-5 w-full sm:w-auto rounded-lg bg-[#F43F5E] hover:bg-[#E11D48] text-white font-medium text-sm inline-flex items-center justify-center gap-2 transition-colors shrink-0 shadow-none active:translate-y-px"
+              className="h-11 px-6 w-full sm:w-auto rounded-lg bg-[#F43F5E] hover:bg-[#FB7185] text-white font-medium text-sm inline-flex items-center justify-center transition-all shrink-0 shadow-[0_8px_24px_rgba(244,63,94,0.3)] active:translate-y-px"
             >
-              <Plus className="w-4 h-4 stroke-[2.5]" />
               <span>Start a Room</span>
             </button>
 
@@ -156,7 +155,7 @@ export const HeroSection: React.FC = () => {
         {/* Right Zone (lg:w-[42%]) — Featured Session Spotlight Card     */}
         {/* ============================================================== */}
         <div className="hidden lg:flex lg:w-[42%] items-center">
-          <div className="w-full rounded-xl bg-[var(--bg-panel)] border border-[var(--border-subtle)] p-5 shadow-sm transition-colors">
+          <div className="w-full rounded-xl bg-white dark:bg-[#13131A] border border-black/[0.08] dark:border-white/[0.08] p-5 shadow-sm transition-colors">
             {isMounted && spotlightRoom ? (() => {
               const room = spotlightRoom;
               const coverUrl = getLiveRoomCover(room);
@@ -175,20 +174,20 @@ export const HeroSection: React.FC = () => {
                         Featured
                       </span>
                     )}
-                    <span className="px-2 py-0.5 rounded text-[11px] font-medium bg-[var(--bg-recessed)] text-[var(--text-muted)] border border-[var(--border-subtle)]">
+                    <span className="px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-black/[0.05] dark:bg-white/[0.06] text-[var(--text-muted)]">
                       {room.vibeTag || 'Live Room'}
                     </span>
                   </div>
 
                   <div className="flex items-center gap-4">
-                    {/* Vinyl Sleeve Preview */}
-                    <div className="relative w-20 h-20 shrink-0">
-                      <div className="absolute right-0 top-1/2 -translate-y-1/2 w-16 h-16 rounded-full vinyl-grooves border border-black/15 dark:border-white/15 flex items-center justify-center shadow-[0_10px_24px_rgba(0,0,0,0.55)]">
-                        <div className="w-6 h-6 rounded-full ring-1 ring-black/10 dark:ring-white/15 bg-[#181624] flex items-center justify-center">
+                    {/* Prominent 96px Vinyl Sleeve Preview */}
+                    <div className="relative w-24 h-24 shrink-0">
+                      <div className="absolute -right-2.5 top-1/2 -translate-y-1/2 w-20 h-20 rounded-full vinyl-grooves border border-black/15 dark:border-white/15 flex items-center justify-center shadow-[0_12px_28px_rgba(0,0,0,0.45)]">
+                        <div className="w-7 h-7 rounded-full ring-1 ring-black/10 dark:ring-white/15 bg-[#181624] flex items-center justify-center">
                           <div className="w-1.5 h-1.5 rounded-full bg-zinc-200 dark:bg-zinc-900 ring-1 ring-black/20 dark:ring-white/25" />
                         </div>
                       </div>
-                      <div className="relative w-20 h-20 rounded-lg overflow-hidden bg-[#181624] border border-[var(--border-subtle)] shadow-md">
+                      <div className="relative w-24 h-24 rounded-xl overflow-hidden bg-[#181624] border border-black/10 dark:border-white/10 shadow-[0_12px_28px_rgba(0,0,0,0.45)]">
                         {coverUrl ? (
                           <img
                             src={coverUrl}
@@ -218,20 +217,23 @@ export const HeroSection: React.FC = () => {
                     </div>
 
                     <div className="flex-1 min-w-0">
-                      <h3 className="font-syne font-bold text-base text-[var(--text-primary)] truncate">
+                      <h3 className="font-syne font-bold text-lg text-[var(--text-primary)] truncate leading-snug">
                         {formatRoomTitle(room.title, room.slug, room.id)}
                       </h3>
                       <p className="text-xs text-[var(--text-muted)] mt-1 truncate">
                         Hosted by {room.host?.name || 'Curator'}
+                      </p>
+                      <p className="text-[11px] font-mono text-[var(--text-muted)]/80 mt-1.5">
+                        {room.listenerCount > 0 ? `${room.listenerCount} active listeners` : 'Open session'}
                       </p>
                     </div>
                   </div>
 
                   <Link
                     href={`/room/${room.slug}`}
-                    className="w-full h-10 rounded-lg dark:bg-white/[0.07] dark:hover:bg-white/[0.13] dark:border-white/15 dark:hover:border-white/25 dark:text-white bg-black/[0.05] hover:bg-black/[0.09] border border-black/15 text-neutral-900 active:scale-[0.98] shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] transition-all font-medium text-xs sm:text-sm flex items-center justify-center"
+                    className="w-full h-10 rounded-full bg-[#F43F5E]/15 text-[#E11D48] dark:text-[#FB7185] border border-[#F43F5E]/35 hover:bg-[#F43F5E] hover:text-white hover:shadow-[0_0_22px_rgba(244,63,94,0.35)] transition-all font-medium text-xs sm:text-sm flex items-center justify-center gap-1.5"
                   >
-                    <span>Open Room</span>
+                    <span>{room.listenerCount > 0 ? 'Join Session →' : 'Tune In →'}</span>
                   </Link>
                 </div>
               );
@@ -241,22 +243,22 @@ export const HeroSection: React.FC = () => {
                 <div className="flex items-center justify-between">
                   <span className="text-[11px] font-medium text-[#8B5CF6] flex items-center gap-1.5 font-mono">
                     <Disc className="w-3.5 h-3.5 shrink-0" />
-                    {defaultTape.tracks.length} tracks · {defaultTape.totalDurationLabel?.match(/\d+m/)?.[0] || '38m'}
+                    Featured Session
                   </span>
-                  <span className="px-2 py-0.5 rounded text-[11px] font-medium bg-[var(--bg-recessed)] text-[var(--text-muted)] border border-[var(--border-subtle)]">
+                  <span className="px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-black/[0.05] dark:bg-white/[0.06] text-[var(--text-muted)]">
                     {defaultTape.mood}
                   </span>
                 </div>
 
                 <div className="flex items-center gap-4">
-                  {/* Vinyl Sleeve Preview */}
-                  <div className="relative w-20 h-20 shrink-0">
-                    <div className="absolute right-0 top-1/2 -translate-y-1/2 w-16 h-16 rounded-full bg-[#0E0E13] border border-[#2D2945] flex items-center justify-center shadow-md">
-                      <div className="w-6 h-6 rounded-full border border-[#8B5CF6]/40 bg-[#181624] flex items-center justify-center">
-                        <div className="w-1.5 h-1.5 rounded-full bg-[#0E0E13]" />
+                  {/* Prominent 96px Vinyl Sleeve Preview */}
+                  <div className="relative w-24 h-24 shrink-0">
+                    <div className="absolute -right-2.5 top-1/2 -translate-y-1/2 w-20 h-20 rounded-full vinyl-grooves border border-black/15 dark:border-white/15 flex items-center justify-center shadow-[0_12px_28px_rgba(0,0,0,0.45)]">
+                      <div className="w-7 h-7 rounded-full ring-1 ring-black/10 dark:ring-white/15 bg-[#181624] flex items-center justify-center">
+                        <div className="w-1.5 h-1.5 rounded-full bg-zinc-200 dark:bg-zinc-900 ring-1 ring-black/20 dark:ring-white/25" />
                       </div>
                     </div>
-                    <div className="relative w-20 h-20 rounded-lg overflow-hidden bg-[#181624] border border-[var(--border-subtle)] shadow-md">
+                    <div className="relative w-24 h-24 rounded-xl overflow-hidden bg-[#181624] border border-black/10 dark:border-white/10 shadow-[0_12px_28px_rgba(0,0,0,0.45)]">
                       <img
                         src={defaultTape.tracks[0]?.thumbnailUrl || 'https://i.ytimg.com/vi/A7ZxRs45tTg/hqdefault.jpg'}
                         alt={defaultTape.title}
@@ -269,37 +271,36 @@ export const HeroSection: React.FC = () => {
                   </div>
 
                   <div className="flex-1 min-w-0">
-                    <h3 className="font-syne font-bold text-base text-[var(--text-primary)] truncate">
+                    <h3 className="font-syne font-bold text-lg text-[var(--text-primary)] truncate leading-snug">
                       {defaultTape.title}
                     </h3>
                     <p className="text-xs text-[var(--text-muted)] mt-1 truncate">
                       {defaultTape.subtitle}
                     </p>
+                    <p className="text-[11px] font-mono text-[var(--text-muted)]/80 mt-1.5">
+                      {defaultTape.tracks.length} tracks · {defaultTape.totalDurationLabel?.match(/\d+m/)?.[0] || '38m'}
+                    </p>
                   </div>
                 </div>
 
-                {/* 3-track preview list */}
-                <div className="space-y-1 py-1 text-xs text-[var(--text-muted)] font-mono border-t border-[var(--border-subtle)]/60">
-                  {defaultTape.tracks.slice(0, 3).map((t, idx) => (
-                    <div key={idx} className="truncate">
-                      {idx + 1}. {t.title} — {t.artist}
-                    </div>
-                  ))}
-                </div>
+                {/* Quiet editorial track preview */}
+                <p className="text-xs text-[var(--text-muted)] truncate leading-relaxed">
+                  {defaultTape.tracks.slice(0, 3).map((t) => `${t.title} (${t.artist})`).join('  /  ')}
+                </p>
 
                 <button
                   type="button"
                   onClick={handleLaunchTape}
                   disabled={isLaunching}
-                  className="w-full h-10 rounded-lg dark:bg-white/[0.07] dark:hover:bg-white/[0.13] dark:border-white/15 dark:hover:border-white/25 dark:text-white bg-black/[0.05] hover:bg-black/[0.09] border border-black/15 text-neutral-900 active:scale-[0.98] shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] transition-all font-medium text-xs sm:text-sm flex items-center justify-center gap-2 disabled:opacity-50"
+                  className="w-full h-10 rounded-full bg-[#F43F5E]/15 text-[#E11D48] dark:text-[#FB7185] border border-[#F43F5E]/35 hover:bg-[#F43F5E] hover:text-white hover:shadow-[0_0_22px_rgba(244,63,94,0.35)] transition-all font-medium text-xs sm:text-sm flex items-center justify-center gap-2 disabled:opacity-50"
                 >
                   {isLaunching ? (
                     <>
-                      <Loader2 className="w-3.5 h-3.5 animate-spin text-[#8B5CF6]" />
+                      <Loader2 className="w-3.5 h-3.5 animate-spin text-current" />
                       <span>Creating Room...</span>
                     </>
                   ) : (
-                    <span>Open Room</span>
+                    <span>Tune In →</span>
                   )}
                 </button>
               </div>

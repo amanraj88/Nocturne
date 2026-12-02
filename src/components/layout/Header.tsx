@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { useLounge } from '@/context/LoungeContext';
-import { Plus, Sun, Moon, Disc } from 'lucide-react';
+import { Sun, Moon, Disc } from 'lucide-react';
 
 export const Header: React.FC = () => {
   const router = useRouter();
@@ -45,27 +45,27 @@ export const Header: React.FC = () => {
             NOCTURNE
           </Link>
 
-          {/* Segmented Control [ Home | Rooms ] */}
+          {/* Clean Pill Navigation [ Home | Rooms ] */}
           <nav
             aria-label="Main Navigation"
-            className="bg-[var(--bg-recessed)] p-0.5 md:p-[3px] rounded-[6px] md:rounded-lg border border-[var(--border-subtle)] flex items-center gap-0.5 md:gap-1 shrink-0"
+            className="flex items-center gap-1 shrink-0"
           >
             <Link
               href="/"
-              className={`px-2 md:px-3.5 py-0.5 md:py-1 text-[11px] md:text-[13px] font-medium font-inter rounded-[4px] md:rounded-[6px] transition-colors ${
+              className={`px-2.5 md:px-3.5 py-1 text-[11px] md:text-[13px] font-medium font-inter rounded-lg transition-colors ${
                 isHomeActive
-                  ? 'bg-[var(--bg-thumb)] border border-[#8B5CF6]/35 text-[#7C3AED] dark:text-[#F4F4F6] shadow-sm'
-                  : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                  ? 'bg-black/[0.06] dark:bg-white/[0.08] text-[var(--text-primary)] font-semibold'
+                  : 'text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-black/[0.03] dark:hover:bg-white/[0.04]'
               }`}
             >
               Home
             </Link>
             <Link
               href="/rooms"
-              className={`px-2 md:px-3.5 py-0.5 md:py-1 text-[11px] md:text-[13px] font-medium font-inter rounded-[4px] md:rounded-[6px] transition-colors ${
+              className={`px-2.5 md:px-3.5 py-1 text-[11px] md:text-[13px] font-medium font-inter rounded-lg transition-colors ${
                 isRoomsActive
-                  ? 'bg-[var(--bg-thumb)] border border-[#8B5CF6]/35 text-[#7C3AED] dark:text-[#F4F4F6] shadow-sm'
-                  : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                  ? 'bg-black/[0.06] dark:bg-white/[0.08] text-[var(--text-primary)] font-semibold'
+                  : 'text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-black/[0.03] dark:hover:bg-white/[0.04]'
               }`}
             >
               Rooms
@@ -79,7 +79,7 @@ export const Header: React.FC = () => {
           {isMounted && lastVisitedRoom && (
             <Link
               href={`/room/${lastVisitedRoom.slug}`}
-              className="hidden md:inline-flex h-[34px] px-3 bg-[var(--bg-panel)] hover:bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-lg items-center gap-2.5 transition-colors group"
+              className="hidden md:inline-flex h-[34px] px-3 bg-black/[0.04] hover:bg-black/[0.08] dark:bg-white/[0.05] dark:hover:bg-white/[0.1] border border-black/10 dark:border-white/10 rounded-lg items-center gap-2.5 transition-colors group"
             >
               <Disc className="w-3.5 h-3.5 text-[#8B5CF6] shrink-0" />
               <span className="text-[12px] font-medium text-[var(--text-primary)] tracking-tight max-w-[150px] truncate">
@@ -97,7 +97,7 @@ export const Header: React.FC = () => {
           <button
             type="button"
             onClick={toggleTheme}
-            className="w-8 h-8 md:w-[34px] md:h-[34px] bg-[var(--bg-panel)] hover:bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-[6px] md:rounded-lg flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors shrink-0"
+            className="w-8 h-8 md:w-[34px] md:h-[34px] bg-black/[0.04] hover:bg-black/[0.08] dark:bg-white/[0.05] dark:hover:bg-white/[0.1] border border-black/10 dark:border-white/10 rounded-lg flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors shrink-0"
             aria-label={isMounted ? `Switch to ${theme === 'dark' ? 'light' : 'dark'} mode` : 'Toggle theme'}
             title={isMounted ? `Switch to ${theme === 'dark' ? 'light' : 'dark'} mode` : 'Toggle theme'}
           >
@@ -108,13 +108,12 @@ export const Header: React.FC = () => {
             )}
           </button>
 
-          {/* Solid Coral Create Room Button (Hidden on < sm to avoid 360px collision) */}
+          {/* Subtle Secondary Start a Room Button (Hidden on < sm to avoid 360px collision) */}
           <button
             type="button"
             onClick={() => setIsCreateRoomOpen(true)}
-            className="hidden sm:inline-flex h-[30px] md:h-[34px] px-2.5 md:px-3.5 bg-[#F43F5E] hover:bg-[#E11D48] text-white font-inter font-medium text-[12px] md:text-[13px] rounded-[6px] md:rounded-lg items-center gap-1 md:gap-1.5 transition-colors shadow-none active:translate-y-px shrink-0"
+            className="hidden sm:inline-flex h-[32px] md:h-[34px] px-3 md:px-3.5 bg-black/[0.05] hover:bg-black/[0.09] dark:bg-white/[0.06] dark:hover:bg-white/[0.12] border border-black/10 dark:border-white/10 text-[var(--text-primary)] font-inter font-medium text-[12px] md:text-[13px] rounded-lg items-center justify-center transition-colors active:translate-y-px shrink-0"
           >
-            <Plus className="w-3.5 h-3.5 md:w-4 md:h-4 stroke-[2.5]" />
             <span>Start a Room</span>
           </button>
         </div>
