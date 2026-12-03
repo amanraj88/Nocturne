@@ -149,3 +149,22 @@ test('CHAT & IDENTITY: state API fetches newest chat messages, heartbeat refresh
   assert.match(lounge, /localStorage\.getItem\('nocturne_client_name'\)/);
   assert.match(lounge, /localStorage\.setItem\('nocturne_client_name'/);
 });
+
+test('DESIGN SYSTEM: 3-tier smoked-glass button system & unified / and /rooms directory', () => {
+  const css = readFileSync('src/styles/globals.css', 'utf8');
+  const roomsPage = readFileSync('src/pages/rooms.tsx', 'utf8');
+  const cardCode = readFileSync('src/components/rooms/RoomDirectoryCard.tsx', 'utf8');
+
+  assert.match(css, /\.btn-nocturne-primary/);
+  assert.match(css, /\.btn-nocturne-featured/);
+  assert.match(css, /\.btn-nocturne-glass/);
+  assert.match(css, /color:\s*#FFFFFF !important/);
+  assert.match(css, /color:\s*#F4F2F7 !important/);
+
+  assert.match(roomsPage, /btn-nocturne-glass/);
+  assert.match(roomsPage, /All Rooms/);
+  assert.doesNotMatch(roomsPage, /All Lounges/);
+  assert.doesNotMatch(roomsPage, /Open Room/);
+  assert.match(cardCode, /STARTER MIX/);
+  assert.match(cardCode, /w-24 h-24 rounded-xl/);
+});

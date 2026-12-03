@@ -106,11 +106,11 @@ export const HeroSection: React.FC = () => {
 
           {/* Action Row: Stack full-width on mobile (< sm), inline on desktop */}
           <div className="mt-5 flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
-            {/* Primary Coral Button (Full-width on mobile, auto on desktop) */}
+            {/* Primary Rose-Glass Button */}
             <button
               type="button"
               onClick={() => setIsCreateRoomOpen(true)}
-              className="h-11 px-6 w-full sm:w-auto rounded-lg bg-[#F43F5E] hover:bg-[#FB7185] text-white font-medium text-sm inline-flex items-center justify-center transition-all shrink-0 shadow-[0_8px_24px_rgba(244,63,94,0.3)] active:translate-y-px"
+              className="btn-nocturne-primary h-11 px-6 w-full sm:w-auto rounded-lg font-medium text-sm inline-flex items-center justify-center transition-all shrink-0"
             >
               <span>Start a Room</span>
             </button>
@@ -124,12 +124,14 @@ export const HeroSection: React.FC = () => {
                 type="text"
                 value={joinInput}
                 onChange={(e) => setJoinInput(e.target.value)}
-                placeholder="Paste room link or code"
+                placeholder="Paste room link or code (e.g. a8f92c)"
                 className="flex-1 min-w-0 !bg-transparent bg-transparent border-0 shadow-none outline-none focus:ring-0 text-xs sm:text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] p-0"
               />
               <button
                 type="submit"
-                className="h-8 px-3.5 rounded-md dark:bg-white/[0.12] dark:hover:bg-white/[0.18] dark:border-white/15 dark:text-white bg-neutral-900 hover:bg-neutral-800 text-white active:scale-[0.98] shadow-[inset_0_1px_0_rgba(255,255,255,0.1)] transition-all text-xs font-medium shrink-0"
+                className={`btn-nocturne-glass h-8 px-4 rounded-full text-xs font-medium shrink-0 transition-all ${
+                  joinInput.trim() ? '!border-[#F43F5E]/50' : ''
+                }`}
               >
                 Join
               </button>
@@ -155,7 +157,7 @@ export const HeroSection: React.FC = () => {
         {/* Right Zone (lg:w-[42%]) — Featured Session Spotlight Card     */}
         {/* ============================================================== */}
         <div className="hidden lg:flex lg:w-[42%] items-center">
-          <div className="w-full rounded-xl bg-white dark:bg-[#13131A] border border-black/[0.08] dark:border-white/[0.08] p-5 shadow-sm transition-colors">
+          <div className="group w-full rounded-xl bg-white dark:bg-[#13131A] border border-black/[0.08] dark:border-white/[0.08] shadow-[inset_0_1px_0_rgba(255,255,255,0.6),0_4px_16px_rgba(0,0,0,0.05)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_12px_32px_rgba(0,0,0,0.4)] p-5 transition-all">
             {isMounted && spotlightRoom ? (() => {
               const room = spotlightRoom;
               const coverUrl = getLiveRoomCover(room);
@@ -170,21 +172,22 @@ export const HeroSection: React.FC = () => {
                         LIVE · {room.listenerCount} listening
                       </span>
                     ) : (
-                      <span className="text-[11px] font-medium text-[var(--text-muted)] font-mono">
-                        Featured
+                      <span className="text-[11px] font-medium text-rose-500 dark:text-rose-400 flex items-center gap-1.5 font-mono">
+                        <span className="w-1.5 h-1.5 rounded-full bg-rose-500 animate-pulse" />
+                        LIVE ROOM
                       </span>
                     )}
-                    <span className="px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-black/[0.05] dark:bg-white/[0.06] text-[var(--text-muted)]">
+                    <span className="px-2.5 py-0.5 rounded-full text-xs font-medium bg-black/[0.05] dark:bg-white/[0.06] text-zinc-600 dark:text-[#9B96A9]">
                       {room.vibeTag || 'Live Room'}
                     </span>
                   </div>
 
                   <div className="flex items-center gap-4">
                     {/* Prominent 96px Vinyl Sleeve Preview */}
-                    <div className="relative w-24 h-24 shrink-0">
-                      <div className="absolute -right-2.5 top-1/2 -translate-y-1/2 w-20 h-20 rounded-full vinyl-grooves border border-black/15 dark:border-white/15 flex items-center justify-center shadow-[0_12px_28px_rgba(0,0,0,0.45)]">
-                        <div className="w-7 h-7 rounded-full ring-1 ring-black/10 dark:ring-white/15 bg-[#181624] flex items-center justify-center">
-                          <div className="w-1.5 h-1.5 rounded-full bg-zinc-200 dark:bg-zinc-900 ring-1 ring-black/20 dark:ring-white/25" />
+                    <div className="relative w-24 h-24 shrink-0 mr-1">
+                      <div className="absolute -right-2.5 top-1/2 -translate-y-1/2 w-20 h-20 rounded-full vinyl-grooves border border-black/20 dark:border-white/20 flex items-center justify-center shadow-[0_12px_28px_rgba(0,0,0,0.55)] group-hover:translate-x-2.5 group-hover:rotate-12 transition-transform duration-300">
+                        <div className="w-7 h-7 rounded-full ring-1 ring-black/15 dark:ring-white/20 bg-[#181624] flex items-center justify-center">
+                          <div className="w-1.5 h-1.5 rounded-full bg-zinc-200 dark:bg-zinc-900 ring-1 ring-black/25 dark:ring-white/30" />
                         </div>
                       </div>
                       <div className="relative w-24 h-24 rounded-xl overflow-hidden bg-[#181624] border border-black/10 dark:border-white/10 shadow-[0_12px_28px_rgba(0,0,0,0.45)]">
@@ -220,10 +223,10 @@ export const HeroSection: React.FC = () => {
                       <h3 className="font-syne font-bold text-lg text-[var(--text-primary)] truncate leading-snug">
                         {formatRoomTitle(room.title, room.slug, room.id)}
                       </h3>
-                      <p className="text-xs text-[var(--text-muted)] mt-1 truncate">
+                      <p className="text-xs text-zinc-600 dark:text-[#9B96A9] mt-1 truncate">
                         Hosted by {room.host?.name || 'Curator'}
                       </p>
-                      <p className="text-[11px] font-mono text-[var(--text-muted)]/80 mt-1.5">
+                      <p className="text-xs font-mono text-zinc-500 dark:text-[#9B96A9]/80 mt-1.5">
                         {room.listenerCount > 0 ? `${room.listenerCount} active listeners` : 'Open session'}
                       </p>
                     </div>
@@ -231,7 +234,7 @@ export const HeroSection: React.FC = () => {
 
                   <Link
                     href={`/room/${room.slug}`}
-                    className="w-full h-10 rounded-full bg-[#F43F5E]/15 text-[#E11D48] dark:text-[#FB7185] border border-[#F43F5E]/35 hover:bg-[#F43F5E] hover:text-white hover:shadow-[0_0_22px_rgba(244,63,94,0.35)] transition-all font-medium text-xs sm:text-sm flex items-center justify-center gap-1.5"
+                    className="btn-nocturne-featured w-full h-10 rounded-full transition-all font-medium text-xs sm:text-sm flex items-center justify-center gap-1.5"
                   >
                     <span>{room.listenerCount > 0 ? 'Join Session →' : 'Tune In →'}</span>
                   </Link>
@@ -243,19 +246,19 @@ export const HeroSection: React.FC = () => {
                 <div className="flex items-center justify-between">
                   <span className="text-[11px] font-medium text-[#8B5CF6] flex items-center gap-1.5 font-mono">
                     <Disc className="w-3.5 h-3.5 shrink-0" />
-                    Featured Session
+                    STARTER MIX
                   </span>
-                  <span className="px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-black/[0.05] dark:bg-white/[0.06] text-[var(--text-muted)]">
+                  <span className="px-2.5 py-0.5 rounded-full text-xs font-medium bg-black/[0.05] dark:bg-white/[0.06] text-zinc-600 dark:text-[#9B96A9]">
                     {defaultTape.mood}
                   </span>
                 </div>
 
                 <div className="flex items-center gap-4">
                   {/* Prominent 96px Vinyl Sleeve Preview */}
-                  <div className="relative w-24 h-24 shrink-0">
-                    <div className="absolute -right-2.5 top-1/2 -translate-y-1/2 w-20 h-20 rounded-full vinyl-grooves border border-black/15 dark:border-white/15 flex items-center justify-center shadow-[0_12px_28px_rgba(0,0,0,0.45)]">
-                      <div className="w-7 h-7 rounded-full ring-1 ring-black/10 dark:ring-white/15 bg-[#181624] flex items-center justify-center">
-                        <div className="w-1.5 h-1.5 rounded-full bg-zinc-200 dark:bg-zinc-900 ring-1 ring-black/20 dark:ring-white/25" />
+                  <div className="relative w-24 h-24 shrink-0 mr-1">
+                    <div className="absolute -right-2.5 top-1/2 -translate-y-1/2 w-20 h-20 rounded-full vinyl-grooves border border-black/20 dark:border-white/20 flex items-center justify-center shadow-[0_12px_28px_rgba(0,0,0,0.55)] group-hover:translate-x-2.5 group-hover:rotate-12 transition-transform duration-300">
+                      <div className="w-7 h-7 rounded-full ring-1 ring-black/15 dark:ring-white/20 bg-[#181624] flex items-center justify-center">
+                        <div className="w-1.5 h-1.5 rounded-full bg-zinc-200 dark:bg-zinc-900 ring-1 ring-black/25 dark:ring-white/30" />
                       </div>
                     </div>
                     <div className="relative w-24 h-24 rounded-xl overflow-hidden bg-[#181624] border border-black/10 dark:border-white/10 shadow-[0_12px_28px_rgba(0,0,0,0.45)]">
@@ -274,17 +277,17 @@ export const HeroSection: React.FC = () => {
                     <h3 className="font-syne font-bold text-lg text-[var(--text-primary)] truncate leading-snug">
                       {defaultTape.title}
                     </h3>
-                    <p className="text-xs text-[var(--text-muted)] mt-1 truncate">
+                    <p className="text-xs text-zinc-600 dark:text-[#9B96A9] mt-1 truncate">
                       {defaultTape.subtitle}
                     </p>
-                    <p className="text-[11px] font-mono text-[var(--text-muted)]/80 mt-1.5">
+                    <p className="text-xs font-mono text-zinc-500 dark:text-[#9B96A9]/80 mt-1.5">
                       {defaultTape.tracks.length} tracks · {defaultTape.totalDurationLabel?.match(/\d+m/)?.[0] || '38m'}
                     </p>
                   </div>
                 </div>
 
                 {/* Quiet editorial track preview */}
-                <p className="text-xs text-[var(--text-muted)] truncate leading-relaxed">
+                <p className="text-xs text-zinc-600 dark:text-[#9B96A9] truncate leading-relaxed">
                   {defaultTape.tracks.slice(0, 3).map((t) => `${t.title} (${t.artist})`).join('  /  ')}
                 </p>
 
@@ -292,7 +295,7 @@ export const HeroSection: React.FC = () => {
                   type="button"
                   onClick={handleLaunchTape}
                   disabled={isLaunching}
-                  className="w-full h-10 rounded-full bg-[#F43F5E]/15 text-[#E11D48] dark:text-[#FB7185] border border-[#F43F5E]/35 hover:bg-[#F43F5E] hover:text-white hover:shadow-[0_0_22px_rgba(244,63,94,0.35)] transition-all font-medium text-xs sm:text-sm flex items-center justify-center gap-2 disabled:opacity-50"
+                  className="btn-nocturne-featured w-full h-10 rounded-full transition-all font-medium text-xs sm:text-sm flex items-center justify-center gap-2 disabled:opacity-50"
                 >
                   {isLaunching ? (
                     <>
