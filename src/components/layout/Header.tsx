@@ -15,12 +15,17 @@ export const Header: React.FC = () => {
   } = useLounge();
 
   const [isMounted, setIsMounted] = useState(false);
+  const [isScrolled, setIsScrolled] = useState(false);
 
   // Invariant navigation target fallback
   const _activeRoomTarget = currentRoom?.slug ? `/room/${currentRoom.slug}` : '/rooms';
 
   useEffect(() => {
     setIsMounted(true);
+    const onScroll = () => setIsScrolled(window.scrollY > 180);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
   // Route Visibility Rule: Hide global header when inside a listening room
@@ -52,6 +57,7 @@ export const Header: React.FC = () => {
           >
             <Link
               href="/"
+              aria-current={isHomeActive ? 'page' : undefined}
               className={`px-2.5 md:px-3.5 py-1 text-[11px] md:text-[13px] font-medium font-inter rounded-lg transition-colors ${
                 isHomeActive
                   ? 'bg-black/[0.06] dark:bg-white/[0.08] text-[var(--text-primary)] font-semibold'
@@ -62,6 +68,7 @@ export const Header: React.FC = () => {
             </Link>
             <Link
               href="/rooms"
+              aria-current={isRoomsActive ? 'page' : undefined}
               className={`px-2.5 md:px-3.5 py-1 text-[11px] md:text-[13px] font-medium font-inter rounded-lg transition-colors ${
                 isRoomsActive
                   ? 'bg-black/[0.06] dark:bg-white/[0.08] text-[var(--text-primary)] font-semibold'
@@ -108,14 +115,16 @@ export const Header: React.FC = () => {
             )}
           </button>
 
-          {/* Subtle Secondary Start a Room Button (Hidden on < sm to avoid 360px collision) */}
-          <button
-            type="button"
-            onClick={() => setIsCreateRoomOpen(true)}
-            className="hidden sm:inline-flex h-[32px] md:h-[34px] px-3 md:px-3.5 bg-black/[0.05] hover:bg-black/[0.09] dark:bg-white/[0.06] dark:hover:bg-white/[0.12] border border-black/10 dark:border-white/10 text-[var(--text-primary)] font-inter font-medium text-[12px] md:text-[13px] rounded-lg items-center justify-center transition-colors active:translate-y-px shrink-0"
-          >
-            <span>Start a Room</span>
-          </button>
+          {/* Subtle Secondary Start a Room Button (avoid duplicate above-the-fold CTA on '/') */}
+          {(!isHomeActive || isScrolled) && (
+            <button
+              type="button"
+              onClick={() => setIsCreateRoomOpen(true)}
+              className="hidden sm:inline-flex h-[32px] md:h-[34px] px-3.5 btn-nocturne-glass font-inter font-medium text-[12px] md:text-[13px] rounded-full items-center justify-center transition-all shrink-0"
+            >
+              <span>Start a Room</span>
+            </button>
+          )}
         </div>
       </div>
 

@@ -335,11 +335,16 @@ html.light header nav a:hover *,
   color: #7C3AED !important;
 }
 
-html.light header nav a:not(.border-b-2),
-html.light header nav a:not(.border-b-2) span,
-[data-theme='light'] header nav a:not(.border-b-2),
-[data-theme='light'] header nav a:not(.border-b-2) span {
+html.light header nav a:not(.border-b-2):not([aria-current='page']),
+html.light header nav a:not(.border-b-2):not([aria-current='page']) span,
+[data-theme='light'] header nav a:not(.border-b-2):not([aria-current='page']),
+[data-theme='light'] header nav a:not(.border-b-2):not([aria-current='page']) span {
   color: #5E5873 !important;
+}
+
+html.light header nav a[aria-current='page'],
+[data-theme='light'] header nav a[aria-current='page'] {
+  color: #18181B !important;
 }
 
 html.light .text-\[\#A19EB5\],
@@ -487,6 +492,119 @@ html.light .bg-\[\#FBBF24\]\/10,
   }
 }
 
+
+/* ================================================================
+   3-Tier Machined Smoked-Glass Button System
+   ================================================================ */
+.btn-nocturne-primary,
+.btn-nocturne-primary:hover,
+.btn-nocturne-primary:active,
+.btn-nocturne-primary:focus-visible,
+html.light .btn-nocturne-primary,
+html.light .btn-nocturne-primary:hover,
+html.light .btn-nocturne-primary:active,
+[data-theme='light'] .btn-nocturne-primary,
+[data-theme='light'] .btn-nocturne-primary:hover,
+[data-theme='light'] .btn-nocturne-primary:active {
+  background: linear-gradient(180deg, #FB7185 0%, #F43F5E 38%, #BE123C 100%);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.42), 0 8px 24px -4px rgba(244, 63, 94, 0.42), 0 2px 6px rgba(0, 0, 0, 0.45);
+  color: #FFFFFF !important;
+}
+
+.btn-nocturne-primary:hover {
+  filter: brightness(1.06);
+}
+
+.btn-nocturne-primary:active {
+  transform: translateY(1px);
+  filter: brightness(0.98);
+}
+
+.btn-nocturne-featured,
+.btn-nocturne-featured:focus-visible {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.17) 0%, rgba(255, 255, 255, 0.06) 100%);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 6px 20px rgba(0, 0, 0, 0.45);
+  color: #FFFFFF !important;
+}
+
+.btn-nocturne-featured:hover,
+.btn-nocturne-featured:active {
+  border-color: rgba(251, 113, 133, 0.55);
+  background: linear-gradient(180deg, rgba(244, 63, 94, 0.34) 0%, rgba(190, 18, 60, 0.22) 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 8px 24px rgba(244, 63, 94, 0.28);
+  color: #FFFFFF !important;
+}
+
+.btn-nocturne-featured:active {
+  transform: translateY(1px);
+}
+
+html.light .btn-nocturne-featured,
+html.light .btn-nocturne-featured:focus-visible,
+[data-theme='light'] .btn-nocturne-featured,
+[data-theme='light'] .btn-nocturne-featured:focus-visible {
+  background: linear-gradient(180deg, #27272A 0%, #18181B 100%);
+  border: 1px solid rgba(0, 0, 0, 0.24);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 6px 18px rgba(0, 0, 0, 0.18);
+  color: #FFFFFF !important;
+}
+
+html.light .btn-nocturne-featured:hover,
+html.light .btn-nocturne-featured:active,
+[data-theme='light'] .btn-nocturne-featured:hover,
+[data-theme='light'] .btn-nocturne-featured:active {
+  background: linear-gradient(180deg, #F43F5E 0%, #BE123C 100%);
+  border-color: rgba(244, 63, 94, 0.65);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.32), 0 8px 22px rgba(244, 63, 94, 0.32);
+  color: #FFFFFF !important;
+}
+
+.btn-nocturne-glass,
+.btn-nocturne-glass:focus-visible {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.11) 0%, rgba(255, 255, 255, 0.035) 100%);
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 3px 10px rgba(0, 0, 0, 0.45);
+  color: #F4F2F7 !important;
+}
+
+.btn-nocturne-glass:hover,
+.btn-nocturne-glass:active,
+.group:hover .btn-nocturne-glass {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.18) 0%, rgba(255, 255, 255, 0.07) 100%);
+  border-color: rgba(255, 255, 255, 0.24);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.32), 0 6px 16px rgba(0, 0, 0, 0.55);
+  color: #F4F2F7 !important;
+}
+
+.btn-nocturne-glass:active {
+  transform: translateY(1px);
+}
+
+html.light .btn-nocturne-glass,
+html.light .btn-nocturne-glass:focus-visible,
+[data-theme='light'] .btn-nocturne-glass,
+[data-theme='light'] .btn-nocturne-glass:focus-visible {
+  background: linear-gradient(180deg, #FFFFFF 0%, #F4F4F5 100%);
+  border: 1px solid rgba(0, 0, 0, 0.12);
+  box-shadow: inset 0 1px 0 #FFFFFF, 0 2px 6px rgba(0, 0, 0, 0.06);
+  color: #18181B !important;
+}
+
+html.light .btn-nocturne-glass:hover,
+html.light .btn-nocturne-glass:active,
+html.light .group:hover .btn-nocturne-glass,
+[data-theme='light'] .btn-nocturne-glass:hover,
+[data-theme='light'] .btn-nocturne-glass:active,
+[data-theme='light'] .group:hover .btn-nocturne-glass {
+  background: linear-gradient(180deg, #FFFFFF 0%, #E4E4E7 100%);
+  border-color: rgba(0, 0, 0, 0.22);
+  box-shadow: inset 0 1px 0 #FFFFFF, 0 4px 12px rgba(0, 0, 0, 0.1);
+  color: #18181B !important;
+}
 
 /* ================================================================
    Pressed Vinyl Disc Surface & Light Sheen
