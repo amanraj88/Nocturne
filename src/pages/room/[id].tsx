@@ -6,6 +6,7 @@ import { useLounge } from '@/context/LoungeContext';
 import { VinylStage } from '@/components/lounge/VinylStage';
 import { QueueDock } from '@/components/lounge/QueueDock';
 import { SocialDock } from '@/components/lounge/SocialDock';
+import { MoodAtmosphereId, resolveMoodAtmosphere } from '@/lib/moodAtmospheres';
 import {
   ChevronLeft,
   Link as LinkIcon,
@@ -45,7 +46,18 @@ export default function RoomPage() {
   const [promotingId, setPromotingId] = useState<string | null>(null);
   const [confirmingPromoteId, setConfirmingPromoteId] = useState<string | null>(null);
   const [promoteNotice, setPromoteNotice] = useState<string | null>(null);
+  const [activeMood, setActiveMood] = useState<MoodAtmosphereId | null>(null);
+  const [isFocusChatHidden, setIsFocusChatHidden] = useState(false);
   const popoverRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    const qMood = typeof router.query.mood === 'string' ? router.query.mood : null;
+    const fromRoom = currentRoom?.vibeTag || currentRoom?.slug || currentRoom?.title;
+    const resolved = resolveMoodAtmosphere(qMood || fromRoom);
+    if (resolved) {
+      setActiveMood((prev) => prev ?? resolved.id);
+    }
+  }, [router.query.mood, currentRoom?.vibeTag, currentRoom?.slug, currentRoom?.title]);
 
   useEffect(() => {
     setIsMounted(true);
@@ -504,13 +516,34 @@ export default function RoomPage() {
           <main className="flex-1 min-h-0 w-full max-w-[1600px] mx-auto flex flex-col lg:flex-row overflow-hidden h-[calc(100dvh-48px)] lg:h-[calc(100dvh-52px)]">
             {/* Left Column — Flexible Music Stage (Upper ~45% on mobile, flex-1 on desktop) */}
             <section className="w-full lg:flex-1 shrink-0 lg:shrink min-w-0 flex flex-col justify-between relative overflow-hidden bg-[var(--bg-canvas)]">
-              <VinylStage />
+              <VinylStage
+                activeMood={activeMood}
+                onMoodChange={setActiveMood}
+                isFocusChatHidden={isFocusChatHidden}
+                onToggleFocusChat={() => setIsFocusChatHidden((h) => !h)}
+              />
             </section>
 
             {/* Right Column — Fixed 370px Social Dock (Lower ~55% on mobile, fixed 370px on desktop) */}
             <aside className="w-full lg:w-[370px] flex-1 min-h-0 min-w-0 lg:flex-initial lg:h-full shrink-0 bg-[var(--bg-panel)] border-t lg:border-t-0 lg:border-l border-[var(--border-subtle)] flex flex-col overflow-hidden relative">
               <QueueDock />
-              <SocialDock />
+              {isFocusChatHidden ? (
+                <div className="flex-1 flex flex-col items-center justify-center p-6 text-center bg-[var(--bg-panel)]">
+                  <p className="text-xs font-mono text-emerald-400 uppercase tracking-wider">DND · Focus Mode</p>
+                  <p className="text-xs text-[var(--text-muted)] mt-1.5 max-w-[220px]">
+                    Room chat is tucked away while you study.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => setIsFocusChatHidden(false)}
+                    className="btn-nocturne-glass mt-4 px-4 py-1.5 rounded-full text-xs font-medium"
+                  >
+                    Show Chat
+                  </button>
+                </div>
+              ) : (
+                <SocialDock />
+              )}
             </aside>
           </main>
         </div>

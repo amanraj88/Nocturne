@@ -168,3 +168,32 @@ test('DESIGN SYSTEM: 3-tier smoked-glass button system & unified / and /rooms di
   assert.match(cardCode, /STARTER MIX/);
   assert.match(cardCode, /w-24 h-24 rounded-xl/);
 });
+
+test('MOOD VAULTS & ATMOSPHERES: 6 vaults have >=20 tracks, sampleFreshRoomQueue returns 12 distinct tracks (~40-65m), and all 5 mood atmospheres resolve', async () => {
+  const { STARTER_TAPES, sampleFreshRoomQueue } = await import('../src/data/starterTapes.ts');
+  const { MOOD_ATMOSPHERES, VALID_MOOD_IDS, resolveMoodAtmosphere } = await import('../src/lib/moodAtmospheres.ts');
+  const queueDock = readFileSync('src/components/lounge/QueueDock.tsx', 'utf8');
+  const vinylStage = readFileSync('src/components/lounge/VinylStage.tsx', 'utf8');
+
+  assert.equal(STARTER_TAPES.length, 6, 'Must expose 6 curated starter vaults');
+  assert.equal(STARTER_TAPES[0].title, 'Ishq & Late Nights', 'Hero featured room must be Ishq & Late Nights');
+
+  for (const vault of STARTER_TAPES) {
+    assert.ok(vault.tracks.length >= 20, `${vault.id} vault must have at least 20 tracks (has ${vault.tracks.length})`);
+    const sampled = sampleFreshRoomQueue(vault.id, 12);
+    assert.equal(sampled.length, 12, `${vault.id} sampleFreshRoomQueue must return 12 tracks`);
+    const uniqueIds = new Set(sampled.map((t) => t.youtubeId));
+    assert.equal(uniqueIds.size, 12, `${vault.id} sampled tracks must be distinct`);
+    const totalMins = sampled.reduce((sum, t) => sum + t.durationSeconds, 0) / 60;
+    assert.ok(totalMins >= 35 && totalMins <= 75, `${vault.id} 12-track mix duration (${totalMins.toFixed(1)}m) must be ~40-65m`);
+  }
+
+  for (const mood of VALID_MOOD_IDS) {
+    assert.ok(MOOD_ATMOSPHERES[mood], `Mood atmosphere ${mood} must be defined`);
+    assert.equal(resolveMoodAtmosphere(mood)?.id, mood, `resolveMoodAtmosphere("${mood}") must resolve cleanly`);
+  }
+
+  assert.match(queueDock, /Shuffle Fresh Mix/);
+  assert.match(vinylStage, /Rain Ambience|Rain:/);
+  assert.match(vinylStage, /Focus Mode/);
+});

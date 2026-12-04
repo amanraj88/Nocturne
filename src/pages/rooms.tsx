@@ -11,10 +11,11 @@ import { RoomDirectoryCard } from '@/components/rooms/RoomDirectoryCard';
 
 const CATEGORIES: Array<'All Rooms' | TapeMood> = [
   'All Rooms',
-  'Late Night',
-  'Deep Focus',
-  'Electronic',
-  'Ambient',
+  'Romantic',
+  'Sad',
+  'Party',
+  'Study',
+  'English',
 ];
 
 const getLiveRoomCover = (room: Room): string | null => {
@@ -127,7 +128,7 @@ export default function RoomsPage() {
     try {
       const room = await launchStarterTape(tape);
       if (room?.slug) {
-        void router.push(`/room/${room.slug}`);
+        void router.push(`/room/${room.slug}?mood=${encodeURIComponent(tape.mood)}`);
       }
     } catch (err) {
       console.error('Failed to launch starter tape:', err);
@@ -296,7 +297,7 @@ export default function RoomsPage() {
                     isLive={false}
                     categoryLabel={tape.mood}
                     coverUrl={tape.tracks[0]?.thumbnailUrl || 'https://i.ytimg.com/vi/A7ZxRs45tTg/hqdefault.jpg'}
-                    footerMeta={`${tape.tracks.length} tracks · ${tape.totalDurationLabel?.match(/\d+m/)?.[0] || '35m'}`}
+                    footerMeta={`12 tracks · ${tape.totalDurationLabel?.match(/\d+m/)?.[0] || '52m'}`}
                     ctaLabel="Launch Room →"
                     isLoading={launchingTapeId === tape.id}
                     disabled={Boolean(launchingTapeId)}
