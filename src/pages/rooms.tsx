@@ -213,7 +213,7 @@ export default function RoomsPage() {
                 </div>
 
                 {/* Unified De-Boxed Category Pills */}
-                <div className="flex items-center gap-1.5 w-full sm:w-auto max-w-full min-w-0 overflow-x-auto pb-1 no-scrollbar touch-pan-x">
+                <div className="flex flex-nowrap items-center gap-1.5 w-full sm:w-auto max-w-full min-w-0 overflow-x-auto pb-1 pr-4 no-scrollbar [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none] touch-pan-x">
                   {CATEGORIES.map((cat) => {
                     const isActive = activeCategory === cat;
                     return (

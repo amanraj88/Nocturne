@@ -613,7 +613,7 @@ export const QueueDock: React.FC = () => {
                         {track.title}
                       </h4>
                       <p className="text-[10px] text-[var(--text-muted)] truncate mt-0.5 min-w-0">
-                        Added by {track.addedBy?.name || 'Curator'}
+                        {track.artist ? `${track.artist} · ` : ''}Added by {track.addedBy?.name || 'Curator'}
                       </p>
                     </div>
                   </div>
@@ -655,7 +655,9 @@ export const QueueDock: React.FC = () => {
         <span className="flex items-center gap-1.5 font-mono text-xs text-[var(--text-primary)] min-w-0 overflow-hidden">
           <span className="w-1.5 h-1.5 rounded-full bg-[#8B5CF6] shrink-0" />
           <span className="truncate min-w-0">
-            {upcomingQueue.length === 0 ? 'Queue empty' : `Up Next · ${upcomingQueue.length} ${upcomingQueue.length === 1 ? 'track' : 'tracks'}`}
+            {nextTrack
+              ? `Next: ${nextTrack.title}${nextTrack.artist ? ` · ${nextTrack.artist}` : ''}`
+              : 'Queue empty'}
           </span>
         </span>
 
@@ -929,7 +931,7 @@ export const QueueDock: React.FC = () => {
                             {track.title}
                           </h4>
                           <p className="text-[10px] text-[var(--text-muted)] truncate mt-0.5 min-w-0">
-                            Added by {track.addedBy?.name || 'Curator'}
+                            {track.artist ? `${track.artist} · ` : ''}Added by {track.addedBy?.name || 'Curator'}
                           </p>
                         </div>
                       </div>
