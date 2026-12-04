@@ -59,8 +59,8 @@ export const LiveLoungesGrid: React.FC = () => {
   const [activeCategory, setActiveCategory] = useState<'All Rooms' | TapeMood>('All Rooms');
   const [launchingTapeId, setLaunchingTapeId] = useState<string | null>(null);
 
-  // Filter only genuine, active user rooms
-  const activeRooms = rooms.filter((r) => !r.isFeatured && r.id);
+  // Filter only genuine, active public user rooms
+  const activeRooms = rooms.filter((r) => !r.isFeatured && r.id && !r.isPrivate && r.isPublic !== false);
   const spotlightRoomId = activeRooms.length > 0 ? activeRooms[0].id : null;
 
   const filteredLiveRooms = activeRooms
@@ -150,7 +150,7 @@ export const LiveLoungesGrid: React.FC = () => {
             eyebrowText={room.description || 'Real-time synchronized lounge'}
             isLive
             listenerCount={room.listenerCount}
-            categoryLabel={room.vibeTag || 'Live Room'}
+            categoryLabel={`COMMUNITY · ${room.vibeTag || 'Live Room'}`}
             coverUrl={getLiveRoomCover(room)}
             footerMeta={room.listenerCount > 0 ? `${room.listenerCount} listening` : 'Ready to play'}
             ctaLabel="Tune In →"

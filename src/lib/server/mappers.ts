@@ -10,6 +10,7 @@ export function mapDbRoomToRoom(row: any, listenerCount = 0): Room {
     ['tokyo-afterhours', 'ambient-drift', 'cyber-lounge'].includes(row.slug) ||
     ['room-tokyo-afterhours', 'room-ambient-drift', 'room-cyber-lounge'].includes(row.id) ||
     Boolean(row.is_featured);
+  const isPrivate = row.is_public === false ? true : Boolean(row.is_private);
 
   return {
     id: row.id,
@@ -21,7 +22,12 @@ export function mapDbRoomToRoom(row: any, listenerCount = 0): Room {
     ambientColor: row.ambient_color || '#A0B7A8',
     accentColor: row.accent_color || '#A0B7A8',
     mode: 'collaborative',
-    isPrivate: Boolean(row.is_private),
+    isPrivate,
+    isPublic: !isPrivate,
+    mood: row.mood || undefined,
+    ownerUserId: row.owner_user_id || row.host_id || undefined,
+    trackCount: typeof row.track_count === 'number' ? row.track_count : undefined,
+    updatedAt: row.updated_at || row.created_at || undefined,
     isFeatured: isEditorial,
     listenerCount,
     currentTrackId: '',

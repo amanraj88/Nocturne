@@ -57,7 +57,9 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   }
 
   if (req.method === 'POST') {
-    const { name, description, slug, artworkId, tags, host, vibeTag, mode, isPrivate, recoveryKeyHash } = req.body || {};
+    const { name, description, slug, artworkId, tags, host, vibeTag, mode, isPrivate, isPublic, mood, recoveryKeyHash } = req.body || {};
+    const resolvedIsPrivate = typeof isPublic === 'boolean' ? !isPublic : Boolean(isPrivate);
+    const cleanMood = typeof mood === 'string' && mood.trim() ? mood.trim().slice(0, 60) : undefined;
     if (typeof name !== 'string' || name.trim().length < 2 || name.trim().length > 60) {
       return res.status(400).json({ error: 'Room name must be between 2 and 60 characters.' });
     }
@@ -99,6 +101,32 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
           auth: { persistSession: false, autoRefreshToken: false },
         });
 
+        const syncCreatedRoomMeta = async (createdRow: any) => {
+          const admin = getServiceRoleClient();
+          if (admin && createdRow?.id) {
+            try {
+              await admin
+                .from('rooms')
+                .update({
+                  is_public: !resolvedIsPrivate,
+                  is_private: resolvedIsPrivate,
+                  owner_user_id: createdRow.host_id || null,
+                  ...(cleanMood ? { mood: cleanMood } : {}),
+                })
+                .eq('id', createdRow.id);
+            } catch {
+              // ignore if new columns are not yet migrated
+            }
+          }
+          const mapped = mapDbRoomToRoom(createdRow, 0);
+          return {
+            ...mapped,
+            isPrivate: resolvedIsPrivate,
+            isPublic: !resolvedIsPrivate,
+            ...(cleanMood ? { mood: cleanMood } : {}),
+          };
+        };
+
         // Atomic RPC: Inserts room, host membership, initial playback row, and system message in 1 transaction
         let { data: dbRoom, error } = await userClient.rpc('create_room_with_host', {
           p_slug: cleanSlug,
@@ -107,7 +135,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
           p_description: typeof description === 'string' ? description.trim().slice(0, 500) : '',
           p_artwork_id: chosenArtwork,
           p_mode: 'collaborative',
-          p_is_private: Boolean(isPrivate),
+          p_is_private: resolvedIsPrivate,
           p_host_name: cleanHost?.name || 'Guest Curator',
           p_recovery_key_hash: typeof recoveryKeyHash === 'string' && /^[0-9a-f]{64}$/i.test(recoveryKeyHash)
             ? recoveryKeyHash.toLowerCase()
@@ -125,7 +153,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
               p_description: typeof description === 'string' ? description.trim().slice(0, 500) : '',
               p_artwork_id: chosenArtwork,
               p_mode: 'collaborative',
-              p_is_private: Boolean(isPrivate),
+              p_is_private: resolvedIsPrivate,
               p_host_name: cleanHost?.name || 'Guest Curator',
               p_recovery_key_hash: typeof recoveryKeyHash === 'string' && /^[0-9a-f]{64}$/i.test(recoveryKeyHash)
                 ? recoveryKeyHash.toLowerCase()
@@ -133,7 +161,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
             });
 
             if (!retryRes.error && retryRes.data) {
-              const room = mapDbRoomToRoom(retryRes.data, 0);
+              const room = await syncCreatedRoomMeta(retryRes.data);
               return res.status(201).json({ room });
             }
             return res.status(409).json({ error: 'A room with that name already exists. Choose a different title.' });
@@ -149,7 +177,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
           console.warn('[NOCTURNE Room Creation] Database request returned error:', error.message || error.code);
           return res.status(500).json({ error: error.message || 'Failed to create room in database.' });
         } else if (dbRoom) {
-          const room = mapDbRoomToRoom(dbRoom, 0);
+          const room = await syncCreatedRoomMeta(dbRoom);
           return res.status(201).json({ room });
         }
       } catch (dbErr: any) {
@@ -168,6 +196,9 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       description: typeof description === 'string' ? description.trim().slice(0, 500) : undefined,
       slug: finalSlug,
       vibeTag: typeof vibeTag === 'string' ? vibeTag.trim().slice(0, 80) : undefined,
+      mood: cleanMood,
+      isPrivate: resolvedIsPrivate,
+      isPublic: !resolvedIsPrivate,
       mode: 'collaborative',
       artworkId: chosenArtwork,
       tags: Array.isArray(tags) ? tags : undefined,

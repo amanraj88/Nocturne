@@ -16,6 +16,11 @@ import {
   Edit2,
   X,
   Radio,
+  Globe,
+  Lock,
+  Bookmark,
+  BookmarkCheck,
+  Loader2,
 } from 'lucide-react';
 
 export default function RoomPage() {
@@ -35,11 +40,16 @@ export default function RoomPage() {
     endRoom,
     isHost,
     promoteToHost,
+    isRoomSaved,
+    toggleSaveRoom,
+    toggleRoomVisibility,
   } = useLounge();
 
   const [isMounted, setIsMounted] = useState(false);
   const [isLeaving, setIsLeaving] = useState(false);
   const [isCopied, setIsCopied] = useState(false);
+  const [isTogglingVisibility, setIsTogglingVisibility] = useState(false);
+  const [visibilityNotice, setVisibilityNotice] = useState<string | null>(null);
   const [isAvatarPopoverOpen, setIsAvatarPopoverOpen] = useState(false);
   const [isEditingName, setIsEditingName] = useState(false);
   const [newNameInput, setNewNameInput] = useState('');
@@ -496,6 +506,74 @@ export default function RoomPage() {
                   {isCopied ? '✓ Copied!' : 'Copy'}
                 </button>
               </div>
+
+              {/* Save Room Bookmark Toggle */}
+              {currentRoom?.slug && (
+                <button
+                  type="button"
+                  onClick={() => toggleSaveRoom(currentRoom)}
+                  className="btn-nocturne-glass h-7 sm:h-8 px-2 sm:px-2.5 rounded-lg text-xs font-medium inline-flex items-center gap-1.5 shrink-0"
+                  title={isRoomSaved(currentRoom.slug) ? 'Saved in My Rooms (click to remove)' : 'Save room to My Rooms'}
+                  aria-label="Save Room"
+                >
+                  {isRoomSaved(currentRoom.slug) ? (
+                    <>
+                      <BookmarkCheck className="w-3.5 h-3.5 text-[#8B5CF6]" />
+                      <span className="hidden md:inline">Saved</span>
+                    </>
+                  ) : (
+                    <>
+                      <Bookmark className="w-3.5 h-3.5" />
+                      <span className="hidden md:inline">Save Room</span>
+                    </>
+                  )}
+                </button>
+              )}
+
+              {/* Host Public / Private Visibility Toggle (non-featured rooms) */}
+              {isHost && currentRoom?.id && !currentRoom?.isFeatured && (
+                <button
+                  type="button"
+                  disabled={isTogglingVisibility}
+                  onClick={async () => {
+                    setIsTogglingVisibility(true);
+                    setVisibilityNotice(null);
+                    const result = await toggleRoomVisibility(currentRoom.id);
+                    setIsTogglingVisibility(false);
+                    if (!result.success && result.error) {
+                      setVisibilityNotice(result.error);
+                      setTimeout(() => setVisibilityNotice(null), 3500);
+                    }
+                  }}
+                  className="btn-nocturne-glass h-7 sm:h-8 px-2 sm:px-2.5 rounded-lg text-xs font-medium inline-flex items-center gap-1.5 shrink-0 disabled:opacity-50"
+                  title={
+                    currentRoom.isPublic !== false && !currentRoom.isPrivate
+                      ? 'Public room (listed in directory) — click to switch to Private'
+                      : 'Private room (hidden from directory) — click to switch to Public'
+                  }
+                  aria-label="Toggle Room Visibility"
+                >
+                  {isTogglingVisibility ? (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  ) : currentRoom.isPublic !== false && !currentRoom.isPrivate ? (
+                    <>
+                      <Globe className="w-3.5 h-3.5 text-emerald-400" />
+                      <span className="hidden md:inline">Public</span>
+                    </>
+                  ) : (
+                    <>
+                      <Lock className="w-3.5 h-3.5 text-amber-400" />
+                      <span className="hidden md:inline">Private</span>
+                    </>
+                  )}
+                </button>
+              )}
+
+              {visibilityNotice && (
+                <span className="hidden lg:inline-block text-[11px] font-mono text-rose-400 max-w-[200px] truncate">
+                  {visibilityNotice}
+                </span>
+              )}
 
               {/* Role-Aware Leave / End Room Action */}
               <button

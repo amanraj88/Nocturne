@@ -5,12 +5,13 @@ import { useLounge } from '@/context/LoungeContext';
 import { Room } from '@/types';
 import { STARTER_TAPES, StarterTape, TapeMood } from '@/data/starterTapes';
 import { formatRoomTitle } from '@/lib/utils';
-import { Search, RefreshCw, AlertCircle } from 'lucide-react';
+import { Search, RefreshCw, AlertCircle, Bookmark, Plus } from 'lucide-react';
 import { Footer } from '@/components/layout/Footer';
 import { RoomDirectoryCard } from '@/components/rooms/RoomDirectoryCard';
 
-const CATEGORIES: Array<'All Rooms' | TapeMood> = [
+const CATEGORIES: Array<'All Rooms' | 'My Rooms' | TapeMood> = [
   'All Rooms',
+  'My Rooms',
   'Romantic',
   'Sad',
   'Party',
@@ -47,13 +48,19 @@ const getLiveRoomCover = (room: Room): string | null => {
 
 export default function RoomsPage() {
   const router = useRouter();
-  const { setIsCreateRoomOpen, launchStarterTape } = useLounge();
+  const { setIsCreateRoomOpen, launchStarterTape, savedRooms, refreshSavedRooms } = useLounge();
   const [rooms, setRooms] = useState<Room[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
-  const [activeCategory, setActiveCategory] = useState<'All Rooms' | TapeMood>('All Rooms');
+  const [activeCategory, setActiveCategory] = useState<'All Rooms' | 'My Rooms' | TapeMood>('All Rooms');
   const [launchingTapeId, setLaunchingTapeId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (router.query.tab === 'my') {
+      setActiveCategory('My Rooms');
+    }
+  }, [router.query.tab]);
 
   const fetchRooms = async () => {
     setLoading(true);
@@ -80,9 +87,20 @@ export default function RoomsPage() {
     void fetchRooms();
   }, []);
 
-  const activeUserRooms = rooms.filter((r) => !r.isFeatured && r.id);
+  const activeUserRooms = rooms.filter((r) => !r.isFeatured && r.id && !r.isPrivate && r.isPublic !== false);
+
+  const filteredSavedRooms = savedRooms.filter((entry) => {
+    if (!searchQuery.trim()) return true;
+    const q = searchQuery.toLowerCase().trim();
+    return (
+      entry.title.toLowerCase().includes(q) ||
+      (entry.mood || '').toLowerCase().includes(q) ||
+      (entry.vibeTag || '').toLowerCase().includes(q)
+    );
+  });
 
   const filteredRooms = activeUserRooms.filter((room) => {
+    if (activeCategory === 'My Rooms') return false;
     if (activeCategory !== 'All Rooms') {
       const cat = activeCategory.toLowerCase();
       const matchesCategory =
@@ -103,6 +121,7 @@ export default function RoomsPage() {
   });
 
   const filteredTapes = STARTER_TAPES.filter((tape) => {
+    if (activeCategory === 'My Rooms') return false;
     const isAlreadyLive = activeUserRooms.some(
       (r) => r.title?.trim().toLowerCase() === tape.title.trim().toLowerCase()
     );
@@ -222,14 +241,19 @@ export default function RoomsPage() {
             <div className="flex items-center justify-between pb-3 border-b border-[var(--border-subtle)] mb-6">
               <div className="text-xs text-zinc-600 dark:text-[#9B96A9] flex items-center gap-1.5 font-mono">
                 <span className="font-semibold text-[var(--text-primary)]">
-                  {filteredRooms.length + filteredTapes.length}
+                  {activeCategory === 'My Rooms'
+                    ? filteredSavedRooms.length
+                    : filteredRooms.length + filteredTapes.length}
                 </span>
-                <span>sessions available</span>
+                <span>{activeCategory === 'My Rooms' ? 'saved rooms' : 'sessions available'}</span>
               </div>
 
               <button
                 type="button"
-                onClick={fetchRooms}
+                onClick={() => {
+                  void fetchRooms();
+                  void refreshSavedRooms();
+                }}
                 disabled={loading}
                 className="btn-nocturne-glass h-8 px-3 rounded-full inline-flex items-center gap-1.5 text-xs font-medium transition-all"
                 title="Refresh directory"
@@ -269,7 +293,61 @@ export default function RoomsPage() {
               </div>
             )}
 
-            {!loading && !error && (
+            {!loading && !error && activeCategory === 'My Rooms' && (
+              filteredSavedRooms.length === 0 ? (
+                <div className="p-10 rounded-xl bg-white dark:bg-[#13131A] border border-black/[0.08] dark:border-white/[0.08] text-center flex flex-col items-center gap-3">
+                  <div className="w-10 h-10 rounded-full bg-[#8B5CF6]/15 flex items-center justify-center text-[#8B5CF6]">
+                    <Bookmark className="w-5 h-5" />
+                  </div>
+                  <h3 className="font-syne font-bold text-[var(--text-primary)] text-base">
+                    No Saved Rooms Yet
+                  </h3>
+                  <p className="text-xs text-zinc-600 dark:text-[#9B96A9] max-w-md leading-relaxed">
+                    Create a Public or Private room, or click <strong className="text-[var(--text-primary)]">Save Room</strong> inside any lounge to keep your playlists ready to relaunch anytime.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => setIsCreateRoomOpen(true)}
+                    className="btn-nocturne-glass mt-1 h-9 px-4 rounded-full text-xs font-medium inline-flex items-center gap-1.5"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>Start a Room</span>
+                  </button>
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 w-full max-w-full min-w-0">
+                  {filteredSavedRooms.map((entry) => {
+                    const liveMatch = rooms.find((r) => r.slug === entry.slug || r.id === entry.id);
+                    return (
+                      <RoomDirectoryCard
+                        key={entry.slug}
+                        title={formatRoomTitle(entry.title, entry.slug, entry.id)}
+                        subtitle={entry.isOwned ? 'Created by You' : 'Saved Room Playlist'}
+                        eyebrowText={
+                          entry.isPublic
+                            ? 'Public · Listed when live'
+                            : 'Private · Only in My Rooms & invite links'
+                        }
+                        isLive={Boolean(liveMatch)}
+                        listenerCount={liveMatch?.listenerCount || 0}
+                        categoryLabel={`${entry.isPublic ? 'PUBLIC' : 'PRIVATE'}${entry.mood ? ` · ${entry.mood}` : ''}`}
+                        coverUrl={entry.coverUrl || (liveMatch ? getLiveRoomCover(liveMatch) : null)}
+                        footerMeta={`${entry.trackCount} ${entry.trackCount === 1 ? 'track' : 'tracks'}`}
+                        ctaLabel={liveMatch ? 'Tune In →' : 'Launch Room →'}
+                        onSelect={() =>
+                          void router.push(
+                            `/room/${entry.slug}${entry.mood ? `?mood=${encodeURIComponent(entry.mood)}` : ''}`
+                          )
+                        }
+                        ctaClassName="btn-nocturne-glass"
+                      />
+                    );
+                  })}
+                </div>
+              )
+            )}
+
+            {!loading && !error && activeCategory !== 'My Rooms' && (
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 w-full max-w-full min-w-0">
                 {filteredRooms.map((room) => (
                   <RoomDirectoryCard
@@ -279,7 +357,7 @@ export default function RoomsPage() {
                     eyebrowText={room.description || 'Real-time synchronized lounge'}
                     isLive
                     listenerCount={room.listenerCount}
-                    categoryLabel={room.vibeTag || 'Live Room'}
+                    categoryLabel={`COMMUNITY · ${room.vibeTag || 'Live Room'}`}
                     coverUrl={getLiveRoomCover(room)}
                     footerMeta={room.listenerCount > 0 ? `${room.listenerCount} listening` : 'Ready to play'}
                     ctaLabel="Tune In →"

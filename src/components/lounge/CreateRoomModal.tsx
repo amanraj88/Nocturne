@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/router';
 import { useLounge } from '@/context/LoungeContext';
-import { Disc, X, Plus, Loader2 } from 'lucide-react';
+import { Disc, X, Plus, Loader2, Globe, Lock } from 'lucide-react';
 
 const PRESET_TITLES = [
   'Midnight Frequencies',
@@ -16,6 +16,7 @@ export const CreateRoomModal: React.FC = () => {
   const { isCreateRoomOpen, setIsCreateRoomOpen, createRoom, addTrackToQueue } = useLounge();
   const [title, setTitle] = useState('');
   const [selectedMood, setSelectedMood] = useState<typeof MOOD_OPTIONS[number]>('Late Night');
+  const [isPublic, setIsPublic] = useState(true);
   const [starterYoutubeUrl, setStarterYoutubeUrl] = useState('');
   const [creating, setCreating] = useState(false);
   const [createError, setCreateError] = useState<string | null>(null);
@@ -45,6 +46,9 @@ export const CreateRoomModal: React.FC = () => {
       const newRoom = await createRoom({
         title: title.trim(),
         vibeTag: selectedMood,
+        mood: selectedMood,
+        isPrivate: !isPublic,
+        isPublic,
         mode: 'collaborative',
         artworkId,
       });
@@ -71,6 +75,7 @@ export const CreateRoomModal: React.FC = () => {
 
       setIsCreateRoomOpen(false);
       setTitle('');
+      setIsPublic(true);
       setStarterYoutubeUrl('');
       void router.push(`/room/${newRoom.slug}`);
     } catch (error) {
@@ -179,7 +184,45 @@ export const CreateRoomModal: React.FC = () => {
               </div>
             </div>
 
-            {/* Field 3: Optional Starter YouTube URL */}
+            {/* Field 3: Room Visibility (Public / Private) */}
+            <div>
+              <label className="text-xs font-medium text-[var(--text-primary)] mb-1.5 block">
+                Room Visibility
+              </label>
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => setIsPublic(true)}
+                  className={`h-10 px-3 rounded-lg text-xs font-medium transition-colors flex items-center justify-center gap-2 border ${
+                    isPublic
+                      ? 'bg-[var(--bg-thumb)] border-[#8B5CF6]/60 text-[var(--text-primary)]'
+                      : 'bg-[var(--bg-recessed)] border-[var(--border-subtle)] text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                  }`}
+                >
+                  <Globe className="w-3.5 h-3.5 text-emerald-400" />
+                  <span>Public · Listed</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setIsPublic(false)}
+                  className={`h-10 px-3 rounded-lg text-xs font-medium transition-colors flex items-center justify-center gap-2 border ${
+                    !isPublic
+                      ? 'bg-[var(--bg-thumb)] border-[#8B5CF6]/60 text-[var(--text-primary)]'
+                      : 'bg-[var(--bg-recessed)] border-[var(--border-subtle)] text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                  }`}
+                >
+                  <Lock className="w-3.5 h-3.5 text-amber-400" />
+                  <span>Private · Invite Only</span>
+                </button>
+              </div>
+              <p className="mt-1.5 text-[11px] text-[var(--text-muted)]">
+                {isPublic
+                  ? 'Visible in the community Rooms directory and saved to your My Rooms library.'
+                  : 'Hidden from public listings — accessible only via invite link and your My Rooms library.'}
+              </p>
+            </div>
+
+            {/* Field 4: Optional Starter YouTube URL */}
             <div>
               <label htmlFor="starter-youtube-url" className="text-xs font-medium text-[var(--text-primary)] mb-1.5 block">
                 Starter YouTube URL (optional)
