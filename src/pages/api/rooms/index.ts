@@ -57,9 +57,15 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   }
 
   if (req.method === 'POST') {
-    const { name, description, slug, artworkId, tags, host, vibeTag, mode, isPrivate, isPublic, mood, recoveryKeyHash } = req.body || {};
+    const { name, description, slug, artworkId, tags, host, vibeTag, mode, isPrivate, isPublic, mood, listenerPass, recoveryKeyHash } = req.body || {};
     const resolvedIsPrivate = typeof isPublic === 'boolean' ? !isPublic : Boolean(isPrivate);
     const cleanMood = typeof mood === 'string' && mood.trim() ? mood.trim().slice(0, 60) : undefined;
+    const rawPass =
+      (typeof req.headers['x-nocturne-listener-pass'] === 'string' && req.headers['x-nocturne-listener-pass']) ||
+      (typeof listenerPass === 'string' && listenerPass) ||
+      '';
+    const normalizedPass = rawPass.trim().toUpperCase();
+    const cleanListenerPass = /^NCT-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(normalizedPass) ? normalizedPass : undefined;
     if (typeof name !== 'string' || name.trim().length < 2 || name.trim().length > 60) {
       return res.status(400).json({ error: 'Room name must be between 2 and 60 characters.' });
     }
@@ -112,6 +118,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
                   is_private: resolvedIsPrivate,
                   owner_user_id: createdRow.host_id || null,
                   ...(cleanMood ? { mood: cleanMood } : {}),
+                  ...(cleanListenerPass ? { listener_pass: cleanListenerPass } : {}),
                 })
                 .eq('id', createdRow.id);
             } catch {
@@ -124,6 +131,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
             isPrivate: resolvedIsPrivate,
             isPublic: !resolvedIsPrivate,
             ...(cleanMood ? { mood: cleanMood } : {}),
+            ...(cleanListenerPass ? { listenerPass: cleanListenerPass } : {}),
           };
         };
 
@@ -199,6 +207,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       mood: cleanMood,
       isPrivate: resolvedIsPrivate,
       isPublic: !resolvedIsPrivate,
+      listenerPass: cleanListenerPass,
       mode: 'collaborative',
       artworkId: chosenArtwork,
       tags: Array.isArray(tags) ? tags : undefined,

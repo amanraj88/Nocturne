@@ -26,6 +26,7 @@ export function mapDbRoomToRoom(row: any, listenerCount = 0): Room {
     isPublic: !isPrivate,
     mood: row.mood || undefined,
     ownerUserId: row.owner_user_id || row.host_id || undefined,
+    listenerPass: row.listener_pass || undefined,
     trackCount: typeof row.track_count === 'number' ? row.track_count : undefined,
     updatedAt: row.updated_at || row.created_at || undefined,
     isFeatured: isEditorial,

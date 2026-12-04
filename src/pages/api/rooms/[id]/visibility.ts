@@ -17,6 +17,12 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   }
 
   const body = req.body || {};
+  const rawPass =
+    (typeof req.headers['x-nocturne-listener-pass'] === 'string' && req.headers['x-nocturne-listener-pass']) ||
+    (typeof body.listenerPass === 'string' && body.listenerPass) ||
+    '';
+  const normalizedPass = rawPass.trim().toUpperCase();
+  const listenerPass = /^NCT-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(normalizedPass) ? normalizedPass : '';
   const isPublic =
     typeof body.isPublic === 'boolean'
       ? body.isPublic
@@ -62,22 +68,27 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       return res.status(403).json({ error: 'Featured starter rooms remain public.' });
     }
 
-    // Check optional owner_user_id cleanly in case migration ran
+    // Check optional owner_user_id and listener_pass cleanly in case migration ran
     let ownerUserId: string | null = roomRow.host_id || null;
+    let roomListenerPass: string | null = null;
     try {
       const { data: ownerMeta } = await admin
         .from('rooms')
-        .select('owner_user_id')
+        .select('owner_user_id, listener_pass')
         .eq('id', roomRow.id)
         .maybeSingle();
       if (ownerMeta?.owner_user_id) {
         ownerUserId = ownerMeta.owner_user_id;
       }
+      if (ownerMeta?.listener_pass) {
+        roomListenerPass = ownerMeta.listener_pass;
+      }
     } catch {
       // fallback if migration not yet applied
     }
 
-    if (roomRow.host_id !== userId && ownerUserId !== userId) {
+    const authorizedByPass = Boolean(listenerPass && roomListenerPass && listenerPass === roomListenerPass);
+    if (roomRow.host_id !== userId && ownerUserId !== userId && !authorizedByPass) {
       return res.status(403).json({ error: 'Only the room host can change room visibility.' });
     }
 
@@ -130,7 +141,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     (typeof body.actorId === 'string' && body.actorId.trim()) ||
     '';
 
-  const result = roomManager.setRoomVisibility(id, actorId, isPublic);
+  const result = roomManager.setRoomVisibility(id, actorId, isPublic, listenerPass);
   if (result.error) {
     return res.status(result.status || 400).json({ error: result.error });
   }

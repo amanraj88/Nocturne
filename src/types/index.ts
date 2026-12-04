@@ -57,6 +57,7 @@ export interface Room {
   isPublic?: boolean;
   mood?: string;
   ownerUserId?: string;
+  listenerPass?: string;
   trackCount?: number;
   updatedAt?: string;
   isFeatured?: boolean;

@@ -240,7 +240,7 @@ test('PERSISTENT PUBLIC/PRIVATE ROOMS: schema migration, visibility toggle, publ
   assert.match(createModal, /Private · Invite Only/);
   assert.match(roomPage, /Save Room/);
   assert.match(roomPage, /Toggle Room Visibility/);
-  assert.match(header, /Sign In/);
+  assert.match(header, /Listener Pass/);
   assert.match(roomsPage, /'My Rooms'/);
   assert.match(roomsPage, /PUBLIC/);
   assert.match(roomsPage, /PRIVATE/);
@@ -298,4 +298,49 @@ test('PERSISTENT PUBLIC/PRIVATE ROOMS: schema migration, visibility toggle, publ
   assert.match(serverRooms, /status: 403/);
   assert.match(serverRooms, /public getMyRooms\(userId: string\): Room\[\]/);
   assert.match(serverRooms, /ROOM_VISIBILITY_UPDATE/);
+});
+
+test('LISTENER PASS: removes broken Google OAuth trigger and wires passwordless device identity & cross-device sync', async () => {
+  const header = readFileSync('src/components/layout/Header.tsx', 'utf8');
+  const lounge = readFileSync('src/context/LoungeContext.tsx', 'utf8');
+  const myRoomsApi = readFileSync('src/pages/api/rooms/my.ts', 'utf8');
+  const roomsApi = readFileSync('src/pages/api/rooms/index.ts', 'utf8');
+  const visibilityApi = readFileSync('src/pages/api/rooms/[id]/visibility.ts', 'utf8');
+  const migration = readFileSync('supabase/migrations/20261204_persistent_public_private_rooms.sql', 'utf8');
+
+  // Google OAuth must be completely removed from Header and LoungeContext
+  assert.doesNotMatch(header, /signInWithGoogle|signInWithOAuth|Google/i);
+  assert.doesNotMatch(lounge, /signInWithGoogle|signInWithOAuth/);
+
+  // Header must implement the Listener Pass pill & smoked-glass popover
+  assert.match(header, /aria-label="Listener Pass"/);
+  assert.match(header, /Display Name/);
+  assert.match(header, /Your Listener Pass Code/);
+  assert.match(header, /Link Another Device/);
+  assert.match(header, /adoptListenerPass/);
+  assert.match(header, /no password needed/i);
+
+  // Silent anonymous boot & pass headers wired through APIs
+  assert.match(lounge, /initAnonymousAuth\(\)/);
+  assert.match(lounge, /x-nocturne-listener-pass/);
+  assert.match(myRoomsApi, /listener_pass/);
+  assert.match(roomsApi, /listener_pass/);
+  assert.match(visibilityApi, /listener_pass/);
+  assert.match(migration, /ADD COLUMN IF NOT EXISTS listener_pass text NULL/);
+
+  // Pure Listener Pass normalization/validation tests
+  const {
+    LISTENER_PASS_STORAGE_KEY,
+    generateListenerPass,
+    normalizeListenerPass,
+    isValidListenerPass,
+  } = await import('../src/lib/savedRooms.ts');
+
+  assert.equal(LISTENER_PASS_STORAGE_KEY, 'nocturne_listener_pass_v1');
+  const generated = generateListenerPass();
+  assert.match(generated, /^NCT-[A-Z0-9]{4}-[A-Z0-9]{4}$/);
+  assert.equal(isValidListenerPass(generated), true);
+  assert.equal(normalizeListenerPass('nct a7k2 9m4p'), 'NCT-A7K2-9M4P');
+  assert.equal(isValidListenerPass('nct a7k2 9m4p'), true);
+  assert.equal(isValidListenerPass('invalid-pass'), false);
 });

@@ -1,8 +1,8 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { useLounge } from '@/context/LoungeContext';
-import { Sun, Moon, Disc, LogIn, LogOut } from 'lucide-react';
+import { Sun, Moon, Disc, KeyRound, Copy, Check, RefreshCw, X } from 'lucide-react';
 
 export const Header: React.FC = () => {
   const router = useRouter();
@@ -12,15 +12,22 @@ export const Header: React.FC = () => {
     theme,
     toggleTheme,
     lastVisitedRoom,
-    authUser,
-    signInWithGoogle,
-    signOutAccount,
+    clientName,
+    setClientName,
+    listenerPass,
+    adoptListenerPass,
   } = useLounge();
 
   const [isMounted, setIsMounted] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
-  const [authNotice, setAuthNotice] = useState<string | null>(null);
-  const [isSigningIn, setIsSigningIn] = useState(false);
+  const [isPassOpen, setIsPassOpen] = useState(false);
+  const [displayNameDraft, setDisplayNameDraft] = useState('');
+  const [nameSavedBadge, setNameSavedBadge] = useState(false);
+  const [passCopied, setPassCopied] = useState(false);
+  const [linkCodeInput, setLinkCodeInput] = useState('');
+  const [isSyncingPass, setIsSyncingPass] = useState(false);
+  const [syncFeedback, setSyncFeedback] = useState<{ ok: boolean; text: string } | null>(null);
+  const passContainerRef = useRef<HTMLDivElement | null>(null);
 
   // Invariant navigation target fallback
   const _activeRoomTarget = currentRoom?.slug ? `/room/${currentRoom.slug}` : '/rooms';
@@ -32,6 +39,76 @@ export const Header: React.FC = () => {
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
+
+  useEffect(() => {
+    if (isPassOpen) {
+      setDisplayNameDraft(clientName || '');
+    }
+  }, [isPassOpen, clientName]);
+
+  useEffect(() => {
+    if (!isPassOpen) return;
+    const handlePointerDown = (e: MouseEvent) => {
+      if (passContainerRef.current && !passContainerRef.current.contains(e.target as Node)) {
+        setIsPassOpen(false);
+      }
+    };
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setIsPassOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handlePointerDown);
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handlePointerDown);
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [isPassOpen]);
+
+  const commitDisplayName = () => {
+    const trimmed = displayNameDraft.trim();
+    if (trimmed && trimmed !== clientName) {
+      setClientName(trimmed);
+      setNameSavedBadge(true);
+      setTimeout(() => setNameSavedBadge(false), 1600);
+    }
+  };
+
+  const handleCopyPass = async () => {
+    if (!listenerPass || typeof navigator === 'undefined' || !navigator.clipboard) return;
+    try {
+      await navigator.clipboard.writeText(listenerPass);
+      setPassCopied(true);
+      setTimeout(() => setPassCopied(false), 1800);
+    } catch {
+      // ignore clipboard denial
+    }
+  };
+
+  const handleSyncOtherDevice = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!linkCodeInput.trim() || isSyncingPass) return;
+    setIsSyncingPass(true);
+    setSyncFeedback(null);
+    const result = await adoptListenerPass(linkCodeInput);
+    setIsSyncingPass(false);
+    if (!result.ok) {
+      setSyncFeedback({ ok: false, text: result.error || 'Invalid Listener Pass code.' });
+      return;
+    }
+    setLinkCodeInput('');
+    setSyncFeedback({
+      ok: true,
+      text: `Linked! Synced ${result.syncedCount ?? 0} saved ${(result.syncedCount ?? 0) === 1 ? 'room' : 'rooms'}.`,
+    });
+  };
+
+  const shortCode = listenerPass && listenerPass !== 'NCT-0000-0000' ? listenerPass.slice(-4) : 'PASS';
+  const passPillLabel =
+    isMounted && clientName && !clientName.startsWith('Guest ')
+      ? clientName
+      : `Listener #${shortCode}`;
 
   // Route Visibility Rule: Hide global header when inside a listening room
   // Legacy invariant: text-[#7C3AED] dark:text-white font-semibold border-b-2 border-[#7C3AED] dark:border-[#8B5CF6]
@@ -105,46 +182,152 @@ export const Header: React.FC = () => {
             </Link>
           )}
 
-          {/* Optional Lightweight Account Pill / Sign In */}
-          {isMounted && authUser && !authUser.isAnonymous ? (
-            <div className="hidden sm:flex items-center gap-1.5 h-8 md:h-[34px] pl-2 pr-1.5 rounded-full bg-black/[0.04] dark:bg-white/[0.06] border border-black/10 dark:border-white/10">
-              <span className="w-5 h-5 rounded-full bg-[#8B5CF6]/20 text-[#8B5CF6] text-[10px] font-mono font-bold flex items-center justify-center shrink-0">
-                {(authUser.name || authUser.email || 'U').slice(0, 1).toUpperCase()}
-              </span>
-              <span className="text-xs font-medium text-[var(--text-primary)] max-w-[110px] truncate">
-                {authUser.name || authUser.email?.split('@')[0] || 'Signed In'}
-              </span>
-              <button
-                type="button"
-                onClick={() => void signOutAccount()}
-                className="p-1 rounded-full text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors"
-                title="Sign out"
-                aria-label="Sign out"
-              >
-                <LogOut className="w-3 h-3" />
-              </button>
-            </div>
-          ) : (
+          {/* Zero-Friction Passwordless Listener Pass Pill & Popover */}
+          <div ref={passContainerRef} className="relative shrink-0">
             <button
               type="button"
-              disabled={isSigningIn}
-              onClick={async () => {
-                setIsSigningIn(true);
-                setAuthNotice(null);
-                const result = await signInWithGoogle();
-                setIsSigningIn(false);
-                if (!result.ok && result.error) {
-                  setAuthNotice(result.error);
-                  setTimeout(() => setAuthNotice(null), 4500);
-                }
-              }}
-              className="hidden sm:inline-flex h-8 md:h-[34px] px-3 btn-nocturne-glass rounded-full text-xs font-medium items-center gap-1.5 shrink-0 disabled:opacity-50"
-              title="Sign in with Google to sync saved rooms across devices"
+              onClick={() => setIsPassOpen((open) => !open)}
+              aria-expanded={isPassOpen}
+              aria-haspopup="dialog"
+              className="btn-nocturne-glass inline-flex h-8 md:h-[34px] px-2.5 sm:px-3 rounded-full text-xs font-medium items-center gap-1.5 shrink-0"
+              title="Listener Pass · Instant device memory & cross-device sync"
             >
-              <LogIn className="w-3.5 h-3.5" />
-              <span>{isSigningIn ? 'Signing in…' : 'Sign In'}</span>
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0" />
+              <span className="max-w-[95px] sm:max-w-[125px] truncate">
+                {passPillLabel}
+              </span>
             </button>
-          )}
+
+            {isPassOpen && (
+              <div
+                role="dialog"
+                aria-label="Listener Pass"
+                className="absolute right-0 top-10 w-[300px] sm:w-[320px] rounded-xl bg-[var(--bg-panel)]/95 backdrop-blur-xl border border-[var(--border-subtle)] shadow-2xl p-4 z-50 space-y-4 animate-in fade-in slide-in-from-top-2 duration-150"
+              >
+                <div className="flex items-center justify-between pb-2 border-b border-[var(--border-subtle)]">
+                  <div className="flex items-center gap-2">
+                    <KeyRound className="w-3.5 h-3.5 text-[#8B5CF6]" />
+                    <span className="text-xs font-mono font-semibold text-[var(--text-primary)] tracking-tight">
+                      Listener Pass
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setIsPassOpen(false)}
+                    className="p-1 rounded-md text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors"
+                    aria-label="Close Listener Pass"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+
+                {/* 1. Display Name (auto-saves on blur / Enter) */}
+                <div>
+                  <div className="flex items-center justify-between mb-1">
+                    <label
+                      htmlFor="listener-pass-name"
+                      className="text-[11px] font-medium text-[var(--text-primary)]"
+                    >
+                      Display Name
+                    </label>
+                    {nameSavedBadge && (
+                      <span className="text-[10px] font-mono text-emerald-400">
+                        Saved
+                      </span>
+                    )}
+                  </div>
+                  <input
+                    id="listener-pass-name"
+                    type="text"
+                    value={displayNameDraft}
+                    maxLength={30}
+                    onChange={(e) => setDisplayNameDraft(e.target.value)}
+                    onBlur={commitDisplayName}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault();
+                        commitDisplayName();
+                      }
+                    }}
+                    placeholder="Choose a nickname..."
+                    className="w-full h-8 px-2.5 rounded-lg bg-[var(--bg-recessed)] border border-[var(--border-subtle)] focus:border-[#8B5CF6]/60 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none transition-colors"
+                  />
+                </div>
+
+                {/* 2. Your Listener Pass Code */}
+                <div className="p-2.5 rounded-lg bg-[var(--bg-recessed)] border border-[var(--border-subtle)] space-y-1.5">
+                  <span className="text-[10px] font-mono uppercase tracking-wider text-[var(--text-muted)] block">
+                    Your Listener Pass Code
+                  </span>
+                  <div className="flex items-center justify-between gap-2">
+                    <code className="font-mono text-xs font-semibold text-[var(--text-primary)] tracking-wide">
+                      {listenerPass}
+                    </code>
+                    <button
+                      type="button"
+                      onClick={() => void handleCopyPass()}
+                      className="btn-nocturne-glass h-7 px-2.5 rounded-md text-[11px] font-medium inline-flex items-center gap-1 shrink-0"
+                    >
+                      {passCopied ? (
+                        <>
+                          <Check className="w-3 h-3 text-emerald-400" />
+                          <span>Copied</span>
+                        </>
+                      ) : (
+                        <>
+                          <Copy className="w-3 h-3" />
+                          <span>Copy</span>
+                        </>
+                      )}
+                    </button>
+                  </div>
+                  <p className="text-[11px] text-[var(--text-muted)] leading-relaxed">
+                    NOCTURNE remembers you automatically here. Copy this code to sync your saved rooms on another device—no password needed.
+                  </p>
+                </div>
+
+                {/* 3. Link Another Device */}
+                <form onSubmit={handleSyncOtherDevice} className="space-y-1.5">
+                  <label
+                    htmlFor="listener-pass-link-input"
+                    className="text-[11px] font-medium text-[var(--text-primary)] block"
+                  >
+                    Link Another Device
+                  </label>
+                  <div className="flex items-center gap-1.5">
+                    <input
+                      id="listener-pass-link-input"
+                      type="text"
+                      value={linkCodeInput}
+                      onChange={(e) => {
+                        setLinkCodeInput(e.target.value);
+                        if (syncFeedback) setSyncFeedback(null);
+                      }}
+                      placeholder="Paste NCT-XXXX-XXXX"
+                      className="flex-1 h-8 px-2.5 rounded-lg bg-[var(--bg-recessed)] border border-[var(--border-subtle)] focus:border-[#8B5CF6]/60 text-xs font-mono text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none min-w-0 uppercase"
+                    />
+                    <button
+                      type="submit"
+                      disabled={isSyncingPass || !linkCodeInput.trim()}
+                      className="btn-nocturne-glass h-8 px-3 rounded-lg text-xs font-medium inline-flex items-center gap-1 shrink-0 disabled:opacity-40"
+                    >
+                      <RefreshCw className={`w-3 h-3 ${isSyncingPass ? 'animate-spin' : ''}`} />
+                      <span>Sync</span>
+                    </button>
+                  </div>
+                  {syncFeedback && (
+                    <p
+                      className={`text-[11px] ${
+                        syncFeedback.ok ? 'text-emerald-400' : 'text-rose-400'
+                      }`}
+                    >
+                      {syncFeedback.text}
+                    </p>
+                  )}
+                </form>
+              </div>
+            )}
+          </div>
 
           {/* Theme Toggle Button */}
           <button
@@ -173,13 +356,6 @@ export const Header: React.FC = () => {
           )}
         </div>
       </div>
-
-      {/* Subtle Auth Notice Toast (only if OAuth provider isn't configured) */}
-      {authNotice && (
-        <div className="w-full px-4 py-1.5 bg-[var(--bg-recessed)] border-t border-[var(--border-subtle)] text-center text-[11px] text-[var(--text-muted)]">
-          {authNotice}
-        </div>
-      )}
 
       {/* Room Return Pill (Mobile 36px Sub-bar matching Stitch spec) */}
       {isMounted && lastVisitedRoom && (

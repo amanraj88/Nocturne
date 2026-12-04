@@ -11,6 +11,10 @@ import {
   removeSavedRoom,
   updateSavedRoomVisibility,
   mergeServerAndLocalSavedRooms,
+  getOrCreateListenerPass,
+  setListenerPass as persistListenerPass,
+  isValidListenerPass,
+  normalizeListenerPass,
 } from '@/lib/savedRooms';
 import {
   InFlightSeek,
@@ -88,15 +92,14 @@ interface LoungeContextType {
   endRoom: () => Promise<boolean>;
   isHost: boolean;
   promoteToHost: (targetUserId: string, targetUserName?: string) => Promise<{ success: boolean; error?: string }>;
-  // Persistent Saved Rooms & Optional Account Identity
-  authUser: { id: string; email?: string | null; name?: string | null; avatarUrl?: string | null; isAnonymous: boolean } | null;
+  // Persistent Saved Rooms & Passwordless Listener Pass Identity
+  listenerPass: string;
   savedRooms: SavedRoomEntry[];
   isRoomSaved: (roomIdOrSlug?: string) => boolean;
   toggleSaveRoom: (room?: Room) => boolean;
   toggleRoomVisibility: (roomId?: string, nextIsPublic?: boolean) => Promise<{ success: boolean; isPublic?: boolean; error?: string }>;
-  signInWithGoogle: () => Promise<{ ok: boolean; error?: string }>;
-  signOutAccount: () => Promise<void>;
-  refreshSavedRooms: () => Promise<void>;
+  adoptListenerPass: (code: string) => Promise<{ ok: boolean; error?: string; syncedCount?: number }>;
+  refreshSavedRooms: (passOverride?: string) => Promise<number>;
 }
 
 const LoungeContext = createContext<LoungeContextType | undefined>(undefined);
@@ -199,21 +202,20 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     };
   }, []);
 
-  // User identity state for Supabase authentication (deterministic SSR default)
+  // User identity state for Supabase silent anonymous authentication + Listener Pass (deterministic SSR defaults)
   const [authUid, setAuthUid] = useState<string | null>(null);
   const authUidRef = useRef<string | null>(authUid);
   authUidRef.current = authUid;
-  const [authUser, setAuthUser] = useState<{
-    id: string;
-    email?: string | null;
-    name?: string | null;
-    avatarUrl?: string | null;
-    isAnonymous: boolean;
-  } | null>(null);
+  const [listenerPass, setListenerPassState] = useState<string>('NCT-0000-0000');
+  const listenerPassRef = useRef<string>(listenerPass);
+  listenerPassRef.current = listenerPass;
   const [savedRooms, setSavedRooms] = useState<SavedRoomEntry[]>([]);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
+    const pass = getOrCreateListenerPass();
+    setListenerPassState(pass);
+    listenerPassRef.current = pass;
     setSavedRooms(loadSavedRooms());
     try {
       const stored = sessionStorage.getItem('nocturne_auth_uid');
@@ -221,54 +223,46 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     } catch (e) {}
   }, []);
 
-  const syncAuthUserState = useCallback((user: any) => {
-    if (!user?.id) {
-      setAuthUser(null);
-      return;
-    }
-    const isAnon = Boolean(user.is_anonymous || !user.email);
-    setAuthUid(user.id);
-    try {
-      sessionStorage.setItem('nocturne_auth_uid', user.id);
-    } catch (e) {}
-    setAuthUser({
-      id: user.id,
-      email: user.email || null,
-      name: user.user_metadata?.full_name || user.user_metadata?.name || null,
-      avatarUrl: user.user_metadata?.avatar_url || null,
-      isAnonymous: isAnon,
-    });
-  }, []);
-
-  // Initialize Supabase anonymous or signed-in session if configured
+  // Silent Supabase anonymous session boot (never surfaces error popups)
   useEffect(() => {
     if (!isSupabaseConfigured()) return;
+    let isCancelled = false;
     initAnonymousAuth()
       .then(({ user }) => {
-        if (user) syncAuthUserState(user);
+        if (isCancelled || !user?.id) return;
+        setAuthUid(user.id);
+        try {
+          sessionStorage.setItem('nocturne_auth_uid', user.id);
+        } catch (e) {}
       })
       .catch(() => {});
 
     const { data: subscription } = supabase.auth.onAuthStateChange((_event, session) => {
-      if (session?.user) {
-        syncAuthUserState(session.user);
-      } else {
-        setAuthUser(null);
+      if (session?.user?.id) {
+        setAuthUid(session.user.id);
+        try {
+          sessionStorage.setItem('nocturne_auth_uid', session.user.id);
+        } catch (e) {}
       }
     });
 
     return () => {
+      isCancelled = true;
       subscription?.subscription?.unsubscribe();
     };
-  }, [syncAuthUserState]);
+  }, []);
 
-  const refreshSavedRooms = useCallback(async () => {
-    if (typeof window === 'undefined') return;
+  const refreshSavedRooms = useCallback(async (passOverride?: string): Promise<number> => {
+    if (typeof window === 'undefined') return 0;
     const local = loadSavedRooms();
+    const activePass = passOverride || listenerPassRef.current;
     try {
       const headers: Record<string, string> = {};
       if (clientId) {
         headers['x-nocturne-client-id'] = clientId;
+      }
+      if (activePass && isValidListenerPass(activePass) && activePass !== 'NCT-0000-0000') {
+        headers['x-nocturne-listener-pass'] = activePass;
       }
       if (isSupabaseConfigured()) {
         const { data: { session } } = await supabase.auth.getSession();
@@ -276,10 +270,13 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
           headers['Authorization'] = `Bearer ${session.access_token}`;
         }
       }
-      const res = await fetch('/api/rooms/my', { headers });
+      const query = activePass && activePass !== 'NCT-0000-0000'
+        ? `?pass=${encodeURIComponent(activePass)}`
+        : '';
+      const res = await fetch(`/api/rooms/my${query}`, { headers });
       if (!res.ok) {
         setSavedRooms(local);
-        return;
+        return local.length;
       }
       const data = await res.json().catch(() => ({}));
       const serverList: SavedRoomEntry[] = Array.isArray(data?.rooms)
@@ -296,15 +293,18 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
             isOwned: true,
           }))
         : [];
-      setSavedRooms(mergeServerAndLocalSavedRooms(serverList, local));
+      const merged = mergeServerAndLocalSavedRooms(serverList, local);
+      setSavedRooms(merged);
+      return serverList.length;
     } catch {
       setSavedRooms(local);
+      return local.length;
     }
   }, [clientId]);
 
   useEffect(() => {
     void refreshSavedRooms();
-  }, [refreshSavedRooms, authUid]);
+  }, [refreshSavedRooms, authUid, listenerPass]);
 
   const [currentRoom, setCurrentRoom] = useState<Room>(EMPTY_ROOM);
   const [roomLoadState, setRoomLoadState] = useState<'ready' | 'loading' | 'not-found' | 'error' | 'ended'>('ready');
@@ -3263,7 +3263,15 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       }
     } catch (e) {}
 
-    const reqHeaders: Record<string, string> = { 'Content-Type': 'application/json' };
+    const activePass = listenerPassRef.current && listenerPassRef.current !== 'NCT-0000-0000'
+      ? listenerPassRef.current
+      : getOrCreateListenerPass();
+
+    const reqHeaders: Record<string, string> = {
+      'Content-Type': 'application/json',
+      'x-nocturne-client-id': clientId,
+      'x-nocturne-listener-pass': activePass,
+    };
     if (isSupabaseConfigured()) {
       try {
         let { data: { session } } = await supabase.auth.getSession();
@@ -3308,6 +3316,7 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         artworkId: requestedRoom.artworkId,
         isPrivate: requestedRoom.isPrivate,
         isPublic: requestedRoom.isPublic,
+        listenerPass: activePass,
         host: hostUser,
         recoveryKeyHash,
       }),
@@ -3764,7 +3773,11 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
   const isHost = Boolean(
     currentRoom?.host?.id &&
-    (currentRoom.host.id === (authUid || clientId) || currentRoom.host.name === clientName)
+    (currentRoom.host.id === (authUid || clientId) ||
+      currentRoom.host.name === clientName ||
+      (currentRoom.listenerPass &&
+        listenerPass !== 'NCT-0000-0000' &&
+        currentRoom.listenerPass === listenerPass))
   );
 
   const isRoomSavedCheck = useCallback(
@@ -3824,6 +3837,9 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
           'Content-Type': 'application/json',
         };
         if (clientId) headers['x-nocturne-client-id'] = clientId;
+        if (listenerPassRef.current && listenerPassRef.current !== 'NCT-0000-0000') {
+          headers['x-nocturne-listener-pass'] = listenerPassRef.current;
+        }
         if (isSupabaseConfigured()) {
           const { data: { session } } = await supabase.auth.getSession();
           if (session?.access_token) {
@@ -3834,7 +3850,11 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         const res = await fetch(`/api/rooms/${encodeURIComponent(targetId)}/visibility`, {
           method: 'POST',
           headers,
-          body: JSON.stringify({ isPublic: nextIsPublic, actorId: authUid || clientId }),
+          body: JSON.stringify({
+            isPublic: nextIsPublic,
+            actorId: authUid || clientId,
+            listenerPass: listenerPassRef.current,
+          }),
         });
         const data = await res.json().catch(() => ({}));
         if (!res.ok) {
@@ -3868,40 +3888,26 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     [currentRoom, authUid, clientId]
   );
 
-  const signInWithGoogle = useCallback(async (): Promise<{ ok: boolean; error?: string }> => {
-    if (!isSupabaseConfigured()) {
-      return {
-        ok: false,
-        error: 'Cloud sign-in is not configured in this environment — your rooms are saved locally.',
-      };
-    }
-    try {
-      const redirectTo = typeof window !== 'undefined' ? window.location.href : undefined;
-      const { error } = await supabase.auth.signInWithOAuth({
-        provider: 'google',
-        options: redirectTo ? { redirectTo } : undefined,
-      });
-      if (error) {
-        return { ok: false, error: error.message || 'Google sign-in is not enabled on this Supabase project.' };
+  const adoptListenerPass = useCallback(
+    async (code: string): Promise<{ ok: boolean; error?: string; syncedCount?: number }> => {
+      const normalized = normalizeListenerPass(code);
+      if (!isValidListenerPass(normalized)) {
+        return {
+          ok: false,
+          error: 'Enter a valid Listener Pass code (for example NCT-A7K2-9M4P).',
+        };
       }
-      return { ok: true };
-    } catch (err: any) {
-      return { ok: false, error: err?.message || 'Could not start sign-in.' };
-    }
-  }, []);
-
-  const signOutAccount = useCallback(async () => {
-    if (!isSupabaseConfigured()) return;
-    try {
-      await supabase.auth.signOut();
-      setAuthUser(null);
-      await initAnonymousAuth().then(({ user }) => {
-        if (user) syncAuthUserState(user);
-      });
-    } catch {
-      // ignore
-    }
-  }, [syncAuthUserState]);
+      const saved = persistListenerPass(normalized);
+      if (!saved) {
+        return { ok: false, error: 'Could not save Listener Pass on this device.' };
+      }
+      setListenerPassState(saved);
+      listenerPassRef.current = saved;
+      const syncedCount = await refreshSavedRooms(saved);
+      return { ok: true, syncedCount };
+    },
+    [refreshSavedRooms]
+  );
 
   return (
     <LoungeContext.Provider
@@ -3970,13 +3976,12 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         endRoom,
         isHost,
         promoteToHost,
-        authUser,
+        listenerPass,
         savedRooms,
         isRoomSaved: isRoomSavedCheck,
         toggleSaveRoom,
         toggleRoomVisibility,
-        signInWithGoogle,
-        signOutAccount,
+        adoptListenerPass,
         refreshSavedRooms,
       }}
     >
