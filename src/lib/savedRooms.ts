@@ -1,4 +1,66 @@
 export const SAVED_ROOMS_STORAGE_KEY = 'nocturne_saved_rooms_v1';
+export const LISTENER_PASS_STORAGE_KEY = 'nocturne_listener_pass_v1';
+
+const PASS_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const LISTENER_PASS_REGEX = /^NCT-[A-Z0-9]{4}-[A-Z0-9]{4}$/;
+
+export function normalizeListenerPass(input: string): string {
+  const cleaned = (input || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+  if (cleaned.startsWith('NCT') && cleaned.length === 11) {
+    return `NCT-${cleaned.slice(3, 7)}-${cleaned.slice(7, 11)}`;
+  }
+  const trimmed = (input || '').trim().toUpperCase();
+  return trimmed;
+}
+
+export function isValidListenerPass(input: string): boolean {
+  return LISTENER_PASS_REGEX.test(normalizeListenerPass(input));
+}
+
+export function generateListenerPass(): string {
+  const segment = () => {
+    let out = '';
+    for (let i = 0; i < 4; i++) {
+      out += PASS_ALPHABET[Math.floor(Math.random() * PASS_ALPHABET.length)];
+    }
+    return out;
+  };
+  return `NCT-${segment()}-${segment()}`;
+}
+
+export function getOrCreateListenerPass(): string {
+  if (typeof window === 'undefined') return 'NCT-0000-0000';
+  try {
+    const existing = window.localStorage.getItem(LISTENER_PASS_STORAGE_KEY);
+    if (existing && isValidListenerPass(existing)) {
+      const normalized = normalizeListenerPass(existing);
+      if (normalized !== existing) {
+        window.localStorage.setItem(LISTENER_PASS_STORAGE_KEY, normalized);
+      }
+      return normalized;
+    }
+    const fresh = generateListenerPass();
+    window.localStorage.setItem(LISTENER_PASS_STORAGE_KEY, fresh);
+    return fresh;
+  } catch {
+    return generateListenerPass();
+  }
+}
+
+export function setListenerPass(code: string): string | null {
+  const normalized = normalizeListenerPass(code);
+  if (!isValidListenerPass(normalized)) {
+    return null;
+  }
+  if (typeof window !== 'undefined') {
+    try {
+      window.localStorage.setItem(LISTENER_PASS_STORAGE_KEY, normalized);
+    } catch {
+      // ignore storage failures
+    }
+  }
+  return normalized;
+}
 
 export interface SavedRoomEntry {
   id: string;

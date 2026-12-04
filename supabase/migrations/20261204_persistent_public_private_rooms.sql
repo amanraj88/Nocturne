@@ -4,6 +4,7 @@
 ALTER TABLE public.rooms
   ADD COLUMN IF NOT EXISTS is_public boolean NOT NULL DEFAULT true,
   ADD COLUMN IF NOT EXISTS owner_user_id uuid NULL REFERENCES auth.users(id) ON DELETE SET NULL,
+  ADD COLUMN IF NOT EXISTS listener_pass text NULL,
   ADD COLUMN IF NOT EXISTS mood text NULL,
   ADD COLUMN IF NOT EXISTS updated_at timestamptz NOT NULL DEFAULT timezone('utc'::text, now());
 
@@ -59,9 +60,13 @@ CREATE INDEX IF NOT EXISTS idx_rooms_public_updated
 CREATE INDEX IF NOT EXISTS idx_rooms_owner_user
   ON public.rooms (owner_user_id);
 
+CREATE INDEX IF NOT EXISTS idx_rooms_listener_pass
+  ON public.rooms (listener_pass)
+  WHERE listener_pass IS NOT NULL;
+
 -- Update explicit column grants cleanly while preserving host_key_hash protection
-GRANT SELECT (id, slug, title, vibe_tag, description, artwork_id, ambient_color, accent_color, is_private, is_public, is_featured, host_id, owner_user_id, mood, host_name, created_at, updated_at)
+GRANT SELECT (id, slug, title, vibe_tag, description, artwork_id, ambient_color, accent_color, is_private, is_public, is_featured, host_id, owner_user_id, listener_pass, mood, host_name, created_at, updated_at)
   ON public.rooms TO anon, authenticated, service_role;
 
-GRANT UPDATE (title, vibe_tag, description, artwork_id, ambient_color, accent_color, is_private, is_public, owner_user_id, mood, updated_at)
+GRANT UPDATE (title, vibe_tag, description, artwork_id, ambient_color, accent_color, is_private, is_public, owner_user_id, listener_pass, mood, updated_at)
   ON public.rooms TO authenticated, service_role;

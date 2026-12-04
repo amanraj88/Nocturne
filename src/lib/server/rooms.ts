@@ -277,6 +277,7 @@ class RoomManager extends EventEmitter {
       isPublic: !resolvedIsPrivate,
       mood: roomData.mood || roomData.vibeTag || undefined,
       ownerUserId: roomData.ownerUserId || hostUser.id,
+      listenerPass: roomData.listenerPass || undefined,
       trackCount: INITIAL_TRACKS.length,
       updatedAt: new Date().toISOString(),
       mode: 'collaborative',
@@ -550,7 +551,8 @@ class RoomManager extends EventEmitter {
   public setRoomVisibility(
     roomId: string,
     actorUserId: string,
-    isPublic: boolean
+    isPublic: boolean,
+    listenerPass?: string
   ): { room?: Room; error?: string; status?: number } {
     const state = this.getRoomState(roomId);
     if (!state) {
@@ -559,11 +561,16 @@ class RoomManager extends EventEmitter {
     if (state.room.isFeatured) {
       return { error: 'Editorial featured rooms remain public.', status: 403 };
     }
-    const isOwner = Boolean(
+    const matchesUser = Boolean(
       actorUserId &&
       (state.room.host?.id === actorUserId || state.room.ownerUserId === actorUserId)
     );
-    if (!isOwner) {
+    const matchesPass = Boolean(
+      listenerPass &&
+      state.room.listenerPass &&
+      state.room.listenerPass === listenerPass
+    );
+    if (!matchesUser && !matchesPass) {
       return { error: 'Only the room host can change visibility.', status: 403 };
     }
 
@@ -580,12 +587,23 @@ class RoomManager extends EventEmitter {
     return { room: { ...state.room, listenerCount: state.participants.size } };
   }
 
-  public getMyRooms(userId: string): Room[] {
-    if (!userId) return [];
+  public getRoomsForIdentity(userId?: string, listenerPass?: string): Room[] {
+    if (!userId && !listenerPass) return [];
     const list: Room[] = [];
     Array.from(this.rooms.values()).forEach((state) => {
       if (state.room.isFeatured) return;
-      if (state.room.host?.id !== userId && state.room.ownerUserId !== userId) return;
+      const matchesUser = Boolean(
+        userId &&
+        (state.room.host?.id === userId ||
+          state.room.ownerUserId === userId ||
+          state.room.listenerPass === userId)
+      );
+      const matchesPass = Boolean(
+        listenerPass &&
+        state.room.listenerPass &&
+        state.room.listenerPass === listenerPass
+      );
+      if (!matchesUser && !matchesPass) return;
       const isPrivate = state.room.isPublic === false ? true : Boolean(state.room.isPrivate);
       list.push({
         ...state.room,
@@ -596,6 +614,10 @@ class RoomManager extends EventEmitter {
       });
     });
     return list;
+  }
+
+  public getMyRooms(userId: string): Room[] {
+    return this.getRoomsForIdentity(userId);
   }
 
   public emitRoomUpdate(roomId: string, payload: any) {
