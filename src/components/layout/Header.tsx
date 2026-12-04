@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { useLounge } from '@/context/LoungeContext';
-import { Sun, Moon, Disc } from 'lucide-react';
+import { Sun, Moon, Disc, LogIn, LogOut } from 'lucide-react';
 
 export const Header: React.FC = () => {
   const router = useRouter();
@@ -12,10 +12,15 @@ export const Header: React.FC = () => {
     theme,
     toggleTheme,
     lastVisitedRoom,
+    authUser,
+    signInWithGoogle,
+    signOutAccount,
   } = useLounge();
 
   const [isMounted, setIsMounted] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
+  const [authNotice, setAuthNotice] = useState<string | null>(null);
+  const [isSigningIn, setIsSigningIn] = useState(false);
 
   // Invariant navigation target fallback
   const _activeRoomTarget = currentRoom?.slug ? `/room/${currentRoom.slug}` : '/rooms';
@@ -100,6 +105,47 @@ export const Header: React.FC = () => {
             </Link>
           )}
 
+          {/* Optional Lightweight Account Pill / Sign In */}
+          {isMounted && authUser && !authUser.isAnonymous ? (
+            <div className="hidden sm:flex items-center gap-1.5 h-8 md:h-[34px] pl-2 pr-1.5 rounded-full bg-black/[0.04] dark:bg-white/[0.06] border border-black/10 dark:border-white/10">
+              <span className="w-5 h-5 rounded-full bg-[#8B5CF6]/20 text-[#8B5CF6] text-[10px] font-mono font-bold flex items-center justify-center shrink-0">
+                {(authUser.name || authUser.email || 'U').slice(0, 1).toUpperCase()}
+              </span>
+              <span className="text-xs font-medium text-[var(--text-primary)] max-w-[110px] truncate">
+                {authUser.name || authUser.email?.split('@')[0] || 'Signed In'}
+              </span>
+              <button
+                type="button"
+                onClick={() => void signOutAccount()}
+                className="p-1 rounded-full text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors"
+                title="Sign out"
+                aria-label="Sign out"
+              >
+                <LogOut className="w-3 h-3" />
+              </button>
+            </div>
+          ) : (
+            <button
+              type="button"
+              disabled={isSigningIn}
+              onClick={async () => {
+                setIsSigningIn(true);
+                setAuthNotice(null);
+                const result = await signInWithGoogle();
+                setIsSigningIn(false);
+                if (!result.ok && result.error) {
+                  setAuthNotice(result.error);
+                  setTimeout(() => setAuthNotice(null), 4500);
+                }
+              }}
+              className="hidden sm:inline-flex h-8 md:h-[34px] px-3 btn-nocturne-glass rounded-full text-xs font-medium items-center gap-1.5 shrink-0 disabled:opacity-50"
+              title="Sign in with Google to sync saved rooms across devices"
+            >
+              <LogIn className="w-3.5 h-3.5" />
+              <span>{isSigningIn ? 'Signing in…' : 'Sign In'}</span>
+            </button>
+          )}
+
           {/* Theme Toggle Button */}
           <button
             type="button"
@@ -127,6 +173,13 @@ export const Header: React.FC = () => {
           )}
         </div>
       </div>
+
+      {/* Subtle Auth Notice Toast (only if OAuth provider isn't configured) */}
+      {authNotice && (
+        <div className="w-full px-4 py-1.5 bg-[var(--bg-recessed)] border-t border-[var(--border-subtle)] text-center text-[11px] text-[var(--text-muted)]">
+          {authNotice}
+        </div>
+      )}
 
       {/* Room Return Pill (Mobile 36px Sub-bar matching Stitch spec) */}
       {isMounted && lastVisitedRoom && (

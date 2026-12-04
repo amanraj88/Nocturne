@@ -197,3 +197,105 @@ test('MOOD VAULTS & ATMOSPHERES: 6 vaults have >=20 tracks, sampleFreshRoomQueue
   assert.match(vinylStage, /Rain Ambience|Rain:/);
   assert.match(vinylStage, /Focus Mode/);
 });
+
+test('YOUTUBE SEARCH: cached /api/youtube/search endpoint & QueueDock unified search-or-paste UX', () => {
+  const searchApi = readFileSync('src/pages/api/youtube/search.ts', 'utf8');
+  const queueDock = readFileSync('src/components/lounge/QueueDock.tsx', 'utf8');
+
+  assert.match(searchApi, /CACHE_TTL_MS\s*=\s*15\s*\*\s*60\s*\*\s*1000/);
+  assert.match(searchApi, /MAX_CACHE_ENTRIES\s*=\s*200/);
+  assert.match(searchApi, /sanitized\.length < 2 \|\| sanitized\.length > 100/);
+  assert.match(searchApi, /videoEmbeddable=true/);
+  assert.match(searchApi, /youtubei\/v1\/search/);
+  assert.match(searchApi, /res\.status\(400\)/);
+
+  assert.match(queueDock, /Search a song on YouTube or paste URL\.\.\./);
+  assert.match(queueDock, /\/api\/youtube\/search\?q=/);
+  assert.match(queueDock, /400\);/);
+  assert.match(queueDock, /aria-label="YouTube search results"/);
+  assert.match(queueDock, /w-12 h-9 rounded-md/);
+  assert.match(queueDock, /<span>Added<\/span>/);
+  assert.match(queueDock, /aria-label="Add YouTube URL"/);
+});
+
+test('PERSISTENT PUBLIC/PRIVATE ROOMS: schema migration, visibility toggle, public filtering, savedRooms, & My Rooms tab', async () => {
+  const migration = readFileSync('supabase/migrations/20261204_persistent_public_private_rooms.sql', 'utf8');
+  const visibilityApi = readFileSync('src/pages/api/rooms/[id]/visibility.ts', 'utf8');
+  const myRoomsApi = readFileSync('src/pages/api/rooms/my.ts', 'utf8');
+  const roomsPage = readFileSync('src/pages/rooms.tsx', 'utf8');
+  const liveGrid = readFileSync('src/components/home/LiveLoungesGrid.tsx', 'utf8');
+  const heroSection = readFileSync('src/components/home/HeroSection.tsx', 'utf8');
+  const createModal = readFileSync('src/components/lounge/CreateRoomModal.tsx', 'utf8');
+  const roomPage = readFileSync('src/pages/room/[id].tsx', 'utf8');
+  const header = readFileSync('src/components/layout/Header.tsx', 'utf8');
+
+  assert.match(migration, /ADD COLUMN IF NOT EXISTS is_public boolean NOT NULL DEFAULT true/);
+  assert.match(migration, /ADD COLUMN IF NOT EXISTS owner_user_id uuid NULL REFERENCES auth\.users\(id\)/);
+  assert.match(migration, /ADD COLUMN IF NOT EXISTS mood text NULL/);
+  assert.match(migration, /sync_room_visibility_flags/);
+
+  assert.match(visibilityApi, /Only the room host can change room visibility/);
+  assert.match(myRoomsApi, /owner_user_id/);
+  assert.match(createModal, /Public · Listed/);
+  assert.match(createModal, /Private · Invite Only/);
+  assert.match(roomPage, /Save Room/);
+  assert.match(roomPage, /Toggle Room Visibility/);
+  assert.match(header, /Sign In/);
+  assert.match(roomsPage, /'My Rooms'/);
+  assert.match(roomsPage, /PUBLIC/);
+  assert.match(roomsPage, /PRIVATE/);
+  assert.match(roomsPage, /!r\.isPrivate && r\.isPublic !== false/);
+  assert.match(liveGrid, /!r\.isPrivate && r\.isPublic !== false/);
+  assert.match(heroSection, /!r\.isPrivate && r\.isPublic !== false/);
+
+  const { mergeServerAndLocalSavedRooms } = await import('../src/lib/savedRooms.ts');
+  const merged = mergeServerAndLocalSavedRooms(
+    [
+      {
+        id: 'room-server-priv',
+        slug: 'server-priv',
+        title: 'Server Private Room',
+        mood: 'Sad',
+        isPublic: false,
+        trackCount: 4,
+        updatedAt: '2026-12-04T12:00:00.000Z',
+        isOwned: true,
+      },
+    ],
+    [
+      {
+        id: 'room-server-priv',
+        slug: 'server-priv',
+        title: 'Server Private Room',
+        mood: 'Sad',
+        isPublic: true,
+        trackCount: 2,
+        updatedAt: '2026-12-04T10:00:00.000Z',
+        isOwned: false,
+      },
+      {
+        id: 'room-local-pub',
+        slug: 'local-pub',
+        title: 'Local Bookmark',
+        mood: 'Study',
+        isPublic: true,
+        trackCount: 8,
+        updatedAt: '2026-12-04T11:00:00.000Z',
+      },
+    ]
+  );
+
+  assert.equal(merged.length, 2);
+  assert.equal(merged[0].slug, 'server-priv');
+  assert.equal(merged[0].isPublic, false);
+  assert.equal(merged[0].trackCount, 4);
+  assert.equal(merged[0].isOwned, true);
+
+  const serverRooms = readFileSync('src/lib/server/rooms.ts', 'utf8');
+  assert.match(serverRooms, /public getAllRooms\(options\?: \{ includePrivate\?: boolean \}\): Room\[\]/);
+  assert.match(serverRooms, /if \(!includePrivate && isPrivate\) return;/);
+  assert.match(serverRooms, /public setRoomVisibility\(/);
+  assert.match(serverRooms, /status: 403/);
+  assert.match(serverRooms, /public getMyRooms\(userId: string\): Room\[\]/);
+  assert.match(serverRooms, /ROOM_VISIBILITY_UPDATE/);
+});

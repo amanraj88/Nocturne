@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useLounge } from '@/context/LoungeContext';
 import { formatTime, parseYouTubeVideoId } from '@/lib/utils';
 import { sampleFreshRoomQueue } from '@/data/starterTapes';
@@ -11,7 +11,17 @@ import {
   AlertCircle,
   Plus,
   Shuffle,
+  Search,
+  Check,
 } from 'lucide-react';
+
+interface YouTubeSearchItem {
+  videoId: string;
+  title: string;
+  channel: string;
+  durationSeconds: number;
+  thumbnailUrl: string;
+}
 
 export const QueueDock: React.FC = () => {
   const {
@@ -31,6 +41,18 @@ export const QueueDock: React.FC = () => {
   const [inputError, setInputError] = useState<string | null>(null);
   const [isQueueExpanded, setIsQueueExpanded] = useState(false);
   const [isMobileDrawerOpen, setIsMobileDrawerOpen] = useState(false);
+
+  // In-room YouTube search dropdown state
+  const [searchResults, setSearchResults] = useState<YouTubeSearchItem[]>([]);
+  const [isSearching, setIsSearching] = useState(false);
+  const [isDropdownOpen, setIsDropdownOpen] = useState(false);
+  const [lastSearchQuery, setLastSearchQuery] = useState('');
+  const [addingVideoId, setAddingVideoId] = useState<string | null>(null);
+  const [addedVideoIds, setAddedVideoIds] = useState<Record<string, boolean>>({});
+  const searchContainerRef = useRef<HTMLDivElement | null>(null);
+  const mobileSearchContainerRef = useRef<HTMLDivElement | null>(null);
+  const searchAbortRef = useRef<AbortController | null>(null);
+  const searchTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Role check: Host vs Member
   const isHost = Boolean(
@@ -73,7 +95,146 @@ export const QueueDock: React.FC = () => {
   const upcomingQueue = currentIdx >= 0 ? queue.slice(currentIdx + 1) : queue;
   const nextTrack = upcomingQueue.length > 0 ? upcomingQueue[0] : null;
 
-  // Handle adding a YouTube URL directly from the inline composer capsule
+  const trimmedComposerInput = youtubeInputUrl.trim();
+  const isPlaylistInput =
+    /[?&]list=([a-zA-Z0-9_-]+)/.test(trimmedComposerInput) &&
+    (!trimmedComposerInput.includes('v=') || trimmedComposerInput.includes('/playlist'));
+  const parsedDirectVideoId = trimmedComposerInput ? parseYouTubeVideoId(trimmedComposerInput) : null;
+  const isDirectYouTubeInput = Boolean(parsedDirectVideoId || isPlaylistInput);
+
+  const runYouTubeSearch = useCallback(async (query: string) => {
+    const clean = query.trim();
+    if (clean.length < 2) {
+      setSearchResults([]);
+      setIsDropdownOpen(false);
+      return;
+    }
+
+    if (searchAbortRef.current) {
+      searchAbortRef.current.abort();
+    }
+    const controller = new AbortController();
+    searchAbortRef.current = controller;
+    setIsSearching(true);
+    setIsDropdownOpen(true);
+    setLastSearchQuery(clean);
+    setInputError(null);
+
+    try {
+      const res = await fetch(`/api/youtube/search?q=${encodeURIComponent(clean)}`, {
+        signal: controller.signal,
+      });
+      const data = await res.json().catch(() => ({}));
+      if (controller.signal.aborted) return;
+
+      if (!res.ok) {
+        setSearchResults([]);
+        setInputError(data?.error || 'Could not search YouTube right now.');
+        return;
+      }
+
+      setSearchResults(Array.isArray(data?.results) ? data.results : []);
+    } catch (err: any) {
+      if (err?.name === 'AbortError') return;
+      setSearchResults([]);
+      setInputError('YouTube search failed. You can also paste a YouTube link directly.');
+    } finally {
+      if (!controller.signal.aborted) {
+        setIsSearching(false);
+      }
+    }
+  }, []);
+
+  useEffect(() => {
+    if (searchTimerRef.current) {
+      clearTimeout(searchTimerRef.current);
+      searchTimerRef.current = null;
+    }
+
+    if (!trimmedComposerInput || isDirectYouTubeInput || trimmedComposerInput.length < 2) {
+      if (searchAbortRef.current) {
+        searchAbortRef.current.abort();
+      }
+      setIsSearching(false);
+      if (!trimmedComposerInput || isDirectYouTubeInput) {
+        setSearchResults([]);
+        setIsDropdownOpen(false);
+      }
+      return;
+    }
+
+    searchTimerRef.current = setTimeout(() => {
+      void runYouTubeSearch(trimmedComposerInput);
+    }, 400);
+
+    return () => {
+      if (searchTimerRef.current) {
+        clearTimeout(searchTimerRef.current);
+        searchTimerRef.current = null;
+      }
+    };
+  }, [trimmedComposerInput, isDirectYouTubeInput, runYouTubeSearch]);
+
+  useEffect(() => {
+    if (!isDropdownOpen) return;
+    const handlePointerDown = (event: MouseEvent) => {
+      const target = event.target as Node | null;
+      if (
+        searchContainerRef.current?.contains(target) ||
+        mobileSearchContainerRef.current?.contains(target)
+      ) {
+        return;
+      }
+      setIsDropdownOpen(false);
+    };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setIsDropdownOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handlePointerDown);
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handlePointerDown);
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [isDropdownOpen]);
+
+  const handleAddSearchResult = async (result: YouTubeSearchItem) => {
+    if (addingVideoId) return;
+    setAddingVideoId(result.videoId);
+    setInputError(null);
+    try {
+      const didAdd = await addTrackToQueue({
+        title: result.title || 'YouTube Track',
+        artist: result.channel || 'YouTube',
+        youtubeId: result.videoId,
+        durationSeconds: result.durationSeconds || 180,
+        artworkId: currentRoom?.artworkId || 'noc-01',
+        albumArt: result.thumbnailUrl || `https://i.ytimg.com/vi/${result.videoId}/hqdefault.jpg`,
+        sourceType: 'youtube',
+      });
+      if (didAdd) {
+        setAddedVideoIds((prev) => ({ ...prev, [result.videoId]: true }));
+        setTimeout(() => {
+          setAddedVideoIds((prev) => {
+            if (!prev[result.videoId]) return prev;
+            const next = { ...prev };
+            delete next[result.videoId];
+            return next;
+          });
+        }, 1600);
+      } else {
+        setInputError('Failed to add track to queue. Please try again.');
+      }
+    } catch {
+      setInputError('Could not add this track. Please try again.');
+    } finally {
+      setAddingVideoId(null);
+    }
+  };
+
+  // Handle adding a YouTube URL directly or immediately searching by text on submit
   const handleInlineAddYouTube = async (e: React.FormEvent) => {
     e.preventDefault();
     const url = youtubeInputUrl.trim();
@@ -82,7 +243,15 @@ export const QueueDock: React.FC = () => {
     const isPlaylistUrl = /[?&]list=([a-zA-Z0-9_-]+)/.test(url) && (!url.includes('v=') || url.includes('/playlist'));
     const videoId = parseYouTubeVideoId(url);
     if (!videoId && !isPlaylistUrl) {
-      setInputError('Please enter a valid YouTube video or playlist URL.');
+      if (url.length >= 2) {
+        if (searchTimerRef.current) {
+          clearTimeout(searchTimerRef.current);
+          searchTimerRef.current = null;
+        }
+        await runYouTubeSearch(url);
+        return;
+      }
+      setInputError('Type at least 2 characters to search YouTube or paste a valid URL.');
       return;
     }
 
@@ -178,6 +347,7 @@ export const QueueDock: React.FC = () => {
       {/* Invariant: Add Music                                               */}
       {/* Invariant: bg-mineral                                              */}
       {/* ================================================================== */}
+      <div ref={searchContainerRef} className="relative shrink-0">
       <div className="h-[44px] px-3 flex items-center border-b border-[var(--border-subtle)] bg-[var(--bg-panel)] shrink-0">
         <form onSubmit={handleInlineAddYouTube} className="w-full">
           <div className="w-full h-8 rounded-lg bg-[var(--bg-recessed)] border border-[var(--border-subtle)] focus-within:border-[#8B5CF6]/50 px-2.5 flex items-center gap-2 transition-colors shadow-inner">
@@ -185,17 +355,37 @@ export const QueueDock: React.FC = () => {
             <input
               type="text"
               value={youtubeInputUrl}
+              onFocus={() => {
+                if (searchResults.length > 0 && !isDirectYouTubeInput && trimmedComposerInput.length >= 2) {
+                  setIsDropdownOpen(true);
+                }
+              }}
               onChange={(e) => {
                 setYoutubeInputUrl(e.target.value);
                 if (inputError) setInputError(null);
               }}
-              placeholder="Paste YouTube URL..."
+              placeholder="Search a song on YouTube or paste URL..."
               className="flex-1 bg-transparent border-none p-0 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:ring-0 focus:outline-none min-w-0"
               aria-label="Add YouTube URL"
             />
+            {youtubeInputUrl && (
+              <button
+                type="button"
+                onClick={() => {
+                  setYoutubeInputUrl('');
+                  setSearchResults([]);
+                  setIsDropdownOpen(false);
+                  setInputError(null);
+                }}
+                className="p-0.5 text-[var(--text-muted)] hover:text-[var(--text-primary)] shrink-0 transition-colors"
+                aria-label="Clear search"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            )}
             <button
               type="submit"
-              disabled={isAddingUrl || !youtubeInputUrl.trim()}
+              disabled={isAddingUrl || isSearching || !youtubeInputUrl.trim()}
               className="h-6 px-2.5 rounded-md bg-[#8B5CF6] hover:bg-[#7C3AED] disabled:opacity-40 text-white text-[11px] font-medium shrink-0 flex items-center gap-1 transition-colors"
               title="Add YouTube URL"
             >
@@ -204,12 +394,108 @@ export const QueueDock: React.FC = () => {
                   <Loader2 className="w-3 h-3 animate-spin" />
                   <span>Adding…</span>
                 </>
-              ) : (
+              ) : isSearching ? (
+                <>
+                  <Loader2 className="w-3 h-3 animate-spin" />
+                  <span>Searching…</span>
+                </>
+              ) : isDirectYouTubeInput || !trimmedComposerInput ? (
                 <span>+ Add</span>
+              ) : (
+                <>
+                  <Search className="w-3 h-3" />
+                  <span>Search</span>
+                </>
               )}
             </button>
           </div>
         </form>
+      </div>
+
+      {/* Desktop Search Results Smoked-Glass Dropdown */}
+      {isDropdownOpen && !isDirectYouTubeInput && trimmedComposerInput.length >= 2 && (
+        <div
+          role="listbox"
+          aria-label="YouTube search results"
+          className="absolute left-3 right-3 top-[46px] z-50 rounded-xl bg-[var(--bg-panel)]/95 backdrop-blur-xl border border-[var(--border-subtle)] shadow-2xl overflow-hidden"
+        >
+          <div className="px-3 py-1.5 border-b border-[var(--border-subtle)] flex items-center justify-between gap-2 bg-[var(--bg-recessed)]/60">
+            <span className="text-[10px] font-mono uppercase tracking-wider text-[var(--text-muted)] truncate">
+              {isSearching ? 'Searching YouTube…' : `Results for "${lastSearchQuery || trimmedComposerInput}"`}
+            </span>
+            <button
+              type="button"
+              onClick={() => setIsDropdownOpen(false)}
+              className="p-0.5 rounded text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors"
+              aria-label="Close search results"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </div>
+
+          <div className="max-h-[296px] overflow-y-auto divide-y divide-[var(--border-subtle)]/50">
+            {isSearching ? (
+              <div className="px-3 py-5 flex items-center justify-center gap-2 text-xs text-[var(--text-muted)]">
+                <Loader2 className="w-4 h-4 animate-spin text-[#8B5CF6]" />
+                <span>Finding playable YouTube tracks…</span>
+              </div>
+            ) : searchResults.length === 0 ? (
+              <div className="px-3 py-4 text-center text-xs text-[var(--text-muted)]">
+                No playable YouTube tracks found. Try another query or paste a link directly.
+              </div>
+            ) : (
+              searchResults.map((result) => {
+                const isAdded = Boolean(addedVideoIds[result.videoId]);
+                const isAddingThis = addingVideoId === result.videoId;
+                return (
+                  <div
+                    key={result.videoId}
+                    className="px-3 py-2 flex items-center gap-2.5 hover:bg-[var(--bg-recessed)]/70 transition-colors"
+                  >
+                    <img
+                      src={result.thumbnailUrl}
+                      alt={result.title}
+                      className="w-12 h-9 rounded-md object-cover shrink-0 border border-white/10 bg-black"
+                    />
+                    <div className="min-w-0 flex-1">
+                      <p className="text-xs font-medium text-[var(--text-primary)] truncate">
+                        {result.title}
+                      </p>
+                      <p className="text-[11px] text-[var(--text-muted)] truncate mt-0.5">
+                        {result.channel}
+                        {result.durationSeconds > 0 ? ` · ${formatTime(result.durationSeconds)}` : ''}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      disabled={isAddingThis || Boolean(addingVideoId && addingVideoId !== result.videoId)}
+                      onClick={() => void handleAddSearchResult(result)}
+                      className="btn-nocturne-glass h-7 px-2.5 rounded-md text-[11px] font-medium shrink-0 inline-flex items-center gap-1 disabled:opacity-50"
+                    >
+                      {isAddingThis ? (
+                        <>
+                          <Loader2 className="w-3 h-3 animate-spin" />
+                          <span>Adding</span>
+                        </>
+                      ) : isAdded ? (
+                        <>
+                          <Check className="w-3 h-3 text-emerald-400" />
+                          <span>Added</span>
+                        </>
+                      ) : (
+                        <>
+                          <Plus className="w-3 h-3" />
+                          <span>Add</span>
+                        </>
+                      )}
+                    </button>
+                  </div>
+                );
+              })
+            )}
+          </div>
+        </div>
+      )}
       </div>
 
       {/* Persistent Inline Error Banner */}
@@ -417,25 +703,45 @@ export const QueueDock: React.FC = () => {
               </div>
             </div>
 
-            {/* Pinned YouTube URL Composer Capsule */}
-            <div className="p-3 border-b border-[var(--border-subtle)] bg-[var(--bg-recessed)]/50 shrink-0">
+            {/* Pinned YouTube Search / URL Composer Capsule */}
+            <div ref={mobileSearchContainerRef} className="relative p-3 border-b border-[var(--border-subtle)] bg-[var(--bg-recessed)]/50 shrink-0">
               <form onSubmit={handleInlineAddYouTube} className="w-full">
                 <div className="w-full h-9 rounded-lg bg-[var(--bg-panel)] border border-[var(--border-subtle)] focus-within:border-[#8B5CF6]/50 px-2.5 flex items-center gap-2 transition-colors shadow-inner">
                   <Youtube className="w-3.5 h-3.5 text-rose-500 shrink-0" />
                   <input
                     type="text"
                     value={youtubeInputUrl}
+                    onFocus={() => {
+                      if (searchResults.length > 0 && !isDirectYouTubeInput && trimmedComposerInput.length >= 2) {
+                        setIsDropdownOpen(true);
+                      }
+                    }}
                     onChange={(e) => {
                       setYoutubeInputUrl(e.target.value);
                       if (inputError) setInputError(null);
                     }}
-                    placeholder="Paste YouTube URL..."
+                    placeholder="Search a song on YouTube or paste URL..."
                     className="flex-1 bg-transparent border-none p-0 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:ring-0 focus:outline-none min-w-0"
                     aria-label="Add YouTube URL"
                   />
+                  {youtubeInputUrl && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setYoutubeInputUrl('');
+                        setSearchResults([]);
+                        setIsDropdownOpen(false);
+                        setInputError(null);
+                      }}
+                      className="p-0.5 text-[var(--text-muted)] hover:text-[var(--text-primary)] shrink-0 transition-colors"
+                      aria-label="Clear search"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  )}
                   <button
                     type="submit"
-                    disabled={isAddingUrl || !youtubeInputUrl.trim()}
+                    disabled={isAddingUrl || isSearching || !youtubeInputUrl.trim()}
                     className="h-7 px-3 rounded-md bg-[#8B5CF6] hover:bg-[#7C3AED] disabled:opacity-40 text-white text-xs font-medium shrink-0 flex items-center gap-1 transition-colors"
                     title="Add YouTube URL"
                   >
@@ -444,12 +750,106 @@ export const QueueDock: React.FC = () => {
                         <Loader2 className="w-3 h-3 animate-spin" />
                         <span>Adding…</span>
                       </>
-                    ) : (
+                    ) : isSearching ? (
+                      <>
+                        <Loader2 className="w-3 h-3 animate-spin" />
+                        <span>Searching…</span>
+                      </>
+                    ) : isDirectYouTubeInput || !trimmedComposerInput ? (
                       <span>+ Add</span>
+                    ) : (
+                      <>
+                        <Search className="w-3 h-3" />
+                        <span>Search</span>
+                      </>
                     )}
                   </button>
                 </div>
               </form>
+
+              {isDropdownOpen && !isDirectYouTubeInput && trimmedComposerInput.length >= 2 && (
+                <div
+                  role="listbox"
+                  aria-label="YouTube search results"
+                  className="mt-2 rounded-xl bg-[var(--bg-panel)]/95 backdrop-blur-xl border border-[var(--border-subtle)] shadow-2xl overflow-hidden"
+                >
+                  <div className="px-3 py-1.5 border-b border-[var(--border-subtle)] flex items-center justify-between gap-2 bg-[var(--bg-recessed)]/60">
+                    <span className="text-[10px] font-mono uppercase tracking-wider text-[var(--text-muted)] truncate">
+                      {isSearching ? 'Searching YouTube…' : `Results for "${lastSearchQuery || trimmedComposerInput}"`}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setIsDropdownOpen(false)}
+                      className="p-0.5 rounded text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors"
+                      aria-label="Close search results"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+
+                  <div className="max-h-[240px] overflow-y-auto divide-y divide-[var(--border-subtle)]/50">
+                    {isSearching ? (
+                      <div className="px-3 py-4 flex items-center justify-center gap-2 text-xs text-[var(--text-muted)]">
+                        <Loader2 className="w-4 h-4 animate-spin text-[#8B5CF6]" />
+                        <span>Finding playable YouTube tracks…</span>
+                      </div>
+                    ) : searchResults.length === 0 ? (
+                      <div className="px-3 py-3 text-center text-xs text-[var(--text-muted)]">
+                        No playable YouTube tracks found.
+                      </div>
+                    ) : (
+                      searchResults.map((result) => {
+                        const isAdded = Boolean(addedVideoIds[result.videoId]);
+                        const isAddingThis = addingVideoId === result.videoId;
+                        return (
+                          <div
+                            key={result.videoId}
+                            className="px-3 py-2 flex items-center gap-2.5 hover:bg-[var(--bg-recessed)]/70 transition-colors"
+                          >
+                            <img
+                              src={result.thumbnailUrl}
+                              alt={result.title}
+                              className="w-12 h-9 rounded-md object-cover shrink-0 border border-white/10 bg-black"
+                            />
+                            <div className="min-w-0 flex-1">
+                              <p className="text-xs font-medium text-[var(--text-primary)] truncate">
+                                {result.title}
+                              </p>
+                              <p className="text-[11px] text-[var(--text-muted)] truncate mt-0.5">
+                                {result.channel}
+                                {result.durationSeconds > 0 ? ` · ${formatTime(result.durationSeconds)}` : ''}
+                              </p>
+                            </div>
+                            <button
+                              type="button"
+                              disabled={isAddingThis || Boolean(addingVideoId && addingVideoId !== result.videoId)}
+                              onClick={() => void handleAddSearchResult(result)}
+                              className="btn-nocturne-glass h-7 px-2.5 rounded-md text-[11px] font-medium shrink-0 inline-flex items-center gap-1 disabled:opacity-50"
+                            >
+                              {isAddingThis ? (
+                                <>
+                                  <Loader2 className="w-3 h-3 animate-spin" />
+                                  <span>Adding</span>
+                                </>
+                              ) : isAdded ? (
+                                <>
+                                  <Check className="w-3 h-3 text-emerald-400" />
+                                  <span>Added</span>
+                                </>
+                              ) : (
+                                <>
+                                  <Plus className="w-3 h-3" />
+                                  <span>Add</span>
+                                </>
+                              )}
+                            </button>
+                          </div>
+                        );
+                      })
+                    )}
+                  </div>
+                </div>
+              )}
 
               {inputError && (
                 <div className="mt-2 p-2 bg-rose-500/10 border border-rose-500/20 text-rose-300 text-xs rounded-md flex items-center justify-between gap-2">

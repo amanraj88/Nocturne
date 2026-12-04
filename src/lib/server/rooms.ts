@@ -187,11 +187,17 @@ class RoomManager extends EventEmitter {
     }
   }
 
-  public getAllRooms(): Room[] {
+  public getAllRooms(options?: { includePrivate?: boolean }): Room[] {
     const list: Room[] = [];
+    const includePrivate = Boolean(options?.includePrivate);
     Array.from(this.rooms.values()).forEach((state) => {
+      const isPrivate = state.room.isPublic === false ? true : Boolean(state.room.isPrivate);
+      if (!includePrivate && isPrivate) return;
       list.push({
         ...state.room,
+        isPrivate,
+        isPublic: !isPrivate,
+        trackCount: state.queue.length,
         listenerCount: state.participants.size,
       });
     });
@@ -256,6 +262,9 @@ class RoomManager extends EventEmitter {
       joinedAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
     };
 
+    const resolvedIsPrivate =
+      typeof roomData.isPublic === 'boolean' ? !roomData.isPublic : Boolean(roomData.isPrivate);
+
     const newRoom: Room = {
       id,
       slug,
@@ -264,7 +273,12 @@ class RoomManager extends EventEmitter {
       description: roomData.description || 'Live electronic music listening session.',
       host: hostUser,
       listenerCount: 0,
-      isPrivate: Boolean(roomData.isPrivate),
+      isPrivate: resolvedIsPrivate,
+      isPublic: !resolvedIsPrivate,
+      mood: roomData.mood || roomData.vibeTag || undefined,
+      ownerUserId: roomData.ownerUserId || hostUser.id,
+      trackCount: INITIAL_TRACKS.length,
+      updatedAt: new Date().toISOString(),
       mode: 'collaborative',
       currentTrackId: INITIAL_TRACKS[0]?.id || '',
       artworkId: roomData.artworkId || 'noc-01',
@@ -531,6 +545,57 @@ class RoomManager extends EventEmitter {
       type: 'REACTION',
       reaction,
     });
+  }
+
+  public setRoomVisibility(
+    roomId: string,
+    actorUserId: string,
+    isPublic: boolean
+  ): { room?: Room; error?: string; status?: number } {
+    const state = this.getRoomState(roomId);
+    if (!state) {
+      return { error: 'Room not found', status: 404 };
+    }
+    if (state.room.isFeatured) {
+      return { error: 'Editorial featured rooms remain public.', status: 403 };
+    }
+    const isOwner = Boolean(
+      actorUserId &&
+      (state.room.host?.id === actorUserId || state.room.ownerUserId === actorUserId)
+    );
+    if (!isOwner) {
+      return { error: 'Only the room host can change visibility.', status: 403 };
+    }
+
+    state.room.isPublic = isPublic;
+    state.room.isPrivate = !isPublic;
+    state.room.updatedAt = new Date().toISOString();
+    state.room.trackCount = state.queue.length;
+    this.persistRooms();
+    this.emitRoomUpdate(state.room.id, {
+      type: 'ROOM_VISIBILITY_UPDATE',
+      isPublic,
+      isPrivate: !isPublic,
+    });
+    return { room: { ...state.room, listenerCount: state.participants.size } };
+  }
+
+  public getMyRooms(userId: string): Room[] {
+    if (!userId) return [];
+    const list: Room[] = [];
+    Array.from(this.rooms.values()).forEach((state) => {
+      if (state.room.isFeatured) return;
+      if (state.room.host?.id !== userId && state.room.ownerUserId !== userId) return;
+      const isPrivate = state.room.isPublic === false ? true : Boolean(state.room.isPrivate);
+      list.push({
+        ...state.room,
+        isPrivate,
+        isPublic: !isPrivate,
+        trackCount: state.queue.length,
+        listenerCount: state.participants.size,
+      });
+    });
+    return list;
   }
 
   public emitRoomUpdate(roomId: string, payload: any) {

@@ -5,6 +5,14 @@ import { initAnonymousAuth, isSupabaseConfigured, supabase } from '@/lib/supabas
 import { validateAudioBuffer } from '@/lib/audioValidation';
 import { StarterTape, sampleFreshRoomQueue } from '@/data/starterTapes';
 import {
+  SavedRoomEntry,
+  loadSavedRooms,
+  upsertSavedRoom,
+  removeSavedRoom,
+  updateSavedRoomVisibility,
+  mergeServerAndLocalSavedRooms,
+} from '@/lib/savedRooms';
+import {
   InFlightSeek,
   PlaybackTimelineAnchor,
   SeekSignal,
@@ -80,6 +88,15 @@ interface LoungeContextType {
   endRoom: () => Promise<boolean>;
   isHost: boolean;
   promoteToHost: (targetUserId: string, targetUserName?: string) => Promise<{ success: boolean; error?: string }>;
+  // Persistent Saved Rooms & Optional Account Identity
+  authUser: { id: string; email?: string | null; name?: string | null; avatarUrl?: string | null; isAnonymous: boolean } | null;
+  savedRooms: SavedRoomEntry[];
+  isRoomSaved: (roomIdOrSlug?: string) => boolean;
+  toggleSaveRoom: (room?: Room) => boolean;
+  toggleRoomVisibility: (roomId?: string, nextIsPublic?: boolean) => Promise<{ success: boolean; isPublic?: boolean; error?: string }>;
+  signInWithGoogle: () => Promise<{ ok: boolean; error?: string }>;
+  signOutAccount: () => Promise<void>;
+  refreshSavedRooms: () => Promise<void>;
 }
 
 const LoungeContext = createContext<LoungeContextType | undefined>(undefined);
@@ -182,34 +199,112 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     };
   }, []);
 
-  // User identity state for Supabase anonymous authentication (deterministic SSR default)
+  // User identity state for Supabase authentication (deterministic SSR default)
   const [authUid, setAuthUid] = useState<string | null>(null);
   const authUidRef = useRef<string | null>(authUid);
   authUidRef.current = authUid;
+  const [authUser, setAuthUser] = useState<{
+    id: string;
+    email?: string | null;
+    name?: string | null;
+    avatarUrl?: string | null;
+    isAnonymous: boolean;
+  } | null>(null);
+  const [savedRooms, setSavedRooms] = useState<SavedRoomEntry[]>([]);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
+    setSavedRooms(loadSavedRooms());
     try {
       const stored = sessionStorage.getItem('nocturne_auth_uid');
       if (stored) setAuthUid(stored);
     } catch (e) {}
   }, []);
 
-  // Initialize Supabase anonymous authentication session if configured
-  useEffect(() => {
-    if (isSupabaseConfigured()) {
-      initAnonymousAuth()
-        .then(({ user }) => {
-          if (user?.id) {
-            setAuthUid(user.id);
-            try {
-              sessionStorage.setItem('nocturne_auth_uid', user.id);
-            } catch (e) {}
-          }
-        })
-        .catch(() => {});
+  const syncAuthUserState = useCallback((user: any) => {
+    if (!user?.id) {
+      setAuthUser(null);
+      return;
     }
+    const isAnon = Boolean(user.is_anonymous || !user.email);
+    setAuthUid(user.id);
+    try {
+      sessionStorage.setItem('nocturne_auth_uid', user.id);
+    } catch (e) {}
+    setAuthUser({
+      id: user.id,
+      email: user.email || null,
+      name: user.user_metadata?.full_name || user.user_metadata?.name || null,
+      avatarUrl: user.user_metadata?.avatar_url || null,
+      isAnonymous: isAnon,
+    });
   }, []);
+
+  // Initialize Supabase anonymous or signed-in session if configured
+  useEffect(() => {
+    if (!isSupabaseConfigured()) return;
+    initAnonymousAuth()
+      .then(({ user }) => {
+        if (user) syncAuthUserState(user);
+      })
+      .catch(() => {});
+
+    const { data: subscription } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (session?.user) {
+        syncAuthUserState(session.user);
+      } else {
+        setAuthUser(null);
+      }
+    });
+
+    return () => {
+      subscription?.subscription?.unsubscribe();
+    };
+  }, [syncAuthUserState]);
+
+  const refreshSavedRooms = useCallback(async () => {
+    if (typeof window === 'undefined') return;
+    const local = loadSavedRooms();
+    try {
+      const headers: Record<string, string> = {};
+      if (clientId) {
+        headers['x-nocturne-client-id'] = clientId;
+      }
+      if (isSupabaseConfigured()) {
+        const { data: { session } } = await supabase.auth.getSession();
+        if (session?.access_token) {
+          headers['Authorization'] = `Bearer ${session.access_token}`;
+        }
+      }
+      const res = await fetch('/api/rooms/my', { headers });
+      if (!res.ok) {
+        setSavedRooms(local);
+        return;
+      }
+      const data = await res.json().catch(() => ({}));
+      const serverList: SavedRoomEntry[] = Array.isArray(data?.rooms)
+        ? data.rooms.map((r: Room) => ({
+            id: r.id,
+            slug: r.slug,
+            title: r.title,
+            mood: r.mood || r.vibeTag,
+            vibeTag: r.vibeTag,
+            isPublic: r.isPublic !== false && !r.isPrivate,
+            trackCount: typeof r.trackCount === 'number' ? r.trackCount : 0,
+            updatedAt: r.updatedAt || new Date().toISOString(),
+            coverUrl: r.artworkUrl,
+            isOwned: true,
+          }))
+        : [];
+      setSavedRooms(mergeServerAndLocalSavedRooms(serverList, local));
+    } catch {
+      setSavedRooms(local);
+    }
+  }, [clientId]);
+
+  useEffect(() => {
+    void refreshSavedRooms();
+  }, [refreshSavedRooms, authUid]);
 
   const [currentRoom, setCurrentRoom] = useState<Room>(EMPTY_ROOM);
   const [roomLoadState, setRoomLoadState] = useState<'ready' | 'loading' | 'not-found' | 'error' | 'ended'>('ready');
@@ -3187,10 +3282,12 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       slug,
       title: rawTitle,
       vibeTag: data.vibeTag?.trim() || 'Ambient & Modular',
+      mood: data.mood?.trim() || data.vibeTag?.trim() || undefined,
       description: data.description?.trim() || 'Curated intimate listening session on NOCTURNE.',
       host: hostUser,
       listenerCount: 0,
-      isPrivate: Boolean(data.isPrivate),
+      isPrivate: typeof data.isPublic === 'boolean' ? !data.isPublic : Boolean(data.isPrivate),
+      isPublic: typeof data.isPublic === 'boolean' ? data.isPublic : !Boolean(data.isPrivate),
       mode: data.mode || 'collaborative',
       currentTrackId: queue[0]?.id || '',
       artworkId: chosenArtwork,
@@ -3206,9 +3303,11 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         name: requestedRoom.title,
         description: requestedRoom.description,
         vibeTag: requestedRoom.vibeTag,
+        mood: requestedRoom.mood,
         mode: requestedRoom.mode,
         artworkId: requestedRoom.artworkId,
         isPrivate: requestedRoom.isPrivate,
+        isPublic: requestedRoom.isPublic,
         host: hostUser,
         recoveryKeyHash,
       }),
@@ -3219,9 +3318,25 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     }
     const newRoom = result.room as Room;
 
+    // Persist newly created room (Public or Private) into My Rooms automatically
+    const updatedSaved = upsertSavedRoom({
+      id: newRoom.id,
+      slug: newRoom.slug,
+      title: newRoom.title,
+      mood: newRoom.mood || newRoom.vibeTag,
+      vibeTag: newRoom.vibeTag,
+      isPublic: newRoom.isPublic !== false && !newRoom.isPrivate,
+      trackCount: typeof newRoom.trackCount === 'number' ? newRoom.trackCount : queue.length,
+      updatedAt: new Date().toISOString(),
+      coverUrl: newRoom.artworkUrl,
+      isOwned: true,
+    });
+    setSavedRooms(updatedSaved);
+
     setRooms((prev) => {
       const filtered = prev.filter((r) => r.slug !== newRoom.slug);
-      const updated = [...filtered, newRoom];
+      const shouldListPublic = newRoom.isPublic !== false && !newRoom.isPrivate;
+      const updated = shouldListPublic ? [...filtered, newRoom] : filtered;
       if (typeof window !== 'undefined') {
         try {
           const customOnly = updated.filter((r) => !FEATURED_ROOMS.some((fr) => fr.slug === r.slug));
@@ -3652,6 +3767,142 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     (currentRoom.host.id === (authUid || clientId) || currentRoom.host.name === clientName)
   );
 
+  const isRoomSavedCheck = useCallback(
+    (roomIdOrSlug?: string) => {
+      const target = (roomIdOrSlug || currentRoom?.slug || currentRoom?.id || '').trim().toLowerCase();
+      if (!target) return false;
+      return savedRooms.some(
+        (entry) => entry.slug.toLowerCase() === target || entry.id.toLowerCase() === target
+      );
+    },
+    [savedRooms, currentRoom?.slug, currentRoom?.id]
+  );
+
+  const toggleSaveRoom = useCallback(
+    (roomArg?: Room): boolean => {
+      const targetRoom = roomArg || currentRoom;
+      if (!targetRoom?.slug) return false;
+      const already = savedRooms.some(
+        (entry) => entry.slug === targetRoom.slug || entry.id === targetRoom.id
+      );
+      if (already) {
+        setSavedRooms(removeSavedRoom(targetRoom.slug));
+        return false;
+      }
+      const next = upsertSavedRoom({
+        id: targetRoom.id,
+        slug: targetRoom.slug,
+        title: targetRoom.title,
+        mood: targetRoom.mood || targetRoom.vibeTag,
+        vibeTag: targetRoom.vibeTag,
+        isPublic: targetRoom.isPublic !== false && !targetRoom.isPrivate,
+        trackCount: targetRoom.id === currentRoom?.id ? queue.length : (targetRoom.trackCount ?? 0),
+        updatedAt: new Date().toISOString(),
+        coverUrl: targetRoom.artworkUrl || queue[0]?.albumArt,
+        isOwned: Boolean(targetRoom.host?.id === (authUid || clientId)),
+      });
+      setSavedRooms(next);
+      return true;
+    },
+    [currentRoom, savedRooms, queue, authUid, clientId]
+  );
+
+  const toggleRoomVisibility = useCallback(
+    async (
+      roomIdArg?: string,
+      nextIsPublicArg?: boolean
+    ): Promise<{ success: boolean; isPublic?: boolean; error?: string }> => {
+      const targetId = roomIdArg || currentRoom?.id || currentRoom?.slug;
+      if (!targetId) {
+        return { success: false, error: 'Room not loaded yet.' };
+      }
+      const currentlyPublic = currentRoom.isPublic !== false && !currentRoom.isPrivate;
+      const nextIsPublic = typeof nextIsPublicArg === 'boolean' ? nextIsPublicArg : !currentlyPublic;
+
+      try {
+        const headers: Record<string, string> = {
+          'Content-Type': 'application/json',
+        };
+        if (clientId) headers['x-nocturne-client-id'] = clientId;
+        if (isSupabaseConfigured()) {
+          const { data: { session } } = await supabase.auth.getSession();
+          if (session?.access_token) {
+            headers['Authorization'] = `Bearer ${session.access_token}`;
+          }
+        }
+
+        const res = await fetch(`/api/rooms/${encodeURIComponent(targetId)}/visibility`, {
+          method: 'POST',
+          headers,
+          body: JSON.stringify({ isPublic: nextIsPublic, actorId: authUid || clientId }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          return { success: false, error: data?.error || 'Could not update visibility.' };
+        }
+
+        setCurrentRoom((prev) => ({
+          ...prev,
+          isPrivate: !nextIsPublic,
+          isPublic: nextIsPublic,
+        }));
+        setRooms((prev) => {
+          if (!nextIsPublic) {
+            return prev.filter((r) => r.id !== targetId && r.slug !== targetId);
+          }
+          if (data?.room) {
+            const exists = prev.some((r) => r.id === data.room.id || r.slug === data.room.slug);
+            return exists
+              ? prev.map((r) => (r.id === data.room.id ? { ...r, isPrivate: false, isPublic: true } : r))
+              : [...prev, data.room];
+          }
+          return prev;
+        });
+
+        setSavedRooms(updateSavedRoomVisibility(targetId, nextIsPublic));
+        return { success: true, isPublic: nextIsPublic };
+      } catch {
+        return { success: false, error: 'Network error while updating room visibility.' };
+      }
+    },
+    [currentRoom, authUid, clientId]
+  );
+
+  const signInWithGoogle = useCallback(async (): Promise<{ ok: boolean; error?: string }> => {
+    if (!isSupabaseConfigured()) {
+      return {
+        ok: false,
+        error: 'Cloud sign-in is not configured in this environment — your rooms are saved locally.',
+      };
+    }
+    try {
+      const redirectTo = typeof window !== 'undefined' ? window.location.href : undefined;
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider: 'google',
+        options: redirectTo ? { redirectTo } : undefined,
+      });
+      if (error) {
+        return { ok: false, error: error.message || 'Google sign-in is not enabled on this Supabase project.' };
+      }
+      return { ok: true };
+    } catch (err: any) {
+      return { ok: false, error: err?.message || 'Could not start sign-in.' };
+    }
+  }, []);
+
+  const signOutAccount = useCallback(async () => {
+    if (!isSupabaseConfigured()) return;
+    try {
+      await supabase.auth.signOut();
+      setAuthUser(null);
+      await initAnonymousAuth().then(({ user }) => {
+        if (user) syncAuthUserState(user);
+      });
+    } catch {
+      // ignore
+    }
+  }, [syncAuthUserState]);
+
   return (
     <LoungeContext.Provider
       value={{
@@ -3719,6 +3970,14 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         endRoom,
         isHost,
         promoteToHost,
+        authUser,
+        savedRooms,
+        isRoomSaved: isRoomSavedCheck,
+        toggleSaveRoom,
+        toggleRoomVisibility,
+        signInWithGoogle,
+        signOutAccount,
+        refreshSavedRooms,
       }}
     >
       {children}

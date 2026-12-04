@@ -56,8 +56,8 @@ export const HeroSection: React.FC = () => {
     setIsMounted(true);
   }, []);
 
-  // Filter active user-created rooms
-  const activeLounges = rooms.filter((r) => !r.isFeatured && r.id);
+  // Filter active public user-created rooms
+  const activeLounges = rooms.filter((r) => !r.isFeatured && r.id && !r.isPrivate && r.isPublic !== false);
   const spotlightRoom = activeLounges.length > 0 ? activeLounges[0] : null;
   const defaultTape = STARTER_TAPES[0];
 

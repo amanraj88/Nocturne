@@ -54,6 +54,11 @@ export interface Room {
   host: UserProfile;
   listenerCount: number;
   isPrivate: boolean;
+  isPublic?: boolean;
+  mood?: string;
+  ownerUserId?: string;
+  trackCount?: number;
+  updatedAt?: string;
   isFeatured?: boolean;
   mode: 'collaborative' | 'host-curated';
   currentTrackId: string;
