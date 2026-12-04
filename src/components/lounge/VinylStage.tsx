@@ -989,7 +989,8 @@ export const VinylStage: React.FC<VinylStageProps> = ({
 
         {/* Artwork Mode Assembly: Vinyl Sleeve + Peeking Grooved Disc */}
         {viewMode === 'artwork' && (
-          <div className={`relative z-10 flex items-center justify-center mx-auto ${currentTrack ? '-translate-x-3 sm:-translate-x-4' : ''}`}>
+          <div className="w-full flex items-center justify-center relative z-10">
+          <div className="relative flex items-center justify-center mx-auto -translate-x-[22px] sm:-translate-x-[35px] lg:-translate-x-[45px]">
             {/* Peeking Grooved Vinyl Disc (spins smoothly when isPlaying) */}
             <div
               className={`absolute w-[140px] h-[140px] sm:w-[240px] sm:h-[240px] lg:w-[340px] lg:h-[340px] rounded-full vinyl-grooves border border-black/15 dark:border-white/15 flex items-center justify-center translate-x-[45px] sm:translate-x-[70px] lg:translate-x-[90px] shadow-[0_14px_38px_rgba(0,0,0,0.65)] z-0 transition-transform duration-500 ${
@@ -1044,6 +1045,7 @@ export const VinylStage: React.FC<VinylStageProps> = ({
               {/* Subtle Ambient Lighting Gloss */}
               <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent pointer-events-none" />
             </div>
+          </div>
           </div>
         )}
 
@@ -1226,9 +1228,9 @@ export const VinylStage: React.FC<VinylStageProps> = ({
         </div>
 
         {/* Tier 3 (44px): Role-Aware Transport Controls, Honest Sync Status & Elastic Volume Slider */}
-        <div className="h-11 flex items-center justify-between gap-1 sm:gap-2">
+        <div className="min-h-[44px] flex flex-wrap sm:flex-nowrap items-center justify-between gap-x-2 gap-y-2 w-full">
           {/* Left: Transport Cluster */}
-          <div className={`flex items-center gap-1.5 sm:gap-3 shrink-0 ${!currentTrack ? 'opacity-35 pointer-events-none' : ''}`}>
+          <div className={`flex items-center gap-1 sm:gap-3 shrink-0 ${!currentTrack ? 'opacity-35 pointer-events-none' : ''}`}>
             {/* Restart / Prev Button */}
             <button
               type="button"
@@ -1242,7 +1244,7 @@ export const VinylStage: React.FC<VinylStageProps> = ({
                 }
               }}
               disabled={!isHost || !currentTrack}
-              className="w-9 h-9 sm:w-8 sm:h-8 rounded-lg flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-primary)] disabled:opacity-40 disabled:hover:text-[var(--text-muted)] transition-colors"
+              className="w-8 h-8 rounded-lg flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-primary)] disabled:opacity-40 disabled:hover:text-[var(--text-muted)] transition-colors"
               title={isHost ? 'Restart Track' : 'Host controls playback'}
             >
               <SkipBack className="w-4 h-4 fill-current" />
@@ -1283,7 +1285,7 @@ export const VinylStage: React.FC<VinylStageProps> = ({
                 }
               }}
               disabled={!isHost || !currentTrack}
-              className="relative z-10 w-[42px] h-[42px] rounded-full bg-[#F43F5E] hover:bg-[#E11D48] text-white flex items-center justify-center transition-all active:scale-95 shadow-none disabled:opacity-50 shrink-0 cursor-pointer disabled:cursor-not-allowed"
+              className="relative z-10 w-[40px] h-[40px] sm:w-[42px] sm:h-[42px] rounded-full bg-[#F43F5E] hover:bg-[#E11D48] text-white flex items-center justify-center transition-all active:scale-95 shadow-none disabled:opacity-50 shrink-0 cursor-pointer disabled:cursor-not-allowed"
               title={isHost ? (isPlaying ? 'Pause' : 'Play') : 'Host controls playback'}
             >
               {isPlaying ? (
@@ -1327,7 +1329,7 @@ export const VinylStage: React.FC<VinylStageProps> = ({
                 }
               }}
               disabled={!isHost || !currentTrack}
-              className="w-9 h-9 sm:w-8 sm:h-8 rounded-lg flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-primary)] disabled:opacity-40 disabled:hover:text-[var(--text-muted)] transition-colors"
+              className="w-8 h-8 rounded-lg flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-primary)] disabled:opacity-40 disabled:hover:text-[var(--text-muted)] transition-colors"
               title={isHost ? 'Skip Track' : 'Host controls playback'}
             >
               <SkipForward className="w-4 h-4 fill-current" />
@@ -1335,7 +1337,7 @@ export const VinylStage: React.FC<VinylStageProps> = ({
           </div>
 
           {/* Right: Speed, Quality, Honest Sync Indicator + Local Elastic Volume Slider */}
-          <div className="flex items-center gap-1.5 sm:gap-3 min-w-0">
+          <div className="flex items-center gap-1.5 sm:gap-3 min-w-0 ml-auto">
             {/* Synced Playback Speed Pill */}
             {currentTrack && (
               isHost ? (
@@ -1395,27 +1397,27 @@ export const VinylStage: React.FC<VinylStageProps> = ({
               </select>
             )}
 
-            {/* Honest Sync Indicator (Zero fake ms telemetry) */}
+            {/* Honest Sync Indicator (Zero fake ms telemetry; condensed to dot on narrow <400px mobile) */}
             {!currentTrack ? (
               <span className="inline-flex items-center gap-1 sm:gap-1.5 text-[10px] sm:text-xs font-mono text-[var(--text-muted)] shrink-0" title="No track playing">
                 <span className="w-1.5 h-1.5 rounded-full bg-zinc-500" />
-                Idle
+                <span className="hidden min-[400px]:inline">Idle</span>
               </span>
             ) : currentRoom?.host?.isListening === false ? (
               <span className="inline-flex items-center gap-1 sm:gap-1.5 text-[10px] sm:text-xs font-mono text-amber-400/90 shrink-0" title="Host is currently disconnected">
                 <span className="w-1.5 h-1.5 rounded-full bg-amber-400" />
-                <span className="hidden xs:inline">Host Offline</span>
-                <span className="xs:hidden">Offline</span>
+                <span className="hidden sm:inline">Host Offline</span>
+                <span className="hidden min-[400px]:inline sm:hidden">Offline</span>
               </span>
             ) : isSeekingDueToSyncRef.current ? (
               <span className="inline-flex items-center gap-1 sm:gap-1.5 text-[10px] sm:text-xs font-mono text-amber-400 shrink-0" title="Synchronizing drift">
                 <span className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse" />
-                Syncing
+                <span className="hidden min-[400px]:inline">Syncing</span>
               </span>
             ) : (
               <span className="inline-flex items-center gap-1 sm:gap-1.5 text-[10px] sm:text-xs font-mono text-emerald-400 shrink-0" title="Playback in lockstep">
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
-                Synced
+                <span className="hidden min-[400px]:inline">Synced</span>
               </span>
             )}
 
@@ -1424,7 +1426,7 @@ export const VinylStage: React.FC<VinylStageProps> = ({
               <button
                 type="button"
                 onClick={toggleMute}
-                className="w-8 h-8 sm:w-7 sm:h-7 flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors"
+                className="w-7 h-7 flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors shrink-0"
                 title={isMuted ? 'Unmute' : 'Mute'}
               >
                 {isMuted || volume === 0 ? (
@@ -1437,7 +1439,7 @@ export const VinylStage: React.FC<VinylStageProps> = ({
               </button>
 
               {/* Slim Violet Volume Track with 10px Thumb */}
-              <div className="w-14 sm:w-20 md:w-24 h-1.5 bg-[#0B0B0F] border border-white/[0.07] rounded-full relative flex items-center cursor-pointer group">
+              <div className="w-12 sm:w-20 md:w-24 h-1.5 bg-[#0B0B0F] border border-white/[0.07] rounded-full relative flex items-center cursor-pointer group">
                 <div
                   className="h-full bg-[#8B5CF6] rounded-full transition-all"
                   style={{ width: `${isMuted ? 0 : volume}%` }}
@@ -1457,7 +1459,7 @@ export const VinylStage: React.FC<VinylStageProps> = ({
                 />
               </div>
 
-              <span className="font-mono text-[10px] sm:text-xs text-[var(--text-muted)] tabular-nums w-7 sm:w-8 text-right">
+              <span className="hidden sm:inline font-mono text-xs text-[var(--text-muted)] tabular-nums w-8 text-right">
                 {isMuted ? '0%' : `${volume}%`}
               </span>
             </div>

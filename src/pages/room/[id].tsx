@@ -351,7 +351,7 @@ export default function RoomPage() {
 
                 {/* Participant Popover */}
                 {isAvatarPopoverOpen && (
-                  <div className="absolute right-0 top-10 w-72 rounded-xl bg-[var(--bg-panel)] border border-[var(--border-subtle)] p-3 shadow-2xl z-50 animate-in fade-in slide-in-from-top-2 duration-150">
+                  <div className="fixed inset-x-3 top-14 sm:absolute sm:inset-x-auto sm:right-0 sm:top-10 sm:w-72 rounded-xl bg-[var(--bg-panel)] border border-[var(--border-subtle)] p-3 shadow-2xl z-50 animate-in fade-in slide-in-from-top-2 duration-150">
                     <div className="flex items-center justify-between pb-2 mb-2 border-b border-[var(--border-subtle)]">
                       <span className="text-xs font-mono font-semibold text-[var(--text-primary)] flex items-center gap-1.5">
                         <Users className="w-3.5 h-3.5 text-[#8B5CF6]" />

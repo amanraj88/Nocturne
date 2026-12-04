@@ -89,7 +89,9 @@ export const SocialDock: React.FC = () => {
 
             // Understated Inline System / Queue Activity Row
             if (isSystemMessage) {
-              const cleanText = msg.text.replace(/^🎵\s*/, '');
+              const cleanText = msg.text
+                .replace(/^🎵\s*/, '')
+                .replace(/^Queued YouTube stream:\s*["']?(.+?)["']?$/i, 'Queued · $1');
               return (
                 <div key={msg.id} className="w-full max-w-full min-w-0 flex justify-center my-1.5 overflow-hidden">
                   <div className="w-full max-w-full min-w-0 px-2.5 py-1 rounded-md bg-[var(--bg-recessed)] border border-[var(--border-subtle)] text-[11px] text-[var(--text-muted)] flex items-center gap-1.5 shadow-xs font-mono overflow-hidden">

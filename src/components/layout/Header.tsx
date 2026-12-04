@@ -122,12 +122,12 @@ export const Header: React.FC = () => {
 
   return (
     <header className="sticky top-0 z-50 w-full bg-[var(--bg-canvas)]/90 backdrop-blur-md border-b border-[var(--border-subtle)] transition-colors duration-200">
-      <div className="max-w-[1440px] mx-auto px-4 sm:px-6 h-[52px] md:h-[58px] flex items-center justify-between gap-2 sm:gap-4">
+      <div className="max-w-[1440px] mx-auto px-3 sm:px-6 h-[52px] md:h-[58px] flex items-center justify-between gap-2 sm:gap-4">
         {/* Left Zone: Brand Wordmark + Segmented Control [ Home | Rooms ] */}
-        <div className="flex items-center gap-2.5 sm:gap-4 md:gap-6 min-w-0">
+        <div className="flex items-center gap-2 sm:gap-4 md:gap-6 min-w-0">
           <Link
             href="/"
-            className="font-syne font-extrabold text-sm sm:text-lg md:text-[19px] tracking-[-0.02em] text-[var(--text-primary)] hover:opacity-90 transition-opacity shrink-0"
+            className="font-syne font-extrabold text-base sm:text-lg md:text-[19px] tracking-[-0.02em] text-[var(--text-primary)] hover:opacity-90 transition-opacity shrink-0"
           >
             NOCTURNE
           </Link>
@@ -135,12 +135,12 @@ export const Header: React.FC = () => {
           {/* Clean Pill Navigation [ Home | Rooms ] */}
           <nav
             aria-label="Main Navigation"
-            className="flex items-center gap-1 shrink-0"
+            className="flex items-center gap-1.5 sm:gap-2 shrink-0"
           >
             <Link
               href="/"
               aria-current={isHomeActive ? 'page' : undefined}
-              className={`px-2.5 md:px-3.5 py-1 text-[11px] md:text-[13px] font-medium font-inter rounded-lg transition-colors ${
+              className={`px-2 sm:px-3.5 py-1 text-xs md:text-[13px] font-medium font-inter rounded-lg transition-colors shrink-0 ${
                 isHomeActive
                   ? 'bg-black/[0.06] dark:bg-white/[0.08] text-[var(--text-primary)] font-semibold'
                   : 'text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-black/[0.03] dark:hover:bg-white/[0.04]'
@@ -151,7 +151,7 @@ export const Header: React.FC = () => {
             <Link
               href="/rooms"
               aria-current={isRoomsActive ? 'page' : undefined}
-              className={`px-2.5 md:px-3.5 py-1 text-[11px] md:text-[13px] font-medium font-inter rounded-lg transition-colors ${
+              className={`px-2 sm:px-3.5 py-1 text-xs md:text-[13px] font-medium font-inter rounded-lg transition-colors shrink-0 ${
                 isRoomsActive
                   ? 'bg-black/[0.06] dark:bg-white/[0.08] text-[var(--text-primary)] font-semibold'
                   : 'text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-black/[0.03] dark:hover:bg-white/[0.04]'
@@ -163,7 +163,7 @@ export const Header: React.FC = () => {
         </div>
 
         {/* Right Zone: Room Return Pill (Desktop) + Theme Toggle + Create Room */}
-        <div className="flex items-center gap-1.5 sm:gap-2 md:gap-3 shrink-0">
+        <div className="flex items-center gap-1.5 sm:gap-2 md:gap-3 shrink-0 min-w-0">
           {/* Room Return Pill (Desktop Capsule) */}
           {isMounted && lastVisitedRoom && (
             <Link
@@ -193,8 +193,14 @@ export const Header: React.FC = () => {
               title="Listener Pass · Instant device memory & cross-device sync"
             >
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0" />
-              <span className="max-w-[95px] sm:max-w-[125px] truncate">
-                {passPillLabel}
+              <span className="max-w-[96px] sm:max-w-[150px] truncate">
+                {isMounted && clientName && !clientName.startsWith('Guest ') ? (
+                  clientName
+                ) : (
+                  <>
+                    <span className="hidden sm:inline">Listener </span>#{shortCode}
+                  </>
+                )}
               </span>
             </button>
 
@@ -202,7 +208,7 @@ export const Header: React.FC = () => {
               <div
                 role="dialog"
                 aria-label="Listener Pass"
-                className="absolute right-0 top-10 w-[300px] sm:w-[320px] rounded-xl bg-[var(--bg-panel)]/95 backdrop-blur-xl border border-[var(--border-subtle)] shadow-2xl p-4 z-50 space-y-4 animate-in fade-in slide-in-from-top-2 duration-150"
+                className="fixed inset-x-3 top-16 sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-2 sm:w-80 rounded-xl bg-[var(--bg-panel)]/95 backdrop-blur-xl border border-[var(--border-subtle)] shadow-2xl p-4 z-50 space-y-4 animate-in fade-in slide-in-from-top-2 duration-150"
               >
                 <div className="flex items-center justify-between pb-2 border-b border-[var(--border-subtle)]">
                   <div className="flex items-center gap-2">
