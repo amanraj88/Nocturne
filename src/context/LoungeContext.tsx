@@ -3,7 +3,7 @@ import { Room, Track, UserProfile, ChatMessage, ReactionBurst, GraphicsQuality, 
 import { FEATURED_ROOMS, INITIAL_TRACKS } from '@/lib/mockData';
 import { initAnonymousAuth, isSupabaseConfigured, supabase } from '@/lib/supabase';
 import { validateAudioBuffer } from '@/lib/audioValidation';
-import { StarterTape } from '@/data/starterTapes';
+import { StarterTape, sampleFreshRoomQueue } from '@/data/starterTapes';
 import {
   InFlightSeek,
   PlaybackTimelineAnchor,
@@ -3266,7 +3266,12 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       return existing;
     }
 
-    const artworkId = tape.mood === 'Electronic' ? 'noc-03' : tape.mood === 'Late Night' ? 'noc-01' : 'noc-02';
+    const artworkId =
+      tape.mood === 'Party' || tape.mood === 'English'
+        ? 'noc-03'
+        : tape.mood === 'Romantic'
+          ? 'noc-01'
+          : 'noc-02';
     const newRoom = await createRoom({
       title: tape.title,
       vibeTag: tape.mood,
@@ -3274,10 +3279,11 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       artworkId,
     });
 
-    // Seed tape tracks in FIFO order non-blockingly so the caller navigates immediately
-    if (tape.tracks && tape.tracks.length > 0) {
+    // Dynamically sample and shuffle 12 tracks from the mood vault (~45-60 mins)
+    const sampledTracks = sampleFreshRoomQueue(tape.id || tape.mood, 12);
+    if (sampledTracks.length > 0) {
       void (async () => {
-        for (const track of tape.tracks) {
+        for (const track of sampledTracks) {
           try {
             await addTrackToQueue({
               title: track.title,

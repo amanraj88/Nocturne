@@ -32,13 +32,13 @@ const getLiveRoomCover = (room: Room): string | null => {
   }
 
   const slug = (room.slug || room.id || '').toLowerCase();
-  if (slug.includes('tokyo-afterhours') || slug.includes('shibuya')) {
+  if (slug.includes('ishq') || slug.includes('bollywood') || slug.includes('tokyo-afterhours')) {
     return 'https://i.ytimg.com/vi/A7ZxRs45tTg/hqdefault.jpg';
   }
-  if (slug.includes('reykjavik-ambient') || slug.includes('reykjavik')) {
+  if (slug.includes('toote') || slug.includes('rain') || slug.includes('reykjavik')) {
     return 'https://i.ytimg.com/vi/4y33h81phKU/hqdefault.jpg';
   }
-  if (slug.includes('berlin-dub') || slug.includes('kreuzberg')) {
+  if (slug.includes('desi') || slug.includes('party') || slug.includes('berlin-dub')) {
     return 'https://i.ytimg.com/vi/V-_O7nl0Ii0/hqdefault.jpg';
   }
 
@@ -81,7 +81,7 @@ export const HeroSection: React.FC = () => {
     try {
       const room = await launchStarterTape(defaultTape);
       if (room?.slug) {
-        void router.push(`/room/${room.slug}`);
+        void router.push(`/room/${room.slug}?mood=${encodeURIComponent(defaultTape.mood)}`);
       }
     } catch (err) {
       console.error('Failed to launch starter tape:', err);
@@ -281,7 +281,7 @@ export const HeroSection: React.FC = () => {
                       {defaultTape.subtitle}
                     </p>
                     <p className="text-xs font-mono text-zinc-500 dark:text-[#9B96A9]/80 mt-1.5">
-                      {defaultTape.tracks.length} tracks · {defaultTape.totalDurationLabel?.match(/\d+m/)?.[0] || '38m'}
+                      12 tracks · {defaultTape.totalDurationLabel?.match(/\d+m/)?.[0] || '55m'} ({defaultTape.tracks.length} in vault)
                     </p>
                   </div>
                 </div>

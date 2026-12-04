@@ -4,6 +4,13 @@ import { ArtworkRenderer } from '@/components/artwork';
 import { formatTime } from '@/lib/utils';
 import { InFlightSeek, computeAccumulatedSeekTarget, evaluatePlayerTick } from '@/lib/playbackSync';
 import {
+  MOOD_ATMOSPHERES,
+  MoodAtmosphereId,
+  VALID_MOOD_IDS,
+  createRainAmbienceController,
+  resolveMoodAtmosphere,
+} from '@/lib/moodAtmospheres';
+import {
   Heart,
   Maximize2,
   Minimize2,
@@ -18,9 +25,26 @@ import {
   Volume1,
   Radio,
   AlertCircle,
+  CloudRain,
+  Timer,
+  EyeOff,
+  Eye,
+  Sparkles,
 } from 'lucide-react';
 
-export const VinylStage: React.FC = () => {
+export interface VinylStageProps {
+  activeMood?: MoodAtmosphereId | null;
+  onMoodChange?: (mood: MoodAtmosphereId | null) => void;
+  isFocusChatHidden?: boolean;
+  onToggleFocusChat?: () => void;
+}
+
+export const VinylStage: React.FC<VinylStageProps> = ({
+  activeMood,
+  onMoodChange,
+  isFocusChatHidden = false,
+  onToggleFocusChat,
+}) => {
   const {
     currentRoom,
     currentTrack,
@@ -68,6 +92,73 @@ export const VinylStage: React.FC = () => {
   const [showTapToUnmute, setShowTapToUnmute] = useState(false);
   const [preferredQuality, setPreferredQuality] = useState<'default' | 'hd1080' | 'hd720' | 'large' | 'medium'>('default');
   const [activeQualityLabel, setActiveQualityLabel] = useState<string>('Auto');
+  const [localMoodOverride, setLocalMoodOverride] = useState<MoodAtmosphereId | null>(null);
+  const [isRainOn, setIsRainOn] = useState(false);
+  const rainControllerRef = useRef<ReturnType<typeof createRainAmbienceController> | null>(null);
+  const [pomodoroPhase, setPomodoroPhase] = useState<'focus' | 'break'>('focus');
+  const [pomodoroSecondsLeft, setPomodoroSecondsLeft] = useState(25 * 60);
+  const [isPomodoroRunning, setIsPomodoroRunning] = useState(false);
+  const [stageReactionBursts, setStageReactionBursts] = useState<Array<{ id: string; emoji: string; offset: number }>>([]);
+
+  const effectiveMoodId = activeMood !== undefined ? activeMood : localMoodOverride;
+  const resolvedMood = effectiveMoodId
+    ? MOOD_ATMOSPHERES[effectiveMoodId]
+    : resolveMoodAtmosphere(currentRoom?.vibeTag || currentRoom?.slug || currentRoom?.title);
+
+  // Stop Web Audio rain ambience cleanly if leaving Sad mood or unmounting
+  useEffect(() => {
+    if (resolvedMood?.id !== 'Sad' && isRainOn) {
+      rainControllerRef.current?.stop();
+      setIsRainOn(false);
+    }
+  }, [resolvedMood?.id, isRainOn]);
+
+  useEffect(() => {
+    return () => {
+      rainControllerRef.current?.dispose();
+      rainControllerRef.current = null;
+    };
+  }, []);
+
+  // Study Pomodoro timer (25:00 Focus / 05:00 Break)
+  useEffect(() => {
+    if (!isPomodoroRunning) return;
+    const timer = setInterval(() => {
+      setPomodoroSecondsLeft((prev) => {
+        if (prev <= 1) {
+          const nextPhase = pomodoroPhase === 'focus' ? 'break' : 'focus';
+          setPomodoroPhase(nextPhase);
+          return nextPhase === 'focus' ? 25 * 60 : 5 * 60;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [isPomodoroRunning, pomodoroPhase]);
+
+  const handleToggleRainAmbience = () => {
+    if (typeof window === 'undefined') return;
+    if (!rainControllerRef.current) {
+      rainControllerRef.current = createRainAmbienceController();
+    }
+    if (isRainOn) {
+      rainControllerRef.current.stop();
+      setIsRainOn(false);
+    } else {
+      rainControllerRef.current.start();
+      setIsRainOn(true);
+    }
+  };
+
+  const handlePartyReaction = (emoji: string) => {
+    const burstId = `rx-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+    const offset = Math.floor(Math.random() * 68) - 10;
+    setStageReactionBursts((prev) => [...prev.slice(-8), { id: burstId, emoji, offset }]);
+    setTimeout(() => {
+      setStageReactionBursts((prev) => prev.filter((item) => item.id !== burstId));
+    }, 1200);
+    triggerReaction(emoji);
+  };
 
   // Expose test & automation hooks on window
   useEffect(() => {
@@ -731,11 +822,140 @@ export const VinylStage: React.FC = () => {
       )}
 
       {/* ================================================================== */}
+      {/* MOOD ATMOSPHERE RIBBON (Subtle room vibe bar + mood controls)      */}
+      {/* ================================================================== */}
+      {!isFullscreen && (
+        <div className="w-full px-3 sm:px-5 pt-2.5 pb-1 flex flex-wrap items-center justify-between gap-2 z-20 shrink-0">
+          <div className="flex items-center gap-2 min-w-0 flex-wrap">
+            {resolvedMood && (
+              <span className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-mono font-medium tracking-wide shrink-0 ${resolvedMood.badgeClass}`}>
+                <Sparkles className="w-3 h-3" />
+                {resolvedMood.badgeText}
+              </span>
+            )}
+            {resolvedMood && (
+              <span className="hidden md:inline text-[11px] text-[var(--text-muted)] italic truncate">
+                {resolvedMood.caption}
+              </span>
+            )}
+          </div>
+
+          <div className="flex items-center gap-1.5 flex-wrap shrink-0">
+            {/* Sad Mood: Optional Web Audio Rain Ambience Toggle */}
+            {resolvedMood?.id === 'Sad' && (
+              <button
+                type="button"
+                onClick={handleToggleRainAmbience}
+                className={`h-7 px-2.5 rounded-full text-[11px] font-mono inline-flex items-center gap-1.5 border transition-colors ${
+                  isRainOn
+                    ? 'bg-indigo-500/20 border-indigo-400/45 text-indigo-200'
+                    : 'bg-[var(--bg-recessed)] border-[var(--border-subtle)] text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                }`}
+                title="Layer gentle filtered rain ambience"
+              >
+                <CloudRain className="w-3 h-3" />
+                <span>Rain: {isRainOn ? 'On' : 'Off'}</span>
+              </button>
+            )}
+
+            {/* Party Mood: Quick-React Stage Emoji Bar */}
+            {resolvedMood?.id === 'Party' && (
+              <div className="inline-flex items-center gap-1 bg-[var(--bg-recessed)] border border-[var(--border-subtle)] rounded-full px-1.5 py-0.5">
+                {['🔥', '💃', '🪩', '🙌'].map((emoji) => (
+                  <button
+                    key={emoji}
+                    type="button"
+                    onClick={() => handlePartyReaction(emoji)}
+                    className="w-6 h-6 rounded-full hover:bg-white/10 flex items-center justify-center text-xs transition-transform active:scale-125"
+                    title={`React ${emoji}`}
+                  >
+                    {emoji}
+                  </button>
+                ))}
+              </div>
+            )}
+
+            {/* Study Mood: Compact Pomodoro + Focus Mode (Hide Chat) */}
+            {resolvedMood?.id === 'Study' && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => setIsPomodoroRunning((r) => !r)}
+                  onDoubleClick={() => {
+                    const nextPhase = pomodoroPhase === 'focus' ? 'break' : 'focus';
+                    setPomodoroPhase(nextPhase);
+                    setPomodoroSecondsLeft(nextPhase === 'focus' ? 25 * 60 : 5 * 60);
+                    setIsPomodoroRunning(false);
+                  }}
+                  className={`h-7 px-2.5 rounded-full text-[11px] font-mono inline-flex items-center gap-1.5 border transition-colors ${
+                    isPomodoroRunning
+                      ? 'bg-emerald-500/20 border-emerald-400/45 text-emerald-300'
+                      : 'bg-[var(--bg-recessed)] border-[var(--border-subtle)] text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                  }`}
+                  title="Click to start/pause Pomodoro (double-click to switch Focus/Break)"
+                >
+                  <Timer className="w-3 h-3" />
+                  <span>
+                    {pomodoroPhase === 'focus' ? 'Focus' : 'Break'} {formatTime(pomodoroSecondsLeft)}
+                  </span>
+                </button>
+                {onToggleFocusChat && (
+                  <button
+                    type="button"
+                    onClick={onToggleFocusChat}
+                    className={`h-7 px-2.5 rounded-full text-[11px] font-mono inline-flex items-center gap-1.5 border transition-colors ${
+                      isFocusChatHidden
+                        ? 'bg-emerald-500/20 border-emerald-400/45 text-emerald-300'
+                        : 'bg-[var(--bg-recessed)] border-[var(--border-subtle)] text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                    }`}
+                  >
+                    {isFocusChatHidden ? <Eye className="w-3 h-3" /> : <EyeOff className="w-3 h-3" />}
+                    <span>{isFocusChatHidden ? 'Show Chat' : 'Focus Mode'}</span>
+                  </button>
+                )}
+              </>
+            )}
+
+            {/* Compact Mood Switcher Pill */}
+            <select
+              aria-label="Room mood atmosphere"
+              value={effectiveMoodId || resolvedMood?.id || ''}
+              onChange={(e) => {
+                const val = (e.target.value || null) as MoodAtmosphereId | null;
+                if (onMoodChange) onMoodChange(val);
+                else setLocalMoodOverride(val);
+              }}
+              className="h-7 px-2 rounded-full bg-[var(--bg-recessed)] border border-[var(--border-subtle)] text-[10px] sm:text-[11px] font-mono text-[var(--text-muted)] hover:text-[var(--text-primary)] focus:outline-none focus:border-[#8B5CF6] cursor-pointer"
+              title="Switch room atmosphere"
+            >
+              <option value="">Atmosphere: Auto</option>
+              {VALID_MOOD_IDS.map((m) => (
+                <option key={m} value={m}>
+                  Mood: {m}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+      )}
+
+      {/* ================================================================== */}
       {/* CENTER STAGE: Frameless Artwork-First Vinyl Stage / Video Display   */}
       {/* ================================================================== */}
       <div className={`flex-1 min-h-0 w-full flex items-center justify-center relative overflow-hidden select-none ${
         isFullscreen ? 'p-0' : isVideoVisible ? 'px-4 py-2' : 'p-4'
       }`}>
+        {/* Mood-Tailored Full Stage Atmosphere Tint + Optional Sad Rain Bokeh */}
+        {!isFullscreen && resolvedMood && (
+          <div
+            className="absolute inset-0 pointer-events-none transition-all duration-700 -z-0"
+            style={{ background: resolvedMood.backdropGradient }}
+          />
+        )}
+        {!isFullscreen && resolvedMood?.id === 'Sad' && (
+          <div className="absolute inset-0 nocturne-rain-streaks pointer-events-none -z-0 opacity-70" />
+        )}
+
         {/* Dynamic Ambient Backlight (Adapts to current album art) */}
         <div
           className={`absolute w-[360px] h-[360px] sm:w-[440px] sm:h-[440px] rounded-full blur-[80px] opacity-25 dark:opacity-30 pointer-events-none transition-all duration-700 -z-0 ${
@@ -772,7 +992,9 @@ export const VinylStage: React.FC = () => {
           <div className={`relative z-10 flex items-center justify-center mx-auto ${currentTrack ? '-translate-x-3 sm:-translate-x-4' : ''}`}>
             {/* Peeking Grooved Vinyl Disc (spins smoothly when isPlaying) */}
             <div
-              className={`absolute w-[140px] h-[140px] sm:w-[240px] sm:h-[240px] lg:w-[340px] lg:h-[340px] rounded-full vinyl-grooves border border-black/15 dark:border-white/15 flex items-center justify-center translate-x-[45px] sm:translate-x-[70px] lg:translate-x-[90px] shadow-[0_14px_38px_rgba(0,0,0,0.65)] z-0 transition-transform duration-500`}
+              className={`absolute w-[140px] h-[140px] sm:w-[240px] sm:h-[240px] lg:w-[340px] lg:h-[340px] rounded-full vinyl-grooves border border-black/15 dark:border-white/15 flex items-center justify-center translate-x-[45px] sm:translate-x-[70px] lg:translate-x-[90px] shadow-[0_14px_38px_rgba(0,0,0,0.65)] z-0 transition-transform duration-500 ${
+                resolvedMood?.accentRimClass || ''
+              } ${resolvedMood?.id === 'Party' && isPlaying ? 'nocturne-beat-pulse' : ''}`}
               style={{
                 animation: isPlaying ? 'spin 18s linear infinite' : 'none',
               }}
@@ -846,6 +1068,21 @@ export const VinylStage: React.FC = () => {
               <Volume2 className="w-3.5 h-3.5" />
               Tap to unmute
             </button>
+          </div>
+        )}
+
+        {/* Floating Party Vibe Emoji Bursts */}
+        {stageReactionBursts.length > 0 && (
+          <div className="absolute bottom-8 right-8 z-30 pointer-events-none flex items-end gap-2">
+            {stageReactionBursts.map((burst) => (
+              <span
+                key={burst.id}
+                style={{ transform: `translateY(${-Math.abs(burst.offset) % 36}px)` }}
+                className="text-2xl sm:text-3xl animate-bounce drop-shadow-lg"
+              >
+                {burst.emoji}
+              </span>
+            ))}
           </div>
         )}
 

@@ -631,6 +631,34 @@ html.light .group:hover .btn-nocturne-glass,
     );
 }
 
+/* Mood Atmosphere Subtle Stage Effects */
+.nocturne-rain-streaks {
+  background-image: repeating-linear-gradient(
+    102deg,
+    transparent 0px,
+    transparent 26px,
+    rgba(165, 180, 252, 0.035) 26px,
+    rgba(165, 180, 252, 0.035) 27px,
+    transparent 27px,
+    transparent 54px
+  );
+  animation: nocturneRainDrift 14s linear infinite;
+}
+
+@keyframes nocturneRainDrift {
+  0% { background-position: 0 0; }
+  100% { background-position: -48px 180px; }
+}
+
+@keyframes nocturneBeatPulse {
+  0%, 100% { transform: scale(1); opacity: 0.45; }
+  50% { transform: scale(1.06); opacity: 0.85; }
+}
+
+.nocturne-beat-pulse {
+  animation: nocturneBeatPulse 1.4s ease-in-out infinite;
+}
+
 /* ================================================================
    Fullscreen Player — CSS safety net for browser Esc key exit
    ================================================================ */
