@@ -344,3 +344,36 @@ test('LISTENER PASS: removes broken Google OAuth trigger and wires passwordless 
   assert.equal(isValidListenerPass('nct a7k2 9m4p'), true);
   assert.equal(isValidListenerPass('invalid-pass'), false);
 });
+
+test('UI POLISH: CreateRoomModal 5 moods & presets, SocialDock interactive emoji picker, & Hero rose-glass focus-within', () => {
+  const modal = readFileSync('src/components/lounge/CreateRoomModal.tsx', 'utf8');
+  const socialDock = readFileSync('src/components/lounge/SocialDock.tsx', 'utf8');
+  const heroSection = readFileSync('src/components/home/HeroSection.tsx', 'utf8');
+
+  // 1. CreateRoomModal updated moods, presets, and smoked-glass buttons
+  for (const mood of ['Romantic', 'Sad', 'Party', 'Study', 'English']) {
+    assert.match(modal, new RegExp(`'${mood}'`));
+  }
+  for (const oldMood of ['Late Night', 'Deep Focus', 'Electronic', 'Ambient']) {
+    assert.doesNotMatch(modal, new RegExp(`'${oldMood}'`));
+  }
+  assert.match(modal, /Ishq & Late Nights/);
+  assert.match(modal, /Toote Dil & Rain/);
+  assert.match(modal, /Desi House Party/);
+  assert.match(modal, /Raat Bhar Padhai/);
+  assert.match(modal, /btn-nocturne-primary/);
+  assert.match(modal, /btn-nocturne-glass/);
+  assert.match(modal, /focus:border-\[#F43F5E\]\/55/);
+
+  // 2. SocialDock interactive multi-category emoji picker popover
+  assert.doesNotMatch(socialDock, /setChatInput\(\(prev\) => prev \+ ' ✨'\)/);
+  assert.match(socialDock, /aria-label="Emoji Picker"/);
+  assert.match(socialDock, /Vibes/);
+  assert.match(socialDock, /Faces/);
+  assert.match(socialDock, /Gestures/);
+  assert.match(socialDock, /handleInsertEmoji/);
+
+  // 3. HeroSection unified outer focus-within rose glow without inner outline
+  assert.match(heroSection, /focus-within:border-\[#F43F5E\]\/55/);
+  assert.match(heroSection, /focus:outline-none focus:ring-0 focus:border-0/);
+});
