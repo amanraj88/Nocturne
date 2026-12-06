@@ -4,13 +4,6 @@ import { useLounge } from '@/context/LoungeContext';
 import type { MoodAtmosphereId } from '@/lib/moodAtmospheres';
 import { Disc, X, Loader2, Globe, Lock } from 'lucide-react';
 
-const PRESET_TITLES = [
-  'Ishq & Late Nights',
-  'Toote Dil & Rain',
-  'Desi House Party',
-  'Raat Bhar Padhai',
-];
-
 const MOOD_OPTIONS: Array<{ id: MoodAtmosphereId; activeClass: string }> = [
   {
     id: 'Romantic',
@@ -172,23 +165,10 @@ export const CreateRoomModal: React.FC = () => {
                 onChange={(e) => setTitle(e.target.value)}
                 minLength={2}
                 maxLength={60}
-                placeholder="e.g. Ishq & Late Nights"
+                placeholder="e.g. Raat Bhar Padhai"
                 required
                 className="w-full h-10 px-3.5 rounded-lg bg-[var(--bg-recessed)] border border-[var(--border-subtle)] focus:border-[#F43F5E]/55 focus:shadow-[0_0_0_3px_rgba(244,63,94,0.14)] focus:outline-none text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] transition-all"
               />
-              {/* Quick-fill preset chips */}
-              <div className="mt-2.5 flex flex-wrap gap-1.5">
-                {PRESET_TITLES.map((preset) => (
-                  <button
-                    key={preset}
-                    type="button"
-                    onClick={() => setTitle(preset)}
-                    className="btn-nocturne-glass h-7 px-3 rounded-full text-[11px] font-medium transition-all"
-                  >
-                    {preset}
-                  </button>
-                ))}
-              </div>
             </div>
 
             {/* Field 2: Select Mood (Interactive 5-Atmosphere Selector) */}

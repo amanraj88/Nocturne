@@ -357,10 +357,9 @@ test('UI POLISH: CreateRoomModal 5 moods & presets, SocialDock interactive emoji
   for (const oldMood of ['Late Night', 'Deep Focus', 'Electronic', 'Ambient']) {
     assert.doesNotMatch(modal, new RegExp(`'${oldMood}'`));
   }
-  assert.match(modal, /Ishq & Late Nights/);
-  assert.match(modal, /Toote Dil & Rain/);
-  assert.match(modal, /Desi House Party/);
-  assert.match(modal, /Raat Bhar Padhai/);
+  assert.doesNotMatch(modal, /PRESET_TITLES/);
+  assert.doesNotMatch(modal, /Ishq & Late Nights/);
+  assert.match(modal, /placeholder="e\.g\. Raat Bhar Padhai"/);
   assert.match(modal, /btn-nocturne-primary/);
   assert.match(modal, /btn-nocturne-glass/);
   assert.match(modal, /focus:border-\[#F43F5E\]\/55/);
