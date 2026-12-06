@@ -149,6 +149,17 @@ body {
   transition: background-color 0.2s ease, color 0.2s ease;
 }
 
+/* Strip harsh browser-default blue/indigo inner outlines on inputs; containers handle focus glow */
+@layer base {
+  input:focus,
+  input:focus-visible,
+  textarea:focus,
+  textarea:focus-visible {
+    outline: none;
+    box-shadow: none;
+  }
+}
+
 /* Light Mode Overrides for Direction B v3 Stitch Tokens */
 html.light,
 [data-theme='light'] {

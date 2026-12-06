@@ -8,6 +8,14 @@ import {
   MessageSquare,
 } from 'lucide-react';
 
+const EMOJI_CATEGORIES = {
+  Vibes: ['🔥', '❤️', '🎶', '✨', '💃', '🪩', '🙌', '🫶', '🥀', '💔', '🎧', '🌙'],
+  Faces: ['😂', '🥹', '😭', '😍', '🫠', '😎', '🥳', '🥺', '😌', '😴', '🤍', '🤝'],
+  Gestures: ['👏', '💯', '✌️', '🫰', '🫡', '🙏', '💪', '👀'],
+} as const;
+
+type EmojiCategory = keyof typeof EMOJI_CATEGORIES;
+
 const getUserAvatarColor = (name: string): string => {
   const gradients = [
     'from-[#8B5CF6] to-[#7C3AED]',
@@ -35,7 +43,55 @@ export const SocialDock: React.FC = () => {
   const [chatInput, setChatInput] = useState('');
   const [isEditingName, setIsEditingName] = useState(false);
   const [editNameInput, setEditNameInput] = useState('');
+  const [isEmojiPickerOpen, setIsEmojiPickerOpen] = useState(false);
+  const [activeEmojiCategory, setActiveEmojiCategory] = useState<EmojiCategory>('Vibes');
   const chatContainerRef = useRef<HTMLDivElement | null>(null);
+  const chatInputRef = useRef<HTMLInputElement | null>(null);
+  const emojiPickerRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!isEmojiPickerOpen) return;
+    const handlePointerDown = (e: MouseEvent) => {
+      if (emojiPickerRef.current && !emojiPickerRef.current.contains(e.target as Node)) {
+        setIsEmojiPickerOpen(false);
+      }
+    };
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setIsEmojiPickerOpen(false);
+        chatInputRef.current?.focus();
+      }
+    };
+    document.addEventListener('mousedown', handlePointerDown);
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handlePointerDown);
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [isEmojiPickerOpen]);
+
+  const handleInsertEmoji = (emoji: string) => {
+    const input = chatInputRef.current;
+    if (input && typeof input.selectionStart === 'number' && typeof input.selectionEnd === 'number') {
+      const start = input.selectionStart;
+      const end = input.selectionEnd;
+      const nextVal = chatInput.slice(0, start) + emoji + chatInput.slice(end);
+      setChatInput(nextVal);
+      const nextCursor = start + emoji.length;
+      requestAnimationFrame(() => {
+        if (chatInputRef.current) {
+          chatInputRef.current.focus();
+          chatInputRef.current.setSelectionRange(nextCursor, nextCursor);
+        }
+      });
+      return;
+    }
+
+    setChatInput((prev) => prev + emoji);
+    requestAnimationFrame(() => {
+      chatInputRef.current?.focus();
+    });
+  };
 
   const scrollToBottom = () => {
     if (chatContainerRef.current) {
@@ -200,20 +256,73 @@ export const SocialDock: React.FC = () => {
         </div>
 
         {/* Recessed Message Input Capsule */}
-        <form onSubmit={handleSend} className="w-full">
-          <div className="h-10 rounded-lg bg-[var(--bg-recessed)] border border-[var(--border-subtle)] focus-within:border-[#8B5CF6]/50 px-3 flex items-center gap-2 transition-colors shadow-inner">
+        <form onSubmit={handleSend} className="w-full relative" ref={emojiPickerRef as any}>
+          {/* Interactive Smoked-Glass Emoji Picker Popover */}
+          {isEmojiPickerOpen && (
+            <div
+              role="dialog"
+              aria-label="Emoji Picker"
+              className="absolute bottom-full right-0 mb-2 w-[264px] max-w-[calc(100vw-2rem)] rounded-xl bg-white/95 dark:bg-[#13131A]/95 backdrop-blur-xl border border-black/10 dark:border-white/15 shadow-2xl p-2.5 z-50 animate-in fade-in slide-in-from-bottom-2 duration-150"
+            >
+              {/* Category Tabs */}
+              <div className="flex items-center gap-1 pb-2 mb-2 border-b border-[var(--border-subtle)]">
+                {(Object.keys(EMOJI_CATEGORIES) as EmojiCategory[]).map((cat) => {
+                  const isActive = activeEmojiCategory === cat;
+                  return (
+                    <button
+                      key={cat}
+                      type="button"
+                      onClick={() => setActiveEmojiCategory(cat)}
+                      className={`px-2.5 py-1 rounded-full text-[11px] font-medium transition-colors ${
+                        isActive
+                          ? 'bg-[#F43F5E]/15 border border-[#F43F5E]/40 text-[var(--text-primary)] font-semibold'
+                          : 'text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-black/[0.04] dark:hover:bg-white/[0.05]'
+                      }`}
+                    >
+                      {cat}
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Emoji Grid */}
+              <div className="grid grid-cols-6 gap-1">
+                {EMOJI_CATEGORIES[activeEmojiCategory].map((emoji) => (
+                  <button
+                    key={emoji}
+                    type="button"
+                    onClick={() => handleInsertEmoji(emoji)}
+                    className="h-8 w-full rounded-lg hover:bg-black/[0.06] dark:hover:bg-white/[0.09] flex items-center justify-center text-base transition-transform active:scale-90"
+                    title={`Insert ${emoji}`}
+                    aria-label={`Insert emoji ${emoji}`}
+                  >
+                    {emoji}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          <div className="h-10 rounded-lg bg-[var(--bg-recessed)] border border-[var(--border-subtle)] focus-within:border-[#F43F5E]/55 focus-within:shadow-[0_0_0_3px_rgba(244,63,94,0.14)] px-3 flex items-center gap-2 transition-all shadow-inner">
             <input
+              ref={chatInputRef}
               type="text"
               value={chatInput}
               onChange={(e) => setChatInput(e.target.value)}
               placeholder="Message room..."
-              className="flex-1 bg-transparent border-none p-0 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:ring-0 focus:outline-none min-w-0"
+              className="flex-1 bg-transparent border-0 p-0 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:ring-0 focus:outline-none outline-none min-w-0"
             />
             <button
               type="button"
-              onClick={() => setChatInput((prev) => prev + ' ✨')}
-              className="text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors p-0.5 shrink-0"
-              title="Add sparkle"
+              onClick={() => setIsEmojiPickerOpen((open) => !open)}
+              aria-expanded={isEmojiPickerOpen}
+              aria-label="Toggle emoji picker"
+              className={`transition-colors p-1 rounded-md shrink-0 ${
+                isEmojiPickerOpen
+                  ? 'text-[#FB7185] bg-[#F43F5E]/15'
+                  : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+              }`}
+              title="Emoji picker"
             >
               <Smile className="w-4 h-4" />
             </button>

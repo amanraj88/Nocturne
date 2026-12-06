@@ -118,14 +118,14 @@ export const HeroSection: React.FC = () => {
             {/* Recessed Inline Join Capsule */}
             <form
               onSubmit={handleJoinSubmit}
-              className="h-11 max-sm:h-12 w-full max-sm:w-full sm:flex-1 sm:max-w-md rounded-lg bg-[var(--bg-recessed)] border border-[var(--border-subtle)] focus-within:border-[#8B5CF6]/50 p-1.5 max-sm:p-1.5 pl-3 flex items-center gap-2 transition-colors"
+              className="h-11 max-sm:h-12 w-full max-sm:w-full sm:flex-1 sm:max-w-md rounded-lg bg-[var(--bg-recessed)] border border-[var(--border-subtle)] transition-all duration-200 focus-within:border-[#F43F5E]/55 focus-within:bg-black/[0.03] dark:focus-within:bg-white/[0.05] focus-within:shadow-[0_0_0_3px_rgba(244,63,94,0.14),0_8px_24px_rgba(0,0,0,0.4)] p-1.5 max-sm:p-1.5 pl-3 flex items-center gap-2"
             >
               <input
                 type="text"
                 value={joinInput}
                 onChange={(e) => setJoinInput(e.target.value)}
                 placeholder="Paste room link or code (e.g. a8f92c)"
-                className="flex-1 min-w-0 !bg-transparent bg-transparent border-0 shadow-none outline-none focus:ring-0 text-xs sm:text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] p-0"
+                className="flex-1 min-w-0 !bg-transparent bg-transparent border-0 shadow-none outline-none focus:outline-none focus:ring-0 focus:border-0 text-xs sm:text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] p-0"
               />
               <button
                 type="submit"

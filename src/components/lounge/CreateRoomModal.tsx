@@ -1,21 +1,49 @@
 import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/router';
 import { useLounge } from '@/context/LoungeContext';
-import { Disc, X, Plus, Loader2, Globe, Lock } from 'lucide-react';
+import type { MoodAtmosphereId } from '@/lib/moodAtmospheres';
+import { Disc, X, Loader2, Globe, Lock } from 'lucide-react';
 
 const PRESET_TITLES = [
-  'Midnight Frequencies',
-  'After Hours Vinyl',
-  'Late Night Coding',
+  'Ishq & Late Nights',
+  'Toote Dil & Rain',
+  'Desi House Party',
+  'Raat Bhar Padhai',
 ];
 
-const MOOD_OPTIONS = ['Late Night', 'Deep Focus', 'Electronic', 'Ambient'] as const;
+const MOOD_OPTIONS: Array<{ id: MoodAtmosphereId; activeClass: string }> = [
+  {
+    id: 'Romantic',
+    activeClass:
+      'bg-rose-500/15 border-rose-500/55 text-[var(--text-primary)] shadow-[0_0_0_2px_rgba(244,63,94,0.16)]',
+  },
+  {
+    id: 'Sad',
+    activeClass:
+      'bg-indigo-500/15 border-indigo-400/55 text-[var(--text-primary)] shadow-[0_0_0_2px_rgba(99,102,241,0.16)]',
+  },
+  {
+    id: 'Party',
+    activeClass:
+      'bg-fuchsia-500/15 border-fuchsia-400/55 text-[var(--text-primary)] shadow-[0_0_0_2px_rgba(217,70,239,0.16)]',
+  },
+  {
+    id: 'Study',
+    activeClass:
+      'bg-emerald-500/15 border-emerald-400/55 text-[var(--text-primary)] shadow-[0_0_0_2px_rgba(16,185,129,0.16)]',
+  },
+  {
+    id: 'English',
+    activeClass:
+      'bg-sky-500/15 border-sky-400/55 text-[var(--text-primary)] shadow-[0_0_0_2px_rgba(56,189,248,0.16)]',
+  },
+];
 
 export const CreateRoomModal: React.FC = () => {
   const router = useRouter();
   const { isCreateRoomOpen, setIsCreateRoomOpen, createRoom, addTrackToQueue } = useLounge();
   const [title, setTitle] = useState('');
-  const [selectedMood, setSelectedMood] = useState<typeof MOOD_OPTIONS[number]>('Late Night');
+  const [selectedMood, setSelectedMood] = useState<MoodAtmosphereId>('Romantic');
   const [isPublic, setIsPublic] = useState(true);
   const [starterYoutubeUrl, setStarterYoutubeUrl] = useState('');
   const [creating, setCreating] = useState(false);
@@ -41,7 +69,11 @@ export const CreateRoomModal: React.FC = () => {
 
     try {
       const artworkId =
-        selectedMood === 'Electronic' ? 'noc-03' : selectedMood === 'Late Night' ? 'noc-01' : 'noc-02';
+        selectedMood === 'Party' || selectedMood === 'English'
+          ? 'noc-03'
+          : selectedMood === 'Romantic'
+            ? 'noc-01'
+            : 'noc-02';
 
       const newRoom = await createRoom({
         title: title.trim(),
@@ -75,9 +107,10 @@ export const CreateRoomModal: React.FC = () => {
 
       setIsCreateRoomOpen(false);
       setTitle('');
+      setSelectedMood('Romantic');
       setIsPublic(true);
       setStarterYoutubeUrl('');
-      void router.push(`/room/${newRoom.slug}`);
+      void router.push(`/room/${newRoom.slug}?mood=${encodeURIComponent(selectedMood)}`);
     } catch (error) {
       setCreateError(error instanceof Error ? error.message : 'Could not create this room. Try again.');
     } finally {
@@ -90,7 +123,7 @@ export const CreateRoomModal: React.FC = () => {
       role="dialog"
       aria-modal="true"
       aria-labelledby="create-lounge-title"
-      className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-200"
+      className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 animate-in fade-in duration-200"
     >
       <div
         className="fixed inset-0"
@@ -99,11 +132,11 @@ export const CreateRoomModal: React.FC = () => {
         }}
       />
 
-      <div className="relative z-10 w-full max-w-[460px] rounded-xl bg-[var(--bg-panel)] border border-[var(--border-subtle)] shadow-2xl overflow-hidden transition-colors">
+      <div className="relative z-10 w-[calc(100vw-1.5rem)] max-w-lg mx-auto rounded-2xl bg-white/95 dark:bg-[#13131A]/95 backdrop-blur-2xl border border-black/10 dark:border-white/12 shadow-[0_24px_64px_rgba(0,0,0,0.18),inset_0_1px_0_rgba(255,255,255,0.85)] dark:shadow-[0_24px_64px_rgba(0,0,0,0.75),inset_0_1px_0_rgba(255,255,255,0.12)] overflow-hidden transition-colors">
         {/* Modal Header */}
-        <div className="px-6 py-4 border-b border-[var(--border-subtle)] flex items-center justify-between">
+        <div className="px-5 sm:px-6 py-4 border-b border-[var(--border-subtle)] flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <span className="w-9 h-9 rounded-lg bg-[var(--bg-recessed)] border border-[var(--border-subtle)] flex items-center justify-center text-[#8B5CF6] shrink-0">
+            <span className="w-9 h-9 rounded-lg bg-[#F43F5E]/15 border border-[#F43F5E]/30 flex items-center justify-center text-[#FB7185] shrink-0">
               <Disc className="w-[18px] h-[18px]" />
             </span>
             <div>
@@ -126,7 +159,7 @@ export const CreateRoomModal: React.FC = () => {
 
         {/* Modal Body */}
         <form onSubmit={handleSubmit}>
-          <div className="p-6 space-y-5">
+          <div className="p-5 sm:p-6 space-y-5 max-h-[calc(100dvh-10rem)] overflow-y-auto">
             {/* Field 1: Room Title */}
             <div>
               <label htmlFor="room-title-input" className="text-xs font-medium text-[var(--text-primary)] mb-1.5 block">
@@ -139,18 +172,18 @@ export const CreateRoomModal: React.FC = () => {
                 onChange={(e) => setTitle(e.target.value)}
                 minLength={2}
                 maxLength={60}
-                placeholder="e.g. Midnight Frequencies"
+                placeholder="e.g. Ishq & Late Nights"
                 required
-                className="w-full h-10 px-3.5 rounded-lg bg-[var(--bg-recessed)] border border-[var(--border-subtle)] focus:border-[#8B5CF6]/60 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none transition-colors"
+                className="w-full h-10 px-3.5 rounded-lg bg-[var(--bg-recessed)] border border-[var(--border-subtle)] focus:border-[#F43F5E]/55 focus:shadow-[0_0_0_3px_rgba(244,63,94,0.14)] focus:outline-none text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] transition-all"
               />
               {/* Quick-fill preset chips */}
-              <div className="mt-2 flex flex-wrap gap-1.5">
+              <div className="mt-2.5 flex flex-wrap gap-1.5">
                 {PRESET_TITLES.map((preset) => (
                   <button
                     key={preset}
                     type="button"
                     onClick={() => setTitle(preset)}
-                    className="px-2 py-0.5 rounded-md bg-[var(--bg-recessed)] border border-[var(--border-subtle)] text-[11px] text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors"
+                    className="btn-nocturne-glass h-7 px-3 rounded-full text-[11px] font-medium transition-all"
                   >
                     {preset}
                   </button>
@@ -158,26 +191,26 @@ export const CreateRoomModal: React.FC = () => {
               </div>
             </div>
 
-            {/* Field 2: Select Mood (Interactive 4-Chip Selector) */}
+            {/* Field 2: Select Mood (Interactive 5-Atmosphere Selector) */}
             <div>
               <label className="text-xs font-medium text-[var(--text-primary)] mb-1.5 block">
                 Room Mood
               </label>
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+              <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
                 {MOOD_OPTIONS.map((mood) => {
-                  const isActive = selectedMood === mood;
+                  const isActive = selectedMood === mood.id;
                   return (
                     <button
-                      key={mood}
+                      key={mood.id}
                       type="button"
-                      onClick={() => setSelectedMood(mood)}
-                      className={`h-8 px-3 rounded-lg text-xs font-medium transition-colors text-center truncate ${
+                      onClick={() => setSelectedMood(mood.id)}
+                      className={`h-8 px-3 rounded-lg text-xs font-medium border transition-all text-center truncate ${
                         isActive
-                          ? 'bg-[var(--bg-thumb)] border border-[#8B5CF6]/50 text-[var(--text-primary)]'
-                          : 'bg-[var(--bg-recessed)] border border-[var(--border-subtle)] text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                          ? mood.activeClass
+                          : 'bg-[var(--bg-recessed)] border-[var(--border-subtle)] text-[var(--text-muted)] hover:text-[var(--text-primary)]'
                       }`}
                     >
-                      {mood}
+                      {mood.id}
                     </button>
                   );
                 })}
@@ -195,7 +228,7 @@ export const CreateRoomModal: React.FC = () => {
                   onClick={() => setIsPublic(true)}
                   className={`h-10 px-3 rounded-lg text-xs font-medium transition-colors flex items-center justify-center gap-2 border ${
                     isPublic
-                      ? 'bg-[var(--bg-thumb)] border-[#8B5CF6]/60 text-[var(--text-primary)]'
+                      ? 'bg-[var(--bg-thumb)] border-[#F43F5E]/55 text-[var(--text-primary)]'
                       : 'bg-[var(--bg-recessed)] border-[var(--border-subtle)] text-[var(--text-muted)] hover:text-[var(--text-primary)]'
                   }`}
                 >
@@ -207,7 +240,7 @@ export const CreateRoomModal: React.FC = () => {
                   onClick={() => setIsPublic(false)}
                   className={`h-10 px-3 rounded-lg text-xs font-medium transition-colors flex items-center justify-center gap-2 border ${
                     !isPublic
-                      ? 'bg-[var(--bg-thumb)] border-[#8B5CF6]/60 text-[var(--text-primary)]'
+                      ? 'bg-[var(--bg-thumb)] border-[#F43F5E]/55 text-[var(--text-primary)]'
                       : 'bg-[var(--bg-recessed)] border-[var(--border-subtle)] text-[var(--text-muted)] hover:text-[var(--text-primary)]'
                   }`}
                 >
@@ -233,7 +266,7 @@ export const CreateRoomModal: React.FC = () => {
                 value={starterYoutubeUrl}
                 onChange={(e) => setStarterYoutubeUrl(e.target.value)}
                 placeholder="Paste a YouTube link to play first..."
-                className="w-full h-10 px-3.5 rounded-lg bg-[var(--bg-recessed)] border border-[var(--border-subtle)] focus:border-[#8B5CF6]/60 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none transition-colors"
+                className="w-full h-10 px-3.5 rounded-lg bg-[var(--bg-recessed)] border border-[var(--border-subtle)] focus:border-[#F43F5E]/55 focus:shadow-[0_0_0_3px_rgba(244,63,94,0.14)] focus:outline-none text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] transition-all"
               />
             </div>
 
@@ -245,19 +278,19 @@ export const CreateRoomModal: React.FC = () => {
           </div>
 
           {/* Modal Footer */}
-          <div className="px-6 py-4 border-t border-[var(--border-subtle)] bg-[var(--bg-recessed)]/40 flex items-center justify-end gap-2.5">
+          <div className="px-5 sm:px-6 py-4 border-t border-[var(--border-subtle)] bg-[var(--bg-recessed)]/40 flex items-center justify-end gap-2.5">
             <button
               type="button"
               disabled={creating}
               onClick={() => setIsCreateRoomOpen(false)}
-              className="h-9 px-4 rounded-lg bg-[var(--bg-recessed)] hover:bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-xs font-medium text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors"
+              className="btn-nocturne-glass h-9 px-4 rounded-lg text-xs font-medium transition-all disabled:opacity-50"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={creating || !title.trim()}
-              className="h-9 px-4 rounded-lg bg-[#F43F5E] hover:bg-[#E11D48] disabled:opacity-40 text-white text-xs font-medium inline-flex items-center gap-1.5 transition-colors shadow-none"
+              className="btn-nocturne-primary h-9 px-5 rounded-lg text-xs font-medium inline-flex items-center justify-center gap-1.5 transition-all disabled:opacity-50"
             >
               {creating ? (
                 <>
@@ -265,10 +298,7 @@ export const CreateRoomModal: React.FC = () => {
                   <span>Creating…</span>
                 </>
               ) : (
-                <>
-                  <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
-                  <span>Create Room</span>
-                </>
+                <span>Create Room</span>
               )}
             </button>
           </div>
