@@ -91,7 +91,11 @@ interface LoungeContextType {
   leaveRoom: () => Promise<void>;
   endRoom: () => Promise<boolean>;
   isHost: boolean;
+  isAdmin: boolean;
+  canControlPlayback: boolean;
   promoteToHost: (targetUserId: string, targetUserName?: string) => Promise<{ success: boolean; error?: string }>;
+  promoteToAdmin: (targetUserId: string, targetUserName?: string, demote?: boolean) => Promise<{ success: boolean; error?: string; role?: string }>;
+  getExpectedPlaybackTime: () => number;
   // Persistent Saved Rooms & Passwordless Listener Pass Identity
   listenerPass: string;
   savedRooms: SavedRoomEntry[];
@@ -456,6 +460,8 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   progressSecondsRef.current = progressSeconds;
   const currentRoomRef = useRef(currentRoom);
   currentRoomRef.current = currentRoom;
+  const membersRef = useRef(members);
+  membersRef.current = members;
 
   const currentTrack = queue[currentTrackIndex] || queue[0] || null;
   const currentTrackRef = useRef<Track | null>(currentTrack);
@@ -1174,6 +1180,15 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
             );
             void refreshPersistedRoomState();
           })
+          .on('broadcast', { event: 'member_role_updated' }, ({ payload }) => {
+            if (isCancelled || !payload?.targetUserId) return;
+            const targetId = String(payload.targetUserId);
+            const nextRole = payload.role === 'cohost' || payload.role === 'admin' ? 'cohost' : 'listener';
+            setMembers((prev) =>
+              prev.map((m) => (m.id === targetId ? { ...m, role: nextRole } : m))
+            );
+            void refreshPersistedRoomState();
+          })
           .on('broadcast', { event: 'member_renamed' }, ({ payload }) => {
             if (isCancelled || !payload?.userId || typeof payload?.displayName !== 'string') return;
             const renamedId = payload.userId;
@@ -1653,9 +1668,12 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       isPlayingRef.current = nextPlaying;
       setIsPlaying(nextPlaying);
 
-      // Only host broadcasts room-wide playback states to avoid desync
-      const isHost = currentRoomRef.current?.host?.id === (authUidRef.current || clientId);
-      if (!isHost) return;
+      const activeUid = authUidRef.current || clientId;
+      const isHost = currentRoomRef.current?.host?.id === activeUid;
+      const isCoHost = membersRef.current.some(
+        (m) => m.id === activeUid && (m.role === 'cohost' || m.role === 'admin')
+      );
+      if (!isHost && !isCoHost) return;
 
       const actionType = nextPlaying ? 'PLAY' : 'PAUSE';
       broadcastPlayback({
@@ -3564,6 +3582,7 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
             requesterId: effectiveMyId,
             targetUserId,
             targetUserName,
+            action: 'transfer',
           }),
         });
 
@@ -3642,6 +3661,118 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         return { success: true };
       } catch (err: any) {
         return { success: false, error: err?.message || 'Network error while promoting host' };
+      }
+    },
+    [clientId, clientName]
+  );
+
+  const promoteToAdmin = useCallback(
+    async (
+      targetUserId: string,
+      targetUserName?: string,
+      demote = false
+    ): Promise<{ success: boolean; error?: string; role?: string }> => {
+      const room = currentRoomRef.current;
+      if (!room || !room.id) {
+        return { success: false, error: 'No active room' };
+      }
+      const effectiveMyId = authUidRef.current || clientId;
+      const callerIsHost =
+        room.host?.id === effectiveMyId ||
+        room.host?.name === clientName ||
+        Boolean(
+          room.listenerPass &&
+            listenerPassRef.current !== 'NCT-0000-0000' &&
+            room.listenerPass === listenerPassRef.current
+        );
+
+      if (!callerIsHost) {
+        return { success: false, error: 'Only the room host can manage admin roles.' };
+      }
+
+      if (targetUserId === room.host?.id) {
+        return { success: false, error: 'Room host already has full permissions.' };
+      }
+
+      try {
+        const requestHeaders: Record<string, string> = {
+          'Content-Type': 'application/json',
+        };
+        if (isSupabaseConfigured()) {
+          const { data: { session } } = await supabase.auth.getSession();
+          if (session?.access_token) {
+            requestHeaders.Authorization = `Bearer ${session.access_token}`;
+          }
+        } else {
+          requestHeaders['x-user-id'] = effectiveMyId;
+        }
+
+        const targetRoomSlug = room.slug || room.id;
+        const res = await fetch(`/api/rooms/${encodeURIComponent(targetRoomSlug)}/promote`, {
+          method: 'POST',
+          headers: requestHeaders,
+          body: JSON.stringify({
+            requesterId: effectiveMyId,
+            targetUserId,
+            targetUserName,
+            action: demote ? 'demote' : 'admin',
+          }),
+        });
+
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data.success) {
+          return { success: false, error: data.error || 'Failed to update admin role' };
+        }
+
+        const nextRole: 'cohost' | 'listener' = data.role === 'cohost' ? 'cohost' : 'listener';
+        const resolvedName = data.targetUserName || targetUserName || 'Listener';
+
+        if (realtimeChannelRef.current) {
+          try {
+            await realtimeChannelRef.current.send({
+              type: 'broadcast',
+              event: 'member_role_updated',
+              payload: {
+                targetUserId,
+                targetUserName: resolvedName,
+                role: nextRole,
+                senderId: effectiveMyId,
+              },
+            });
+          } catch {}
+        }
+
+        setMembers((prev) =>
+          prev.map((m) => (m.id === targetUserId ? { ...m, role: nextRole } : m))
+        );
+
+        const sysMsg: ChatMessage = {
+          id: `msg-${Date.now()}`,
+          user: {
+            id: targetUserId,
+            name: 'NOCTURNE',
+            role: 'host',
+            isListening: true,
+            joinedAt: '',
+          },
+          text:
+            nextRole === 'cohost'
+              ? `${resolvedName} was promoted to Admin`
+              : `${resolvedName} is now a Listener`,
+          timestamp: new Date().toISOString(),
+          createdAt: new Date().toISOString(),
+          isSystem: true,
+        };
+        setChatMessages((prev) => {
+          if (prev.some((m) => m.text === sysMsg.text && Math.abs(new Date(m.timestamp).getTime() - Date.now()) < 5000)) {
+            return prev;
+          }
+          return [...prev, sysMsg];
+        });
+
+        return { success: true, role: nextRole };
+      } catch (err: any) {
+        return { success: false, error: err?.message || 'Network error while updating role' };
       }
     },
     [clientId, clientName]
@@ -3971,6 +4102,19 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         currentRoom.listenerPass === listenerPass))
   );
 
+  const effectiveIdentity = authUid || clientId;
+  const selfParticipant = members.find(
+    (m) => m.id === effectiveIdentity || m.id === clientId || (clientName && m.name === clientName)
+  );
+  const isAdmin = Boolean(
+    !isHost && selfParticipant && (selfParticipant.role === 'cohost' || selfParticipant.role === 'admin')
+  );
+  const canControlPlayback = Boolean(isHost || isAdmin);
+
+  const getExpectedPlaybackTime = useCallback(() => {
+    return computeExpectedPosition(playbackAnchorRef.current);
+  }, []);
+
   const isRoomSavedCheck = useCallback(
     (roomIdOrSlug?: string) => {
       const target = (roomIdOrSlug || currentRoom?.slug || currentRoom?.id || '').trim().toLowerCase();
@@ -4166,7 +4310,11 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         leaveRoom,
         endRoom,
         isHost,
+        isAdmin,
+        canControlPlayback,
         promoteToHost,
+        promoteToAdmin,
+        getExpectedPlaybackTime,
         listenerPass,
         savedRooms,
         isRoomSaved: isRoomSavedCheck,

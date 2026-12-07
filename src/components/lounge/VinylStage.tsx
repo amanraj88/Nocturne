@@ -72,6 +72,8 @@ export const VinylStage: React.FC<VinylStageProps> = ({
     clientId,
     clientName,
     isHost: contextIsHost,
+    canControlPlayback: contextCanControlPlayback,
+    getExpectedPlaybackTime,
     registerYouTubePlayer,
     registerYouTubeDuration,
     syncYouTubePlaybackState,
@@ -80,9 +82,10 @@ export const VinylStage: React.FC<VinylStageProps> = ({
     chatMessages,
   } = useLounge();
 
-  // Role check: Host vs Member
+  // Role check: Host or Admin/Co-Host vs Member
   const isHost = Boolean(
     contextIsHost ||
+    contextCanControlPlayback ||
     (currentRoom?.host?.id && (currentRoom.host.id === clientId || currentRoom.host.name === clientName))
   );
 
@@ -95,6 +98,11 @@ export const VinylStage: React.FC<VinylStageProps> = ({
   const [controlsVisible, setControlsVisible] = useState(true);
   const [ytErrorNotice, setYtErrorNotice] = useState<string | null>(null);
   const [showTapToUnmute, setShowTapToUnmute] = useState(false);
+  const [playerState, setPlayerState] = useState<number>(-1);
+  const [isAutoplayMutedFallback, setIsAutoplayMutedFallback] = useState(false);
+  const playerStateRef = useRef<number>(-1);
+  const autoplayMuteFallbackTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const autoplayUnblockedPromptTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [preferredQuality, setPreferredQuality] = useState<'default' | 'hd1080' | 'hd720' | 'large' | 'medium'>('default');
   const [activeQualityLabel, setActiveQualityLabel] = useState<string>('Auto');
   const [localMoodOverride, setLocalMoodOverride] = useState<MoodAtmosphereId | null>(null);
@@ -244,6 +252,8 @@ export const VinylStage: React.FC<VinylStageProps> = ({
   currentTrackIdRef.current = currentTrack?.id;
   const progressSecondsRef = useRef(progressSeconds);
   progressSecondsRef.current = progressSeconds;
+  const getExpectedPlaybackTimeRef = useRef(getExpectedPlaybackTime);
+  getExpectedPlaybackTimeRef.current = getExpectedPlaybackTime;
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -337,10 +347,80 @@ export const VinylStage: React.FC<VinylStageProps> = ({
         clearTimeout(autoSkipTimeoutRef.current);
         autoSkipTimeoutRef.current = null;
       }
+      if (autoplayMuteFallbackTimerRef.current) {
+        clearTimeout(autoplayMuteFallbackTimerRef.current);
+        autoplayMuteFallbackTimerRef.current = null;
+      }
+      if (autoplayUnblockedPromptTimerRef.current) {
+        clearTimeout(autoplayUnblockedPromptTimerRef.current);
+        autoplayUnblockedPromptTimerRef.current = null;
+      }
       for (const t of fsMessageTimersRef.current) clearTimeout(t);
       fsMessageTimersRef.current = [];
     };
   }, []);
+
+  // Mobile Mid-Stream Autoplay Watchdog: 900ms mute+play fallback, 1400ms Tap-to-Unmute prompt
+  useEffect(() => {
+    if (autoplayMuteFallbackTimerRef.current) {
+      clearTimeout(autoplayMuteFallbackTimerRef.current);
+      autoplayMuteFallbackTimerRef.current = null;
+    }
+    if (autoplayUnblockedPromptTimerRef.current) {
+      clearTimeout(autoplayUnblockedPromptTimerRef.current);
+      autoplayUnblockedPromptTimerRef.current = null;
+    }
+
+    if (!isPlaying || !currentTrack?.youtubeId) {
+      return;
+    }
+
+    if (playerState === 1 || playerState === 3) {
+      return;
+    }
+
+    autoplayMuteFallbackTimerRef.current = setTimeout(() => {
+      const player = ytPlayerInstanceRef.current;
+      if (!player || !isPlayingRef.current) return;
+      const liveState = typeof player.getPlayerState === 'function' ? player.getPlayerState() : playerStateRef.current;
+      if (liveState === 1 || liveState === 3) return;
+
+      const liveTargetSec = Math.max(0, Math.floor(getExpectedPlaybackTimeRef.current() || progressSecondsRef.current || 0));
+      try {
+        player.mute?.();
+        const cur = typeof player.getCurrentTime === 'function' ? player.getCurrentTime() : 0;
+        if (Math.abs(cur - liveTargetSec) > 2.5) {
+          lastProgrammaticSeekAtRef.current = Date.now();
+          inFlightSeekRef.current = { target: liveTargetSec, issuedAt: Date.now() };
+          player.seekTo?.(liveTargetSec, true);
+        }
+        player.playVideo?.();
+      } catch {}
+
+      setIsAutoplayMutedFallback(true);
+      setShowTapToUnmute(true);
+    }, 900);
+
+    autoplayUnblockedPromptTimerRef.current = setTimeout(() => {
+      const player = ytPlayerInstanceRef.current;
+      if (!player || !isPlayingRef.current) return;
+      const liveState = typeof player.getPlayerState === 'function' ? player.getPlayerState() : playerStateRef.current;
+      if (liveState === -1 || liveState === 2 || liveState === 5) {
+        setShowTapToUnmute(true);
+      }
+    }, 1400);
+
+    return () => {
+      if (autoplayMuteFallbackTimerRef.current) {
+        clearTimeout(autoplayMuteFallbackTimerRef.current);
+        autoplayMuteFallbackTimerRef.current = null;
+      }
+      if (autoplayUnblockedPromptTimerRef.current) {
+        clearTimeout(autoplayUnblockedPromptTimerRef.current);
+        autoplayUnblockedPromptTimerRef.current = null;
+      }
+    };
+  }, [isPlaying, currentTrack?.youtubeId, playerState]);
 
   const progressPercent =
     durationSeconds > 0 ? Math.min(100, Math.max(0, (progressSeconds / durationSeconds) * 100)) : 0;
@@ -544,16 +624,25 @@ export const VinylStage: React.FC<VinylStageProps> = ({
 
               if (activeYtId) {
                 loadedYoutubeIdRef.current = activeYtId;
-                const startSec = Math.floor(progressSecondsRef.current || 0);
+                const liveTargetSec = Math.max(
+                  0,
+                  Math.floor(getExpectedPlaybackTimeRef.current() || progressSecondsRef.current || 0)
+                );
+                lastObservedPlayerTimeRef.current = liveTargetSec;
                 if (isPlayingRef.current) {
+                  lastProgrammaticSeekAtRef.current = Date.now();
+                  inFlightSeekRef.current = { target: liveTargetSec, issuedAt: Date.now() };
                   event.target.loadVideoById({
                     videoId: activeYtId,
-                    startSeconds: startSec,
+                    startSeconds: liveTargetSec,
                   });
+                  try {
+                    event.target.playVideo?.();
+                  } catch {}
                 } else {
                   event.target.cueVideoById({
                     videoId: activeYtId,
-                    startSeconds: startSec,
+                    startSeconds: liveTargetSec,
                   });
                 }
               }
@@ -561,6 +650,8 @@ export const VinylStage: React.FC<VinylStageProps> = ({
             onStateChange: (event: any) => {
               if (destroyed) return;
               const state = event.data;
+              playerStateRef.current = state;
+              setPlayerState(state);
 
               // Read true video duration from live player
               const playerDur = event.target.getDuration?.();
@@ -835,6 +926,7 @@ export const VinylStage: React.FC<VinylStageProps> = ({
       } else {
         player.unMute?.();
         player.setVolume?.(Math.round(volume));
+        setIsAutoplayMutedFallback(false);
         setShowTapToUnmute(false);
       }
     } catch (e) {}
@@ -1171,25 +1263,37 @@ export const VinylStage: React.FC<VinylStageProps> = ({
         )}
 
         {/* Floating Tap to Unmute Pill */}
-        {showTapToUnmute && (
+        {(showTapToUnmute || isAutoplayMutedFallback) && (
           <div className="absolute bottom-6 left-1/2 -translate-x-1/2 z-40">
             <button
               type="button"
               onClick={() => {
                 const player = ytPlayerInstanceRef.current || (typeof window !== 'undefined' ? (window as any).__nocturneYtPlayer : null);
+                const liveTargetSec = Math.max(
+                  0,
+                  Math.floor(getExpectedPlaybackTimeRef.current() || progressSecondsRef.current || 0)
+                );
                 if (player) {
                   try {
                     player.unMute?.();
                     player.setVolume?.(Math.round(volumeRef.current || 80));
+                    const cur = typeof player.getCurrentTime === 'function' ? player.getCurrentTime() : 0;
+                    if (isPlayingRef.current && Math.abs(cur - liveTargetSec) > 1.5) {
+                      lastProgrammaticSeekAtRef.current = Date.now();
+                      inFlightSeekRef.current = { target: liveTargetSec, issuedAt: Date.now() };
+                      player.seekTo?.(liveTargetSec, true);
+                    }
                     player.playVideo?.();
                   } catch (e) {}
                 }
+                setIsAutoplayMutedFallback(false);
                 setShowTapToUnmute(false);
+                setYouTubePlaybackBlocked(false);
               }}
-              className="px-4 py-2 bg-[#F43F5E] hover:bg-[#E11D48] text-white text-xs font-semibold rounded-full shadow-xl flex items-center gap-2 animate-bounce transition-all"
+              className="btn-nocturne-primary px-4 py-2 text-xs font-semibold rounded-full shadow-xl flex items-center gap-2 transition-all"
             >
               <Volume2 className="w-3.5 h-3.5" />
-              Tap to unmute
+              Tap to Unmute
             </button>
           </div>
         )}
@@ -1241,12 +1345,12 @@ export const VinylStage: React.FC<VinylStageProps> = ({
             {isFsChatOverlayEnabled && fsOverlayMessages.length > 0 && (
               <div
                 aria-live="polite"
-                className="absolute bottom-36 left-5 sm:left-8 right-12 pointer-events-none select-none z-30 flex flex-col gap-1.5 items-start"
+                className="absolute bottom-3 right-3 sm:bottom-4 sm:right-4 max-w-[78vw] sm:max-w-xs flex flex-col items-end text-right z-40 pointer-events-none select-none gap-1.5"
               >
                 {fsOverlayMessages.map((item) => (
                   <p
                     key={item.id}
-                    className={`text-white/85 text-xs sm:text-sm font-medium [text-shadow:0_1px_8px_rgba(0,0,0,0.9),0_0_2px_rgba(0,0,0,0.95)] transition-all duration-500 max-w-md break-words ${
+                    className={`text-white/85 text-xs sm:text-sm font-medium [text-shadow:0_1px_8px_rgba(0,0,0,0.92),0_0_2px_rgba(0,0,0,0.98)] transition-all duration-500 break-words ${
                       item.fading ? 'opacity-0 translate-y-1' : 'opacity-100 translate-y-0'
                     }`}
                   >

@@ -4,6 +4,8 @@ import { createClient } from '@supabase/supabase-js';
 import { getServiceRoleClient } from '@/lib/server/supabaseAdmin';
 import { roomManager } from '@/lib/server/rooms';
 
+const getSupabaseAdmin = getServiceRoleClient;
+
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
   if (req.method !== 'POST') {
     res.setHeader('Allow', ['POST']);
@@ -19,14 +21,14 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     return res.status(404).json({ error: 'Room not found' });
   }
 
-  const { targetUserId, targetSessionId, targetUserName } = req.body || {};
+  const { targetUserId, targetSessionId, targetUserName, action = 'admin' } = req.body || {};
   const targetId = targetUserId || targetSessionId;
 
   if (!targetId || typeof targetId !== 'string') {
     return res.status(400).json({ error: 'Target user ID is required' });
   }
 
-  // Strict Supabase Mode
+  // Strict Supabase Mode (Verified JWT + supabaseAdmin privileged execution)
   if (isSupabaseConfigured()) {
     const authHeader = req.headers.authorization;
     const token = authHeader?.startsWith('Bearer ') ? authHeader.slice(7).trim() : null;
@@ -46,11 +48,15 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     }
 
     const userId = userRes.user.id;
+    const supabaseAdmin = getSupabaseAdmin();
+    if (!supabaseAdmin) {
+      return res.status(500).json({ error: 'Database service role client unavailable.' });
+    }
 
-    // Check room existence and host permissions
-    const { data: room, error: roomError } = await client
+    // Check room existence and host ownership via supabaseAdmin
+    const { data: room, error: roomError } = await supabaseAdmin
       .from('rooms')
-      .select('id, slug, title, host_id, host_name, is_featured')
+      .select('id, slug, title, host_id, owner_user_id, host_name, is_featured')
       .or(`id.eq.${id},slug.eq.${id},id.eq.room-${id}`)
       .maybeSingle();
 
@@ -59,10 +65,11 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     }
 
     if (room.is_featured) {
-      return res.status(403).json({ error: 'Editorial featured lounges cannot transfer host ownership.' });
+      return res.status(403).json({ error: 'Editorial featured lounges cannot modify host roles.' });
     }
 
-    if (room.host_id !== userId) {
+    const isCreatorHost = room.host_id === userId || (room.owner_user_id && room.owner_user_id === userId);
+    if (room.host_id !== userId && !isCreatorHost) {
       return res.status(403).json({ error: 'Only the current room host can promote a listener to host.' });
     }
 
@@ -70,68 +77,94 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       return res.status(400).json({ error: 'User is already the host of this room.' });
     }
 
-    // Verify target participant is in the room
-    const { data: targetMember } = await client
+    const { data: targetMember } = await supabaseAdmin
       .from('room_memberships')
       .select('user_id, display_name, role, is_active')
       .eq('room_id', room.id)
       .eq('user_id', targetId)
       .maybeSingle();
 
-    const newHostName = (targetUserName || targetMember?.display_name || 'Listener').trim();
+    const resolvedName = (targetUserName || targetMember?.display_name || 'Listener').trim();
+    const nowIso = new Date().toISOString();
 
-    // Try PostgreSQL RPC function first
-    const { data: rpcData, error: rpcError } = await client.rpc('promote_room_host', {
-      p_room_id: room.id,
-      p_target_user_id: targetId,
-      p_target_name: newHostName,
-    });
+    // Action A: Promote listener to Co-Host / Admin or Demote back to Listener (Creator keeps HOST)
+    if (action === 'admin' || action === 'promote_admin' || action === 'demote') {
+      const nextRole = action === 'demote' ? 'listener' : 'cohost';
 
-    if (!rpcError && rpcData?.success) {
+      const { error: memberError } = await supabaseAdmin
+        .from('room_memberships')
+        .upsert(
+          {
+            room_id: room.id,
+            user_id: targetId,
+            display_name: resolvedName,
+            role: nextRole,
+            is_active: true,
+            last_seen: nowIso,
+          },
+          { onConflict: 'room_id,user_id' }
+        );
+
+      if (memberError) {
+        return res.status(500).json({ error: 'Failed to update member role: ' + memberError.message });
+      }
+
+      await supabaseAdmin
+        .from('chat_messages')
+        .insert({
+          id: `msg-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`,
+          room_id: room.id,
+          user_id: targetId,
+          user_name: 'NOCTURNE',
+          user_role: 'host',
+          text:
+            nextRole === 'cohost'
+              ? `${resolvedName} was promoted to Admin`
+              : `${resolvedName} is now a Listener`,
+          is_system: true,
+        });
+
       return res.status(200).json({
         ok: true,
         success: true,
-        newHostId: targetId,
-        newHostName,
-        previousHostId: userId,
+        action: nextRole === 'cohost' ? 'admin' : 'demote',
+        role: nextRole,
+        targetUserId: targetId,
+        targetUserName: resolvedName,
       });
     }
 
-    // Fallback to service_role administrative execution
-    const admin = getServiceRoleClient();
-    if (!admin) {
-      return res.status(500).json({
-        error: rpcError ? rpcError.message : 'Database service role client unavailable.',
-      });
-    }
-
-    const nowIso = new Date().toISOString();
+    // Action B: Full Host Ownership Transfer via supabaseAdmin
+    const newHostName = resolvedName;
 
     // 1. Demote old host to listener
-    await admin
+    await supabaseAdmin
       .from('room_memberships')
       .update({ role: 'listener', last_seen: nowIso })
       .eq('room_id', room.id)
       .eq('user_id', userId);
 
     // 2. Promote target listener to host
-    const { error: memberError } = await admin
+    const { error: memberError } = await supabaseAdmin
       .from('room_memberships')
-      .upsert({
-        room_id: room.id,
-        user_id: targetId,
-        display_name: newHostName,
-        role: 'host',
-        is_active: true,
-        last_seen: nowIso,
-      }, { onConflict: 'room_id,user_id' });
+      .upsert(
+        {
+          room_id: room.id,
+          user_id: targetId,
+          display_name: newHostName,
+          role: 'host',
+          is_active: true,
+          last_seen: nowIso,
+        },
+        { onConflict: 'room_id,user_id' }
+      );
 
     if (memberError) {
       return res.status(500).json({ error: 'Failed to update member role: ' + memberError.message });
     }
 
     // 3. Atomically update room host in rooms table
-    const { error: roomUpdateError } = await admin
+    const { error: roomUpdateError } = await supabaseAdmin
       .from('rooms')
       .update({
         host_id: targetId,
@@ -145,7 +178,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     }
 
     // 4. Insert system chat message
-    await admin
+    await supabaseAdmin
       .from('chat_messages')
       .insert({
         id: `msg-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`,
@@ -179,6 +212,22 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
   if (state.room.host?.id === targetId) {
     return res.status(400).json({ error: 'User is already the host of this room.' });
+  }
+
+  if (action === 'admin' || action === 'promote_admin' || action === 'demote') {
+    const nextRole = action === 'demote' ? 'listener' : 'cohost';
+    const ok = roomManager.setParticipantRole(state.room.id, targetId, nextRole, targetUserName);
+    if (!ok) {
+      return res.status(400).json({ error: 'Failed to update participant role in this room.' });
+    }
+    return res.status(200).json({
+      ok: true,
+      success: true,
+      action: nextRole === 'cohost' ? 'admin' : 'demote',
+      role: nextRole,
+      targetUserId: targetId,
+      targetUserName: targetUserName || 'Listener',
+    });
   }
 
   const success = roomManager.promoteHost(state.room.id, targetId, targetUserName);

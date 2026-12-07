@@ -37,7 +37,7 @@ export interface ActiveParticipant {
   id: string;
   name: string;
   avatar?: string;
-  role: 'host' | 'collaborator' | 'listener';
+  role: 'host' | 'cohost' | 'admin' | 'collaborator' | 'listener';
   isListening: boolean;
   joinedAt: string;
   lastSeen: number;
@@ -318,7 +318,7 @@ class RoomManager extends EventEmitter {
 
   public joinParticipant(
     roomId: string,
-    user: { id: string; name: string; avatar?: string; role?: 'host' | 'collaborator' | 'listener' }
+    user: { id: string; name: string; avatar?: string; role?: 'host' | 'cohost' | 'admin' | 'collaborator' | 'listener' }
   ) {
     const state = this.getRoomState(roomId);
     if (!state) return;
@@ -432,6 +432,61 @@ class RoomManager extends EventEmitter {
     this.rooms.delete(state.room.id);
     this.rooms.delete(state.room.slug);
     this.emitRoomUpdate(state.room.id, { type: 'ROOM_ENDED' });
+    this.persistRooms();
+    return true;
+  }
+
+  public setParticipantRole(
+    roomId: string,
+    targetUserId: string,
+    nextRole: 'cohost' | 'listener',
+    targetUserName?: string
+  ): boolean {
+    const state = this.getRoomState(roomId);
+    if (!state) return false;
+    const existing = state.participants.get(targetUserId);
+    const resolvedName = targetUserName || existing?.name || 'Listener';
+    if (existing) {
+      existing.role = nextRole;
+    } else {
+      state.participants.set(targetUserId, {
+        id: targetUserId,
+        name: resolvedName,
+        role: nextRole,
+        isListening: true,
+        joinedAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        lastSeen: Date.now(),
+      });
+    }
+
+    const sysMsg: ChatMessage = {
+      id: `msg-${Date.now()}`,
+      user: {
+        id: targetUserId,
+        name: 'NOCTURNE',
+        role: 'host',
+        isListening: true,
+        joinedAt: '',
+      },
+      text:
+        nextRole === 'cohost'
+          ? `${resolvedName} was promoted to Admin`
+          : `${resolvedName} is now a Listener`,
+      timestamp: new Date().toISOString(),
+      createdAt: new Date().toISOString(),
+      isSystem: true,
+    };
+    state.chatMessages.push(sysMsg);
+
+    this.emitRoomUpdate(state.room.id, {
+      type: 'PARTICIPANTS_UPDATE',
+      participants: Array.from(state.participants.values()),
+      listenerCount: state.room.listenerCount,
+    });
+    this.emitRoomUpdate(state.room.id, {
+      type: 'CHAT_MESSAGE',
+      message: sysMsg,
+    });
     this.persistRooms();
     return true;
   }

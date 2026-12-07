@@ -33,6 +33,7 @@ export const QueueDock: React.FC = () => {
     clientId,
     clientName,
     isHost: contextIsHost,
+    canControlPlayback: contextCanControlPlayback,
   } = useLounge();
 
   const [youtubeInputUrl, setYoutubeInputUrl] = useState('');
@@ -54,11 +55,12 @@ export const QueueDock: React.FC = () => {
   const searchAbortRef = useRef<AbortController | null>(null);
   const searchTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // Role check: Host vs Member
+  // Role check: Host / Admin vs Member
   const isHost = Boolean(
     contextIsHost ||
     (currentRoom?.host?.id && (currentRoom.host.id === clientId || currentRoom.host.name === clientName))
   );
+  const canControlQueue = Boolean(isHost || contextCanControlPlayback);
 
   const roomMood = resolveMoodAtmosphere(currentRoom?.vibeTag || currentRoom?.slug || currentRoom?.title);
 
@@ -574,9 +576,9 @@ export const QueueDock: React.FC = () => {
             </div>
           ) : (
             upcomingQueue.map((track, idx) => {
-              // Role-gated removal: Host can remove any; Member only tracks they added
+              // Role-gated removal: Host & Admins can remove any; Member only tracks they added
               const canRemove = Boolean(
-                isHost ||
+                canControlQueue ||
                 (track.addedBy?.id && track.addedBy.id === clientId) ||
                 ((track as any).addedByUid && (track as any).addedByUid === clientId)
               );
@@ -899,7 +901,7 @@ export const QueueDock: React.FC = () => {
               ) : (
                 upcomingQueue.map((track, idx) => {
                   const canRemove = Boolean(
-                    isHost ||
+                    canControlQueue ||
                     (track.addedBy?.id && track.addedBy.id === clientId) ||
                     ((track as any).addedByUid && (track as any).addedByUid === clientId)
                   );

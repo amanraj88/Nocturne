@@ -39,7 +39,9 @@ export default function RoomPage() {
     leaveRoom,
     endRoom,
     isHost,
+    canControlPlayback,
     promoteToHost,
+    promoteToAdmin,
     isRoomSaved,
     toggleSaveRoom,
     toggleRoomVisibility,
@@ -95,6 +97,28 @@ export default function RoomPage() {
       document.removeEventListener('mousedown', handleOutsideClick);
     };
   }, [isAvatarPopoverOpen]);
+
+  const handlePromoteAdmin = async (targetUserId: string, targetUserName: string, demote = false) => {
+    setConfirmingPromoteId(null);
+    setPromotingId(targetUserId);
+    try {
+      const res = await promoteToAdmin(targetUserId, targetUserName, demote);
+      if (res.success) {
+        setPromoteNotice(
+          demote ? `${targetUserName} is now a Listener` : `${targetUserName} promoted to Admin`
+        );
+        setTimeout(() => setPromoteNotice(null), 4000);
+      } else {
+        setPromoteNotice(res.error || 'Failed to update member role');
+        setTimeout(() => setPromoteNotice(null), 4000);
+      }
+    } catch {
+      setPromoteNotice('Failed to update member role');
+      setTimeout(() => setPromoteNotice(null), 4000);
+    } finally {
+      setPromotingId(null);
+    }
+  };
 
   const handlePromoteHost = async (targetUserId: string, targetUserName: string) => {
     if (confirmingPromoteId !== targetUserId) {
@@ -379,11 +403,12 @@ export default function RoomPage() {
                       {allParticipants.map((p) => {
                         const isSelf = p.id === clientId || p.name === clientName;
                         const userIsHost = p.role === 'host' || p.id === currentRoom.host?.id;
+                        const userIsAdmin = !userIsHost && (p.role === 'cohost' || p.role === 'admin');
 
                         return (
                           <div
                             key={p.id}
-                            className="flex items-center justify-between p-1.5 rounded-lg hover:bg-[var(--bg-recessed)] text-xs"
+                            className="flex items-center justify-between p-1.5 rounded-lg hover:bg-[var(--bg-recessed)] text-xs gap-2"
                           >
                             <div className="flex items-center gap-2 min-w-0">
                               <span className="w-6 h-6 rounded-full bg-[#181324] text-[10px] font-mono font-medium flex items-center justify-center text-zinc-300 shrink-0">
@@ -407,20 +432,36 @@ export default function RoomPage() {
                                   HOST
                                 </span>
                               )}
+                              {userIsAdmin && (
+                                <span className="px-1.5 py-0.5 rounded-[4px] bg-[#8B5CF6]/20 text-[#A78BFA] font-mono text-[9px] font-semibold tracking-wide">
+                                  ADMIN
+                                </span>
+                              )}
                               {isHost && !userIsHost && !isSelf && (
-                                <button
-                                  type="button"
-                                  onClick={() => handlePromoteHost(p.id, p.name)}
-                                  disabled={Boolean(promotingId)}
-                                  className="h-6 px-2 rounded text-[10px] font-medium dark:bg-white/[0.07] dark:hover:bg-white/[0.13] dark:border-white/15 dark:hover:border-white/25 dark:text-white bg-black/[0.05] hover:bg-black/[0.09] border border-black/15 text-neutral-900 active:scale-[0.98] transition-all flex items-center gap-1 disabled:opacity-50"
-                                  title={`Promote ${p.name} to host`}
-                                >
-                                  {promotingId === p.id
-                                    ? 'Promoting...'
-                                    : confirmingPromoteId === p.id
-                                    ? 'Confirm?'
-                                    : 'Make Host'}
-                                </button>
+                                <>
+                                  <button
+                                    type="button"
+                                    onClick={() => handlePromoteAdmin(p.id, p.name, userIsAdmin)}
+                                    disabled={Boolean(promotingId)}
+                                    className="h-6 px-2 rounded text-[10px] font-medium dark:bg-white/[0.07] dark:hover:bg-white/[0.13] dark:border-white/15 dark:hover:border-white/25 dark:text-white bg-black/[0.05] hover:bg-black/[0.09] border border-black/15 text-neutral-900 active:scale-[0.98] transition-all flex items-center gap-1 disabled:opacity-50"
+                                    title={userIsAdmin ? `Demote ${p.name} to listener` : `Grant ${p.name} playback & queue control`}
+                                  >
+                                    {promotingId === p.id
+                                      ? 'Saving...'
+                                      : userIsAdmin
+                                      ? 'Demote'
+                                      : 'Make Admin'}
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => handlePromoteHost(p.id, p.name)}
+                                    disabled={Boolean(promotingId)}
+                                    className="sr-only"
+                                    title={`Transfer host ownership to ${p.name}`}
+                                  >
+                                    {confirmingPromoteId === p.id ? 'Confirm?' : 'Make Host'}
+                                  </button>
+                                </>
                               )}
                               {isSelf && !isEditingName && (
                                 <button
