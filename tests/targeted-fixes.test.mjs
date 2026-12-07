@@ -398,7 +398,7 @@ test('BACKGROUND PLAYBACK, FULLSCREEN CHAT OVERLAY, & INSTAGRAM TYPING INDICATOR
 
   // 2. Fullscreen boxless translucent chat overlay & mute toggle persisted in localStorage
   assert.match(vinylStage, /nocturne_fs_chat_overlay_v1/);
-  assert.match(vinylStage, /\[text-shadow:0_1px_8px_rgba\(0,0,0,0\.9\),0_0_2px_rgba\(0,0,0,0\.95\)\]/);
+  assert.match(vinylStage, /\[text-shadow:0_1px_8px_rgba\(0,0,0,0\.92\),0_0_2px_rgba\(0,0,0,0\.98\)\]/);
   assert.match(vinylStage, /Chat Overlay:/);
   assert.match(vinylStage, /4500\);/);
 
@@ -409,4 +409,37 @@ test('BACKGROUND PLAYBACK, FULLSCREEN CHAT OVERLAY, & INSTAGRAM TYPING INDICATOR
   assert.match(socialDock, /nocturne-typing-dot/);
   assert.doesNotMatch(socialDock, /is typing/i);
   assert.match(css, /@keyframes nocturneTypingDot/);
+});
+
+test('ADMIN/CO-HOST PROMOTION, BOTTOM-RIGHT FS OVERLAY, & MOBILE MID-STREAM AUTOPLAY SYNC', () => {
+  const promoteRoute = readFileSync('src/pages/api/rooms/[id]/promote.ts', 'utf8');
+  const migration = readFileSync('supabase/migrations/20261207_fix_room_memberships_permissions.sql', 'utf8');
+  const serverRooms = readFileSync('src/lib/server/rooms.ts', 'utf8');
+  const lounge = readFileSync('src/context/LoungeContext.tsx', 'utf8');
+  const roomPage = readFileSync('src/pages/room/[id].tsx', 'utf8');
+  const vinylStage = readFileSync('src/components/lounge/VinylStage.tsx', 'utf8');
+
+  // 1. promote.ts uses supabaseAdmin for room_memberships and promotes listeners to Co-Host/Admin
+  assert.match(promoteRoute, /getSupabaseAdmin/);
+  assert.match(promoteRoute, /supabaseAdmin[\s\S]*?\.from\('room_memberships'\)/);
+  assert.match(promoteRoute, /'cohost'/);
+  assert.match(migration, /GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public\.room_memberships TO service_role/);
+  assert.match(migration, /CHECK \(role IN \('host', 'cohost', 'admin', 'listener'\)\)/);
+  assert.match(serverRooms, /setParticipantRole/);
+  assert.match(lounge, /promoteToAdmin/);
+  assert.match(lounge, /canControlPlayback/);
+  assert.match(lounge, /member_role_updated/);
+  assert.match(roomPage, /Make Admin/);
+  assert.match(roomPage, /ADMIN/);
+  assert.match(roomPage, /Demote/);
+
+  // 2. Fullscreen boxless chat overlay anchored in tight bottom-right corner
+  assert.match(vinylStage, /absolute bottom-3 right-3 sm:bottom-4 sm:right-4 max-w-\[78vw\] sm:max-w-xs flex flex-col items-end text-right z-40/);
+
+  // 3. Mobile mid-stream join onReady alignment & 900ms mute+playVideo fallback with Tap to Unmute
+  assert.match(vinylStage, /getExpectedPlaybackTimeRef\.current\(\)/);
+  assert.match(vinylStage, /isAutoplayMutedFallback/);
+  assert.match(vinylStage, /900\);/);
+  assert.match(vinylStage, /1400\);/);
+  assert.match(vinylStage, /Tap to Unmute/);
 });

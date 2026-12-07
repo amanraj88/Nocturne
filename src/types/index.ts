@@ -4,7 +4,7 @@ export interface UserProfile {
   id: string;
   name: string;
   avatar?: string;
-  role: 'host' | 'collaborator' | 'listener';
+  role: 'host' | 'cohost' | 'admin' | 'collaborator' | 'listener';
   isListening: boolean;
   joinedAt: string;
 }
