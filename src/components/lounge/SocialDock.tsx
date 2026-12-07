@@ -112,6 +112,10 @@ export const SocialDock: React.FC = () => {
 
   useEffect(() => {
     scrollToBottom();
+  }, []);
+
+  useEffect(() => {
+    scrollToBottom();
   }, [chatMessages.length]);
 
   const handleSend = (e: React.FormEvent) => {
@@ -137,7 +141,7 @@ export const SocialDock: React.FC = () => {
   };
 
   return (
-    <div className="flex-1 min-h-0 min-w-0 w-full max-w-full overflow-hidden flex flex-col bg-[var(--bg-panel)]">
+    <div className="h-full flex-1 min-h-0 min-w-0 w-full max-w-full overflow-hidden flex flex-col bg-[var(--bg-panel)]">
       {/* ================================================================== */}
       {/* 1. SCROLLABLE MESSAGE STREAM (Borderless participant rows)          */}
       {/* ================================================================== */}
@@ -259,7 +263,7 @@ export const SocialDock: React.FC = () => {
       {/* ================================================================== */}
       {/* 2. PINNED BOTTOM CHAT COMPOSER                                     */}
       {/* ================================================================== */}
-      <div className="p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] border-t border-[var(--border-subtle)] bg-[var(--bg-panel)] shrink-0">
+      <div className="shrink-0 p-3 pb-[max(0.5rem,env(safe-area-inset-bottom))] border-t border-black/10 dark:border-white/10 bg-white/95 dark:bg-[#0D0D12]/95 backdrop-blur-md">
         {/* Identity Helper Line with Inline Rename */}
         <div className="mb-1.5 flex items-center justify-between text-[11px] text-[var(--text-muted)]">
           {isEditingName ? (

@@ -471,4 +471,12 @@ test('MOBILE ROOM OVERHAUL: 2-tab Chat/Queue switcher, mobile ⋯ Room Options s
   // 3. Mobile stage decluttered (desktop-only mood ribbon & volume slider hidden on < sm)
   assert.match(vinylStage, /hidden md:flex w-full px-5 pt-2\.5/);
   assert.match(vinylStage, /hidden sm:flex w-20 md:w-24/);
+
+  // 4. Mobile chat pinned composer + scrollable viewport & direct End/Leave beside "⋯"
+  const socialDock = readFileSync('src/components/lounge/SocialDock.tsx', 'utf8');
+  assert.match(roomPage, /h-\[100dvh\] max-h-\[100dvh\] overflow-hidden/);
+  assert.match(roomPage, /\{isHost \? 'End' : 'Leave'\}/);
+  assert.match(socialDock, /h-full flex-1 min-h-0 min-w-0/);
+  assert.match(socialDock, /overflow-y-auto overflow-x-hidden overscroll-contain/);
+  assert.match(socialDock, /shrink-0 p-3 pb-\[max\(0\.5rem,env\(safe-area-inset-bottom\)\)\]/);
 });

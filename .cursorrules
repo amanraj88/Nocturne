@@ -1,0 +1,15 @@
+# NOCTURNE Mobile-First Layout & UI Rules
+
+Always enforce these rules for every UI/layout change in NOCTURNE:
+
+1. **Mobile-First `< 768px` Tabbed Sheets (Zero Stacked Desktop Columns):**
+   - Never vertically stack multiple multi-section desktop panels (such as simultaneous Queue + Chat + Stage controls) on `< 768px` / `< lg` screens.
+   - Use a 2-zone structure on mobile: a dedicated top Stage/Player zone and a spacious lower tabbed sheet (`Chat` | `Queue`, etc.) with `flex-1 min-h-[240px]`.
+   - Consolidate secondary room/screen header controls (invite, bookmark, visibility, mood/ambient settings, leave/end) into a clean `"⋯"` action bottom sheet on `< md` (`md:hidden`), keeping `< md` headers to at most 4 uncluttered items.
+
+2. **Safe Navbar Spacing (`shrink-0`):**
+   - Give brand links, nav pills (`Home`, `Rooms`), and right-side utility pills explicit `shrink-0` and `gap-2` (`>= 8px`) on mobile, truncating dynamic user/pass labels cleanly (`max-w-[96px] sm:max-w-[150px] truncate`) so header items never touch or overlap at `360px` width.
+   - Anchor mobile popovers viewport-safely (`fixed inset-x-3 top-14` or `top-16`) so dropdowns never clip off left/right screen edges.
+
+3. **Zero Horizontal Overflow (`100vw`):**
+   - Keep category pill rows horizontally scrollable (`flex-nowrap overflow-x-auto no-scrollbar pr-4`), hide desktop-only sliders (e.g. horizontal volume range slider) on `< sm`, and preserve all `.btn-nocturne-*` smoked-glass styling and `>= 768px` desktop layouts.

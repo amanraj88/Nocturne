@@ -355,13 +355,13 @@ export default function RoomPage() {
           </section>
         </main>
       ) : (
-        <div className="flex flex-col w-full max-w-full min-h-[100dvh] lg:h-[100dvh] lg:max-h-[100dvh] lg:overflow-hidden bg-[var(--bg-canvas)] text-[var(--text-primary)] select-none">
+        <div className="flex flex-col w-full max-w-full h-[100dvh] max-h-[100dvh] overflow-hidden lg:h-[100dvh] lg:max-h-[100dvh] lg:overflow-hidden bg-[var(--bg-canvas)] text-[var(--text-primary)] select-none">
           {/* ============================================================== */}
           {/* 1. DEDICATED ROOM TOP BAR (48px mobile / 52px desktop)         */}
           {/* ============================================================== */}
-          <header className="h-[48px] lg:h-[52px] w-full bg-[var(--bg-canvas)] border-b border-[var(--border-subtle)] px-3 lg:px-6 flex items-center justify-between gap-2 sm:gap-3.5 shrink-0 z-30">
+          <header className="h-[48px] lg:h-[52px] w-full bg-[var(--bg-canvas)] border-b border-[var(--border-subtle)] px-2.5 sm:px-4 lg:px-6 flex items-center justify-between gap-1.5 sm:gap-3.5 shrink-0 z-30">
             {/* Left Zone: Back Link + Divider + Room Title + Live Capsule */}
-            <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+            <div className="flex items-center gap-1.5 sm:gap-3 min-w-0">
               <Link
                 href="/rooms"
                 className="text-xs font-mono text-[var(--text-muted)] hover:text-[var(--text-primary)] flex items-center gap-1 transition-colors shrink-0"
@@ -372,7 +372,7 @@ export default function RoomPage() {
 
               <span className="h-3.5 w-[1px] bg-[var(--border-subtle)] shrink-0" />
 
-              <h1 className="font-syne text-xs sm:text-sm lg:text-base font-bold text-[var(--text-primary)] tracking-[-0.02em] truncate max-w-[130px] sm:max-w-[240px] lg:max-w-[320px]">
+              <h1 className="font-syne text-xs sm:text-sm lg:text-base font-bold text-[var(--text-primary)] tracking-[-0.02em] truncate max-w-[105px] sm:max-w-[220px] lg:max-w-[320px]">
                 {currentRoom.title}
               </h1>
 
@@ -651,16 +651,29 @@ export default function RoomPage() {
                 {isHost ? 'End Room' : 'Leave Room'}
               </button>
 
-              {/* Single Clean "⋯" Room Options Trigger for Mobile (< md) */}
-              <button
-                type="button"
-                onClick={() => setIsMobileMenuOpen(true)}
-                className="md:hidden btn-nocturne-glass w-8 h-8 rounded-lg flex items-center justify-center shrink-0"
-                title="Room Options"
-                aria-label="Room Options"
-              >
-                <MoreHorizontal className="w-4 h-4" />
-              </button>
+              {/* Single Clean "⋯" Room Options Trigger + Direct End/Leave for Mobile (< md) */}
+              <div className="flex md:hidden items-center gap-1.5 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setIsMobileMenuOpen(true)}
+                  className="btn-nocturne-glass w-8 h-8 rounded-lg flex items-center justify-center shrink-0"
+                  title="Room Options"
+                  aria-label="Room Options"
+                >
+                  <MoreHorizontal className="w-4 h-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={handleExitRoom}
+                  className={
+                    isHost
+                      ? 'border border-rose-500/35 bg-rose-500/15 text-rose-300 hover:bg-rose-500/25 px-2.5 py-1.5 rounded-xl text-xs font-semibold shrink-0 transition-colors'
+                      : 'btn-nocturne-glass px-2.5 py-1.5 rounded-xl text-xs font-semibold shrink-0'
+                  }
+                >
+                  {isHost ? 'End' : 'Leave'}
+                </button>
+              </div>
             </div>
           </header>
 
@@ -824,18 +837,6 @@ export default function RoomPage() {
                 {visibilityNotice && (
                   <p className="text-[11px] font-mono text-rose-400 text-center">{visibilityNotice}</p>
                 )}
-
-                {/* Leave / End Room Action */}
-                <button
-                  type="button"
-                  onClick={() => {
-                    setIsMobileMenuOpen(false);
-                    void handleExitRoom();
-                  }}
-                  className="w-full h-10 px-3.5 rounded-xl text-xs font-semibold text-rose-400 bg-rose-500/10 border border-rose-500/30 hover:bg-rose-500/20 transition-colors"
-                >
-                  {isHost ? 'End Room' : 'Leave Room'}
-                </button>
               </div>
             </div>
           )}
@@ -843,7 +844,7 @@ export default function RoomPage() {
           {/* ============================================================== */}
           {/* 2. 2-ZONE MAIN WORKSPACE (Desktop 2-Column / Mobile 2-Zone Tabs) */}
           {/* ============================================================== */}
-          <main className="flex-1 min-h-0 w-full max-w-[1600px] mx-auto flex flex-col lg:flex-row lg:overflow-hidden lg:h-[calc(100dvh-52px)]">
+          <main className="flex-1 min-h-0 w-full max-w-[1600px] mx-auto flex flex-col lg:flex-row overflow-hidden lg:h-[calc(100dvh-52px)]">
             {/* Top / Left Zone — Vinyl Stage + Playback Deck */}
             <section className="w-full lg:flex-1 shrink-0 lg:shrink min-w-0 flex flex-col justify-between relative overflow-hidden bg-[var(--bg-canvas)]">
               <VinylStage
@@ -862,7 +863,7 @@ export default function RoomPage() {
               const upcomingCount = currentIdx >= 0 ? queue.slice(currentIdx + 1).length : queue.length;
 
               return (
-                <section className="lg:hidden flex-1 min-h-[260px] flex flex-col bg-[var(--bg-panel)] border-t border-[var(--border-subtle)] overflow-hidden">
+                <section className="lg:hidden flex-1 min-h-0 flex flex-col bg-[var(--bg-panel)] border-t border-[var(--border-subtle)] overflow-hidden">
                   {/* 2-Tab Bar: Chat | Queue (N) */}
                   <div className="h-10 px-2.5 border-b border-[var(--border-subtle)] grid grid-cols-2 gap-1.5 items-center bg-[var(--bg-recessed)]/60 shrink-0">
                     <button
@@ -892,7 +893,7 @@ export default function RoomPage() {
                   </div>
 
                   {/* Active Mobile Tab Content */}
-                  <div className="flex-1 min-h-[240px] flex flex-col overflow-hidden">
+                  <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
                     {mobileTab === 'queue' ? (
                       <QueueDock embeddedMobileTab />
                     ) : isFocusChatHidden ? (
