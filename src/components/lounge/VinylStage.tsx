@@ -41,6 +41,8 @@ export interface VinylStageProps {
   onMoodChange?: (mood: MoodAtmosphereId | null) => void;
   isFocusChatHidden?: boolean;
   onToggleFocusChat?: () => void;
+  isRainOn?: boolean;
+  onToggleRain?: () => void;
 }
 
 export const VinylStage: React.FC<VinylStageProps> = ({
@@ -48,6 +50,8 @@ export const VinylStage: React.FC<VinylStageProps> = ({
   onMoodChange,
   isFocusChatHidden = false,
   onToggleFocusChat,
+  isRainOn: externalRainOn,
+  onToggleRain: externalToggleRain,
 }) => {
   const {
     currentRoom,
@@ -114,7 +118,8 @@ export const VinylStage: React.FC<VinylStageProps> = ({
   const fsMessageTimersRef = useRef<Array<ReturnType<typeof setTimeout>>>([]);
   const autoSkipTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const lastAutoSkippedTrackKeyRef = useRef<string | null>(null);
-  const [isRainOn, setIsRainOn] = useState(false);
+  const [localRainOn, setLocalRainOn] = useState(false);
+  const isRainOn = externalRainOn !== undefined ? externalRainOn : localRainOn;
   const rainControllerRef = useRef<ReturnType<typeof createRainAmbienceController> | null>(null);
   const [pomodoroPhase, setPomodoroPhase] = useState<'focus' | 'break'>('focus');
   const [pomodoroSecondsLeft, setPomodoroSecondsLeft] = useState(25 * 60);
@@ -128,11 +133,12 @@ export const VinylStage: React.FC<VinylStageProps> = ({
 
   // Stop Web Audio rain ambience cleanly if leaving Sad mood or unmounting
   useEffect(() => {
-    if (resolvedMood?.id !== 'Sad' && isRainOn) {
+    if (externalRainOn !== undefined) return;
+    if (resolvedMood?.id !== 'Sad' && localRainOn) {
       rainControllerRef.current?.stop();
-      setIsRainOn(false);
+      setLocalRainOn(false);
     }
-  }, [resolvedMood?.id, isRainOn]);
+  }, [resolvedMood?.id, localRainOn, externalRainOn]);
 
   useEffect(() => {
     return () => {
@@ -158,16 +164,20 @@ export const VinylStage: React.FC<VinylStageProps> = ({
   }, [isPomodoroRunning, pomodoroPhase]);
 
   const handleToggleRainAmbience = () => {
+    if (externalToggleRain) {
+      externalToggleRain();
+      return;
+    }
     if (typeof window === 'undefined') return;
     if (!rainControllerRef.current) {
       rainControllerRef.current = createRainAmbienceController();
     }
-    if (isRainOn) {
+    if (localRainOn) {
       rainControllerRef.current.stop();
-      setIsRainOn(false);
+      setLocalRainOn(false);
     } else {
       rainControllerRef.current.start();
-      setIsRainOn(true);
+      setLocalRainOn(true);
     }
   };
 
@@ -1035,10 +1045,10 @@ export const VinylStage: React.FC<VinylStageProps> = ({
       )}
 
       {/* ================================================================== */}
-      {/* MOOD ATMOSPHERE RIBBON (Subtle room vibe bar + mood controls)      */}
+      {/* MOOD ATMOSPHERE RIBBON (Desktop only; mobile uses Room Options ⋯)  */}
       {/* ================================================================== */}
       {!isFullscreen && (
-        <div className="w-full px-3 sm:px-5 pt-2.5 pb-1 flex flex-wrap items-center justify-between gap-2 z-20 shrink-0">
+        <div className="hidden md:flex w-full px-5 pt-2.5 pb-1 flex-wrap items-center justify-between gap-2 z-20 shrink-0">
           <div className="flex items-center gap-2 min-w-0 flex-wrap">
             {resolvedMood && (
               <span className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-mono font-medium tracking-wide shrink-0 ${resolvedMood.badgeClass}`}>
@@ -1707,8 +1717,8 @@ export const VinylStage: React.FC<VinylStageProps> = ({
                 )}
               </button>
 
-              {/* Slim Violet Volume Track with 10px Thumb */}
-              <div className="w-12 sm:w-20 md:w-24 h-1.5 bg-[#0B0B0F] border border-white/[0.07] rounded-full relative flex items-center cursor-pointer group">
+              {/* Slim Violet Volume Track with 10px Thumb (Hidden on < sm; phones use hardware volume) */}
+              <div className="hidden sm:flex w-20 md:w-24 h-1.5 bg-[#0B0B0F] border border-white/[0.07] rounded-full relative items-center cursor-pointer group">
                 <div
                   className="h-full bg-[#8B5CF6] rounded-full transition-all"
                   style={{ width: `${isMuted ? 0 : volume}%` }}

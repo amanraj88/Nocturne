@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { useLounge } from '@/context/LoungeContext';
-import { Sun, Moon, Disc, KeyRound, Copy, Check, RefreshCw, X } from 'lucide-react';
+import { Sun, Moon, KeyRound, Copy, Check, RefreshCw, X } from 'lucide-react';
 
 export const Header: React.FC = () => {
   const router = useRouter();
@@ -11,7 +11,6 @@ export const Header: React.FC = () => {
     setIsCreateRoomOpen,
     theme,
     toggleTheme,
-    lastVisitedRoom,
     clientName,
     setClientName,
     listenerPass,
@@ -124,10 +123,10 @@ export const Header: React.FC = () => {
     <header className="sticky top-0 z-50 w-full bg-[var(--bg-canvas)]/90 backdrop-blur-md border-b border-[var(--border-subtle)] transition-colors duration-200">
       <div className="max-w-[1440px] mx-auto px-3 sm:px-6 h-[52px] md:h-[58px] flex items-center justify-between gap-2 sm:gap-4">
         {/* Left Zone: Brand Wordmark + Segmented Control [ Home | Rooms ] */}
-        <div className="flex items-center gap-2 sm:gap-4 md:gap-6 min-w-0">
+        <div className="flex items-center gap-2 sm:gap-3 md:gap-5 min-w-0 shrink-0">
           <Link
             href="/"
-            className="font-syne font-extrabold text-base sm:text-lg md:text-[19px] tracking-[-0.02em] text-[var(--text-primary)] hover:opacity-90 transition-opacity shrink-0"
+            className="font-syne font-extrabold text-[15px] sm:text-lg md:text-[19px] tracking-[-0.02em] text-[var(--text-primary)] hover:opacity-90 transition-opacity shrink-0"
           >
             NOCTURNE
           </Link>
@@ -135,7 +134,7 @@ export const Header: React.FC = () => {
           {/* Clean Pill Navigation [ Home | Rooms ] */}
           <nav
             aria-label="Main Navigation"
-            className="flex items-center gap-1.5 sm:gap-2 shrink-0"
+            className="flex items-center gap-1 sm:gap-2 shrink-0"
           >
             <Link
               href="/"
@@ -162,25 +161,8 @@ export const Header: React.FC = () => {
           </nav>
         </div>
 
-        {/* Right Zone: Room Return Pill (Desktop) + Theme Toggle + Create Room */}
-        <div className="flex items-center gap-1.5 sm:gap-2 md:gap-3 shrink-0 min-w-0">
-          {/* Room Return Pill (Desktop Capsule) */}
-          {isMounted && lastVisitedRoom && (
-            <Link
-              href={`/room/${lastVisitedRoom.slug}`}
-              className="hidden md:inline-flex h-[34px] px-3 bg-black/[0.04] hover:bg-black/[0.08] dark:bg-white/[0.05] dark:hover:bg-white/[0.1] border border-black/10 dark:border-white/10 rounded-lg items-center gap-2.5 transition-colors group"
-            >
-              <Disc className="w-3.5 h-3.5 text-[#8B5CF6] shrink-0" />
-              <span className="text-[12px] font-medium text-[var(--text-primary)] tracking-tight max-w-[150px] truncate">
-                {lastVisitedRoom.title}
-              </span>
-              <span className="text-[var(--text-muted)] text-[11px]">·</span>
-              <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[#10B981]">
-                <span className="w-1.5 h-1.5 rounded-full bg-[#10B981]"></span>
-                Return ↗
-              </span>
-            </Link>
-          )}
+        {/* Right Zone: Listener Pass + Theme Toggle + Create Room */}
+        <div className="flex items-center gap-2 sm:gap-3 shrink-0 min-w-0">
 
           {/* Zero-Friction Passwordless Listener Pass Pill & Popover */}
           <div ref={passContainerRef} className="relative shrink-0">
@@ -362,25 +344,6 @@ export const Header: React.FC = () => {
           )}
         </div>
       </div>
-
-      {/* Room Return Pill (Mobile 36px Sub-bar matching Stitch spec) */}
-      {isMounted && lastVisitedRoom && (
-        <div className="md:hidden w-full h-9 px-4 bg-[var(--bg-recessed)] border-t border-[var(--border-subtle)] flex items-center justify-between text-[11px]">
-          <div className="flex items-center gap-2 overflow-hidden min-w-0 pr-2">
-            <Disc className="w-3.5 h-3.5 text-[#8B5CF6] shrink-0" />
-            <span className="font-medium text-[var(--text-primary)] truncate">
-              {lastVisitedRoom.title}
-            </span>
-          </div>
-          <Link
-            href={`/room/${lastVisitedRoom.slug}`}
-            className="text-[#10B981] font-medium flex items-center gap-1.5 shrink-0 font-mono text-[11px] hover:underline"
-          >
-            <span className="w-1.5 h-1.5 rounded-full bg-[#10B981]"></span>
-            Return ↗
-          </Link>
-        </div>
-      )}
     </header>
   );
 };

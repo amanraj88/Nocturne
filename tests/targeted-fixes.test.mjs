@@ -443,3 +443,32 @@ test('ADMIN/CO-HOST PROMOTION, BOTTOM-RIGHT FS OVERLAY, & MOBILE MID-STREAM AUTO
   assert.match(vinylStage, /1400\);/);
   assert.match(vinylStage, /Tap to Unmute/);
 });
+
+test('MOBILE ROOM OVERHAUL: 2-tab Chat/Queue switcher, mobile ⋯ Room Options sheet, & stale Return purge', () => {
+  const header = readFileSync('src/components/layout/Header.tsx', 'utf8');
+  const lounge = readFileSync('src/context/LoungeContext.tsx', 'utf8');
+  const roomPage = readFileSync('src/pages/room/[id].tsx', 'utf8');
+  const queueDock = readFileSync('src/components/lounge/QueueDock.tsx', 'utf8');
+  const vinylStage = readFileSync('src/components/lounge/VinylStage.tsx', 'utf8');
+
+  // 1. Stale Return bar removed from Header and lastVisitedRoom purged on leave/end/404
+  assert.doesNotMatch(header, /Return ↗/);
+  assert.match(lounge, /clearLastVisitedRoom/);
+  assert.match(lounge, /sessionStorage\.removeItem\('nocturne_last_room'\)/);
+  assert.match(lounge, /localStorage\.removeItem\('nocturne_last_room'\)/);
+
+  // 2. Mobile "⋯" Room Options sheet & 2-zone Chat / Queue (N) tabs on room/[id].tsx
+  assert.match(roomPage, /aria-label="Room Options"/);
+  assert.match(roomPage, /setIsMobileMenuOpen\(true\)/);
+  assert.match(roomPage, /Room Atmosphere/);
+  assert.match(roomPage, /Rain Ambience/);
+  assert.match(roomPage, /setMobileTab\('chat'\)/);
+  assert.match(roomPage, /setMobileTab\('queue'\)/);
+  assert.match(roomPage, /Queue \(\{upcomingCount\}\)/);
+  assert.match(roomPage, /embeddedMobileTab/);
+  assert.match(queueDock, /embeddedMobileTab = false/);
+
+  // 3. Mobile stage decluttered (desktop-only mood ribbon & volume slider hidden on < sm)
+  assert.match(vinylStage, /hidden md:flex w-full px-5 pt-2\.5/);
+  assert.match(vinylStage, /hidden sm:flex w-20 md:w-24/);
+});
