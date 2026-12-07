@@ -6,7 +6,7 @@ import { useLounge } from '@/context/LoungeContext';
 import { VinylStage } from '@/components/lounge/VinylStage';
 import { QueueDock } from '@/components/lounge/QueueDock';
 import { SocialDock } from '@/components/lounge/SocialDock';
-import { MoodAtmosphereId, resolveMoodAtmosphere } from '@/lib/moodAtmospheres';
+import { MoodAtmosphereId, VALID_MOOD_IDS, createRainAmbienceController, resolveMoodAtmosphere } from '@/lib/moodAtmospheres';
 import {
   ChevronLeft,
   Link as LinkIcon,
@@ -21,6 +21,12 @@ import {
   Bookmark,
   BookmarkCheck,
   Loader2,
+  MoreHorizontal,
+  CloudRain,
+  Sparkles,
+  ListMusic,
+  Eye,
+  EyeOff,
 } from 'lucide-react';
 
 export default function RoomPage() {
@@ -33,6 +39,7 @@ export default function RoomPage() {
     queue,
     members,
     chatMessages,
+    currentTrack,
     clientId,
     clientName,
     setClientName,
@@ -60,7 +67,41 @@ export default function RoomPage() {
   const [promoteNotice, setPromoteNotice] = useState<string | null>(null);
   const [activeMood, setActiveMood] = useState<MoodAtmosphereId | null>(null);
   const [isFocusChatHidden, setIsFocusChatHidden] = useState(false);
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [mobileTab, setMobileTab] = useState<'chat' | 'queue'>('chat');
+  const [isRainOn, setIsRainOn] = useState(false);
+  const rainControllerRef = useRef<ReturnType<typeof createRainAmbienceController> | null>(null);
   const popoverRef = useRef<HTMLDivElement | null>(null);
+
+  const resolvedMobileMood = activeMood || resolveMoodAtmosphere(currentRoom?.vibeTag || currentRoom?.slug || currentRoom?.title)?.id || null;
+
+  useEffect(() => {
+    if (resolvedMobileMood !== 'Sad' && isRainOn) {
+      rainControllerRef.current?.stop();
+      setIsRainOn(false);
+    }
+  }, [resolvedMobileMood, isRainOn]);
+
+  useEffect(() => {
+    return () => {
+      rainControllerRef.current?.dispose();
+      rainControllerRef.current = null;
+    };
+  }, []);
+
+  const handleToggleRainAmbience = () => {
+    if (typeof window === 'undefined') return;
+    if (!rainControllerRef.current) {
+      rainControllerRef.current = createRainAmbienceController();
+    }
+    if (isRainOn) {
+      rainControllerRef.current.stop();
+      setIsRainOn(false);
+    } else {
+      rainControllerRef.current.start();
+      setIsRainOn(true);
+    }
+  };
 
   useEffect(() => {
     const qMood = typeof router.query.mood === 'string' ? router.query.mood : null;
@@ -314,7 +355,7 @@ export default function RoomPage() {
           </section>
         </main>
       ) : (
-        <div className="flex flex-col w-full max-w-full h-[100dvh] max-h-[100dvh] overflow-hidden bg-[var(--bg-canvas)] text-[var(--text-primary)] select-none">
+        <div className="flex flex-col w-full max-w-full min-h-[100dvh] lg:h-[100dvh] lg:max-h-[100dvh] lg:overflow-hidden bg-[var(--bg-canvas)] text-[var(--text-primary)] select-none">
           {/* ============================================================== */}
           {/* 1. DEDICATED ROOM TOP BAR (48px mobile / 52px desktop)         */}
           {/* ============================================================== */}
@@ -512,23 +553,8 @@ export default function RoomPage() {
                 )}
               </div>
 
-              {/* Compact Icon-Only Invite Copy Button for Mobile (< sm) */}
-              <button
-                type="button"
-                onClick={handleCopyInvite}
-                className="sm:hidden w-8 h-8 rounded-lg bg-[var(--bg-recessed)] border border-[var(--border-subtle)] flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors shrink-0"
-                title="Copy Invite Link"
-                aria-label="Copy Invite Link"
-              >
-                {isCopied ? (
-                  <Check className="w-3.5 h-3.5 text-emerald-400" />
-                ) : (
-                  <LinkIcon className="w-3.5 h-3.5" />
-                )}
-              </button>
-
-              {/* Monospace Recessed Invite Ticket for Desktop & Tablet (>= sm) */}
-              <div className="hidden sm:flex items-center bg-[var(--bg-recessed)] border border-[var(--border-subtle)] rounded-lg px-2.5 py-1 text-xs font-mono text-[var(--text-muted)] gap-2 shadow-inner">
+              {/* Monospace Recessed Invite Ticket for Desktop & Tablet (>= md) */}
+              <div className="hidden md:flex items-center bg-[var(--bg-recessed)] border border-[var(--border-subtle)] rounded-lg px-2.5 py-1 text-xs font-mono text-[var(--text-muted)] gap-2 shadow-inner">
                 <span className="flex items-center gap-1 text-[var(--text-muted)]">
                   <LinkIcon className="w-3 h-3 text-[var(--text-muted)]" />
                   nocturne.fm/{currentRoom.slug || id}
@@ -548,30 +574,30 @@ export default function RoomPage() {
                 </button>
               </div>
 
-              {/* Save Room Bookmark Toggle */}
+              {/* Save Room Bookmark Toggle (>= md inline) */}
               {currentRoom?.slug && (
                 <button
                   type="button"
                   onClick={() => toggleSaveRoom(currentRoom)}
-                  className="btn-nocturne-glass h-7 sm:h-8 px-2 sm:px-2.5 rounded-lg text-xs font-medium inline-flex items-center gap-1.5 shrink-0"
+                  className="hidden md:inline-flex btn-nocturne-glass h-8 px-2.5 rounded-lg text-xs font-medium items-center gap-1.5 shrink-0"
                   title={isRoomSaved(currentRoom.slug) ? 'Saved in My Rooms (click to remove)' : 'Save room to My Rooms'}
                   aria-label="Save Room"
                 >
                   {isRoomSaved(currentRoom.slug) ? (
                     <>
                       <BookmarkCheck className="w-3.5 h-3.5 text-[#8B5CF6]" />
-                      <span className="hidden md:inline">Saved</span>
+                      <span>Saved</span>
                     </>
                   ) : (
                     <>
                       <Bookmark className="w-3.5 h-3.5" />
-                      <span className="hidden md:inline">Save Room</span>
+                      <span>Save Room</span>
                     </>
                   )}
                 </button>
               )}
 
-              {/* Host Public / Private Visibility Toggle (non-featured rooms) */}
+              {/* Host Public / Private Visibility Toggle (non-featured rooms, >= md inline) */}
               {isHost && currentRoom?.id && !currentRoom?.isFeatured && (
                 <button
                   type="button"
@@ -586,7 +612,7 @@ export default function RoomPage() {
                       setTimeout(() => setVisibilityNotice(null), 3500);
                     }
                   }}
-                  className="btn-nocturne-glass h-7 sm:h-8 px-2 sm:px-2.5 rounded-lg text-xs font-medium inline-flex items-center gap-1.5 shrink-0 disabled:opacity-50"
+                  className="hidden md:inline-flex btn-nocturne-glass h-8 px-2.5 rounded-lg text-xs font-medium items-center gap-1.5 shrink-0 disabled:opacity-50"
                   title={
                     currentRoom.isPublic !== false && !currentRoom.isPrivate
                       ? 'Public room (listed in directory) — click to switch to Private'
@@ -599,12 +625,12 @@ export default function RoomPage() {
                   ) : currentRoom.isPublic !== false && !currentRoom.isPrivate ? (
                     <>
                       <Globe className="w-3.5 h-3.5 text-emerald-400" />
-                      <span className="hidden md:inline">Public</span>
+                      <span>Public</span>
                     </>
                   ) : (
                     <>
                       <Lock className="w-3.5 h-3.5 text-amber-400" />
-                      <span className="hidden md:inline">Private</span>
+                      <span>Private</span>
                     </>
                   )}
                 </button>
@@ -616,35 +642,283 @@ export default function RoomPage() {
                 </span>
               )}
 
-              {/* Role-Aware Leave / End Room Action */}
+              {/* Role-Aware Leave / End Room Action (>= md inline) */}
               <button
                 type="button"
                 onClick={handleExitRoom}
-                className="h-7 sm:h-8 px-2 sm:px-3 rounded-lg text-xs font-medium text-[var(--text-muted)] hover:text-rose-400 hover:bg-rose-500/10 border border-[var(--border-subtle)] hover:border-rose-500/30 transition-all shrink-0"
+                className="hidden md:inline-flex h-8 px-3 rounded-lg text-xs font-medium text-[var(--text-muted)] hover:text-rose-400 hover:bg-rose-500/10 border border-[var(--border-subtle)] hover:border-rose-500/30 transition-all shrink-0 items-center"
               >
-                {isHost ? 'End' : 'Leave'}
-                <span className="hidden sm:inline"> Room</span>
+                {isHost ? 'End Room' : 'Leave Room'}
+              </button>
+
+              {/* Single Clean "⋯" Room Options Trigger for Mobile (< md) */}
+              <button
+                type="button"
+                onClick={() => setIsMobileMenuOpen(true)}
+                className="md:hidden btn-nocturne-glass w-8 h-8 rounded-lg flex items-center justify-center shrink-0"
+                title="Room Options"
+                aria-label="Room Options"
+              >
+                <MoreHorizontal className="w-4 h-4" />
               </button>
             </div>
           </header>
 
           {/* ============================================================== */}
-          {/* 2. 2-COLUMN MAIN WORKSPACE (Desktop Locked & Mobile Responsive) */}
-          {/* Left: Music Stage (flex-1) | Right: Fixed 370px Social Dock     */}
+          {/* MOBILE "⋯" ROOM OPTIONS SHEET (< md)                           */}
           {/* ============================================================== */}
-          <main className="flex-1 min-h-0 w-full max-w-[1600px] mx-auto flex flex-col lg:flex-row overflow-hidden h-[calc(100dvh-48px)] lg:h-[calc(100dvh-52px)]">
-            {/* Left Column — Flexible Music Stage (Upper ~45% on mobile, flex-1 on desktop) */}
+          {isMobileMenuOpen && (
+            <div className="fixed inset-0 z-50 md:hidden">
+              <div
+                className="fixed inset-0 bg-black/60 backdrop-blur-sm animate-in fade-in duration-150"
+                onClick={() => setIsMobileMenuOpen(false)}
+              />
+              <div
+                role="dialog"
+                aria-label="Room Options"
+                className="fixed inset-x-0 bottom-0 rounded-t-2xl bg-white/95 dark:bg-[#13131A]/95 backdrop-blur-2xl border-t border-black/10 dark:border-white/12 p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] space-y-3.5 shadow-2xl z-10 animate-in slide-in-from-bottom duration-200 max-h-[85dvh] overflow-y-auto"
+              >
+                <div className="w-10 h-1 rounded-full bg-[var(--border-subtle)] mx-auto" />
+                <div className="flex items-center justify-between pb-2 border-b border-[var(--border-subtle)]">
+                  <div className="min-w-0">
+                    <p className="text-xs font-mono font-semibold text-[var(--text-primary)] truncate">
+                      {currentRoom.title}
+                    </p>
+                    <p className="text-[11px] text-[var(--text-muted)]">Room Options</p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setIsMobileMenuOpen(false)}
+                    className="w-8 h-8 rounded-lg flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                    aria-label="Close Room Options"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+
+                {/* Mood & Rain Controls */}
+                <div className="p-3 rounded-xl bg-[var(--bg-recessed)] border border-[var(--border-subtle)] space-y-2.5">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-medium text-[var(--text-primary)] flex items-center gap-1.5">
+                      <Sparkles className="w-3.5 h-3.5 text-[#8B5CF6]" />
+                      Room Atmosphere
+                    </span>
+                    <span className="text-[11px] font-mono text-[var(--text-muted)]">
+                      {resolvedMobileMood || 'Auto'}
+                    </span>
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {VALID_MOOD_IDS.map((m) => (
+                      <button
+                        key={m}
+                        type="button"
+                        onClick={() => setActiveMood(m)}
+                        className={`h-7 px-2.5 rounded-full text-[11px] font-medium border transition-colors ${
+                          resolvedMobileMood === m
+                            ? 'bg-[#F43F5E]/15 border-[#F43F5E]/50 text-[var(--text-primary)] font-semibold'
+                            : 'bg-[var(--bg-panel)] border-[var(--border-subtle)] text-[var(--text-muted)]'
+                        }`}
+                      >
+                        {m}
+                      </button>
+                    ))}
+                  </div>
+                  {resolvedMobileMood === 'Sad' && (
+                    <button
+                      type="button"
+                      onClick={handleToggleRainAmbience}
+                      className="btn-nocturne-glass w-full h-9 px-3 rounded-lg text-xs font-medium flex items-center justify-between"
+                    >
+                      <span className="flex items-center gap-2">
+                        <CloudRain className="w-3.5 h-3.5 text-indigo-400" />
+                        Rain Ambience
+                      </span>
+                      <span className="font-mono text-[11px]">{isRainOn ? 'On' : 'Off'}</span>
+                    </button>
+                  )}
+                  {resolvedMobileMood === 'Study' && (
+                    <button
+                      type="button"
+                      onClick={() => setIsFocusChatHidden((h) => !h)}
+                      className="btn-nocturne-glass w-full h-9 px-3 rounded-lg text-xs font-medium flex items-center justify-between"
+                    >
+                      <span className="flex items-center gap-2">
+                        {isFocusChatHidden ? <Eye className="w-3.5 h-3.5 text-emerald-400" /> : <EyeOff className="w-3.5 h-3.5 text-emerald-400" />}
+                        DND Focus Mode
+                      </span>
+                      <span className="font-mono text-[11px]">{isFocusChatHidden ? 'On' : 'Off'}</span>
+                    </button>
+                  )}
+                </div>
+
+                {/* Copy Invite Link */}
+                <button
+                  type="button"
+                  onClick={handleCopyInvite}
+                  className="btn-nocturne-glass w-full h-10 px-3.5 rounded-xl text-xs font-medium flex items-center justify-between"
+                >
+                  <span className="flex items-center gap-2 truncate">
+                    <LinkIcon className="w-3.5 h-3.5 text-[#8B5CF6]" />
+                    <span className="truncate">nocturne.fm/{currentRoom.slug || id}</span>
+                  </span>
+                  <span className={isCopied ? 'text-emerald-400 font-semibold' : ''}>
+                    {isCopied ? '✓ Copied!' : 'Copy Invite'}
+                  </span>
+                </button>
+
+                {/* Save Room Toggle */}
+                {currentRoom?.slug && (
+                  <button
+                    type="button"
+                    onClick={() => toggleSaveRoom(currentRoom)}
+                    className="btn-nocturne-glass w-full h-10 px-3.5 rounded-xl text-xs font-medium flex items-center justify-between"
+                  >
+                    <span className="flex items-center gap-2">
+                      {isRoomSaved(currentRoom.slug) ? (
+                        <BookmarkCheck className="w-3.5 h-3.5 text-[#8B5CF6]" />
+                      ) : (
+                        <Bookmark className="w-3.5 h-3.5" />
+                      )}
+                      <span>{isRoomSaved(currentRoom.slug) ? 'Saved in My Rooms' : 'Save Room to My Rooms'}</span>
+                    </span>
+                    <span className="text-[11px] font-mono text-[var(--text-muted)]">
+                      {isRoomSaved(currentRoom.slug) ? 'Saved' : 'Save'}
+                    </span>
+                  </button>
+                )}
+
+                {/* Host Public / Private Visibility Toggle */}
+                {isHost && currentRoom?.id && !currentRoom?.isFeatured && (
+                  <button
+                    type="button"
+                    disabled={isTogglingVisibility}
+                    onClick={async () => {
+                      setIsTogglingVisibility(true);
+                      setVisibilityNotice(null);
+                      const result = await toggleRoomVisibility(currentRoom.id);
+                      setIsTogglingVisibility(false);
+                      if (!result.success && result.error) {
+                        setVisibilityNotice(result.error);
+                      }
+                    }}
+                    className="btn-nocturne-glass w-full h-10 px-3.5 rounded-xl text-xs font-medium flex items-center justify-between disabled:opacity-50"
+                  >
+                    <span className="flex items-center gap-2">
+                      {currentRoom.isPublic !== false && !currentRoom.isPrivate ? (
+                        <Globe className="w-3.5 h-3.5 text-emerald-400" />
+                      ) : (
+                        <Lock className="w-3.5 h-3.5 text-amber-400" />
+                      )}
+                      <span>Room Visibility</span>
+                    </span>
+                    <span className="font-mono text-[11px]">
+                      {isTogglingVisibility
+                        ? 'Updating…'
+                        : currentRoom.isPublic !== false && !currentRoom.isPrivate
+                        ? 'Public · Listed'
+                        : 'Private · Invite Only'}
+                    </span>
+                  </button>
+                )}
+
+                {visibilityNotice && (
+                  <p className="text-[11px] font-mono text-rose-400 text-center">{visibilityNotice}</p>
+                )}
+
+                {/* Leave / End Room Action */}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsMobileMenuOpen(false);
+                    void handleExitRoom();
+                  }}
+                  className="w-full h-10 px-3.5 rounded-xl text-xs font-semibold text-rose-400 bg-rose-500/10 border border-rose-500/30 hover:bg-rose-500/20 transition-colors"
+                >
+                  {isHost ? 'End Room' : 'Leave Room'}
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* ============================================================== */}
+          {/* 2. 2-ZONE MAIN WORKSPACE (Desktop 2-Column / Mobile 2-Zone Tabs) */}
+          {/* ============================================================== */}
+          <main className="flex-1 min-h-0 w-full max-w-[1600px] mx-auto flex flex-col lg:flex-row lg:overflow-hidden lg:h-[calc(100dvh-52px)]">
+            {/* Top / Left Zone — Vinyl Stage + Playback Deck */}
             <section className="w-full lg:flex-1 shrink-0 lg:shrink min-w-0 flex flex-col justify-between relative overflow-hidden bg-[var(--bg-canvas)]">
               <VinylStage
                 activeMood={activeMood}
                 onMoodChange={setActiveMood}
                 isFocusChatHidden={isFocusChatHidden}
                 onToggleFocusChat={() => setIsFocusChatHidden((h) => !h)}
+                isRainOn={isRainOn}
+                onToggleRain={handleToggleRainAmbience}
               />
             </section>
 
-            {/* Right Column — Fixed 370px Social Dock (Lower ~55% on mobile, fixed 370px on desktop) */}
-            <aside className="w-full lg:w-[370px] flex-1 min-h-0 min-w-0 lg:flex-initial lg:h-full shrink-0 bg-[var(--bg-panel)] border-t lg:border-t-0 lg:border-l border-[var(--border-subtle)] flex flex-col overflow-hidden relative">
+            {/* Bottom Mobile/Tablet Zone (< lg): Spacious 2-Tab Chat / Queue Switcher */}
+            {(() => {
+              const currentIdx = queue.findIndex((t) => t.id === currentTrack?.id);
+              const upcomingCount = currentIdx >= 0 ? queue.slice(currentIdx + 1).length : queue.length;
+
+              return (
+                <section className="lg:hidden flex-1 min-h-[260px] flex flex-col bg-[var(--bg-panel)] border-t border-[var(--border-subtle)] overflow-hidden">
+                  {/* 2-Tab Bar: Chat | Queue (N) */}
+                  <div className="h-10 px-2.5 border-b border-[var(--border-subtle)] grid grid-cols-2 gap-1.5 items-center bg-[var(--bg-recessed)]/60 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => setMobileTab('chat')}
+                      className={`h-7 rounded-lg text-xs font-medium flex items-center justify-center gap-1.5 transition-all ${
+                        mobileTab === 'chat'
+                          ? 'bg-[var(--bg-panel)] text-[var(--text-primary)] font-semibold border border-[var(--border-subtle)] shadow-sm'
+                          : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                      }`}
+                    >
+                      <MessageSquare className="w-3.5 h-3.5 text-[#8B5CF6]" />
+                      <span>Chat</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setMobileTab('queue')}
+                      className={`h-7 rounded-lg text-xs font-medium flex items-center justify-center gap-1.5 transition-all ${
+                        mobileTab === 'queue'
+                          ? 'bg-[var(--bg-panel)] text-[var(--text-primary)] font-semibold border border-[var(--border-subtle)] shadow-sm'
+                          : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                      }`}
+                    >
+                      <ListMusic className="w-3.5 h-3.5 text-[#FB7185]" />
+                      <span>Queue ({upcomingCount})</span>
+                    </button>
+                  </div>
+
+                  {/* Active Mobile Tab Content */}
+                  <div className="flex-1 min-h-[240px] flex flex-col overflow-hidden">
+                    {mobileTab === 'queue' ? (
+                      <QueueDock embeddedMobileTab />
+                    ) : isFocusChatHidden ? (
+                      <div className="flex-1 flex flex-col items-center justify-center p-6 text-center bg-[var(--bg-panel)]">
+                        <p className="text-xs font-mono text-emerald-400 uppercase tracking-wider">DND · Focus Mode</p>
+                        <p className="text-xs text-[var(--text-muted)] mt-1.5 max-w-[220px]">
+                          Room chat is tucked away while you study.
+                        </p>
+                        <button
+                          type="button"
+                          onClick={() => setIsFocusChatHidden(false)}
+                          className="btn-nocturne-glass mt-4 px-4 py-1.5 rounded-full text-xs font-medium"
+                        >
+                          Show Chat
+                        </button>
+                      </div>
+                    ) : (
+                      <SocialDock />
+                    )}
+                  </div>
+                </section>
+              );
+            })()}
+
+            {/* Right Desktop Column (>= lg): Fixed 370px QueueDock + SocialDock Unchanged */}
+            <aside className="hidden lg:flex w-[370px] h-full shrink-0 bg-[var(--bg-panel)] border-l border-[var(--border-subtle)] flex-col overflow-hidden relative">
               <QueueDock />
               {isFocusChatHidden ? (
                 <div className="flex-1 flex flex-col items-center justify-center p-6 text-center bg-[var(--bg-panel)]">

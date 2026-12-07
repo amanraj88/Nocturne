@@ -155,6 +155,18 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     artworkUrl?: string | null;
   } | null>(null);
 
+  const clearLastVisitedRoom = useCallback(() => {
+    setLastVisitedRoom(null);
+    if (typeof window !== 'undefined') {
+      try {
+        sessionStorage.removeItem('nocturne_last_room');
+        sessionStorage.removeItem('nocturne_active_room');
+        localStorage.removeItem('nocturne_last_room');
+        localStorage.removeItem('nocturne_active_room');
+      } catch {}
+    }
+  }, []);
+
   useEffect(() => {
     if (typeof window === 'undefined') return;
     try {
@@ -180,6 +192,8 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         const parsed = JSON.parse(storedRoom);
         if (parsed && parsed.slug && parsed.title) {
           setLastVisitedRoom(parsed);
+        } else {
+          sessionStorage.removeItem('nocturne_last_room');
         }
       }
     } catch (e) {}
@@ -1241,6 +1255,7 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
             currentRoomRef.current = EMPTY_ROOM;
             setMembers([]);
             setRoomLoadState('ended');
+            clearLastVisitedRoom();
           });
 
         let channelHeartbeatTimer: NodeJS.Timeout | null = null;
@@ -3152,10 +3167,7 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         if (requestId !== roomLoadRequestRef.current) return;
         if (response.status === 404) {
           setRoomLoadState('not-found');
-          setLastVisitedRoom(null);
-          try {
-            sessionStorage.removeItem('nocturne_last_room');
-          } catch (e) {}
+          clearLastVisitedRoom();
           return;
         }
         if (!response.ok) throw new Error(`Room request failed (${response.status}).`);
@@ -3535,12 +3547,7 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     setMembers([]);
     setChatMessages([]);
     setRoomLoadState('ended');
-    setLastVisitedRoom(null);
-    if (typeof window !== 'undefined') {
-      try {
-        sessionStorage.removeItem('nocturne_last_room');
-      } catch {}
-    }
+    clearLastVisitedRoom();
     return true;
   }, [clientId]);
 
@@ -4052,6 +4059,7 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     setMembers([]);
     setChatMessages([]);
     setRoomLoadState('ready');
+    clearLastVisitedRoom();
 
     if (room?.id && authUidRef.current && isSupabaseConfigured()) {
       try {
