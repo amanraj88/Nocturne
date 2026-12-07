@@ -376,3 +376,37 @@ test('UI POLISH: CreateRoomModal 5 moods & presets, SocialDock interactive emoji
   assert.match(heroSection, /focus-within:border-\[#F43F5E\]\/55/);
   assert.match(heroSection, /focus:outline-none focus:ring-0 focus:border-0/);
 });
+
+test('BACKGROUND PLAYBACK, FULLSCREEN CHAT OVERLAY, & INSTAGRAM TYPING INDICATOR', () => {
+  const lounge = readFileSync('src/context/LoungeContext.tsx', 'utf8');
+  const vinylStage = readFileSync('src/components/lounge/VinylStage.tsx', 'utf8');
+  const miniPlayer = readFileSync('src/components/layout/MiniPlayer.tsx', 'utf8');
+  const socialDock = readFileSync('src/components/lounge/SocialDock.tsx', 'utf8');
+  const css = readFileSync('src/styles/globals.css', 'utf8');
+
+  // 1. Media Session lock-screen controls & MiniPlayerBar background playback & 101/150 auto-skip
+  assert.match(lounge, /navigator\.mediaSession/);
+  assert.match(lounge, /MediaMetadata/);
+  assert.match(lounge, /setActionHandler/);
+  assert.match(miniPlayer, /MiniPlayerBar/);
+  assert.match(miniPlayer, /fixed bottom-3 inset-x-3 sm:left-auto sm:right-5 sm:w-96/);
+  assert.match(miniPlayer, /nocturne-mini-yt-player/);
+  assert.match(vinylStage, /code === 101 \|\| code === 150 \|\| code === 100/);
+  assert.match(vinylStage, /lastAutoSkippedTrackKeyRef/);
+  assert.match(vinylStage, /skipTrackRef\.current\(/);
+  assert.match(vinylStage, /2000\);/);
+
+  // 2. Fullscreen boxless translucent chat overlay & mute toggle persisted in localStorage
+  assert.match(vinylStage, /nocturne_fs_chat_overlay_v1/);
+  assert.match(vinylStage, /\[text-shadow:0_1px_8px_rgba\(0,0,0,0\.9\),0_0_2px_rgba\(0,0,0,0\.95\)\]/);
+  assert.match(vinylStage, /Chat Overlay:/);
+  assert.match(vinylStage, /4500\);/);
+
+  // 3. Instagram-style avatar initial + 3-dot typing indicator without "is typing" text
+  assert.match(lounge, /event:\s*'typing'/);
+  assert.match(lounge, /notifyTyping/);
+  assert.match(socialDock, /typingUsers/);
+  assert.match(socialDock, /nocturne-typing-dot/);
+  assert.doesNotMatch(socialDock, /is typing/i);
+  assert.match(css, /@keyframes nocturneTypingDot/);
+});

@@ -38,6 +38,8 @@ export const SocialDock: React.FC = () => {
     sendChatMessage,
     clientName,
     setClientName,
+    typingUsers,
+    notifyTyping,
   } = useLounge();
 
   const [chatInput, setChatInput] = useState('');
@@ -48,6 +50,15 @@ export const SocialDock: React.FC = () => {
   const chatContainerRef = useRef<HTMLDivElement | null>(null);
   const chatInputRef = useRef<HTMLInputElement | null>(null);
   const emojiPickerRef = useRef<HTMLDivElement | null>(null);
+  const typingIdleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (typingIdleTimerRef.current) {
+        clearTimeout(typingIdleTimerRef.current);
+      }
+    };
+  }, []);
 
   useEffect(() => {
     if (!isEmojiPickerOpen) return;
@@ -107,6 +118,11 @@ export const SocialDock: React.FC = () => {
     e.preventDefault();
     const text = chatInput.trim();
     if (!text) return;
+    if (typingIdleTimerRef.current) {
+      clearTimeout(typingIdleTimerRef.current);
+      typingIdleTimerRef.current = null;
+    }
+    notifyTyping(false);
     sendChatMessage(text);
     setChatInput('');
   };
@@ -201,6 +217,44 @@ export const SocialDock: React.FC = () => {
           })
         )}
       </div>
+
+      {/* Instagram-Style Avatar + 3-Dot Typing Indicator */}
+      {typingUsers.length > 0 && (
+        <div
+          aria-live="polite"
+          className="px-3 pt-1.5 pb-0.5 flex items-center gap-2 shrink-0 bg-[var(--bg-panel)]"
+        >
+          <div className="flex -space-x-1.5 items-center shrink-0">
+            {typingUsers.slice(0, 3).map((typer) => {
+              const avatarGrad = getUserAvatarColor(typer.name);
+              const initial = typer.name.trim().charAt(0).toUpperCase() || 'L';
+              return (
+                <span
+                  key={typer.clientId}
+                  title={typer.name}
+                  className={`w-5 h-5 rounded-full bg-gradient-to-tr ${avatarGrad} ring-2 ring-[var(--bg-panel)] flex items-center justify-center text-white text-[9px] font-mono font-bold shadow-sm`}
+                >
+                  {initial}
+                </span>
+              );
+            })}
+          </div>
+          <div className="h-6 px-2.5 rounded-full bg-[var(--bg-recessed)] border border-[var(--border-subtle)] inline-flex items-center gap-1 shadow-inner">
+            <span
+              className="w-1.5 h-1.5 rounded-full bg-[var(--text-muted)] nocturne-typing-dot"
+              style={{ animationDelay: '0ms' }}
+            />
+            <span
+              className="w-1.5 h-1.5 rounded-full bg-[var(--text-muted)] nocturne-typing-dot"
+              style={{ animationDelay: '150ms' }}
+            />
+            <span
+              className="w-1.5 h-1.5 rounded-full bg-[var(--text-muted)] nocturne-typing-dot"
+              style={{ animationDelay: '300ms' }}
+            />
+          </div>
+        </div>
+      )}
 
       {/* ================================================================== */}
       {/* 2. PINNED BOTTOM CHAT COMPOSER                                     */}
@@ -308,7 +362,26 @@ export const SocialDock: React.FC = () => {
               ref={chatInputRef}
               type="text"
               value={chatInput}
-              onChange={(e) => setChatInput(e.target.value)}
+              onChange={(e) => {
+                const next = e.target.value;
+                setChatInput(next);
+                if (next.trim().length > 0) {
+                  notifyTyping(true);
+                  if (typingIdleTimerRef.current) {
+                    clearTimeout(typingIdleTimerRef.current);
+                  }
+                  typingIdleTimerRef.current = setTimeout(() => {
+                    typingIdleTimerRef.current = null;
+                    notifyTyping(false);
+                  }, 2500);
+                } else {
+                  if (typingIdleTimerRef.current) {
+                    clearTimeout(typingIdleTimerRef.current);
+                    typingIdleTimerRef.current = null;
+                  }
+                  notifyTyping(false);
+                }
+              }}
               placeholder="Message room..."
               className="flex-1 bg-transparent border-0 p-0 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:ring-0 focus:outline-none outline-none min-w-0"
             />
