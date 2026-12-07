@@ -30,7 +30,11 @@ import {
   EyeOff,
   Eye,
   Sparkles,
+  MessageSquare,
+  MessageSquareOff,
 } from 'lucide-react';
+
+const FS_CHAT_OVERLAY_KEY = 'nocturne_fs_chat_overlay_v1';
 
 export interface VinylStageProps {
   activeMood?: MoodAtmosphereId | null;
@@ -73,6 +77,7 @@ export const VinylStage: React.FC<VinylStageProps> = ({
     syncYouTubePlaybackState,
     setYouTubePlaybackBlocked,
     triggerReaction,
+    chatMessages,
   } = useLounge();
 
   // Role check: Host vs Member
@@ -93,6 +98,14 @@ export const VinylStage: React.FC<VinylStageProps> = ({
   const [preferredQuality, setPreferredQuality] = useState<'default' | 'hd1080' | 'hd720' | 'large' | 'medium'>('default');
   const [activeQualityLabel, setActiveQualityLabel] = useState<string>('Auto');
   const [localMoodOverride, setLocalMoodOverride] = useState<MoodAtmosphereId | null>(null);
+  const [isFsChatOverlayEnabled, setIsFsChatOverlayEnabled] = useState<boolean>(true);
+  const [fsOverlayMessages, setFsOverlayMessages] = useState<
+    Array<{ id: string; initial: string; text: string; fading: boolean }>
+  >([]);
+  const seenFsMessageIdsRef = useRef<Set<string>>(new Set());
+  const fsMessageTimersRef = useRef<Array<ReturnType<typeof setTimeout>>>([]);
+  const autoSkipTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const lastAutoSkippedTrackKeyRef = useRef<string | null>(null);
   const [isRainOn, setIsRainOn] = useState(false);
   const rainControllerRef = useRef<ReturnType<typeof createRainAmbienceController> | null>(null);
   const [pomodoroPhase, setPomodoroPhase] = useState<'focus' | 'break'>('focus');
@@ -227,8 +240,107 @@ export const VinylStage: React.FC<VinylStageProps> = ({
   isMutedRef.current = isMuted;
   const currentYoutubeIdRef = useRef<string | undefined>(currentTrack?.youtubeId);
   currentYoutubeIdRef.current = currentTrack?.youtubeId;
+  const currentTrackIdRef = useRef<string | undefined>(currentTrack?.id);
+  currentTrackIdRef.current = currentTrack?.id;
   const progressSecondsRef = useRef(progressSeconds);
   progressSecondsRef.current = progressSeconds;
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    try {
+      const saved = window.localStorage.getItem(FS_CHAT_OVERLAY_KEY);
+      if (saved === 'false') {
+        setIsFsChatOverlayEnabled(false);
+      }
+    } catch {}
+  }, []);
+
+  const toggleFsChatOverlay = useCallback(() => {
+    setIsFsChatOverlayEnabled((prev) => {
+      const next = !prev;
+      if (typeof window !== 'undefined') {
+        try {
+          window.localStorage.setItem(FS_CHAT_OVERLAY_KEY, next ? 'true' : 'false');
+        } catch {}
+      }
+      if (!next) {
+        setFsOverlayMessages([]);
+      }
+      return next;
+    });
+  }, []);
+
+  // Initialize seen chat IDs when entering fullscreen so only newly arriving messages surface
+  useEffect(() => {
+    if (!isFullscreen) {
+      setFsOverlayMessages([]);
+      for (const t of fsMessageTimersRef.current) clearTimeout(t);
+      fsMessageTimersRef.current = [];
+      return;
+    }
+    seenFsMessageIdsRef.current = new Set(chatMessages.map((m) => m.id));
+  }, [isFullscreen]);
+
+  // Surface newly arriving user chat messages as boxless translucent lines in fullscreen
+  useEffect(() => {
+    if (!isFullscreen || !isFsChatOverlayEnabled) return;
+    const fresh = chatMessages.filter((msg) => {
+      if (!msg?.id || seenFsMessageIdsRef.current.has(msg.id)) return false;
+      seenFsMessageIdsRef.current.add(msg.id);
+      if (
+        msg.isSystem ||
+        msg.text.startsWith('🎵') ||
+        msg.text.startsWith('Queued ') ||
+        msg.text.includes('felt:') ||
+        msg.text.startsWith('Shared audio')
+      ) {
+        return false;
+      }
+      return true;
+    });
+
+    if (fresh.length === 0) return;
+
+    const entries = fresh.slice(-3).map((msg) => ({
+      id: msg.id,
+      initial: (msg.user?.name || (msg as any).userName || 'L').trim().charAt(0).toUpperCase() || 'L',
+      text: msg.text,
+      fading: false,
+    }));
+
+    setFsOverlayMessages((prev) => [...prev, ...entries].slice(-3));
+
+    for (const entry of entries) {
+      const fadeTimer = setTimeout(() => {
+        setFsOverlayMessages((prev) =>
+          prev.map((item) => (item.id === entry.id ? { ...item, fading: true } : item))
+        );
+      }, 4000);
+      const removeTimer = setTimeout(() => {
+        setFsOverlayMessages((prev) => prev.filter((item) => item.id !== entry.id));
+      }, 4500);
+      fsMessageTimersRef.current.push(fadeTimer, removeTimer);
+    }
+  }, [chatMessages, isFullscreen, isFsChatOverlayEnabled]);
+
+  useEffect(() => {
+    if (autoSkipTimeoutRef.current) {
+      clearTimeout(autoSkipTimeoutRef.current);
+      autoSkipTimeoutRef.current = null;
+    }
+    lastAutoSkippedTrackKeyRef.current = null;
+  }, [currentTrack?.id, currentTrack?.youtubeId]);
+
+  useEffect(() => {
+    return () => {
+      if (autoSkipTimeoutRef.current) {
+        clearTimeout(autoSkipTimeoutRef.current);
+        autoSkipTimeoutRef.current = null;
+      }
+      for (const t of fsMessageTimersRef.current) clearTimeout(t);
+      fsMessageTimersRef.current = [];
+    };
+  }, []);
 
   const progressPercent =
     durationSeconds > 0 ? Math.min(100, Math.max(0, (progressSeconds / durationSeconds) * 100)) : 0;
@@ -547,9 +659,18 @@ export const VinylStage: React.FC<VinylStageProps> = ({
             onError: (event: any) => {
               const code = event.data;
               console.warn('[NOCTURNE YouTube] Playback error code:', code);
-              if (code === 101 || code === 150) {
-                setYtErrorNotice('Playback is restricted by copyright owner on third-party sites.');
-              } else if (code === 2 || code === 100) {
+              if (code === 101 || code === 150 || code === 100) {
+                setYtErrorNotice('Video restricted by uploader — skipping to next track...');
+                const trackKey = currentTrackIdRef.current || currentYoutubeIdRef.current || '';
+                if (lastAutoSkippedTrackKeyRef.current !== trackKey) {
+                  lastAutoSkippedTrackKeyRef.current = trackKey;
+                  if (autoSkipTimeoutRef.current) clearTimeout(autoSkipTimeoutRef.current);
+                  autoSkipTimeoutRef.current = setTimeout(() => {
+                    autoSkipTimeoutRef.current = null;
+                    skipTrackRef.current(isHostRef.current);
+                  }, 2000);
+                }
+              } else if (code === 2) {
                 setYtErrorNotice('This video is unavailable or has been removed.');
               } else {
                 setYtErrorNotice('Playback failed. Skipping to next track in queue...');
@@ -1093,6 +1214,50 @@ export const VinylStage: React.FC<VinylStageProps> = ({
           <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-30 pointer-events-none animate-ping">
             <span className="text-4xl text-[#F43F5E]">❤️</span>
           </div>
+        )}
+
+        {/* Fullscreen Boxless Translucent Chat Overlay + 1-Tap Mute Toggle */}
+        {isFullscreen && (
+          <>
+            <button
+              type="button"
+              onClick={toggleFsChatOverlay}
+              className={`absolute top-4 right-4 z-40 h-8 px-2.5 rounded-full bg-black/35 hover:bg-black/55 text-white/80 hover:text-white backdrop-blur-sm text-[11px] font-medium inline-flex items-center gap-1.5 transition-all duration-300 ${
+                controlsVisible ? 'opacity-100' : 'opacity-25 hover:opacity-100'
+              }`}
+              title={isFsChatOverlayEnabled ? 'Mute fullscreen chat overlay' : 'Show fullscreen chat overlay'}
+              aria-label={isFsChatOverlayEnabled ? 'Chat Overlay: On' : 'Chat Overlay: Off'}
+            >
+              {isFsChatOverlayEnabled ? (
+                <MessageSquare className="w-3.5 h-3.5" />
+              ) : (
+                <MessageSquareOff className="w-3.5 h-3.5" />
+              )}
+              <span className="hidden sm:inline">
+                Chat Overlay: {isFsChatOverlayEnabled ? 'On' : 'Off'}
+              </span>
+            </button>
+
+            {isFsChatOverlayEnabled && fsOverlayMessages.length > 0 && (
+              <div
+                aria-live="polite"
+                className="absolute bottom-36 left-5 sm:left-8 right-12 pointer-events-none select-none z-30 flex flex-col gap-1.5 items-start"
+              >
+                {fsOverlayMessages.map((item) => (
+                  <p
+                    key={item.id}
+                    className={`text-white/85 text-xs sm:text-sm font-medium [text-shadow:0_1px_8px_rgba(0,0,0,0.9),0_0_2px_rgba(0,0,0,0.95)] transition-all duration-500 max-w-md break-words ${
+                      item.fading ? 'opacity-0 translate-y-1' : 'opacity-100 translate-y-0'
+                    }`}
+                  >
+                    <span className="text-white/65 font-semibold">{item.initial}</span>
+                    <span className="text-white/45 mx-1.5">·</span>
+                    <span>{item.text}</span>
+                  </p>
+                ))}
+              </div>
+            )}
+          </>
         )}
       </div>
 

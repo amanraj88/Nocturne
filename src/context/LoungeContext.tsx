@@ -69,7 +69,7 @@ interface LoungeContextType {
   syncYouTubePlaybackState: (isPlaying: boolean) => void;
   // Actions
   setQuality: (q: GraphicsQuality) => void;
-  togglePlay: () => void;
+  togglePlay: (broadcast?: boolean) => void;
   seekTo: (seconds: number, broadcast?: boolean) => void;
   seekByDelta: (deltaSeconds: number) => void;
   skipTrack: (broadcast?: boolean) => void;
@@ -100,6 +100,9 @@ interface LoungeContextType {
   toggleRoomVisibility: (roomId?: string, nextIsPublic?: boolean) => Promise<{ success: boolean; isPublic?: boolean; error?: string }>;
   adoptListenerPass: (code: string) => Promise<{ ok: boolean; error?: string; syncedCount?: number }>;
   refreshSavedRooms: (passOverride?: string) => Promise<number>;
+  // Lightweight Realtime Typing Indicator
+  typingUsers: Array<{ clientId: string; name: string }>;
+  notifyTyping: (isTyping?: boolean) => void;
 }
 
 const LoungeContext = createContext<LoungeContextType | undefined>(undefined);
@@ -433,6 +436,8 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   });
   const [playbackAnchor, setPlaybackAnchor] = useState<PlaybackTimelineAnchor>(playbackAnchorRef.current);
   const [lastSeekSignal, setLastSeekSignal] = useState<SeekSignal | null>(null);
+  const [typingUsersState, setTypingUsersState] = useState<Array<{ clientId: string; name: string; expiresAt: number }>>([]);
+  const lastTypingSentAtRef = useRef<number>(0);
   const seenEventIdsRef = useRef<Set<string>>(new Set());
   const isUploadingRef = useRef(false);
 
@@ -1102,6 +1107,9 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
           .on('broadcast', { event: 'chat_message' }, ({ payload }) => {
             if (isCancelled || typeof payload?.senderId !== 'string' || !payload?.message?.id) return;
             if (payload.senderId === effectiveUid) return;
+            setTypingUsersState((prev) =>
+              prev.filter((u) => u.clientId !== payload.senderId && u.clientId !== payload.message?.user?.id)
+            );
             if (payload.message) {
               setChatMessages((prev) => {
                 if (prev.some((m) => m.id === payload.message.id)) return prev;
@@ -1109,6 +1117,23 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
               });
             }
             void refreshPersistedRoomState();
+          })
+          .on('broadcast', { event: 'typing' }, ({ payload }) => {
+            if (isCancelled || !payload?.clientId) return;
+            if (payload.senderId === effectiveUid || payload.clientId === clientId) return;
+            const typerId = String(payload.clientId);
+            if (payload.active === false) {
+              setTypingUsersState((prev) => prev.filter((u) => u.clientId !== typerId));
+              return;
+            }
+            const typerName = typeof payload.name === 'string' && payload.name.trim()
+              ? payload.name.trim()
+              : 'Listener';
+            const expiresAt = Date.now() + 2600;
+            setTypingUsersState((prev) => {
+              const filtered = prev.filter((u) => u.clientId !== typerId && u.expiresAt > Date.now());
+              return [...filtered, { clientId: typerId, name: typerName, expiresAt }];
+            });
           })
           .on('broadcast', { event: 'queue_update' }, ({ payload }) => {
             if (isCancelled || typeof payload?.senderId !== 'string') return;
@@ -2955,7 +2980,21 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       setChatMessages((prev) => [...prev, newMsg]);
 
       // Broadcast notification to peers
+      lastTypingSentAtRef.current = 0;
       if (realtimeChannelRef.current) {
+        realtimeChannelRef.current
+          .send({
+            type: 'broadcast',
+            event: 'typing',
+            payload: {
+              type: 'typing',
+              senderId: session.user.id,
+              clientId,
+              name: clientNameRef.current || clientName,
+              active: false,
+            },
+          })
+          .catch(() => {});
         realtimeChannelRef.current
           .send({
             type: 'broadcast',
@@ -3709,6 +3748,158 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     })();
   }, [clientId]);
 
+  // Prune expired remote typing indicators every 900ms
+  useEffect(() => {
+    if (typingUsersState.length === 0) return;
+    const timer = setInterval(() => {
+      const now = Date.now();
+      setTypingUsersState((prev) => prev.filter((u) => u.expiresAt > now));
+    }, 900);
+    return () => clearInterval(timer);
+  }, [typingUsersState.length]);
+
+  // Clear typing users when switching rooms
+  useEffect(() => {
+    setTypingUsersState([]);
+  }, [currentRoom?.id]);
+
+  const notifyTyping = useCallback((isTyping = true) => {
+    if (!currentRoomRef.current?.id) return;
+    const now = Date.now();
+    if (isTyping) {
+      if (now - lastTypingSentAtRef.current < 1500) return;
+      lastTypingSentAtRef.current = now;
+    } else {
+      lastTypingSentAtRef.current = 0;
+    }
+
+    const activeUid = authUidRef.current || clientId;
+    if (realtimeChannelRef.current) {
+      realtimeChannelRef.current
+        .send({
+          type: 'broadcast',
+          event: 'typing',
+          payload: {
+            type: 'typing',
+            senderId: activeUid,
+            clientId,
+            name: clientNameRef.current || clientName,
+            active: isTyping,
+          },
+        })
+        .catch(() => {});
+    }
+  }, [clientId, clientName]);
+
+  const typingUsers = useMemo(
+    () =>
+      typingUsersState
+        .filter((u) => u.clientId !== clientId)
+        .map(({ clientId: id, name }) => ({ clientId: id, name })),
+    [typingUsersState, clientId]
+  );
+
+  // Mobile Lock-Screen & Headset Controls via navigator.mediaSession
+  useEffect(() => {
+    if (typeof navigator === 'undefined' || !('mediaSession' in navigator)) return;
+    const mediaSession = navigator.mediaSession;
+    const track = currentTrack;
+    const room = currentRoom;
+    const hostAllowed = Boolean(
+      room?.host?.id &&
+      (room.host.id === (authUidRef.current || clientId) ||
+        room.host.name === clientName ||
+        (room.listenerPass &&
+          listenerPass !== 'NCT-0000-0000' &&
+          room.listenerPass === listenerPass))
+    );
+
+    if (!room?.id || !track) {
+      try {
+        mediaSession.playbackState = 'none';
+        mediaSession.metadata = null;
+        mediaSession.setActionHandler('play', null);
+        mediaSession.setActionHandler('pause', null);
+        mediaSession.setActionHandler('previoustrack', null);
+        mediaSession.setActionHandler('nexttrack', null);
+      } catch {}
+      return;
+    }
+
+    try {
+      const thumbHq = track.youtubeId
+        ? `https://i.ytimg.com/vi/${track.youtubeId}/hqdefault.jpg`
+        : track.albumArt || '';
+      const thumbMq = track.youtubeId
+        ? `https://i.ytimg.com/vi/${track.youtubeId}/mqdefault.jpg`
+        : thumbHq;
+
+      if (typeof MediaMetadata !== 'undefined') {
+        mediaSession.metadata = new MediaMetadata({
+          title: track.title || 'NOCTURNE Track',
+          artist: track.artist || 'NOCTURNE Selection',
+          album: room.title || 'NOCTURNE Lounge',
+          artwork: thumbHq
+            ? [
+                { src: thumbMq, sizes: '320x180', type: 'image/jpeg' },
+                { src: thumbHq, sizes: '480x360', type: 'image/jpeg' },
+              ]
+            : [],
+        });
+      }
+      mediaSession.playbackState = isPlaying ? 'playing' : 'paused';
+    } catch {}
+
+    const safeSetHandler = (action: MediaSessionAction, handler: MediaSessionActionHandler | null) => {
+      try {
+        mediaSession.setActionHandler(action, handler);
+      } catch {}
+    };
+
+    safeSetHandler('play', () => {
+      if (hostAllowed) {
+        if (!isPlayingRef.current) togglePlay(true);
+      } else {
+        try { ytPlayerRef.current?.playVideo?.(); } catch {}
+        try { void audioRef.current?.play?.(); } catch {}
+      }
+    });
+
+    safeSetHandler('pause', () => {
+      if (hostAllowed) {
+        if (isPlayingRef.current) togglePlay(true);
+      } else {
+        try { ytPlayerRef.current?.pauseVideo?.(); } catch {}
+        try { audioRef.current?.pause?.(); } catch {}
+      }
+    });
+
+    safeSetHandler('previoustrack', hostAllowed ? () => previousTrack(true) : null);
+    safeSetHandler('nexttrack', hostAllowed ? () => skipTrack(true) : null);
+
+    return () => {
+      safeSetHandler('play', null);
+      safeSetHandler('pause', null);
+      safeSetHandler('previoustrack', null);
+      safeSetHandler('nexttrack', null);
+    };
+  }, [
+    currentRoom?.id,
+    currentRoom?.title,
+    currentRoom?.host?.id,
+    currentRoom?.host?.name,
+    currentRoom?.listenerPass,
+    currentTrack?.id,
+    currentTrack?.title,
+    currentTrack?.artist,
+    currentTrack?.youtubeId,
+    currentTrack?.albumArt,
+    isPlaying,
+    clientId,
+    clientName,
+    listenerPass,
+  ]);
+
   const leaveRoom = useCallback(async (): Promise<void> => {
     const room = currentRoomRef.current;
     if (audioRef.current) {
@@ -3983,6 +4174,8 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         toggleRoomVisibility,
         adoptListenerPass,
         refreshSavedRooms,
+        typingUsers,
+        notifyTyping,
       }}
     >
       {children}
