@@ -524,3 +524,41 @@ test('1-CLICK PAUSE, QUEUE REORDER/CLEAR, FINISHED OVERLAY & PRESENCE CHAT PILLS
   assert.match(lounge, /`\$\{prevName\} left`/);
   assert.match(socialDock, /msg\.text\.endsWith\(' joined'\) \|\| msg\.text\.endsWith\(' left'\)/);
 });
+
+test('MOVIE SYNC SOFT CATCH-UP, REMOTE PAUSE, +/-10S SEEK, TRIGGER SERVICE_ROLE EXEMPTIONS, & SISTER BUGS', () => {
+  const lounge = readFileSync('src/context/LoungeContext.tsx', 'utf8');
+  const vinylStage = readFileSync('src/components/lounge/VinylStage.tsx', 'utf8');
+  const playbackSync = readFileSync('src/lib/playbackSync.ts', 'utf8');
+  const triggerMigration = readFileSync('supabase/migrations/20261209_allow_service_role_triggers.sql', 'utf8');
+
+  // 1. Soft catch-up & 8000ms hard-seek cooldown
+  assert.match(playbackSync, /evaluateMovieDriftStrategy/);
+  assert.match(playbackSync, /absDelta <= 0\.35/);
+  assert.match(playbackSync, /now - params\.lastDriftSeekAt >= 8000/);
+  assert.match(vinylStage, /softCatchUpRateRef/);
+  assert.match(vinylStage, /lastDriftSeekAtRef/);
+  assert.match(vinylStage, /liveState !== window\.YT\?\.PlayerState\?\.PLAYING/);
+
+  // 2. Passive heartbeat anchor stabilization (< 2.5s jitter suppressed), no 1000ms YT seek loop, & remote pause override
+  assert.match(lounge, /isUnchangedPassiveJitter/);
+  assert.match(lounge, /anchorDelta < 2\.5/);
+  assert.match(lounge, /const isRemotePause = payload\.type === 'PAUSE' \|\| payload\.isPlaying === false/);
+  assert.match(lounge, /capturedSeq = playbackSeqRef\.current/);
+  assert.doesNotMatch(lounge, /const driftThreshold = recentSeek \? 0\.6 : 1\.2/);
+
+  // 3. +/-10s delta seek & debounced scrubber preview/pointer-up commit
+  assert.match(vinylStage, /handleDeltaSeek/);
+  assert.match(vinylStage, /handleScrubPointerDown/);
+  assert.match(vinylStage, /scrubPreviewSeconds/);
+
+  // 4. Realtime reconnect / online / visibilitychange playback re-sync
+  assert.match(lounge, /refreshPersistedRoomState\(true\)/);
+  assert.match(lounge, /window\.addEventListener\('online', handleReconnectSync\)/);
+  assert.match(lounge, /document\.addEventListener\('visibilitychange', handleVisibilityResync\)/);
+
+  // 5. service_role exempted cleanly in membership and chat triggers
+  assert.match(triggerMigration, /CREATE OR REPLACE FUNCTION public\.guard_membership_fields/);
+  assert.match(triggerMigration, /CREATE OR REPLACE FUNCTION public\.guard_chat_metadata/);
+  assert.match(triggerMigration, /auth\.role\(\) = 'service_role'/);
+  assert.match(triggerMigration, /Membership role is server-controlled and cannot be edited directly/);
+});

@@ -477,6 +477,7 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   const lastReceivedRevisionRef = useRef(0);
   const lastReceivedTimestampRef = useRef(0);
   const lastSeekTimestampRef = useRef<number | null>(null);
+  const lastRemoteDriftSeekAtRef = useRef<number>(0);
   const lastLocalSeekAtRef = useRef<number>(0);
   const lastLocalSeekTargetRef = useRef<number>(0);
   const playbackSeqRef = useRef<number>(0);
@@ -695,9 +696,11 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         payload.trackId !== pendingTrack.trackId
       );
       const activeTrackForSync = queueRef.current[currentTrackIndexRef.current] || currentTrackRef.current;
+      let trackChanged = false;
       if (!isTrackLocked && payload.trackId && !matchesTrackIdentity(activeTrackForSync, payload.trackId)) {
         const idx = queueRef.current.findIndex((t) => matchesTrackIdentity(t, payload.trackId));
         if (idx !== -1) {
+          trackChanged = true;
           setIsQueueFinished(false);
           isQueueFinishedRef.current = false;
           setCurrentTrackIndex(idx);
@@ -709,8 +712,23 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         }
       }
 
-      // 6. Apply play/pause — guarded by optimistic pendingPlayStateRef & local intent lock to prevent echo-reversal
-      if (typeof payload.isPlaying === 'boolean' && payload.isPlaying !== isPlayingRef.current) {
+      // 6. Apply play/pause — remote PAUSE is NEVER blocked so hosts/admins always stop members immediately
+      const isRemotePause = payload.type === 'PAUSE' || payload.isPlaying === false;
+      const prevPlaying = isPlayingRef.current;
+      if (isRemotePause) {
+        pendingPlayStateRef.current = null;
+        lastLocalIntentRef.current = null;
+        if (isPlayingRef.current) {
+          isPlayingRef.current = false;
+          setIsPlaying(false);
+        }
+        if (isYouTubeActiveRef.current && ytPlayerRef.current && typeof ytPlayerRef.current.pauseVideo === 'function') {
+          try { ytPlayerRef.current.pauseVideo(); } catch (err) {}
+        }
+        if (audioRef.current) {
+          try { audioRef.current.pause(); } catch (err) {}
+        }
+      } else if (typeof payload.isPlaying === 'boolean' && payload.isPlaying !== isPlayingRef.current) {
         const pendingPlay = pendingPlayStateRef.current;
         const isPlayStateLocked = Boolean(
           pendingPlay && Date.now() < pendingPlay.expiresAt && payload.isPlaying !== pendingPlay.target
@@ -752,6 +770,7 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
       // 6b. Apply synced playbackRate if present
       const allowedRates = [0.75, 1, 1.25, 1.5, 2];
+      const prevRate = playbackRateRef.current;
       const incomingRate = typeof payload.playbackRate === 'number' && allowedRates.includes(payload.playbackRate)
         ? payload.playbackRate
         : playbackRateRef.current;
@@ -764,7 +783,7 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         }
       }
 
-      // 7. Apply seek / drift correction with timeline anchor & transit delay compensation (scaled by playbackRate)
+      // 7. Apply seek / drift correction with stabilized timeline anchor & transit delay compensation
       const rawAnchorPos =
         typeof payload.anchorPosition === 'number'
           ? payload.anchorPosition
@@ -777,14 +796,34 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
           : typeof payload.timestamp === 'number'
             ? payload.timestamp
             : Date.now();
+      const resolvedNextPlaying = isRemotePause
+        ? false
+        : typeof payload.isPlaying === 'boolean'
+          ? payload.isPlaying
+          : isPlayingRef.current;
       const nextAnchor: PlaybackTimelineAnchor = {
         anchorPosition: rawAnchorPos,
         anchorTimestamp: rawAnchorTs,
-        isPlaying: typeof payload.isPlaying === 'boolean' ? payload.isPlaying : isPlayingRef.current,
+        isPlaying: resolvedNextPlaying,
         playbackRate: incomingRate,
         seq: packetCheck.nextSeq,
       };
-      if (packetCheck.acceptPosition) {
+      const isExplicitSeekOrSwitch =
+        payload.type === 'SEEK' ||
+        payload.intentKind === 'SEEK' ||
+        payload.type === 'SELECT_TRACK';
+      const isPassiveHeartbeat = payload.intentKind === 'HEARTBEAT';
+      const anchorDelta = Math.abs(
+        computeExpectedPosition(nextAnchor) - computeExpectedPosition(playbackAnchorRef.current)
+      );
+      const isUnchangedPassiveJitter =
+        isPassiveHeartbeat &&
+        !trackChanged &&
+        resolvedNextPlaying === prevPlaying &&
+        incomingRate === prevRate &&
+        anchorDelta < 2.5;
+
+      if (packetCheck.acceptPosition && (!isUnchangedPassiveJitter || isRemotePause || isExplicitSeekOrSwitch)) {
         playbackAnchorRef.current = nextAnchor;
         setPlaybackAnchor(nextAnchor);
       }
@@ -796,10 +835,10 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
           typeof payload.timestamp === 'number' &&
           payload.timestamp > lastLocalSeekAtRef.current;
 
-        if (withinLocalSeekWindow && !isNewerSeekAfterLocal) {
+        if (withinLocalSeekWindow && !isNewerSeekAfterLocal && !isRemotePause) {
           // Ignore stale pre-seek packet / heartbeat so timer never flashes backward
         } else {
-          const transitDelaySec = (typeof payload.timestamp === 'number' && (payload.isPlaying ?? isPlayingRef.current))
+          const transitDelaySec = (typeof payload.timestamp === 'number' && resolvedNextPlaying)
             ? Math.max(0, Math.min(5, (Date.now() - payload.timestamp) / 1000))
             : 0;
           const expectedPos = typeof payload.anchorPosition === 'number'
@@ -808,12 +847,14 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
           const localCurrentTime = isYouTubeActiveRef.current && ytPlayerRef.current?.getCurrentTime
             ? (ytPlayerRef.current.getCurrentTime() || 0)
             : (audioRef.current && isFinite(audioRef.current.currentTime) ? audioRef.current.currentTime : progressSecondsRef.current);
-          const drift = Math.abs(localCurrentTime - payload.progressSeconds);
           const expectedDrift = Math.abs(localCurrentTime - expectedPos);
 
-          const applyAnchorSeek = (effectiveTarget: number) => {
+          const applyAnchorSeek = (effectiveTarget: number, markDriftCooldown = false) => {
             const nowMs = Date.now();
             lastSeekTimestampRef.current = nowMs;
+            if (markDriftCooldown) {
+              lastRemoteDriftSeekAtRef.current = nowMs;
+            }
             inFlightSeekRef.current = { target: effectiveTarget, issuedAt: nowMs };
             setLastSeekSignal({ target: effectiveTarget, issuedAt: nowMs, seq: packetCheck.nextSeq });
             setProgressSeconds(Math.floor(effectiveTarget));
@@ -829,12 +870,22 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
             }
           };
 
-          if (payload.type === 'SEEK' || payload.intentKind === 'SEEK') {
-            applyAnchorSeek(expectedPos);
-          } else if (drift > 2.0) {
-            applyAnchorSeek(Math.round(expectedPos));
-          } else if (expectedDrift > 1.2) {
-            applyAnchorSeek(expectedPos);
+          if (isExplicitSeekOrSwitch) {
+            applyAnchorSeek(expectedPos, false);
+          } else if (isRemotePause && Math.abs(localCurrentTime - rawAnchorPos) > 1.0) {
+            // Pause aligns accurately to the paused timestamp without spinning
+            setProgressSeconds(Math.floor(rawAnchorPos));
+            progressSecondsRef.current = rawAnchorPos;
+            if (isYouTubeActiveRef.current && ytPlayerRef.current && typeof ytPlayerRef.current.seekTo === 'function') {
+              try { ytPlayerRef.current.seekTo(rawAnchorPos, true); } catch (err) {}
+            }
+          } else if (
+            !isYouTubeActiveRef.current &&
+            expectedDrift > 4.5 &&
+            Date.now() - lastRemoteDriftSeekAtRef.current >= 8000
+          ) {
+            // For HTML5 audio fallback (> 4.5s), enforce 8000ms cooldown; YouTube uses VinylStage's unified 1.5s soft/hard drift engine
+            applyAnchorSeek(expectedPos, true);
           }
         }
       }
@@ -889,9 +940,51 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       setPlaybackAnchor(nextAnchor);
 
       if (isSupabase) {
-        // Authoritative PostgreSQL persistence first with optimistic revision validation
+        const eventId =
+          typeof crypto !== 'undefined' && crypto.randomUUID
+            ? crypto.randomUUID()
+            : `evt-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
+        const timestamp = Date.now();
+        seenEventIdsRef.current.add(eventId);
+        lastReceivedTimestampRef.current = timestamp;
+
+        // 1. Same-device BroadcastChannel tab sync immediately
+        broadcastTabSync({
+          type: action.type,
+          trackId: nextTrackId,
+          progressSeconds: nextProgress,
+        });
+
+        // 2. Immediate Realtime broadcast to peers (never delayed or dropped by DB RPC round-trip)
+        const expectedRev = playbackRevisionRef.current;
+        if (realtimeChannelRef.current) {
+          realtimeChannelRef.current
+            .send({
+              type: 'broadcast',
+              event: 'playback',
+              payload: {
+                type: action.type,
+                intentKind: action.intentKind || action.type,
+                eventId,
+                senderId: activeUserId,
+                timestamp,
+                trackId: nextTrackId,
+                isPlaying: nextPlaying,
+                progressSeconds: Math.round(nextProgress),
+                anchorPosition: nextProgress,
+                anchorTimestamp: anchorNow,
+                playbackRate: nextRate,
+                seq: nextSeq,
+                revision: expectedRev > 0 ? expectedRev : undefined,
+              },
+            })
+            .catch((err: any) => {
+              console.warn('[NOCTURNE Realtime] Playback broadcast notice:', err);
+            });
+        }
+
+        // 3. Authoritative PostgreSQL persistence alongside live broadcast
         try {
-          const expectedRev = playbackRevisionRef.current;
           const { data, error } = await supabase.rpc('sync_room_playback', {
             p_room_id: room.id,
             p_track_id: nextTrackId,
@@ -948,48 +1041,6 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
           const authoritativeRev = typeof data?.currentRevision === 'number' ? data.currentRevision : expectedRev + 1;
           playbackRevisionRef.current = authoritativeRev;
           lastReceivedRevisionRef.current = authoritativeRev;
-
-          const eventId =
-            typeof crypto !== 'undefined' && crypto.randomUUID
-              ? crypto.randomUUID()
-              : `evt-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
-          const timestamp = Date.now();
-          seenEventIdsRef.current.add(eventId);
-          lastReceivedTimestampRef.current = timestamp;
-
-          // 1. Same-device BroadcastChannel tab sync
-          broadcastTabSync({
-            type: action.type,
-            trackId: nextTrackId,
-            progressSeconds: nextProgress,
-          });
-
-          // 2. Broadcast notification to peers with authoritative revision
-          if (realtimeChannelRef.current) {
-            realtimeChannelRef.current
-              .send({
-                type: 'broadcast',
-                event: 'playback',
-                payload: {
-                  type: action.type,
-                  intentKind: action.intentKind || action.type,
-                  eventId,
-                  senderId: activeUserId,
-                  timestamp,
-                  trackId: nextTrackId,
-                  isPlaying: nextPlaying,
-                  progressSeconds: Math.round(nextProgress),
-                  anchorPosition: nextProgress,
-                  anchorTimestamp: anchorNow,
-                  playbackRate: nextRate,
-                  seq: nextSeq,
-                  revision: authoritativeRev,
-                },
-              })
-              .catch((err: any) => {
-                console.warn('[NOCTURNE Realtime] Playback broadcast notice:', err);
-              });
-          }
         } catch (e: any) {
           console.warn('[NOCTURNE Playback] Sync error:', e?.message);
         }
@@ -1077,7 +1128,7 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         activeChannel = channel;
         realtimeChannelRef.current = channel;
 
-        const refreshPersistedRoomState = async () => {
+        const refreshPersistedRoomState = async (syncPlayback = false) => {
           try {
             const { data: { session } } = await supabase.auth.getSession();
             const response = await fetch(`/api/rooms/${encodeURIComponent(roomId)}/state`, {
@@ -1086,6 +1137,7 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
             });
             if (!response.ok || isCancelled) return;
             const state = await response.json();
+            let resolvedQueue = queueRef.current;
             if (Array.isArray(state.queue) && Date.now() > pendingQueueMutationRef.current) {
               const pendingTrack =
                 pendingTrackTransitionRef.current && Date.now() < pendingTrackTransitionRef.current.expiresAt
@@ -1100,6 +1152,7 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
                 activeId,
                 activeYt
               );
+              resolvedQueue = merged.queue;
               setQueue(merged.queue);
               queueRef.current = merged.queue;
               if (merged.activeIndex >= 0) {
@@ -1115,6 +1168,84 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
                 setCurrentTrackIndex(clamped);
                 currentTrackIndexRef.current = clamped;
                 currentTrackRef.current = merged.queue[clamped] || null;
+              }
+            }
+            if (syncPlayback && state.playback) {
+              const pb = state.playback;
+              const pendingTrack = pendingTrackTransitionRef.current;
+              const trackLocked = Boolean(
+                pendingTrack && Date.now() < pendingTrack.expiresAt && pb.currentTrackId !== pendingTrack.trackId
+              );
+              const currentActive = resolvedQueue[currentTrackIndexRef.current] || currentTrackRef.current;
+              let pbTrackChanged = false;
+              if (!trackLocked && pb.currentTrackId && !matchesTrackIdentity(currentActive, pb.currentTrackId)) {
+                const idx = resolvedQueue.findIndex((t) => matchesTrackIdentity(t, pb.currentTrackId));
+                if (idx !== -1) {
+                  pbTrackChanged = true;
+                  setCurrentTrackIndex(idx);
+                  currentTrackIndexRef.current = idx;
+                  currentTrackRef.current = resolvedQueue[idx];
+                }
+              }
+
+              const prevPlaying = isPlayingRef.current;
+              const nextIsPlaying = typeof pb.isPlaying === 'boolean' ? pb.isPlaying : prevPlaying;
+              const pendingPlay = pendingPlayStateRef.current;
+              const playLocked = Boolean(
+                nextIsPlaying !== false &&
+                pendingPlay &&
+                Date.now() < pendingPlay.expiresAt &&
+                nextIsPlaying !== pendingPlay.target
+              );
+              if (!playLocked && nextIsPlaying !== isPlayingRef.current) {
+                isPlayingRef.current = nextIsPlaying;
+                setIsPlaying(nextIsPlaying);
+                if (isYouTubeActiveRef.current && ytPlayerRef.current) {
+                  try {
+                    if (nextIsPlaying) ytPlayerRef.current.playVideo?.();
+                    else ytPlayerRef.current.pauseVideo?.();
+                  } catch (e) {}
+                } else if (audioRef.current) {
+                  try {
+                    if (nextIsPlaying) audioRef.current.play().catch(() => {});
+                    else audioRef.current.pause();
+                  } catch (e) {}
+                }
+              }
+
+              const nextRate = typeof pb.playbackRate === 'number' ? pb.playbackRate : playbackRateRef.current;
+              if (nextRate !== playbackRateRef.current) {
+                playbackRateRef.current = nextRate;
+                setPlaybackRateState(nextRate);
+              }
+              const pbUpdatedTs = pb.lastUpdatedTimestamp || (pb.updatedAt ? new Date(pb.updatedAt).getTime() : Date.now());
+              const rawPos = Number.isFinite(pb.progressSeconds) ? Math.max(0, pb.progressSeconds) : progressSecondsRef.current;
+              const nextAnchor: PlaybackTimelineAnchor = {
+                anchorPosition: rawPos,
+                anchorTimestamp: pbUpdatedTs,
+                isPlaying: nextIsPlaying,
+                playbackRate: nextRate,
+                seq: lastAppliedSeqRef.current,
+              };
+              const expectedFromSnapshot = computeExpectedPosition(nextAnchor);
+              const anchorJitter = Math.abs(expectedFromSnapshot - computeExpectedPosition(playbackAnchorRef.current));
+              if (pbTrackChanged || nextIsPlaying !== prevPlaying || nextRate !== playbackRateRef.current || anchorJitter >= 2.5) {
+                playbackAnchorRef.current = nextAnchor;
+                setPlaybackAnchor(nextAnchor);
+                const livePos = isYouTubeActiveRef.current && ytPlayerRef.current?.getCurrentTime
+                  ? (ytPlayerRef.current.getCurrentTime() || 0)
+                  : progressSecondsRef.current;
+                if (
+                  Date.now() - lastLocalSeekAtRef.current >= 1500 &&
+                  (pbTrackChanged ||
+                    (!nextIsPlaying && Math.abs(livePos - rawPos) > 1.5) ||
+                    (Math.abs(livePos - expectedFromSnapshot) > 4.5 && Date.now() - lastRemoteDriftSeekAtRef.current >= 8000))
+                ) {
+                  lastRemoteDriftSeekAtRef.current = Date.now();
+                  setProgressSeconds(Math.floor(expectedFromSnapshot));
+                  progressSecondsRef.current = expectedFromSnapshot;
+                  try { ytPlayerRef.current?.seekTo?.(expectedFromSnapshot, true); } catch (e) {}
+                }
               }
             }
             if (Array.isArray(state.chatMessages)) {
@@ -1433,10 +1564,18 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
           });
 
         let channelHeartbeatTimer: NodeJS.Timeout | null = null;
+        let hasSubscribedOnce = false;
+        let wasDisconnected = false;
 
         channel.subscribe(async (status) => {
           if (isCancelled) return;
           if (status === 'SUBSCRIBED') {
+            if (hasSubscribedOnce || wasDisconnected) {
+              void refreshPersistedRoomState(true);
+            }
+            hasSubscribedOnce = true;
+            wasDisconnected = false;
+
             try {
               await channel.track({
                 userId: effectiveUid,
@@ -1480,10 +1619,25 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
                 } catch (e) {}
               }, 15000);
             }
-          } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
+          } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
+            wasDisconnected = true;
             console.warn(`[NOCTURNE Realtime] Channel subscription status: ${status} on ${channelName}`);
           }
         });
+
+        // Re-sync room state after network recovery or returning from background/sleep
+        const handleReconnectSync = () => {
+          if (!isCancelled) {
+            void refreshPersistedRoomState(true);
+          }
+        };
+        const handleVisibilityResync = () => {
+          if (!isCancelled && document.visibilityState === 'visible') {
+            void refreshPersistedRoomState(true);
+          }
+        };
+        window.addEventListener('online', handleReconnectSync);
+        document.addEventListener('visibilitychange', handleVisibilityResync);
 
         // Tab/window closing beacon/handler
         const handleBeforeUnload = () => {
@@ -1501,6 +1655,8 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         // Store unmount cleanup
         return () => {
           if (channelHeartbeatTimer) clearInterval(channelHeartbeatTimer);
+          window.removeEventListener('online', handleReconnectSync);
+          document.removeEventListener('visibilitychange', handleVisibilityResync);
           window.removeEventListener('beforeunload', handleBeforeUnload);
           try {
             Promise.resolve(
@@ -2178,6 +2334,7 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     if (!isHost) return;
 
     const interval = setInterval(() => {
+      if (!isPlayingRef.current) return;
       if (isYouTubeActive && ytPlayerRef.current?.getPlayerState?.() !== 1) return;
       if (!isYouTubeActive && audioRef.current?.paused) return;
       const time = isYouTubeActive
@@ -2185,6 +2342,7 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         : audioRef.current?.currentTime;
       if (typeof time !== 'number' || !isFinite(time)) return;
       const currentSecs = Math.max(0, Math.floor(time));
+      const capturedSeq = playbackSeqRef.current;
 
       if (isSupabaseConfigured() && currentRoomRef.current?.id) {
         void supabase
@@ -2197,6 +2355,14 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
             p_expected_revision: null,
           })
           .then(({ data }) => {
+            // Abort stale heartbeat broadcast if host paused or seeked while RPC was in flight
+            if (
+              !isPlayingRef.current ||
+              playbackSeqRef.current !== capturedSeq ||
+              Date.now() - lastLocalSeekAtRef.current < 1500
+            ) {
+              return;
+            }
             // Authoritative DB sync confirmed; broadcast playhead to all listening room members
             if (realtimeChannelRef.current) {
               const currentRev =
@@ -2251,33 +2417,27 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
     const interval = setInterval(() => {
       if (Date.now() - lastLocalSeekAtRef.current < 1500) return;
+      // YouTube drift compensation (1.2s-4.5s soft rate catch-up, >4.5s/8000ms cooldown) is handled exclusively by VinylStage
+      if (isYouTubeActiveRef.current) return;
       const anchor = playbackAnchorRef.current;
       if (!anchor.isPlaying) return;
 
       const expectedPos = computeExpectedPosition(anchor);
-      const playerTime = isYouTubeActiveRef.current && ytPlayerRef.current?.getCurrentTime
-        ? ytPlayerRef.current.getCurrentTime()
-        : audioRef.current && isFinite(audioRef.current.currentTime)
-          ? audioRef.current.currentTime
-          : null;
+      const playerTime = audioRef.current && isFinite(audioRef.current.currentTime)
+        ? audioRef.current.currentTime
+        : null;
       if (typeof playerTime !== 'number' || !isFinite(playerTime)) return;
 
-      const recentSeek = lastSeekTimestampRef.current && Date.now() - lastSeekTimestampRef.current < 3000;
-      const driftThreshold = recentSeek ? 0.6 : 1.2;
-
-      if (Math.abs(playerTime - expectedPos) > driftThreshold) {
+      if (Math.abs(playerTime - expectedPos) > 4.5 && Date.now() - lastRemoteDriftSeekAtRef.current >= 8000) {
         const nowMs = Date.now();
         lastSeekTimestampRef.current = nowMs;
+        lastRemoteDriftSeekAtRef.current = nowMs;
         inFlightSeekRef.current = { target: expectedPos, issuedAt: nowMs };
         setLastSeekSignal({ target: expectedPos, issuedAt: nowMs, seq: anchor.seq });
         setProgressSeconds(Math.floor(expectedPos));
         progressSecondsRef.current = expectedPos;
 
-        if (isYouTubeActiveRef.current && ytPlayerRef.current && typeof ytPlayerRef.current.seekTo === 'function') {
-          try {
-            ytPlayerRef.current.seekTo(expectedPos, true);
-          } catch {}
-        } else if (isLocalAudioActiveRef.current && audioRef.current && isFinite(audioRef.current.duration)) {
+        if (isLocalAudioActiveRef.current && audioRef.current && isFinite(audioRef.current.duration)) {
           try {
             audioRef.current.currentTime = expectedPos;
           } catch {}
@@ -2303,10 +2463,15 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       if (!allowed.includes(rate)) return;
       const room = currentRoomRef.current;
       const effectiveMyId = authUidRef.current || clientId;
-      const callerIsHost = Boolean(
-        room?.host?.id && (room.host.id === effectiveMyId || room.host.name === clientNameRef.current)
+      const callerCanControl = Boolean(
+        (room?.host?.id && (room.host.id === effectiveMyId || room.host.name === clientNameRef.current)) ||
+        membersRef.current.some(
+          (m) =>
+            (m.id === effectiveMyId || m.id === clientId || (clientNameRef.current && m.name === clientNameRef.current)) &&
+            (m.role === 'cohost' || m.role === 'admin')
+        )
       );
-      if (!callerIsHost) return;
+      if (!callerCanControl) return;
 
       playbackRateRef.current = rate;
       setPlaybackRateState(rate);
@@ -2491,15 +2656,20 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   const seekByDelta = useCallback(
     (deltaSeconds: number) => {
       if (!currentTrackRef.current) return;
+      const ytPlayer = ytPlayerRef.current;
+      const ytState = isYouTubeActiveRef.current && ytPlayer?.getPlayerState ? ytPlayer.getPlayerState() : -1;
+      const rawYtTime = isYouTubeActiveRef.current && ytPlayer?.getCurrentTime ? ytPlayer.getCurrentTime() : undefined;
       const liveTime =
-        isYouTubeActiveRef.current && ytPlayerRef.current?.getCurrentTime
-          ? ytPlayerRef.current.getCurrentTime()
+        isYouTubeActiveRef.current
+          ? typeof rawYtTime === 'number' && isFinite(rawYtTime) && (rawYtTime > 0 || ytState === 1 || ytState === 2)
+            ? rawYtTime
+            : progressSecondsRef.current
           : isLocalAudioActiveRef.current && audioRef.current && isFinite(audioRef.current.currentTime)
             ? audioRef.current.currentTime
             : progressSecondsRef.current;
       const { target, nextInFlightSeek } = computeAccumulatedSeekTarget({
         deltaSeconds,
-        playerCurrentTime: typeof liveTime === 'number' && isFinite(liveTime) ? liveTime : progressSecondsRef.current,
+        playerCurrentTime: liveTime,
         progressSeconds: progressSecondsRef.current,
         durationSeconds: durationSecondsRef.current,
         inFlightSeek: inFlightSeekRef.current,

@@ -166,3 +166,98 @@ export function evaluatePlayerTick(params: {
     clearInFlight: true,
   };
 }
+
+export interface MovieDriftDecision {
+  action: 'none' | 'restore-rate' | 'soft-rate' | 'hard-seek';
+  targetRate: number;
+  seekTarget?: number;
+  delta: number;
+  isCatchingUp: boolean;
+}
+
+/**
+ * Soft playback-rate drift compensation for long YouTube videos/movies:
+ * - Never acts while paused or buffering (playerState !== 1).
+ * - Deadzone (|delta| <= 1.2s): keeps/restores baseRate (unless already catching up until |delta| <= 0.35s).
+ * - Soft catch-up (1.2s < |delta| <= 4.5s): nudges rate by *1.06 / *0.94 cleanly without calling seekTo().
+ * - Hard seek (|delta| > 4.5s): seeks once per >= 8000ms cooldown; otherwise falls back to soft catch-up.
+ */
+export function evaluateMovieDriftStrategy(params: {
+  isPlaying: boolean;
+  playerState: number;
+  expectedTime: number;
+  actualTime: number;
+  baseRate: number;
+  isCatchingUp: boolean;
+  lastDriftSeekAt: number;
+  now?: number;
+}): MovieDriftDecision {
+  const now = params.now ?? Date.now();
+  const baseRate = params.baseRate > 0 ? params.baseRate : 1;
+  const delta = params.expectedTime - params.actualTime;
+  const absDelta = Math.abs(delta);
+
+  // Never correct drift when paused or buffering (state !== 1)
+  if (!params.isPlaying || params.playerState !== 1 || !Number.isFinite(delta)) {
+    return {
+      action: 'none',
+      targetRate: baseRate,
+      delta: Number.isFinite(delta) ? delta : 0,
+      isCatchingUp: false,
+    };
+  }
+
+  // Startup buffer-jitter deadband near 0s
+  if (params.expectedTime === 0 && params.actualTime > 0.2 && params.actualTime < 3.5) {
+    return {
+      action: 'none',
+      targetRate: baseRate,
+      delta,
+      isCatchingUp: false,
+    };
+  }
+
+  // Soft catch-up hysteresis convergence threshold
+  if (params.isCatchingUp && absDelta <= 0.35) {
+    return {
+      action: 'restore-rate',
+      targetRate: baseRate,
+      delta,
+      isCatchingUp: false,
+    };
+  }
+
+  // Deadzone (|delta| <= 1.2s) when not actively completing a soft catch-up
+  if (!params.isCatchingUp && absDelta <= 1.2) {
+    return {
+      action: 'restore-rate',
+      targetRate: baseRate,
+      delta,
+      isCatchingUp: false,
+    };
+  }
+
+  // Hard Seek Zone (|delta| > 4.5s) subject to strict 8000ms cooldown
+  if (absDelta > 4.5 && now - params.lastDriftSeekAt >= 8000) {
+    return {
+      action: 'hard-seek',
+      targetRate: baseRate,
+      seekTarget: Math.max(0, params.expectedTime),
+      delta,
+      isCatchingUp: false,
+    };
+  }
+
+  // Soft Catch-Up Zone (1.2s < |delta| <= 4.5s, or > 4.5s inside 8000ms seek cooldown, or <= 1.2s finishing to 0.35s)
+  const nudgeRate =
+    delta > 0
+      ? Math.min(2, Number((baseRate * 1.06).toFixed(3)))
+      : Math.max(0.5, Number((baseRate * 0.94).toFixed(3)));
+
+  return {
+    action: 'soft-rate',
+    targetRate: nudgeRate,
+    delta,
+    isCatchingUp: true,
+  };
+}
