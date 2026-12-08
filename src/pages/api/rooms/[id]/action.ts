@@ -139,6 +139,36 @@ export default function handler(req: NextApiRequest, res: NextApiResponse) {
       return res.status(200).json({ ok: true });
     }
 
+    case 'QUEUE_REORDER': {
+      if (Array.isArray(action.trackIds)) {
+        const orderMap = new Map<string, number>();
+        action.trackIds.forEach((id: unknown, index: number) => {
+          if (typeof id === 'string' && !orderMap.has(id)) {
+            orderMap.set(id, index);
+          }
+        });
+        const reordered = [...roomState.queue].sort((a, b) => {
+          const ia = orderMap.has(a.id) ? (orderMap.get(a.id) as number) : Number.MAX_SAFE_INTEGER;
+          const ib = orderMap.has(b.id) ? (orderMap.get(b.id) as number) : Number.MAX_SAFE_INTEGER;
+          return ia - ib;
+        });
+        roomManager.updateQueue(roomId, reordered);
+      }
+      return res.status(200).json({ ok: true });
+    }
+
+    case 'QUEUE_CLEAR_UPCOMING': {
+      const targetId = typeof action.currentTrackId === 'string' && action.currentTrackId
+        ? action.currentTrackId
+        : roomState.playback.currentTrackId;
+      const activeIdx = targetId
+        ? roomState.queue.findIndex((t) => t.id === targetId || t.youtubeId === targetId)
+        : 0;
+      const keepCount = activeIdx >= 0 ? activeIdx + 1 : (roomState.queue.length > 0 ? 1 : 0);
+      roomManager.updateQueue(roomId, roomState.queue.slice(0, keepCount));
+      return res.status(200).json({ ok: true });
+    }
+
     case 'QUEUE_VOTE': {
       if (action.trackId) {
         roomManager.voteSkip(roomId, action.trackId);

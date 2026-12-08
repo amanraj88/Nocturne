@@ -163,11 +163,28 @@ export const SocialDock: React.FC = () => {
             const isHost = (msg.user?.role || (msg as any).userRole) === 'host' || msg.user?.id === currentRoom.host?.id;
             const isSystemMessage = msg.isSystem || msg.text.startsWith('🎵') || msg.text.includes('added') || msg.text.includes('felt:') || msg.text.startsWith('Queued YouTube stream');
 
-            // Understated Inline System / Queue Activity Row
+            // Understated Inline System / Queue / Presence Activity Row
             if (isSystemMessage) {
+              const isPresenceNotice = Boolean(
+                msg.isSystem && (msg.text.endsWith(' joined') || msg.text.endsWith(' left'))
+              );
               const cleanText = msg.text
                 .replace(/^🎵\s*/, '')
                 .replace(/^Queued YouTube stream:\s*["']?(.+?)["']?$/i, 'Queued · $1');
+              if (isPresenceNotice) {
+                return (
+                  <div key={msg.id} className="w-full max-w-full min-w-0 flex justify-center my-1 overflow-hidden">
+                    <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[var(--bg-recessed)]/80 border border-[var(--border-subtle)]/70 text-[10px] text-[var(--text-muted)] font-mono">
+                      <span
+                        className={`w-1.5 h-1.5 rounded-full shrink-0 ${
+                          msg.text.endsWith(' joined') ? 'bg-emerald-400' : 'bg-zinc-500'
+                        }`}
+                      />
+                      <span className="truncate max-w-[220px]">{cleanText}</span>
+                    </span>
+                  </div>
+                );
+              }
               return (
                 <div key={msg.id} className="w-full max-w-full min-w-0 flex justify-center my-1.5 overflow-hidden">
                   <div className="w-full max-w-full min-w-0 px-2.5 py-1 rounded-md bg-[var(--bg-recessed)] border border-[var(--border-subtle)] text-[11px] text-[var(--text-muted)] flex items-center gap-1.5 shadow-xs font-mono overflow-hidden">

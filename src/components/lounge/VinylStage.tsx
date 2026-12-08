@@ -32,6 +32,7 @@ import {
   Sparkles,
   MessageSquare,
   MessageSquareOff,
+  RotateCcw,
 } from 'lucide-react';
 
 const FS_CHAT_OVERLAY_KEY = 'nocturne_fs_chat_overlay_v1';
@@ -69,6 +70,8 @@ export const VinylStage: React.FC<VinylStageProps> = ({
     seekByDelta,
     skipTrack,
     previousTrack,
+    isQueueFinished,
+    restartQueue,
     volume,
     setVolume,
     isMuted,
@@ -691,6 +694,14 @@ export const VinylStage: React.FC<VinylStageProps> = ({
                   }
                 } catch {}
 
+                // Prevent buffered/stale PLAYING callback from auto-resuming right after 1-click Pause
+                if (!isPlayingRef.current) {
+                  try {
+                    player?.pauseVideo?.();
+                  } catch {}
+                  return;
+                }
+
                 // Suppress sync re-broadcast if this PLAYING event was triggered by a programmatic seek/buffer
                 if (Date.now() - lastProgrammaticSeekAtRef.current > 1500) {
                   syncYouTubePlaybackStateRef.current(true);
@@ -737,7 +748,7 @@ export const VinylStage: React.FC<VinylStageProps> = ({
                 }
                 syncYouTubePlaybackStateRef.current(false);
               } else if (state === window.YT.PlayerState.ENDED) {
-                skipTrackRef.current(true);
+                skipTrackRef.current(true, { fromEnded: true });
               }
             },
             onPlaybackQualityChange: (event: any) => {
@@ -856,7 +867,11 @@ export const VinylStage: React.FC<VinylStageProps> = ({
             }
             player.playVideo?.();
           }
-        } else if (playerState === window.YT?.PlayerState?.PLAYING) {
+        } else if (
+          playerState !== window.YT?.PlayerState?.PAUSED &&
+          playerState !== window.YT?.PlayerState?.CUED &&
+          playerState !== window.YT?.PlayerState?.ENDED
+        ) {
           player.pauseVideo?.();
         }
       }
@@ -872,6 +887,7 @@ export const VinylStage: React.FC<VinylStageProps> = ({
 
     const interval = setInterval(() => {
       try {
+        if (!isPlayingRef.current || !isPlaying) return;
         const curTime = player.getCurrentTime?.();
         if (typeof curTime !== 'number' || !isFinite(curTime)) return;
 
@@ -1269,6 +1285,33 @@ export const VinylStage: React.FC<VinylStageProps> = ({
               <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent pointer-events-none" />
             </div>
           </div>
+          </div>
+        )}
+
+        {/* Queue Finished — Start Over Overlay */}
+        {isQueueFinished && (
+          <div className="absolute inset-0 z-30 flex items-center justify-center p-4 bg-black/55 backdrop-blur-sm animate-in fade-in duration-200">
+            <div className="w-full max-w-sm rounded-2xl bg-[#101018]/92 backdrop-blur-xl border border-white/12 p-6 text-center shadow-2xl">
+              <p className="text-[11px] font-mono uppercase tracking-[0.18em] text-[#F43F5E] mb-1.5">
+                End of Queue
+              </p>
+              <h3 className="font-syne text-lg font-bold text-white tracking-tight">
+                Your queue is finished
+              </h3>
+              <p className="text-xs text-zinc-300 mt-1.5 leading-relaxed">
+                Replay from the start or add more songs to keep listening.
+              </p>
+              {isHost && (
+                <button
+                  type="button"
+                  onClick={restartQueue}
+                  className="btn-nocturne-primary mt-4 h-9 px-5 rounded-full text-xs font-semibold inline-flex items-center justify-center gap-2 mx-auto"
+                >
+                  <RotateCcw className="w-3.5 h-3.5" />
+                  <span>Start Over</span>
+                </button>
+              )}
+            </div>
           </div>
         )}
 
