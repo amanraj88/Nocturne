@@ -6,6 +6,7 @@ import { resolveMoodAtmosphere } from '@/lib/moodAtmospheres';
 import {
   Youtube,
   ChevronDown,
+  ChevronUp,
   X,
   Loader2,
   AlertCircle,
@@ -13,6 +14,9 @@ import {
   Shuffle,
   Search,
   Check,
+  Trash2,
+  ListStart,
+  MoreHorizontal,
 } from 'lucide-react';
 
 interface YouTubeSearchItem {
@@ -30,7 +34,12 @@ export const QueueDock: React.FC<{ embeddedMobileTab?: boolean }> = ({ embeddedM
     currentTrack,
     removeTrack,
     addTrackToQueue,
+    shuffleUpcomingQueue,
+    playTrackNext,
+    moveQueueTrack,
+    clearUpcomingQueue,
     clientId,
+    authUid,
     clientName,
     isHost: contextIsHost,
     canControlPlayback: contextCanControlPlayback,
@@ -39,6 +48,9 @@ export const QueueDock: React.FC<{ embeddedMobileTab?: boolean }> = ({ embeddedM
   const [youtubeInputUrl, setYoutubeInputUrl] = useState('');
   const [isAddingUrl, setIsAddingUrl] = useState(false);
   const [isShufflingMix, setIsShufflingMix] = useState(false);
+  const [isQueueActionBusy, setIsQueueActionBusy] = useState(false);
+  const [confirmClearQueue, setConfirmClearQueue] = useState(false);
+  const [openTrackMenuId, setOpenTrackMenuId] = useState<string | null>(null);
   const [inputError, setInputError] = useState<string | null>(null);
   const [isQueueExpanded, setIsQueueExpanded] = useState(false);
   const [isMobileDrawerOpen, setIsMobileDrawerOpen] = useState(false);
@@ -92,10 +104,324 @@ export const QueueDock: React.FC<{ embeddedMobileTab?: boolean }> = ({ embeddedM
     }
   };
 
-  // Strict FIFO queue: all tracks after the active track
-  const currentIdx = queue.findIndex((t) => t.id === currentTrack?.id);
+  // Strict FIFO queue: all tracks after the active track (match by id or youtubeId fallback)
+  const currentIdx = currentTrack
+    ? queue.findIndex(
+        (t) =>
+          t.id === currentTrack.id ||
+          (Boolean(currentTrack.youtubeId) && t.youtubeId === currentTrack.youtubeId)
+      )
+    : -1;
   const upcomingQueue = currentIdx >= 0 ? queue.slice(currentIdx + 1) : queue;
   const nextTrack = upcomingQueue.length > 0 ? upcomingQueue[0] : null;
+
+  useEffect(() => {
+    if (!confirmClearQueue) return;
+    const timer = setTimeout(() => setConfirmClearQueue(false), 3500);
+    return () => clearTimeout(timer);
+  }, [confirmClearQueue]);
+
+  useEffect(() => {
+    if (!openTrackMenuId) return;
+    const handlePointerDown = (event: MouseEvent) => {
+      const target = event.target as HTMLElement | null;
+      if (target && !target.closest('[data-queue-row-menu]')) {
+        setOpenTrackMenuId(null);
+      }
+    };
+    document.addEventListener('mousedown', handlePointerDown);
+    return () => document.removeEventListener('mousedown', handlePointerDown);
+  }, [openTrackMenuId]);
+
+  const handleQueueToolbarAction = async (fn: () => Promise<void>) => {
+    if (isQueueActionBusy) return;
+    setIsQueueActionBusy(true);
+    try {
+      await fn();
+    } finally {
+      setIsQueueActionBusy(false);
+    }
+  };
+
+  const renderQueueControlBar = (isMobileLayout: boolean) => {
+    const showMoodShuffle = Boolean(isHost && roomMood);
+    const showManageControls = Boolean(canControlQueue && upcomingQueue.length > 0);
+    if (!showMoodShuffle && !showManageControls) return null;
+
+    return (
+      <div
+        className={`${
+          isMobileLayout ? 'px-2 py-2 mb-1' : 'px-3 py-2 bg-[var(--bg-recessed)]/50'
+        } flex flex-wrap items-center justify-between gap-2`}
+      >
+        <div className="flex items-center gap-1.5 min-w-0">
+          {showMoodShuffle ? (
+            <span className="text-[11px] font-mono text-[var(--text-muted)] truncate">
+              {roomMood?.label} Vault · 12-track shuffle
+            </span>
+          ) : (
+            <span className="text-[11px] font-mono text-[var(--text-muted)] truncate">
+              {upcomingQueue.length} {upcomingQueue.length === 1 ? 'track' : 'tracks'} queued
+            </span>
+          )}
+        </div>
+
+        <div className="flex items-center gap-1.5 shrink-0">
+          {showManageControls && (
+            <>
+              <button
+                type="button"
+                onClick={() => void handleQueueToolbarAction(shuffleUpcomingQueue)}
+                disabled={isQueueActionBusy || upcomingQueue.length < 2}
+                className="btn-nocturne-glass h-7 px-2.5 rounded-full text-[11px] font-medium inline-flex items-center gap-1 shrink-0 disabled:opacity-40"
+                title="Shuffle upcoming queue"
+                aria-label="Shuffle upcoming queue"
+              >
+                <Shuffle className="w-3 h-3" />
+                <span>Shuffle</span>
+              </button>
+
+              {confirmClearQueue ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setConfirmClearQueue(false);
+                    void handleQueueToolbarAction(clearUpcomingQueue);
+                  }}
+                  disabled={isQueueActionBusy}
+                  className="h-7 px-2.5 rounded-full text-[11px] font-semibold inline-flex items-center gap-1 shrink-0 bg-rose-500/20 border border-rose-500/50 text-rose-200 hover:bg-rose-500/30 transition-colors"
+                  aria-label="Confirm clear upcoming queue"
+                >
+                  <Check className="w-3 h-3" />
+                  <span>Clear?</span>
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setConfirmClearQueue(true)}
+                  disabled={isQueueActionBusy}
+                  className="btn-nocturne-glass h-7 px-2.5 rounded-full text-[11px] font-medium inline-flex items-center gap-1 shrink-0 text-[var(--text-muted)] hover:text-rose-300"
+                  title="Clear upcoming queue"
+                  aria-label="Clear upcoming queue"
+                >
+                  <Trash2 className="w-3 h-3" />
+                  <span>Clear</span>
+                </button>
+              )}
+            </>
+          )}
+
+          {showMoodShuffle && (
+            <button
+              type="button"
+              onClick={() => void handleShuffleFreshMix()}
+              disabled={isShufflingMix}
+              className="btn-nocturne-glass h-7 px-2.5 rounded-full text-[11px] font-medium inline-flex items-center gap-1.5 shrink-0 disabled:opacity-50"
+            >
+              {isShufflingMix ? (
+                <Loader2 className="w-3 h-3 animate-spin" />
+              ) : (
+                <Shuffle className="w-3 h-3" />
+              )}
+              <span>Shuffle Fresh Mix</span>
+            </button>
+          )}
+        </div>
+      </div>
+    );
+  };
+
+  const renderUpcomingRow = (track: (typeof queue)[number], idx: number, mobileMode: boolean) => {
+    const selfIds = new Set([clientId, authUid].filter(Boolean));
+    const canRemove = Boolean(
+      canControlQueue ||
+      (track.addedBy?.id && selfIds.has(track.addedBy.id)) ||
+      ((track as any).addedByUid && selfIds.has((track as any).addedByUid))
+    );
+    const hasRowActions = Boolean(canControlQueue || canRemove);
+    const isFirstUpcoming = idx === 0;
+    const isLastUpcoming = idx === upcomingQueue.length - 1;
+    const isMenuOpen = openTrackMenuId === track.id;
+
+    return (
+      <div
+        key={track.id}
+        className={`relative px-3 ${
+          mobileMode ? 'py-2.5 rounded-lg' : 'py-2'
+        } flex items-center justify-between gap-2.5 hover:bg-[var(--bg-recessed)]/60 transition-colors group min-w-0 w-full`}
+      >
+        <div className="flex items-center gap-2.5 min-w-0 flex-1 overflow-hidden">
+          <span
+            className={`font-mono ${
+              mobileMode ? 'text-xs' : 'text-[11px]'
+            } text-[var(--text-muted)] w-5 shrink-0 text-center`}
+          >
+            {String(idx + 1).padStart(2, '0')}
+          </span>
+          <div
+            className={`${
+              mobileMode ? 'w-9 h-9' : 'w-8 h-8'
+            } rounded-md overflow-hidden bg-black shrink-0 border border-white/10 relative`}
+          >
+            {track.albumArt ? (
+              <img src={track.albumArt} alt={track.title} className="w-full h-full object-cover" />
+            ) : (
+              <div className="w-full h-full bg-[#181324] flex items-center justify-center text-[9px] font-mono text-zinc-400">
+                YT
+              </div>
+            )}
+          </div>
+          <div className="min-w-0 flex-1 overflow-hidden">
+            <h4 className="text-xs font-medium text-[var(--text-primary)] truncate min-w-0 flex-1">
+              {track.title}
+            </h4>
+            <p className="text-[10px] text-[var(--text-muted)] truncate mt-0.5 min-w-0">
+              {track.artist ? `${track.artist} · ` : ''}Added by {track.addedBy?.name || 'Curator'}
+            </p>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-1.5 shrink-0">
+          <span
+            className={`font-mono ${
+              mobileMode ? 'text-xs' : 'text-[11px]'
+            } text-[var(--text-muted)] mr-0.5`}
+          >
+            {track.durationSeconds > 0 ? formatTime(track.durationSeconds) : '—:—'}
+          </span>
+
+          {!mobileMode && (
+            <div className="hidden md:flex items-center gap-0.5 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
+              {canControlQueue && !isFirstUpcoming && (
+                <button
+                  type="button"
+                  onClick={() => void handleQueueToolbarAction(() => playTrackNext(track.id))}
+                  className="p-1 text-[var(--text-muted)] hover:text-[#F43F5E] hover:bg-rose-500/10 rounded transition-colors"
+                  title="Play Next"
+                  aria-label="Play track next"
+                >
+                  <ListStart className="w-3.5 h-3.5" />
+                </button>
+              )}
+              {canControlQueue && (
+                <>
+                  <button
+                    type="button"
+                    disabled={isFirstUpcoming || isQueueActionBusy}
+                    onClick={() => void handleQueueToolbarAction(() => moveQueueTrack(track.id, 'up'))}
+                    className="p-1 text-[var(--text-muted)] hover:text-[var(--text-primary)] disabled:opacity-30 rounded transition-colors"
+                    title="Move Up"
+                    aria-label="Move track up"
+                  >
+                    <ChevronUp className="w-3.5 h-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    disabled={isLastUpcoming || isQueueActionBusy}
+                    onClick={() => void handleQueueToolbarAction(() => moveQueueTrack(track.id, 'down'))}
+                    className="p-1 text-[var(--text-muted)] hover:text-[var(--text-primary)] disabled:opacity-30 rounded transition-colors"
+                    title="Move Down"
+                    aria-label="Move track down"
+                  >
+                    <ChevronDown className="w-3.5 h-3.5" />
+                  </button>
+                </>
+              )}
+              {canRemove && (
+                <button
+                  type="button"
+                  onClick={() => removeTrack(track.id)}
+                  className="p-1 text-[var(--text-muted)] hover:text-rose-400 hover:bg-rose-500/10 rounded transition-colors"
+                  title="Remove from queue"
+                  aria-label="Remove track"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </div>
+          )}
+
+          {mobileMode && hasRowActions && (
+            <div className="relative" data-queue-row-menu>
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setOpenTrackMenuId((prev) => (prev === track.id ? null : track.id));
+                }}
+                className="w-7 h-7 rounded-md flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-recessed)] transition-colors"
+                aria-label={`Track actions for ${track.title}`}
+                aria-expanded={isMenuOpen}
+              >
+                <MoreHorizontal className="w-4 h-4" />
+              </button>
+
+              {isMenuOpen && (
+                <div
+                  className={`absolute right-0 ${
+                    isLastUpcoming && upcomingQueue.length > 1 ? 'bottom-full mb-1' : 'top-full mt-1'
+                  } w-40 rounded-xl bg-[var(--bg-panel)]/95 backdrop-blur-xl border border-[var(--border-subtle)] shadow-2xl py-1 z-50`}
+                >
+                  {canControlQueue && !isFirstUpcoming && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setOpenTrackMenuId(null);
+                        void handleQueueToolbarAction(() => playTrackNext(track.id));
+                      }}
+                      className="w-full px-3 py-2 text-left text-xs text-[var(--text-primary)] hover:bg-[var(--bg-recessed)] flex items-center gap-2 transition-colors"
+                    >
+                      <ListStart className="w-3.5 h-3.5 text-[#F43F5E]" />
+                      <span>Play Next</span>
+                    </button>
+                  )}
+                  {canControlQueue && !isFirstUpcoming && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setOpenTrackMenuId(null);
+                        void handleQueueToolbarAction(() => moveQueueTrack(track.id, 'up'));
+                      }}
+                      className="w-full px-3 py-2 text-left text-xs text-[var(--text-primary)] hover:bg-[var(--bg-recessed)] flex items-center gap-2 transition-colors"
+                    >
+                      <ChevronUp className="w-3.5 h-3.5" />
+                      <span>Move Up</span>
+                    </button>
+                  )}
+                  {canControlQueue && !isLastUpcoming && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setOpenTrackMenuId(null);
+                        void handleQueueToolbarAction(() => moveQueueTrack(track.id, 'down'));
+                      }}
+                      className="w-full px-3 py-2 text-left text-xs text-[var(--text-primary)] hover:bg-[var(--bg-recessed)] flex items-center gap-2 transition-colors"
+                    >
+                      <ChevronDown className="w-3.5 h-3.5" />
+                      <span>Move Down</span>
+                    </button>
+                  )}
+                  {canRemove && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setOpenTrackMenuId(null);
+                        removeTrack(track.id);
+                      }}
+                      className="w-full px-3 py-2 text-left text-xs text-rose-400 hover:bg-rose-500/10 flex items-center gap-2 transition-colors"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                      <span>Remove</span>
+                    </button>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      </div>
+    );
+  };
 
   const trimmedComposerInput = youtubeInputUrl.trim();
   const isPlaylistInput =
@@ -508,89 +834,13 @@ export const QueueDock: React.FC<{ embeddedMobileTab?: boolean }> = ({ embeddedM
 
         {/* Full Embedded Queue List */}
         <div className="flex-1 overflow-y-auto divide-y divide-[var(--border-subtle)]/50 p-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))]">
-          {isHost && roomMood && (
-            <div className="px-2 py-2 mb-1 flex items-center justify-between gap-2">
-              <span className="text-[11px] font-mono text-[var(--text-muted)] truncate">
-                {roomMood.label} Vault · 12-track shuffle
-              </span>
-              <button
-                type="button"
-                onClick={() => void handleShuffleFreshMix()}
-                disabled={isShufflingMix}
-                className="btn-nocturne-glass h-7 px-3 rounded-full text-[11px] font-medium inline-flex items-center gap-1.5 shrink-0 disabled:opacity-50"
-              >
-                {isShufflingMix ? (
-                  <Loader2 className="w-3 h-3 animate-spin" />
-                ) : (
-                  <Shuffle className="w-3 h-3" />
-                )}
-                <span>Shuffle Fresh Mix</span>
-              </button>
-            </div>
-          )}
+          {renderQueueControlBar(true)}
           {upcomingQueue.length === 0 ? (
             <div className="p-8 text-xs font-mono text-[var(--text-muted)] text-center leading-relaxed">
               Queue is empty — search a song above or paste a YouTube link.
             </div>
           ) : (
-            upcomingQueue.map((track, idx) => {
-              const canRemove = Boolean(
-                canControlQueue ||
-                (track.addedBy?.id && track.addedBy.id === clientId) ||
-                ((track as any).addedByUid && (track as any).addedByUid === clientId)
-              );
-
-              return (
-                <div
-                  key={track.id}
-                  className="px-3 py-2.5 flex items-center justify-between gap-2.5 hover:bg-[var(--bg-recessed)]/60 rounded-lg transition-colors group min-w-0 w-full overflow-hidden"
-                >
-                  <div className="flex items-center gap-2.5 min-w-0 flex-1 overflow-hidden">
-                    <span className="font-mono text-xs text-[var(--text-muted)] w-5 shrink-0 text-center">
-                      {String(idx + 1).padStart(2, '0')}
-                    </span>
-                    <div className="w-9 h-9 rounded-md overflow-hidden bg-black shrink-0 border border-white/10 relative">
-                      {track.albumArt ? (
-                        <img
-                          src={track.albumArt}
-                          alt={track.title}
-                          className="w-full h-full object-cover"
-                        />
-                      ) : (
-                        <div className="w-full h-full bg-[#181324] flex items-center justify-center text-[9px] font-mono text-zinc-400">
-                          YT
-                        </div>
-                      )}
-                    </div>
-                    <div className="min-w-0 flex-1 overflow-hidden">
-                      <h4 className="text-xs font-medium text-[var(--text-primary)] truncate min-w-0 flex-1">
-                        {track.title}
-                      </h4>
-                      <p className="text-[10px] text-[var(--text-muted)] truncate mt-0.5 min-w-0">
-                        {track.artist ? `${track.artist} · ` : ''}Added by {track.addedBy?.name || 'Curator'}
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center gap-2 shrink-0">
-                    <span className="font-mono text-xs text-[var(--text-muted)]">
-                      {track.durationSeconds > 0 ? formatTime(track.durationSeconds) : '—:—'}
-                    </span>
-                    {canRemove && (
-                      <button
-                        type="button"
-                        onClick={() => removeTrack(track.id)}
-                        className="p-1.5 text-[var(--text-muted)] hover:text-rose-400 hover:bg-rose-500/10 rounded-md transition-all"
-                        title="Remove from queue"
-                        aria-label="Remove track"
-                      >
-                        <X className="w-4 h-4" />
-                      </button>
-                    )}
-                  </div>
-                </div>
-              );
-            })
+            upcomingQueue.map((track, idx) => renderUpcomingRow(track, idx, true))
           )}
         </div>
       </div>
@@ -808,97 +1058,13 @@ export const QueueDock: React.FC<{ embeddedMobileTab?: boolean }> = ({ embeddedM
       {/* ================================================================== */}
       {isQueueExpanded && (
         <div className="max-h-[260px] overflow-y-auto bg-[var(--bg-panel)] border-t border-[var(--border-subtle)] shadow-2xl z-30 transition-all divide-y divide-[var(--border-subtle)]/50">
-          {isHost && roomMood && (
-            <div className="px-3 py-2 bg-[var(--bg-recessed)]/50 flex items-center justify-between gap-2">
-              <span className="text-[11px] font-mono text-[var(--text-muted)] truncate">
-                {roomMood.label} Vault · 12-track shuffle
-              </span>
-              <button
-                type="button"
-                onClick={() => void handleShuffleFreshMix()}
-                disabled={isShufflingMix}
-                className="btn-nocturne-glass h-7 px-2.5 rounded-full text-[11px] font-medium inline-flex items-center gap-1.5 shrink-0 disabled:opacity-50"
-              >
-                {isShufflingMix ? (
-                  <Loader2 className="w-3 h-3 animate-spin" />
-                ) : (
-                  <Shuffle className="w-3 h-3" />
-                )}
-                <span>Shuffle Fresh Mix</span>
-              </button>
-            </div>
-          )}
+          {renderQueueControlBar(false)}
           {upcomingQueue.length === 0 ? (
             <div className="p-4 text-xs font-mono text-[var(--text-muted)] text-center leading-relaxed">
               Queue is empty — paste a YouTube link above to line up the next track.
             </div>
           ) : (
-            upcomingQueue.map((track, idx) => {
-              // Role-gated removal: Host & Admins can remove any; Member only tracks they added
-              const canRemove = Boolean(
-                canControlQueue ||
-                (track.addedBy?.id && track.addedBy.id === clientId) ||
-                ((track as any).addedByUid && (track as any).addedByUid === clientId)
-              );
-
-              return (
-                <div
-                  key={track.id}
-                  className="px-3 py-2 flex items-center justify-between gap-2.5 hover:bg-[var(--bg-recessed)]/60 transition-colors group min-w-0 w-full overflow-hidden"
-                >
-                  <div className="flex items-center gap-2.5 min-w-0 flex-1 overflow-hidden">
-                    {/* Monospace index */}
-                    <span className="font-mono text-[11px] text-[var(--text-muted)] w-5 shrink-0 text-center">
-                      {String(idx + 1).padStart(2, '0')}
-                    </span>
-
-                    {/* 32x32 Thumbnail */}
-                    <div className="w-8 h-8 rounded-md overflow-hidden bg-black shrink-0 border border-white/10 relative">
-                      {track.albumArt ? (
-                        <img
-                          src={track.albumArt}
-                          alt={track.title}
-                          className="w-full h-full object-cover"
-                        />
-                      ) : (
-                        <div className="w-full h-full bg-[#181324] flex items-center justify-center text-[9px] font-mono text-zinc-400">
-                          YT
-                        </div>
-                      )}
-                    </div>
-
-                    {/* Title & Curator */}
-                    <div className="min-w-0 flex-1 overflow-hidden">
-                      <h4 className="text-xs font-medium text-[var(--text-primary)] truncate min-w-0 flex-1">
-                        {track.title}
-                      </h4>
-                      <p className="text-[10px] text-[var(--text-muted)] truncate mt-0.5 min-w-0">
-                        {track.artist ? `${track.artist} · ` : ''}Added by {track.addedBy?.name || 'Curator'}
-                      </p>
-                    </div>
-                  </div>
-
-                  {/* Right: Duration & Remove action */}
-                  <div className="flex items-center gap-2 shrink-0">
-                    <span className="font-mono text-[11px] text-[var(--text-muted)]">
-                      {track.durationSeconds > 0 ? formatTime(track.durationSeconds) : '—:—'}
-                    </span>
-
-                    {canRemove && (
-                      <button
-                        type="button"
-                        onClick={() => removeTrack(track.id)}
-                        className="opacity-0 group-hover:opacity-100 p-1 text-[var(--text-muted)] hover:text-rose-400 transition-all"
-                        title="Remove from queue"
-                        aria-label="Remove track"
-                      >
-                        <X className="w-3.5 h-3.5" />
-                      </button>
-                    )}
-                  </div>
-                </div>
-              );
-            })
+            upcomingQueue.map((track, idx) => renderUpcomingRow(track, idx, false))
           )}
         </div>
       )}
@@ -1132,89 +1298,13 @@ export const QueueDock: React.FC<{ embeddedMobileTab?: boolean }> = ({ embeddedM
 
             {/* Scrollable Queue List */}
             <div className="flex-1 overflow-y-auto divide-y divide-[var(--border-subtle)]/50 p-2">
-              {isHost && roomMood && (
-                <div className="px-2 py-2 mb-1 flex items-center justify-between gap-2">
-                  <span className="text-[11px] font-mono text-[var(--text-muted)] truncate">
-                    {roomMood.label} Vault · 12-track shuffle
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => void handleShuffleFreshMix()}
-                    disabled={isShufflingMix}
-                    className="btn-nocturne-glass h-7 px-3 rounded-full text-[11px] font-medium inline-flex items-center gap-1.5 shrink-0 disabled:opacity-50"
-                  >
-                    {isShufflingMix ? (
-                      <Loader2 className="w-3 h-3 animate-spin" />
-                    ) : (
-                      <Shuffle className="w-3 h-3" />
-                    )}
-                    <span>Shuffle Fresh Mix</span>
-                  </button>
-                </div>
-              )}
+              {renderQueueControlBar(true)}
               {upcomingQueue.length === 0 ? (
                 <div className="p-8 text-xs font-mono text-[var(--text-muted)] text-center leading-relaxed">
                   Queue is empty — paste a YouTube link above to line up the next track.
                 </div>
               ) : (
-                upcomingQueue.map((track, idx) => {
-                  const canRemove = Boolean(
-                    canControlQueue ||
-                    (track.addedBy?.id && track.addedBy.id === clientId) ||
-                    ((track as any).addedByUid && (track as any).addedByUid === clientId)
-                  );
-
-                  return (
-                    <div
-                      key={track.id}
-                      className="px-3 py-2.5 flex items-center justify-between gap-2.5 hover:bg-[var(--bg-recessed)]/60 rounded-lg transition-colors group min-w-0 w-full overflow-hidden"
-                    >
-                      <div className="flex items-center gap-2.5 min-w-0 flex-1 overflow-hidden">
-                        <span className="font-mono text-xs text-[var(--text-muted)] w-5 shrink-0 text-center">
-                          {String(idx + 1).padStart(2, '0')}
-                        </span>
-                        <div className="w-9 h-9 rounded-md overflow-hidden bg-black shrink-0 border border-white/10 relative">
-                          {track.albumArt ? (
-                            <img
-                              src={track.albumArt}
-                              alt={track.title}
-                              className="w-full h-full object-cover"
-                            />
-                          ) : (
-                            <div className="w-full h-full bg-[#181324] flex items-center justify-center text-[9px] font-mono text-zinc-400">
-                              YT
-                            </div>
-                          )}
-                        </div>
-                        <div className="min-w-0 flex-1 overflow-hidden">
-                          <h4 className="text-xs font-medium text-[var(--text-primary)] truncate min-w-0 flex-1">
-                            {track.title}
-                          </h4>
-                          <p className="text-[10px] text-[var(--text-muted)] truncate mt-0.5 min-w-0">
-                            {track.artist ? `${track.artist} · ` : ''}Added by {track.addedBy?.name || 'Curator'}
-                          </p>
-                        </div>
-                      </div>
-
-                      <div className="flex items-center gap-2.5 shrink-0">
-                        <span className="font-mono text-xs text-[var(--text-muted)]">
-                          {track.durationSeconds > 0 ? formatTime(track.durationSeconds) : '—:—'}
-                        </span>
-                        {canRemove && (
-                          <button
-                            type="button"
-                            onClick={() => removeTrack(track.id)}
-                            className="p-1.5 text-[var(--text-muted)] hover:text-rose-400 hover:bg-rose-500/10 rounded-md transition-all"
-                            title="Remove from queue"
-                            aria-label="Remove track"
-                          >
-                            <X className="w-4 h-4" />
-                          </button>
-                        )}
-                      </div>
-                    </div>
-                  );
-                })
+                upcomingQueue.map((track, idx) => renderUpcomingRow(track, idx, true))
               )}
             </div>
           </div>

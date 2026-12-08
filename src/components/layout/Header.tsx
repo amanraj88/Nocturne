@@ -121,12 +121,12 @@ export const Header: React.FC = () => {
 
   return (
     <header className="sticky top-0 z-50 w-full bg-[var(--bg-canvas)]/90 backdrop-blur-md border-b border-[var(--border-subtle)] transition-colors duration-200">
-      <div className="max-w-[1440px] mx-auto px-3 sm:px-6 h-[52px] md:h-[58px] flex items-center justify-between gap-2 sm:gap-4">
+      <div className="max-w-[1440px] mx-auto px-2.5 sm:px-6 h-[52px] md:h-[58px] flex items-center justify-between gap-1.5 sm:gap-4">
         {/* Left Zone: Brand Wordmark + Segmented Control [ Home | Rooms ] */}
-        <div className="flex items-center gap-2 sm:gap-3 md:gap-5 min-w-0 shrink-0">
+        <div className="flex items-center gap-1.5 sm:gap-3 md:gap-5 min-w-0 shrink-0">
           <Link
             href="/"
-            className="font-syne font-extrabold text-[15px] sm:text-lg md:text-[19px] tracking-[-0.02em] text-[var(--text-primary)] hover:opacity-90 transition-opacity shrink-0"
+            className="font-syne font-extrabold text-[14px] sm:text-lg md:text-[19px] tracking-[-0.02em] text-[var(--text-primary)] hover:opacity-90 transition-opacity shrink-0"
           >
             NOCTURNE
           </Link>
@@ -134,12 +134,12 @@ export const Header: React.FC = () => {
           {/* Clean Pill Navigation [ Home | Rooms ] */}
           <nav
             aria-label="Main Navigation"
-            className="flex items-center gap-1 sm:gap-2 shrink-0"
+            className="flex items-center gap-0.5 sm:gap-2 shrink-0"
           >
             <Link
               href="/"
               aria-current={isHomeActive ? 'page' : undefined}
-              className={`px-2 sm:px-3.5 py-1 text-xs md:text-[13px] font-medium font-inter rounded-lg transition-colors shrink-0 ${
+              className={`px-1.5 sm:px-3.5 py-1 text-[11px] sm:text-xs md:text-[13px] font-medium font-inter rounded-lg transition-colors shrink-0 ${
                 isHomeActive
                   ? 'bg-black/[0.06] dark:bg-white/[0.08] text-[var(--text-primary)] font-semibold'
                   : 'text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-black/[0.03] dark:hover:bg-white/[0.04]'
@@ -150,7 +150,7 @@ export const Header: React.FC = () => {
             <Link
               href="/rooms"
               aria-current={isRoomsActive ? 'page' : undefined}
-              className={`px-2 sm:px-3.5 py-1 text-xs md:text-[13px] font-medium font-inter rounded-lg transition-colors shrink-0 ${
+              className={`px-1.5 sm:px-3.5 py-1 text-[11px] sm:text-xs md:text-[13px] font-medium font-inter rounded-lg transition-colors shrink-0 ${
                 isRoomsActive
                   ? 'bg-black/[0.06] dark:bg-white/[0.08] text-[var(--text-primary)] font-semibold'
                   : 'text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-black/[0.03] dark:hover:bg-white/[0.04]'
@@ -162,20 +162,20 @@ export const Header: React.FC = () => {
         </div>
 
         {/* Right Zone: Listener Pass + Theme Toggle + Create Room */}
-        <div className="flex items-center gap-2 sm:gap-3 shrink-0 min-w-0">
+        <div className="flex items-center justify-end gap-1.5 sm:gap-3 min-w-0 shrink">
 
           {/* Zero-Friction Passwordless Listener Pass Pill & Popover */}
-          <div ref={passContainerRef} className="relative shrink-0">
+          <div ref={passContainerRef} className="relative min-w-0 shrink">
             <button
               type="button"
               onClick={() => setIsPassOpen((open) => !open)}
               aria-expanded={isPassOpen}
               aria-haspopup="dialog"
-              className="btn-nocturne-glass inline-flex h-8 md:h-[34px] px-2.5 sm:px-3 rounded-full text-xs font-medium items-center gap-1.5 shrink-0"
+              className="btn-nocturne-glass inline-flex h-8 md:h-[34px] px-2 sm:px-3 rounded-full text-[11px] sm:text-xs font-medium items-center gap-1.5 max-w-full min-w-0"
               title="Listener Pass · Instant device memory & cross-device sync"
             >
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0" />
-              <span className="max-w-[96px] sm:max-w-[150px] truncate">
+              <span className="max-w-[70px] sm:max-w-[150px] truncate">
                 {isMounted && clientName && !clientName.startsWith('Guest ') ? (
                   clientName
                 ) : (

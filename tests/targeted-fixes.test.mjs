@@ -480,3 +480,47 @@ test('MOBILE ROOM OVERHAUL: 2-tab Chat/Queue switcher, mobile ⋯ Room Options s
   assert.match(socialDock, /overflow-y-auto overflow-x-hidden overscroll-contain/);
   assert.match(socialDock, /shrink-0 p-3 pb-\[max\(0\.5rem,env\(safe-area-inset-bottom\)\)\]/);
 });
+
+test('1-CLICK PAUSE, QUEUE REORDER/CLEAR, FINISHED OVERLAY & PRESENCE CHAT PILLS', () => {
+  const lounge = readFileSync('src/context/LoungeContext.tsx', 'utf8');
+  const vinylStage = readFileSync('src/components/lounge/VinylStage.tsx', 'utf8');
+  const queueDock = readFileSync('src/components/lounge/QueueDock.tsx', 'utf8');
+  const socialDock = readFileSync('src/components/lounge/SocialDock.tsx', 'utf8');
+  const actionRoute = readFileSync('src/pages/api/rooms/[id]/action.ts', 'utf8');
+
+  // 1. 1-click pause & track transition intent shields
+  assert.match(lounge, /pendingPlayStateRef/);
+  assert.match(lounge, /pendingTrackTransitionRef/);
+  assert.match(lounge, /matchesTrackIdentity/);
+  assert.match(vinylStage, /if \(!isPlayingRef\.current\) \{[\s\S]*?pauseVideo\?\.\(\)/);
+  assert.match(vinylStage, /if \(!isPlayingRef\.current \|\| !isPlaying\) return;/);
+
+  // 2. End-of-queue Start Over state & overlay
+  assert.match(lounge, /isQueueFinished/);
+  assert.match(lounge, /restartQueue/);
+  assert.match(vinylStage, /skipTrackRef\.current\(true, \{ fromEnded: true \}\)/);
+  assert.match(vinylStage, /Your queue is finished/);
+  assert.match(vinylStage, /Start Over/);
+
+  // 3. Clean queue management controls (desktop hover + mobile ⋯ menu + toolbar)
+  assert.match(lounge, /shuffleUpcomingQueue/);
+  assert.match(lounge, /playTrackNext/);
+  assert.match(lounge, /moveQueueTrack/);
+  assert.match(lounge, /clearUpcomingQueue/);
+  assert.match(actionRoute, /case 'QUEUE_REORDER':/);
+  assert.match(actionRoute, /case 'QUEUE_CLEAR_UPCOMING':/);
+  assert.match(queueDock, /aria-label="Shuffle upcoming queue"/);
+  assert.match(queueDock, /aria-label="Clear upcoming queue"/);
+  assert.match(queueDock, /Clear\?/);
+  assert.match(queueDock, /Play Next/);
+  assert.match(queueDock, /Move Up/);
+  assert.match(queueDock, /Move Down/);
+  assert.match(queueDock, /Track actions for /);
+
+  // 4. Presence join/leave inline chat notices & admin role preservation
+  assert.match(lounge, /previousPresenceUsersRef/);
+  assert.match(lounge, /existingRoleMap/);
+  assert.match(lounge, /`\$\{uname\} joined`/);
+  assert.match(lounge, /`\$\{prevName\} left`/);
+  assert.match(socialDock, /msg\.text\.endsWith\(' joined'\) \|\| msg\.text\.endsWith\(' left'\)/);
+});

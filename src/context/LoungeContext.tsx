@@ -48,6 +48,7 @@ interface LoungeContextType {
   isCreateRoomOpen: boolean;
   lastVisitedRoom: { id: string; slug: string; title: string; artworkUrl?: string | null } | null;
   clientId: string;
+  authUid: string | null;
   clientName: string;
   sessionNameMap: Record<string, string>;
   setClientName: (name: string) => void;
@@ -72,9 +73,15 @@ interface LoungeContextType {
   togglePlay: (broadcast?: boolean) => void;
   seekTo: (seconds: number, broadcast?: boolean) => void;
   seekByDelta: (deltaSeconds: number) => void;
-  skipTrack: (broadcast?: boolean) => void;
+  skipTrack: (broadcast?: boolean, options?: { fromEnded?: boolean }) => void;
   previousTrack: (broadcast?: boolean) => void;
   selectTrack: (trackId: string, broadcast?: boolean) => void;
+  isQueueFinished: boolean;
+  restartQueue: () => void;
+  shuffleUpcomingQueue: () => Promise<void>;
+  playTrackNext: (trackId: string) => Promise<void>;
+  moveQueueTrack: (trackId: string, direction: 'up' | 'down') => Promise<void>;
+  clearUpcomingQueue: () => Promise<void>;
   setVolume: (v: number) => void;
   toggleMute: () => void;
   voteSkip: (trackId: string) => void;
@@ -115,12 +122,42 @@ const isBrowserLocalTrack = (track?: Track) => Boolean(
   track && (track.isLocalFile || track.sourceType === 'local' || track.audioUrl?.startsWith('blob:'))
 );
 
-const mergeRoomQueueWithBrowserLocalTracks = (remoteQueue: Track[], localQueue: Track[], activeTrackId?: string) => {
+const getTrackYoutubeId = (track?: Track | null): string | undefined =>
+  track ? (track.youtubeId || ((track as any).videoId as string | undefined)) : undefined;
+
+const matchesTrackIdentity = (
+  track?: Track | null,
+  refId?: string | null,
+  ytId?: string | null
+): boolean => {
+  if (!track) return false;
+  if (refId && track.id === refId) return true;
+  const trackYt = getTrackYoutubeId(track);
+  if (ytId && trackYt && trackYt === ytId) return true;
+  if (refId && trackYt && trackYt === refId) return true;
+  return false;
+};
+
+const mergeRoomQueueWithBrowserLocalTracks = (
+  remoteQueue: Track[],
+  localQueue: Track[],
+  activeTrackId?: string,
+  activeYoutubeId?: string
+) => {
   const merged = [
     ...localQueue.filter(isBrowserLocalTrack),
     ...remoteQueue.filter((track) => !isBrowserLocalTrack(track)),
   ];
-  return { queue: merged, activeIndex: activeTrackId ? merged.findIndex((track) => track.id === activeTrackId) : -1 };
+  let activeIndex = -1;
+  if (activeTrackId || activeYoutubeId) {
+    activeIndex = activeTrackId ? merged.findIndex((track) => track.id === activeTrackId) : -1;
+    if (activeIndex < 0 && (activeYoutubeId || activeTrackId)) {
+      activeIndex = merged.findIndex((track) =>
+        matchesTrackIdentity(track, activeTrackId, activeYoutubeId)
+      );
+    }
+  }
+  return { queue: merged, activeIndex };
 };
 
 const EMPTY_ROOM: Room = {
@@ -462,6 +499,14 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   // Local intent lock: prevents stale echoes from reverting a recent host play/pause/seek action
   const lastLocalIntentRef = useRef<{ isPlaying: boolean; timestamp: number; revision: number } | null>(null);
   const localRevisionCounterRef = useRef(0);
+  const pendingPlayStateRef = useRef<{ target: boolean; expiresAt: number } | null>(null);
+  const pendingTrackTransitionRef = useRef<{ trackId: string; youtubeId?: string; expiresAt: number } | null>(null);
+  const pendingQueueMutationRef = useRef<number>(0);
+  const previousPresenceUsersRef = useRef<Map<string, string> | null>(null);
+  const recentPresenceNoticeRef = useRef<Map<string, number>>(new Map());
+  const [isQueueFinished, setIsQueueFinished] = useState(false);
+  const isQueueFinishedRef = useRef(isQueueFinished);
+  isQueueFinishedRef.current = isQueueFinished;
 
   // Refs for stable access in SSE and Realtime event handlers
   const currentTrackIndexRef = useRef(currentTrackIndex);
@@ -477,7 +522,19 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   const membersRef = useRef(members);
   membersRef.current = members;
 
-  const currentTrack = queue[currentTrackIndex] || queue[0] || null;
+  const activePendingTransition =
+    pendingTrackTransitionRef.current && Date.now() < pendingTrackTransitionRef.current.expiresAt
+      ? pendingTrackTransitionRef.current
+      : null;
+  const currentTrack =
+    (activePendingTransition
+      ? queue.find((t) =>
+          matchesTrackIdentity(t, activePendingTransition.trackId, activePendingTransition.youtubeId)
+        )
+      : null) ||
+    queue[currentTrackIndex] ||
+    queue[0] ||
+    null;
   const currentTrackRef = useRef<Track | null>(currentTrack);
   currentTrackRef.current = currentTrack;
   const durationSeconds = physicalDuration ?? (currentTrack ? currentTrack.durationSeconds : 0);
@@ -630,10 +687,19 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         lastReceivedTimestampRef.current = Math.max(lastReceivedTimestampRef.current, payload.timestamp);
       }
 
-      // 5. Apply track change
-      if (payload.trackId && payload.trackId !== queueRef.current[currentTrackIndexRef.current]?.id) {
-        const idx = queueRef.current.findIndex((t) => t.id === payload.trackId);
+      // 5. Apply track change (guarded against reverting an active local track transition)
+      const pendingTrack = pendingTrackTransitionRef.current;
+      const isTrackLocked = Boolean(
+        pendingTrack &&
+        Date.now() < pendingTrack.expiresAt &&
+        payload.trackId !== pendingTrack.trackId
+      );
+      const activeTrackForSync = queueRef.current[currentTrackIndexRef.current] || currentTrackRef.current;
+      if (!isTrackLocked && payload.trackId && !matchesTrackIdentity(activeTrackForSync, payload.trackId)) {
+        const idx = queueRef.current.findIndex((t) => matchesTrackIdentity(t, payload.trackId));
         if (idx !== -1) {
+          setIsQueueFinished(false);
+          isQueueFinishedRef.current = false;
           setCurrentTrackIndex(idx);
           currentTrackIndexRef.current = idx;
           currentTrackRef.current = queueRef.current[idx];
@@ -643,14 +709,26 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         }
       }
 
-      // 6. Apply play/pause — guarded by local intent lock to prevent echo-reversal
+      // 6. Apply play/pause — guarded by optimistic pendingPlayStateRef & local intent lock to prevent echo-reversal
       if (typeof payload.isPlaying === 'boolean' && payload.isPlaying !== isPlayingRef.current) {
+        const pendingPlay = pendingPlayStateRef.current;
+        const isPlayStateLocked = Boolean(
+          pendingPlay && Date.now() < pendingPlay.expiresAt && payload.isPlaying !== pendingPlay.target
+        );
         // If the local user (Host) just toggled play/pause within the last 1500ms,
         // ignore any incoming isPlaying that contradicts the local intent (stale echo suppression)
         const localIntent = lastLocalIntentRef.current;
-        if (localIntent && Date.now() - localIntent.timestamp < 1500 && payload.isPlaying !== localIntent.isPlaying) {
+        if (
+          isPlayStateLocked ||
+          (localIntent && Date.now() - localIntent.timestamp < 1500 && payload.isPlaying !== localIntent.isPlaying)
+        ) {
           // Stale echo: the remote packet predates our local toggle — ignore it
         } else {
+          if (payload.isPlaying) {
+            setIsQueueFinished(false);
+            isQueueFinishedRef.current = false;
+          }
+          isPlayingRef.current = payload.isPlaying;
           setIsPlaying(payload.isPlaying);
           if (isYouTubeActiveRef.current && ytPlayerRef.current) {
             try {
@@ -837,11 +915,25 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
             if (data.playback) {
               const pb = data.playback;
-              if (pb.current_track_id && pb.current_track_id !== queueRef.current[currentTrackIndexRef.current]?.id) {
-                const idx = queueRef.current.findIndex((t: Track) => t.id === pb.current_track_id);
-                if (idx !== -1) setCurrentTrackIndex(idx);
+              const pendingTrack = pendingTrackTransitionRef.current;
+              const trackLocked = Boolean(
+                pendingTrack && Date.now() < pendingTrack.expiresAt && pb.current_track_id !== pendingTrack.trackId
+              );
+              const activeTrackForSync = queueRef.current[currentTrackIndexRef.current] || currentTrackRef.current;
+              if (!trackLocked && pb.current_track_id && !matchesTrackIdentity(activeTrackForSync, pb.current_track_id)) {
+                const idx = queueRef.current.findIndex((t: Track) => matchesTrackIdentity(t, pb.current_track_id));
+                if (idx !== -1) {
+                  setCurrentTrackIndex(idx);
+                  currentTrackIndexRef.current = idx;
+                  currentTrackRef.current = queueRef.current[idx];
+                }
               }
-              if (typeof pb.is_playing === 'boolean' && pb.is_playing !== isPlayingRef.current) {
+              const pendingPlay = pendingPlayStateRef.current;
+              const playLocked = Boolean(
+                pendingPlay && Date.now() < pendingPlay.expiresAt && pb.is_playing !== pendingPlay.target
+              );
+              if (!playLocked && typeof pb.is_playing === 'boolean' && pb.is_playing !== isPlayingRef.current) {
+                isPlayingRef.current = pb.is_playing;
                 setIsPlaying(pb.is_playing);
               }
               if (typeof pb.progress_seconds === 'number' && Date.now() - lastLocalSeekAtRef.current >= 1500) {
@@ -942,6 +1034,7 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     let activeChannel: any = null;
     let eventSource: EventSource | null = null;
     let heartbeatTimer: NodeJS.Timeout | null = null;
+    previousPresenceUsersRef.current = null;
 
     if (isSupabaseConfigured()) {
       // -------------------------------------------------------------
@@ -993,16 +1086,36 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
             });
             if (!response.ok || isCancelled) return;
             const state = await response.json();
-            if (Array.isArray(state.queue)) {
+            if (Array.isArray(state.queue) && Date.now() > pendingQueueMutationRef.current) {
+              const pendingTrack =
+                pendingTrackTransitionRef.current && Date.now() < pendingTrackTransitionRef.current.expiresAt
+                  ? pendingTrackTransitionRef.current
+                  : null;
+              const activeTrack = queueRef.current[currentTrackIndexRef.current] || currentTrackRef.current;
+              const activeId = pendingTrack?.trackId || activeTrack?.id;
+              const activeYt = pendingTrack?.youtubeId || getTrackYoutubeId(activeTrack);
               const merged = mergeRoomQueueWithBrowserLocalTracks(
                 state.queue,
                 queueRef.current,
-                queueRef.current[currentTrackIndexRef.current]?.id
+                activeId,
+                activeYt
               );
               setQueue(merged.queue);
-              if (merged.activeIndex >= 0) setCurrentTrackIndex(merged.activeIndex);
-              else if (merged.queue.length === 0) setCurrentTrackIndex(0);
-              else setCurrentTrackIndex((index) => Math.min(index, merged.queue.length - 1));
+              queueRef.current = merged.queue;
+              if (merged.activeIndex >= 0) {
+                setCurrentTrackIndex(merged.activeIndex);
+                currentTrackIndexRef.current = merged.activeIndex;
+                currentTrackRef.current = merged.queue[merged.activeIndex];
+              } else if (merged.queue.length === 0) {
+                setCurrentTrackIndex(0);
+                currentTrackIndexRef.current = 0;
+                currentTrackRef.current = null;
+              } else {
+                const clamped = Math.min(Math.max(0, currentTrackIndexRef.current), merged.queue.length - 1);
+                setCurrentTrackIndex(clamped);
+                currentTrackIndexRef.current = clamped;
+                currentTrackRef.current = merged.queue[clamped] || null;
+              }
             }
             if (Array.isArray(state.chatMessages)) {
               setChatMessages((prev) => {
@@ -1050,6 +1163,12 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
           if (isCancelled) return;
           try {
             const state = channel.presenceState();
+            const existingRoleMap = new Map<string, UserProfile['role']>();
+            for (const existing of membersRef.current) {
+              if (existing?.id && (existing.role === 'cohost' || existing.role === 'admin')) {
+                existingRoleMap.set(existing.id, existing.role);
+              }
+            }
             const uniqueUsers = new Map<string, UserProfile>();
 
             for (const [key, presences] of Object.entries(state)) {
@@ -1060,10 +1179,15 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
                   const uid = p.userId === keyUserId ? p.userId : keyUserId;
                   if (!uid) continue;
                   if (!uniqueUsers.has(uid)) {
+                    const preservedRole = existingRoleMap.get(uid);
+                    const presenceRole = p.role === 'cohost' || p.role === 'admin' ? p.role : undefined;
                     uniqueUsers.set(uid, {
                       id: uid,
                       name: p.name || 'Anonymous Listener',
-                      role: uid === currentRoomRef.current?.host?.id ? 'host' : 'listener',
+                      role:
+                        uid === currentRoomRef.current?.host?.id
+                          ? 'host'
+                          : preservedRole || presenceRole || 'listener',
                       isListening: Boolean(p.isListening),
                       joinedAt: p.joinedAt || 'Just now',
                       avatar: p.avatar,
@@ -1074,6 +1198,54 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
             }
 
             const membersList = Array.from(uniqueUsers.values());
+            const prevUsers = previousPresenceUsersRef.current;
+            const nextUsers = new Map<string, string>();
+            membersList.forEach((m) => {
+              if (m.id) nextUsers.set(m.id, m.name || 'Listener');
+            });
+            if (prevUsers !== null) {
+              const nowMs = Date.now();
+              const activityEvents: ChatMessage[] = [];
+              for (const [uid, uname] of Array.from(nextUsers.entries())) {
+                if (uid !== effectiveUid && !prevUsers.has(uid)) {
+                  const key = `join:${uid}`;
+                  const lastTs = recentPresenceNoticeRef.current.get(key) || 0;
+                  if (nowMs - lastTs > 8000) {
+                    recentPresenceNoticeRef.current.set(key, nowMs);
+                    activityEvents.push({
+                      id: `sys-join-${uid}-${nowMs}`,
+                      user: { id: 'system', name: 'NOCTURNE', role: 'listener', isListening: false, joinedAt: 'Just now' },
+                      text: `${uname} joined`,
+                      timestamp: new Date(nowMs).toISOString(),
+                      createdAt: new Date(nowMs).toISOString(),
+                      isSystem: true,
+                    });
+                  }
+                }
+              }
+              for (const [uid, prevName] of Array.from(prevUsers.entries())) {
+                if (uid !== effectiveUid && !nextUsers.has(uid)) {
+                  const key = `leave:${uid}`;
+                  const lastTs = recentPresenceNoticeRef.current.get(key) || 0;
+                  if (nowMs - lastTs > 8000) {
+                    recentPresenceNoticeRef.current.set(key, nowMs);
+                    activityEvents.push({
+                      id: `sys-leave-${uid}-${nowMs}`,
+                      user: { id: 'system', name: 'NOCTURNE', role: 'listener', isListening: false, joinedAt: 'Just now' },
+                      text: `${prevName} left`,
+                      timestamp: new Date(nowMs).toISOString(),
+                      createdAt: new Date(nowMs).toISOString(),
+                      isSystem: true,
+                    });
+                  }
+                }
+              }
+              if (activityEvents.length > 0) {
+                setChatMessages((prev) => [...prev, ...activityEvents]);
+              }
+            }
+            previousPresenceUsersRef.current = nextUsers;
+
             setMembers(membersList);
             setSessionNameMap((prev) => {
               let changed = false;
@@ -1197,10 +1369,12 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
           .on('broadcast', { event: 'member_role_updated' }, ({ payload }) => {
             if (isCancelled || !payload?.targetUserId) return;
             const targetId = String(payload.targetUserId);
-            const nextRole = payload.role === 'cohost' || payload.role === 'admin' ? 'cohost' : 'listener';
-            setMembers((prev) =>
-              prev.map((m) => (m.id === targetId ? { ...m, role: nextRole } : m))
-            );
+            const nextRole: 'cohost' | 'listener' = payload.role === 'cohost' || payload.role === 'admin' ? 'cohost' : 'listener';
+            setMembers((prev) => {
+              const updated = prev.map((m) => (m.id === targetId ? { ...m, role: nextRole } : m));
+              membersRef.current = updated;
+              return updated;
+            });
             void refreshPersistedRoomState();
           })
           .on('broadcast', { event: 'member_renamed' }, ({ payload }) => {
@@ -1371,16 +1545,43 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
           if (payload.type === 'SNAPSHOT') {
             if (Array.isArray(payload.queue)) {
-              const merged = mergeRoomQueueWithBrowserLocalTracks(payload.queue, queueRef.current, queueRef.current[currentTrackIndexRef.current]?.id);
+              const pendingTrack =
+                pendingTrackTransitionRef.current && Date.now() < pendingTrackTransitionRef.current.expiresAt
+                  ? pendingTrackTransitionRef.current
+                  : null;
+              const activeTrack = queueRef.current[currentTrackIndexRef.current] || currentTrackRef.current;
+              const merged = mergeRoomQueueWithBrowserLocalTracks(
+                payload.queue,
+                queueRef.current,
+                pendingTrack?.trackId || activeTrack?.id,
+                pendingTrack?.youtubeId || getTrackYoutubeId(activeTrack)
+              );
               setQueue(merged.queue);
-              if (merged.activeIndex >= 0) setCurrentTrackIndex(merged.activeIndex);
-              else if (merged.queue.length === 0) setCurrentTrackIndex(0);
-              else setCurrentTrackIndex((index) => Math.min(index, merged.queue.length - 1));
+              queueRef.current = merged.queue;
+              if (merged.activeIndex >= 0) {
+                setCurrentTrackIndex(merged.activeIndex);
+                currentTrackIndexRef.current = merged.activeIndex;
+                currentTrackRef.current = merged.queue[merged.activeIndex];
+              } else if (merged.queue.length === 0) {
+                setCurrentTrackIndex(0);
+                currentTrackIndexRef.current = 0;
+                currentTrackRef.current = null;
+              } else {
+                const clamped = Math.min(Math.max(0, currentTrackIndexRef.current), merged.queue.length - 1);
+                setCurrentTrackIndex(clamped);
+                currentTrackIndexRef.current = clamped;
+                currentTrackRef.current = merged.queue[clamped] || null;
+              }
             }
             if (payload.room && typeof payload.room.listenerCount === 'number') {
               setCurrentRoom((prev) => ({ ...prev, listenerCount: payload.room.listenerCount }));
             }
             if (Array.isArray(payload.participants)) {
+              const nextMap = new Map<string, string>();
+              payload.participants.forEach((p: any) => {
+                if (p?.id) nextMap.set(p.id, p.name || 'Listener');
+              });
+              previousPresenceUsersRef.current = nextMap;
               setMembers(
                 payload.participants.map((p: any) => ({
                   id: p.id,
@@ -1394,20 +1595,34 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
             }
             if (payload.playback) {
               const pb = payload.playback;
+              const pendingTrack = pendingTrackTransitionRef.current;
+              const trackLocked = Boolean(
+                pendingTrack && Date.now() < pendingTrack.expiresAt && pb.currentTrackId !== pendingTrack.trackId
+              );
               if (pb.sourceType === 'shared-audio' && Number.isFinite(pb.progressSeconds)) {
                 pendingSharedSeekRef.current = Math.max(0, pb.progressSeconds);
               }
-              if (pb.currentTrackId) {
-                const idx = (payload.queue || queueRef.current).findIndex((t: Track) => t.id === pb.currentTrackId);
+              if (!trackLocked && pb.currentTrackId) {
+                const idx = (payload.queue || queueRef.current).findIndex((t: Track) =>
+                  matchesTrackIdentity(t, pb.currentTrackId)
+                );
                 if (idx !== -1 && idx !== currentTrackIndexRef.current) {
                   setCurrentTrackIndex(idx);
+                  currentTrackIndexRef.current = idx;
+                  currentTrackRef.current = (payload.queue || queueRef.current)[idx] || null;
                 }
               }
-              if (typeof pb.isPlaying === 'boolean' && pb.isPlaying !== isPlayingRef.current) {
+              const pendingPlay = pendingPlayStateRef.current;
+              const playLocked = Boolean(
+                pendingPlay && Date.now() < pendingPlay.expiresAt && pb.isPlaying !== pendingPlay.target
+              );
+              if (!playLocked && typeof pb.isPlaying === 'boolean' && pb.isPlaying !== isPlayingRef.current) {
+                isPlayingRef.current = pb.isPlaying;
                 setIsPlaying(pb.isPlaying);
               }
-              if (typeof pb.progressSeconds === 'number') {
+              if (typeof pb.progressSeconds === 'number' && Date.now() - lastLocalSeekAtRef.current >= 1500) {
                 setProgressSeconds(pb.progressSeconds);
+                progressSecondsRef.current = pb.progressSeconds;
                 if (isYouTubeActiveRef.current && ytPlayerRef.current && typeof ytPlayerRef.current.seekTo === 'function') {
                   try { ytPlayerRef.current.seekTo(pb.progressSeconds, true); } catch (err) {}
                 } else if (isLocalAudioActiveRef.current && audioRef.current && isFinite(audioRef.current.duration)) {
@@ -1423,16 +1638,28 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
             }
           } else if (payload.type === 'PLAYBACK_UPDATE' && payload.playback) {
             const pb = payload.playback;
+            const pendingTrack = pendingTrackTransitionRef.current;
+            const trackLocked = Boolean(
+              pendingTrack && Date.now() < pendingTrack.expiresAt && pb.currentTrackId !== pendingTrack.trackId
+            );
+            const activeTrack = queueRef.current[currentTrackIndexRef.current] || currentTrackRef.current;
             if (pb.sourceType === 'shared-audio' && Number.isFinite(pb.progressSeconds)) {
               pendingSharedSeekRef.current = Math.max(0, pb.progressSeconds);
             }
-            if (pb.currentTrackId && pb.currentTrackId !== queueRef.current[currentTrackIndexRef.current]?.id) {
-              const idx = queueRef.current.findIndex((t) => t.id === pb.currentTrackId);
+            if (!trackLocked && pb.currentTrackId && !matchesTrackIdentity(activeTrack, pb.currentTrackId)) {
+              const idx = queueRef.current.findIndex((t) => matchesTrackIdentity(t, pb.currentTrackId));
               if (idx !== -1) {
                 setCurrentTrackIndex(idx);
+                currentTrackIndexRef.current = idx;
+                currentTrackRef.current = queueRef.current[idx];
               }
             }
-            if (typeof pb.isPlaying === 'boolean' && pb.isPlaying !== isPlayingRef.current) {
+            const pendingPlay = pendingPlayStateRef.current;
+            const playLocked = Boolean(
+              pendingPlay && Date.now() < pendingPlay.expiresAt && pb.isPlaying !== pendingPlay.target
+            );
+            if (!playLocked && typeof pb.isPlaying === 'boolean' && pb.isPlaying !== isPlayingRef.current) {
+              isPlayingRef.current = pb.isPlaying;
               setIsPlaying(pb.isPlaying);
               if (isYouTubeActiveRef.current && ytPlayerRef.current) {
                 try {
@@ -1444,10 +1671,11 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
                 } catch (err) {}
               }
             }
-            if (typeof pb.progressSeconds === 'number') {
+            if (typeof pb.progressSeconds === 'number' && Date.now() - lastLocalSeekAtRef.current >= 1500) {
               const drift = Math.abs(progressSecondsRef.current - pb.progressSeconds);
               if (drift > 2) {
                 setProgressSeconds(pb.progressSeconds);
+                progressSecondsRef.current = pb.progressSeconds;
                 if (isYouTubeActiveRef.current && ytPlayerRef.current && typeof ytPlayerRef.current.seekTo === 'function') {
                   try { ytPlayerRef.current.seekTo(pb.progressSeconds, true); } catch (err) {}
                 } else if (isLocalAudioActiveRef.current && audioRef.current && isFinite(audioRef.current.duration)) {
@@ -1459,13 +1687,72 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
               }
             }
           } else if (payload.type === 'QUEUE_UPDATE' && Array.isArray(payload.queue)) {
-            const merged = mergeRoomQueueWithBrowserLocalTracks(payload.queue, queueRef.current, queueRef.current[currentTrackIndexRef.current]?.id);
+            const pendingTrack =
+              pendingTrackTransitionRef.current && Date.now() < pendingTrackTransitionRef.current.expiresAt
+                ? pendingTrackTransitionRef.current
+                : null;
+            const activeTrack = queueRef.current[currentTrackIndexRef.current] || currentTrackRef.current;
+            const merged = mergeRoomQueueWithBrowserLocalTracks(
+              payload.queue,
+              queueRef.current,
+              pendingTrack?.trackId || activeTrack?.id,
+              pendingTrack?.youtubeId || getTrackYoutubeId(activeTrack)
+            );
             setQueue(merged.queue);
-            if (merged.activeIndex >= 0) setCurrentTrackIndex(merged.activeIndex);
-            else if (merged.queue.length === 0) setCurrentTrackIndex(0);
-            else setCurrentTrackIndex((index) => Math.min(index, merged.queue.length - 1));
+            queueRef.current = merged.queue;
+            if (merged.activeIndex >= 0) {
+              setCurrentTrackIndex(merged.activeIndex);
+              currentTrackIndexRef.current = merged.activeIndex;
+              currentTrackRef.current = merged.queue[merged.activeIndex];
+            } else if (merged.queue.length === 0) {
+              setCurrentTrackIndex(0);
+              currentTrackIndexRef.current = 0;
+              currentTrackRef.current = null;
+            } else {
+              const clamped = Math.min(Math.max(0, currentTrackIndexRef.current), merged.queue.length - 1);
+              setCurrentTrackIndex(clamped);
+              currentTrackIndexRef.current = clamped;
+              currentTrackRef.current = merged.queue[clamped] || null;
+            }
           } else if (payload.type === 'PARTICIPANTS_UPDATE') {
             if (Array.isArray(payload.participants)) {
+              const prevUsers = previousPresenceUsersRef.current;
+              const nextUsers = new Map<string, string>();
+              payload.participants.forEach((p: any) => {
+                if (p?.id) nextUsers.set(p.id, p.name || 'Listener');
+              });
+              if (prevUsers !== null) {
+                const nowMs = Date.now();
+                const events: ChatMessage[] = [];
+                for (const [uid, uname] of Array.from(nextUsers.entries())) {
+                  if (uid !== clientId && !prevUsers.has(uid)) {
+                    events.push({
+                      id: `sys-join-${uid}-${nowMs}`,
+                      user: { id: 'system', name: 'NOCTURNE', role: 'listener', isListening: false, joinedAt: 'Just now' },
+                      text: `${uname} joined`,
+                      timestamp: new Date(nowMs).toISOString(),
+                      createdAt: new Date(nowMs).toISOString(),
+                      isSystem: true,
+                    });
+                  }
+                }
+                for (const [uid, prevName] of Array.from(prevUsers.entries())) {
+                  if (uid !== clientId && !nextUsers.has(uid)) {
+                    events.push({
+                      id: `sys-leave-${uid}-${nowMs}`,
+                      user: { id: 'system', name: 'NOCTURNE', role: 'listener', isListening: false, joinedAt: 'Just now' },
+                      text: `${prevName} left`,
+                      timestamp: new Date(nowMs).toISOString(),
+                      createdAt: new Date(nowMs).toISOString(),
+                      isSystem: true,
+                    });
+                  }
+                }
+                if (events.length > 0) {
+                  setChatMessages((prev) => [...prev, ...events]);
+                }
+              }
+              previousPresenceUsersRef.current = nextUsers;
               setMembers(
                 payload.participants.map((p: any) => ({
                   id: p.id,
@@ -1678,7 +1965,21 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     (nextPlaying: boolean) => {
       if (!currentRoomRef.current?.id) return;
       if (!isYouTubeActiveRef.current || !currentTrackRef.current || !(currentTrackRef.current.sourceType === 'youtube' || (!currentTrackRef.current.audioUrl && currentTrackRef.current.youtubeId))) return;
-      if (nextPlaying) setYouTubePlaybackBlocked(false);
+
+      // Optimistic local intent shield: never let a buffering/stale YouTube event reverse a 1-click Pause/Play
+      const pendingPlay = pendingPlayStateRef.current;
+      if (pendingPlay && Date.now() < pendingPlay.expiresAt && pendingPlay.target !== nextPlaying) {
+        if (!pendingPlay.target && nextPlaying && ytPlayerRef.current && typeof ytPlayerRef.current.pauseVideo === 'function') {
+          try { ytPlayerRef.current.pauseVideo(); } catch (e) {}
+        }
+        return;
+      }
+
+      if (nextPlaying) {
+        setYouTubePlaybackBlocked(false);
+        setIsQueueFinished(false);
+        isQueueFinishedRef.current = false;
+      }
       if (isPlayingRef.current === nextPlaying) return;
       isPlayingRef.current = nextPlaying;
       setIsPlaying(nextPlaying);
@@ -2068,10 +2369,20 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       return;
     }
 
+    if (!isPlayingRef.current && isQueueFinishedRef.current && queueRef.current.length > 0) {
+      restartQueue();
+      return;
+    }
+
     setAudioError(null);
     const next = !isPlayingRef.current;
     isPlayingRef.current = next;
     setIsPlaying(next);
+    pendingPlayStateRef.current = { target: next, expiresAt: Date.now() + 1500 };
+    if (next) {
+      setIsQueueFinished(false);
+      isQueueFinishedRef.current = false;
+    }
 
     // Record local intent to suppress stale echo-reversals from Realtime
     localRevisionCounterRef.current += 1;
@@ -2095,12 +2406,13 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
           });
         }
       }
-    } else if (isYouTubeActive) {
+    } else {
       if (ytPlayerRef.current && typeof ytPlayerRef.current.pauseVideo === 'function') {
         try { ytPlayerRef.current.pauseVideo(); } catch (e) {}
       }
-    } else if (audioRef.current) {
-      audioRef.current.pause();
+      if (audioRef.current) {
+        try { audioRef.current.pause(); } catch (e) {}
+      }
     }
 
     // Authoritative read of exact real-time playback position at the moment of toggle
@@ -2199,67 +2511,78 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     [broadcastPlayback]
   );
 
-  const skipTrack = (broadcast = true) => {
-    if (queue.length === 0) return;
-    if (audioRef.current) audioRef.current.pause();
-    if (ytPlayerRef.current && typeof ytPlayerRef.current.pauseVideo === 'function') {
-      try { ytPlayerRef.current.pauseVideo(); } catch (e) {}
+  const resolveCurrentQueueIndex = (list: Track[]) => {
+    if (list.length === 0) return -1;
+    const active = currentTrackRef.current;
+    if (active) {
+      const found = list.findIndex((t) => matchesTrackIdentity(t, active.id, getTrackYoutubeId(active)));
+      if (found >= 0) return found;
     }
+    const idx = currentTrackIndexRef.current;
+    if (idx >= 0 && idx < list.length) return idx;
+    return 0;
+  };
 
-    const nextIdx = (currentTrackIndex + 1) % queue.length;
-    const nextTrack = queue[nextIdx];
-    setCurrentTrackIndex(nextIdx);
-    setProgressSeconds(0);
-    setPhysicalDuration(null);
-    const nextIsPlayable = Boolean(nextTrack?.youtubeId || nextTrack?.audioUrl);
-    if (!nextIsPlayable) {
+  const skipTrack = (broadcast = true, options?: { fromEnded?: boolean }) => {
+    const list = queueRef.current.length > 0 ? queueRef.current : queue;
+    if (list.length === 0) return;
+
+    const activeIdx = resolveCurrentQueueIndex(list);
+    if (options?.fromEnded && activeIdx >= list.length - 1) {
+      if (audioRef.current) audioRef.current.pause();
+      if (ytPlayerRef.current && typeof ytPlayerRef.current.pauseVideo === 'function') {
+        try { ytPlayerRef.current.pauseVideo(); } catch (e) {}
+      }
+      pendingPlayStateRef.current = { target: false, expiresAt: Date.now() + 1500 };
+      isPlayingRef.current = false;
       setIsPlaying(false);
-      setAudioError('The next queue item has no playable audio source.');
-    } else {
-      setAudioError(null);
+      isQueueFinishedRef.current = true;
+      setIsQueueFinished(true);
+      const endedTrack = list[activeIdx];
+      if (broadcast && endedTrack && !isBrowserLocalTrack(endedTrack)) {
+        broadcastPlayback({
+          type: 'PAUSE',
+          isPlaying: false,
+          progressSeconds: durationSecondsRef.current || progressSecondsRef.current,
+          trackId: endedTrack.id,
+        });
+      }
+      return;
     }
 
-    if (broadcast && nextTrack && !isBrowserLocalTrack(nextTrack)) {
-      broadcastPlayback({
-        type: 'SELECT_TRACK',
-        trackId: nextTrack.id,
-        progressSeconds: 0,
-        isPlaying: nextIsPlayable,
-      });
+    const nextIdx = (activeIdx + 1) % list.length;
+    const nextTrack = list[nextIdx];
+    if (nextTrack) {
+      selectTrack(nextTrack.id, broadcast);
     }
   };
 
   const previousTrack = (broadcast = true) => {
-    if (queue.length === 0) return;
-    if (progressSeconds > 4) {
+    const list = queueRef.current.length > 0 ? queueRef.current : queue;
+    if (list.length === 0) return;
+    if (progressSecondsRef.current > 4) {
       seekTo(0, broadcast);
     } else {
-      if (audioRef.current) audioRef.current.pause();
-      if (ytPlayerRef.current && typeof ytPlayerRef.current.pauseVideo === 'function') {
-        try {
-          ytPlayerRef.current.pauseVideo();
-        } catch (e) {}
-      }
-
-      const prevIdx = (currentTrackIndex - 1 + queue.length) % queue.length;
-      setCurrentTrackIndex(prevIdx);
-      setProgressSeconds(0);
-      setPhysicalDuration(null);
-
-      if (broadcast && queue[prevIdx] && !isBrowserLocalTrack(queue[prevIdx])) {
-        broadcastPlayback({
-          type: 'SELECT_TRACK',
-          trackId: queue[prevIdx].id,
-          progressSeconds: 0,
-          isPlaying: true,
-        });
+      const activeIdx = resolveCurrentQueueIndex(list);
+      const prevIdx = (activeIdx - 1 + list.length) % list.length;
+      const prevTrack = list[prevIdx];
+      if (prevTrack) {
+        selectTrack(prevTrack.id, broadcast);
       }
     }
   };
 
+  const restartQueue = () => {
+    const list = queueRef.current.length > 0 ? queueRef.current : queue;
+    setIsQueueFinished(false);
+    isQueueFinishedRef.current = false;
+    if (list.length === 0) return;
+    selectTrack(list[0].id, true);
+  };
+
   const selectTrack = (trackId: string, broadcast = true) => {
     const list = queueRef.current.length > 0 ? queueRef.current : queue;
-    const idx = list.findIndex((track) => track.id === trackId);
+    const idx = list.findIndex((track) => matchesTrackIdentity(track, trackId, trackId));
     if (idx < 0) return;
 
     if (audioRef.current) audioRef.current.pause();
@@ -2269,6 +2592,20 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
     const targetTrack = list[idx];
     const hasPlayableSource = Boolean(targetTrack.youtubeId || targetTrack.audioUrl);
+    setIsQueueFinished(false);
+    isQueueFinishedRef.current = false;
+    pendingTrackTransitionRef.current = {
+      trackId: targetTrack.id,
+      youtubeId: getTrackYoutubeId(targetTrack),
+      expiresAt: Date.now() + 1500,
+    };
+    pendingPlayStateRef.current = { target: hasPlayableSource, expiresAt: Date.now() + 1500 };
+    lastLocalIntentRef.current = {
+      isPlaying: hasPlayableSource,
+      timestamp: Date.now(),
+      revision: ++localRevisionCounterRef.current,
+    };
+
     setCurrentTrackIndex(idx);
     currentTrackIndexRef.current = idx;
     currentTrackRef.current = targetTrack;
@@ -2283,7 +2620,7 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     if (targetIsYouTube) {
       setHasPhysicalAudio(false);
       if (ytPlayerRef.current && typeof ytPlayerRef.current.loadVideoById === 'function') {
-        try { ytPlayerRef.current.loadVideoById(targetTrack.youtubeId, 0); } catch (e) {}
+        try { ytPlayerRef.current.loadVideoById({ videoId: targetTrack.youtubeId, startSeconds: 0 }); } catch (e) {}
       }
     } else if (targetTrack.audioUrl) {
       setHasPhysicalAudio(true);
@@ -2304,7 +2641,7 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     if (broadcast && !isBrowserLocalTrack(targetTrack)) {
       broadcastPlayback({
         type: 'SELECT_TRACK',
-        trackId,
+        trackId: targetTrack.id,
         progressSeconds: 0,
         isPlaying: hasPlayableSource,
       });
@@ -2502,13 +2839,16 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         skipVotes: 0,
       };
 
+      const wasQueueFinished = isQueueFinishedRef.current;
+      setIsQueueFinished(false);
+      isQueueFinishedRef.current = false;
       const updatedQueue = [...queueRef.current, newTrack];
       queueRef.current = updatedQueue;
       setQueue(updatedQueue);
       sendChatMessage(`Queued ${inferredSource === 'youtube' ? 'YouTube stream' : 'track'}: "${newTrack.title}"`);
 
-      // If queue was empty or nothing playing, immediately play the new track
-      if (!currentTrackRef.current || queueRef.current.length === 1) {
+      // If queue was empty, finished, or nothing playing, immediately play the new track
+      if (!currentTrackRef.current || queueRef.current.length === 1 || wasQueueFinished) {
         selectTrack(newTrack.id, true);
       }
 
@@ -2551,10 +2891,13 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       skipVotes: 0,
     };
 
+    const wasQueueFinished = isQueueFinishedRef.current;
+    setIsQueueFinished(false);
+    isQueueFinishedRef.current = false;
     const updatedQueue = [...queueRef.current, newTrack];
     queueRef.current = updatedQueue;
     setQueue(updatedQueue);
-    if (!currentTrackRef.current || queueRef.current.length === 1) {
+    if (!currentTrackRef.current || queueRef.current.length === 1 || wasQueueFinished) {
       selectTrack(newTrack.id, true);
     }
     if (newTrack.isLocalFile || newTrack.audioUrl?.startsWith('blob:')) {
@@ -2942,6 +3285,187 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     }
   };
 
+  const hasQueueControlPermission = () => {
+    const activeUid = authUidRef.current || clientId;
+    const hostCheck = Boolean(
+      currentRoomRef.current?.host?.id &&
+      (currentRoomRef.current.host.id === activeUid ||
+        currentRoomRef.current.host.id === clientId ||
+        currentRoomRef.current.host.name === clientNameRef.current ||
+        (currentRoomRef.current.listenerPass &&
+          listenerPassRef.current !== 'NCT-0000-0000' &&
+          currentRoomRef.current.listenerPass === listenerPassRef.current))
+    );
+    const adminCheck = membersRef.current.some(
+      (m) =>
+        (m.id === activeUid || m.id === clientId || (clientNameRef.current && m.name === clientNameRef.current)) &&
+        (m.role === 'cohost' || m.role === 'admin')
+    );
+    return hostCheck || adminCheck;
+  };
+
+  const persistReorderedQueue = async (nextQueue: Track[]) => {
+    const activeTrack = currentTrackRef.current;
+    const newActiveIdx = activeTrack
+      ? nextQueue.findIndex((t) => matchesTrackIdentity(t, activeTrack.id, getTrackYoutubeId(activeTrack)))
+      : -1;
+    const resolvedIdx = newActiveIdx >= 0 ? newActiveIdx : 0;
+
+    pendingQueueMutationRef.current = Date.now() + 2500;
+    queueRef.current = nextQueue;
+    setQueue(nextQueue);
+    if (nextQueue.length > 0) {
+      setCurrentTrackIndex(resolvedIdx);
+      currentTrackIndexRef.current = resolvedIdx;
+      currentTrackRef.current = nextQueue[resolvedIdx] || null;
+    }
+
+    if (isSupabaseConfigured()) {
+      const { data: { session } } = await supabase.auth.getSession();
+      const nonLocalIds = nextQueue.filter((t) => !isBrowserLocalTrack(t)).map((t) => t.id);
+      if (session?.access_token && nonLocalIds.length > 0 && currentRoomRef.current?.id) {
+        await fetch(`/api/rooms/${encodeURIComponent(currentRoomRef.current.id)}/queue`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${session.access_token}`,
+            ...(listenerPassRef.current && listenerPassRef.current !== 'NCT-0000-0000'
+              ? { 'x-nocturne-listener-pass': listenerPassRef.current }
+              : {}),
+          },
+          body: JSON.stringify({
+            action: 'reorder',
+            trackIds: nonLocalIds,
+            listenerPass: listenerPassRef.current,
+          }),
+        }).catch(() => {});
+      }
+      if (session?.user?.id && realtimeChannelRef.current) {
+        realtimeChannelRef.current
+          .send({
+            type: 'broadcast',
+            event: 'queue_update',
+            payload: {
+              queue: nextQueue,
+              eventId: `evt-q-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+              senderId: session.user.id,
+            },
+          })
+          .catch(() => {});
+      }
+    } else {
+      await dispatchServerAction({
+        type: 'QUEUE_REORDER',
+        trackIds: nextQueue.filter((t) => !isBrowserLocalTrack(t)).map((t) => t.id),
+      });
+    }
+  };
+
+  const shuffleUpcomingQueue = async () => {
+    if (!hasQueueControlPermission()) return;
+    const list = [...queueRef.current];
+    if (list.length < 2) return;
+    const activeIdx = resolveCurrentQueueIndex(list);
+    const head = list.slice(0, activeIdx + 1);
+    const upcoming = list.slice(activeIdx + 1);
+    if (upcoming.length <= 1) return;
+
+    for (let i = upcoming.length - 1; i > 0; i -= 1) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [upcoming[i], upcoming[j]] = [upcoming[j], upcoming[i]];
+    }
+    await persistReorderedQueue([...head, ...upcoming]);
+  };
+
+  const playTrackNext = async (trackId: string) => {
+    if (!hasQueueControlPermission()) return;
+    const list = [...queueRef.current];
+    const activeIdx = resolveCurrentQueueIndex(list);
+    const targetIdx = list.findIndex((t) => t.id === trackId);
+    if (targetIdx <= activeIdx + 1) return;
+
+    const [item] = list.splice(targetIdx, 1);
+    list.splice(activeIdx + 1, 0, item);
+    await persistReorderedQueue(list);
+  };
+
+  const moveQueueTrack = async (trackId: string, direction: 'up' | 'down') => {
+    if (!hasQueueControlPermission()) return;
+    const list = [...queueRef.current];
+    const activeIdx = resolveCurrentQueueIndex(list);
+    const targetIdx = list.findIndex((t) => t.id === trackId);
+    if (targetIdx <= activeIdx) return;
+
+    const swapIdx = direction === 'up' ? targetIdx - 1 : targetIdx + 1;
+    if (swapIdx <= activeIdx || swapIdx >= list.length) return;
+
+    [list[targetIdx], list[swapIdx]] = [list[swapIdx], list[targetIdx]];
+    await persistReorderedQueue(list);
+  };
+
+  const clearUpcomingQueue = async () => {
+    if (!hasQueueControlPermission()) return;
+    const list = [...queueRef.current];
+    const activeIdx = resolveCurrentQueueIndex(list);
+    const kept = list.slice(0, activeIdx + 1);
+    const removed = list.slice(activeIdx + 1);
+    if (removed.length === 0) return;
+
+    removed.forEach((t) => {
+      localFilesRef.current.delete(t.id);
+      if (t.audioUrl && objectUrlsRef.current.has(t.audioUrl)) {
+        try {
+          URL.revokeObjectURL(t.audioUrl);
+          objectUrlsRef.current.delete(t.audioUrl);
+        } catch (e) {}
+      }
+    });
+
+    pendingQueueMutationRef.current = Date.now() + 2500;
+    queueRef.current = kept;
+    setQueue(kept);
+
+    if (isSupabaseConfigured()) {
+      const { data: { session } } = await supabase.auth.getSession();
+      const nonLocalIds = removed.filter((t) => !isBrowserLocalTrack(t)).map((t) => t.id);
+      if (session?.access_token && nonLocalIds.length > 0 && currentRoomRef.current?.id) {
+        await fetch(`/api/rooms/${encodeURIComponent(currentRoomRef.current.id)}/queue`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${session.access_token}`,
+            ...(listenerPassRef.current && listenerPassRef.current !== 'NCT-0000-0000'
+              ? { 'x-nocturne-listener-pass': listenerPassRef.current }
+              : {}),
+          },
+          body: JSON.stringify({
+            action: 'clear_upcoming',
+            removeTrackIds: nonLocalIds,
+            listenerPass: listenerPassRef.current,
+          }),
+        }).catch(() => {});
+      }
+      if (session?.user?.id && realtimeChannelRef.current) {
+        realtimeChannelRef.current
+          .send({
+            type: 'broadcast',
+            event: 'queue_update',
+            payload: {
+              queue: kept,
+              eventId: `evt-q-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+              senderId: session.user.id,
+            },
+          })
+          .catch(() => {});
+      }
+    } else {
+      await dispatchServerAction({
+        type: 'QUEUE_CLEAR_UPCOMING',
+        currentTrackId: currentTrackRef.current?.id,
+      });
+    }
+  };
+
   const sendChatMessage = async (text: string) => {
     if (!text.trim()) return;
 
@@ -3177,8 +3701,20 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
           throw new Error('The room response was incomplete.');
         }
 
-        const nextQueue = data.queue.filter((track: Track) => !isBrowserLocalTrack(track));
-        const nextIndex = nextQueue.findIndex((track: Track) => track.id === data.playback.currentTrackId);
+        const remoteNonLocalQueue = data.queue.filter((track: Track) => !isBrowserLocalTrack(track));
+        const nextQueue =
+          isAlreadyActive && remoteNonLocalQueue.length === 0 && queueRef.current.length > 0
+            ? queueRef.current
+            : remoteNonLocalQueue;
+        const pendingTrack =
+          pendingTrackTransitionRef.current && Date.now() < pendingTrackTransitionRef.current.expiresAt
+            ? pendingTrackTransitionRef.current
+            : null;
+        const targetTrackId = pendingTrack?.trackId || data.playback.currentTrackId;
+        const targetYtId = pendingTrack?.youtubeId;
+        const nextIndex = nextQueue.findIndex((track: Track) =>
+          matchesTrackIdentity(track, targetTrackId, targetYtId)
+        );
         setCurrentRoom(data.room as Room);
         currentRoomRef.current = data.room as Room;
         setQueue(nextQueue);
@@ -3186,7 +3722,14 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         const selectedIndex = nextIndex >= 0 ? nextIndex : 0;
         setCurrentTrackIndex(selectedIndex);
         currentTrackIndexRef.current = selectedIndex;
-        const isPlayingNow = Boolean(data.playback.isPlaying && nextQueue.length > 0);
+        currentTrackRef.current = nextQueue[selectedIndex] || null;
+        const pendingPlay =
+          pendingPlayStateRef.current && Date.now() < pendingPlayStateRef.current.expiresAt
+            ? pendingPlayStateRef.current
+            : null;
+        const isPlayingNow = pendingPlay
+          ? Boolean(pendingPlay.target && nextQueue.length > 0)
+          : Boolean(data.playback.isPlaying && nextQueue.length > 0);
         setIsPlaying(isPlayingNow);
         isPlayingRef.current = isPlayingNow;
 
@@ -3429,6 +3972,19 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     setCurrentRoom(newRoom);
     currentRoomRef.current = newRoom;
     setRoomLoadState('ready');
+    setQueue([]);
+    queueRef.current = [];
+    currentTrackRef.current = null;
+    setCurrentTrackIndex(0);
+    currentTrackIndexRef.current = 0;
+    setIsPlaying(false);
+    isPlayingRef.current = false;
+    setIsQueueFinished(false);
+    isQueueFinishedRef.current = false;
+    pendingPlayStateRef.current = null;
+    pendingTrackTransitionRef.current = null;
+    previousPresenceUsersRef.current = null;
+    setPhysicalDuration(null);
     const visited = {
       id: newRoom.id,
       slug: newRoom.slug,
@@ -3441,8 +3997,8 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         sessionStorage.setItem('nocturne_last_room', JSON.stringify(visited));
       } catch {}
     }
-    setCurrentTrackIndex(0);
     setProgressSeconds(0);
+    progressSecondsRef.current = 0;
     return newRoom;
   };
 
@@ -3749,9 +4305,11 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
           } catch {}
         }
 
-        setMembers((prev) =>
-          prev.map((m) => (m.id === targetUserId ? { ...m, role: nextRole } : m))
-        );
+        setMembers((prev) => {
+          const updated = prev.map((m) => (m.id === targetUserId ? { ...m, role: nextRole } : m));
+          membersRef.current = updated;
+          return updated;
+        });
 
         const sysMsg: ChatMessage = {
           id: `msg-${Date.now()}`,
@@ -4277,6 +4835,7 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         isCreateRoomOpen,
         lastVisitedRoom,
         clientId,
+        authUid,
         clientName,
         sessionNameMap,
         setClientName: updateClientName,
@@ -4302,6 +4861,12 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         skipTrack,
         previousTrack,
         selectTrack,
+        isQueueFinished,
+        restartQueue,
+        shuffleUpcomingQueue,
+        playTrackNext,
+        moveQueueTrack,
+        clearUpcomingQueue,
         setVolume,
         toggleMute,
         voteSkip,
