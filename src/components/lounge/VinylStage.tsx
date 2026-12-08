@@ -2,7 +2,12 @@ import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useLounge } from '@/context/LoungeContext';
 import { ArtworkRenderer } from '@/components/artwork';
 import { formatTime } from '@/lib/utils';
-import { InFlightSeek, computeAccumulatedSeekTarget, evaluatePlayerTick } from '@/lib/playbackSync';
+import {
+  InFlightSeek,
+  computeAccumulatedSeekTarget,
+  evaluateMovieDriftStrategy,
+  evaluatePlayerTick,
+} from '@/lib/playbackSync';
 import {
   MOOD_ATMOSPHERES,
   MoodAtmosphereId,
@@ -222,16 +227,23 @@ export const VinylStage: React.FC<VinylStageProps> = ({
   const isScriptLoadedRef = useRef(false);
   // Track programmatic seek timestamps to suppress BUFFERING→PLAYING re-broadcasts
   const lastProgrammaticSeekAtRef = useRef(0);
+  const lastDriftSeekAtRef = useRef(0);
+  const softCatchUpRateRef = useRef<number | null>(null);
   // Track last observed player timestamp to detect native YouTube iframe seeks (arrow keys / scrubber)
   const lastObservedPlayerTimeRef = useRef(0);
   // Track active in-flight programmatic seek target so rapid ±10s clicks accumulate & never fight drift
   const inFlightSeekRef = useRef<InFlightSeek | null>(null);
+  const scrubberTrackRef = useRef<HTMLDivElement | null>(null);
+  const scrubPreviewRef = useRef<number | null>(null);
+  const isScrubbingRef = useRef(false);
+  const [scrubPreviewSeconds, setScrubPreviewSeconds] = useState<number | null>(null);
 
   useEffect(() => {
     if (!lastSeekSignal) return;
     inFlightSeekRef.current = { target: lastSeekSignal.target, issuedAt: lastSeekSignal.issuedAt };
     lastObservedPlayerTimeRef.current = lastSeekSignal.target;
     lastProgrammaticSeekAtRef.current = lastSeekSignal.issuedAt;
+    lastDriftSeekAtRef.current = lastSeekSignal.issuedAt;
   }, [lastSeekSignal]);
 
   const isHostRef = useRef(isHost);
@@ -435,25 +447,116 @@ export const VinylStage: React.FC<VinylStageProps> = ({
     };
   }, [isPlaying, currentTrack?.youtubeId, playerState]);
 
+  const displayedProgressSeconds = scrubPreviewSeconds !== null ? scrubPreviewSeconds : progressSeconds;
   const progressPercent =
-    durationSeconds > 0 ? Math.min(100, Math.max(0, (progressSeconds / durationSeconds) * 100)) : 0;
+    durationSeconds > 0
+      ? Math.min(100, Math.max(0, (displayedProgressSeconds / durationSeconds) * 100))
+      : 0;
 
-  // Waveform seek handler (Host only; members disabled)
-  const handleWaveformSeek = (e: React.MouseEvent<HTMLDivElement>) => {
+  const commitSeekSeconds = useCallback(
+    (targetSeconds: number) => {
+      const clamped = Math.max(
+        0,
+        Math.min(durationSeconds > 0 ? durationSeconds : Infinity, Math.round(targetSeconds))
+      );
+      const nowMs = Date.now();
+      isSeekingDueToSyncRef.current = true;
+      lastProgrammaticSeekAtRef.current = nowMs;
+      lastDriftSeekAtRef.current = nowMs;
+      lastObservedPlayerTimeRef.current = clamped;
+      softCatchUpRateRef.current = null;
+      inFlightSeekRef.current = { target: clamped, issuedAt: nowMs };
+      seekToRef.current(clamped, true);
+      setTimeout(() => {
+        isSeekingDueToSyncRef.current = false;
+      }, 1500);
+    },
+    [durationSeconds]
+  );
+
+  const handleDeltaSeek = useCallback(
+    (deltaSeconds: number) => {
+      if (!isHost) return;
+      const player = ytPlayerInstanceRef.current;
+      const pState = player && typeof player.getPlayerState === 'function' ? player.getPlayerState() : -1;
+      const rawCur = player && typeof player.getCurrentTime === 'function' ? player.getCurrentTime() : undefined;
+      const liveBase =
+        typeof rawCur === 'number' && isFinite(rawCur) && (rawCur > 0 || pState === 1 || pState === 2)
+          ? rawCur
+          : progressSecondsRef.current;
+
+      const { target, nextInFlightSeek } = computeAccumulatedSeekTarget({
+        deltaSeconds,
+        playerCurrentTime: liveBase,
+        progressSeconds: progressSecondsRef.current,
+        durationSeconds,
+        inFlightSeek: inFlightSeekRef.current,
+      });
+
+      inFlightSeekRef.current = nextInFlightSeek;
+      lastProgrammaticSeekAtRef.current = nextInFlightSeek.issuedAt;
+      lastDriftSeekAtRef.current = nextInFlightSeek.issuedAt;
+      lastObservedPlayerTimeRef.current = target;
+      softCatchUpRateRef.current = null;
+      seekToRef.current(target, true);
+    },
+    [isHost, durationSeconds]
+  );
+
+  const calcScrubSeconds = useCallback(
+    (clientX: number, rect: DOMRect) => {
+      if (rect.width <= 0 || durationSeconds <= 0) return 0;
+      const clickX = Math.max(0, Math.min(rect.width, clientX - rect.left));
+      return Math.round((clickX / rect.width) * durationSeconds);
+    },
+    [durationSeconds]
+  );
+
+  // Scrubber drag handler with local preview & pointer-up debounced seek commit
+  const handleScrubPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     if (!isHost || durationSeconds <= 0) return;
     const rect = e.currentTarget.getBoundingClientRect();
-    const clickX = Math.max(0, Math.min(rect.width, e.clientX - rect.left));
-    const targetRatio = clickX / rect.width;
-    const targetSeconds = Math.round(targetRatio * durationSeconds);
-    const nowMs = Date.now();
-    isSeekingDueToSyncRef.current = true;
-    lastProgrammaticSeekAtRef.current = nowMs;
-    lastObservedPlayerTimeRef.current = targetSeconds;
-    inFlightSeekRef.current = { target: targetSeconds, issuedAt: nowMs };
-    seekTo(targetSeconds, true);
-    setTimeout(() => {
-      isSeekingDueToSyncRef.current = false;
-    }, 1500);
+    const initialSec = calcScrubSeconds(e.clientX, rect);
+    isScrubbingRef.current = true;
+    scrubPreviewRef.current = initialSec;
+    setScrubPreviewSeconds(initialSec);
+
+    const handlePointerMove = (moveEvt: PointerEvent) => {
+      if (!isScrubbingRef.current || !scrubberTrackRef.current) return;
+      const nextRect = scrubberTrackRef.current.getBoundingClientRect();
+      const previewSec = calcScrubSeconds(moveEvt.clientX, nextRect);
+      scrubPreviewRef.current = previewSec;
+      setScrubPreviewSeconds(previewSec);
+    };
+
+    const finishScrub = (endEvt?: PointerEvent) => {
+      if (!isScrubbingRef.current) return;
+      isScrubbingRef.current = false;
+      window.removeEventListener('pointermove', handlePointerMove);
+      window.removeEventListener('pointerup', finishScrub);
+      window.removeEventListener('pointercancel', finishScrub);
+      const finalSec =
+        endEvt && scrubberTrackRef.current
+          ? calcScrubSeconds(endEvt.clientX, scrubberTrackRef.current.getBoundingClientRect())
+          : (scrubPreviewRef.current ?? initialSec);
+      scrubPreviewRef.current = null;
+      setScrubPreviewSeconds(null);
+      commitSeekSeconds(finalSec);
+    };
+
+    window.addEventListener('pointermove', handlePointerMove);
+    window.addEventListener('pointerup', finishScrub);
+    window.addEventListener('pointercancel', finishScrub);
+  };
+
+  // Fallback click seek for synthetic/accessible clicks without pointerdown/up pair
+  const handleWaveformSeek = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (!isHost || durationSeconds <= 0 || isScrubbingRef.current) return;
+    if (lastProgrammaticSeekAtRef.current && Date.now() - lastProgrammaticSeekAtRef.current < 120) {
+      return;
+    }
+    const targetSeconds = calcScrubSeconds(e.clientX, e.currentTarget.getBoundingClientRect());
+    commitSeekSeconds(targetSeconds);
   };
 
   // Fullscreen toggle handler
@@ -527,31 +630,15 @@ export const VinylStage: React.FC<VinylStageProps> = ({
       }
 
       e.preventDefault();
-      const player = ytPlayerInstanceRef.current;
-      const curTime =
-        player && typeof player.getCurrentTime === 'function'
-          ? player.getCurrentTime()
-          : progressSecondsRef.current;
       const delta = e.code === 'ArrowLeft' ? -10 : 10;
-      const { target: seekTarget, nextInFlightSeek } = computeAccumulatedSeekTarget({
-        deltaSeconds: delta,
-        playerCurrentTime: typeof curTime === 'number' && isFinite(curTime) ? curTime : progressSecondsRef.current,
-        progressSeconds: progressSecondsRef.current,
-        durationSeconds,
-        inFlightSeek: inFlightSeekRef.current,
-      });
-
-      inFlightSeekRef.current = nextInFlightSeek;
-      lastProgrammaticSeekAtRef.current = nextInFlightSeek.issuedAt;
-      lastObservedPlayerTimeRef.current = seekTarget;
-      seekByDelta(delta);
+      handleDeltaSeek(delta);
       setControlsVisible(true);
       resetFullscreenIdleTimer();
     };
 
     window.addEventListener('keydown', handleSeekKeyDown);
     return () => window.removeEventListener('keydown', handleSeekKeyDown);
-  }, [isHost, durationSeconds, resetFullscreenIdleTimer, seekByDelta]);
+  }, [isHost, handleDeltaSeek, resetFullscreenIdleTimer]);
 
   // Dynamically load YouTube IFrame API script
   useEffect(() => {
@@ -728,15 +815,33 @@ export const VinylStage: React.FC<VinylStageProps> = ({
                   lastProgrammaticSeekAtRef.current = Date.now();
                   inFlightSeekRef.current = { target: tick.seekTarget, issuedAt: Date.now() };
                   seekToRef.current(currentTime, true);
-                } else if (tick.action === 'correct-drift') {
-                  const drift = Math.abs(currentTime - targetSeconds);
-                  // Only seek if drift exceeds 2.5s deadband; never seek backward to 0 near start (< 3.5s)
-                  if (drift > 2.5 && !(targetSeconds === 0 && currentTime > 0.2 && currentTime < 3.5)) {
-                    lastProgrammaticSeekAtRef.current = Date.now();
-                    inFlightSeekRef.current = { target: targetSeconds, issuedAt: Date.now() };
+                } else if (tick.clearInFlight) {
+                  const expectedTime = getExpectedPlaybackTimeRef.current();
+                  const decision = evaluateMovieDriftStrategy({
+                    isPlaying: isPlayingRef.current,
+                    playerState: state,
+                    expectedTime,
+                    actualTime: currentTime,
+                    baseRate: playbackRateRef.current || 1,
+                    isCatchingUp: softCatchUpRateRef.current !== null,
+                    lastDriftSeekAt: lastDriftSeekAtRef.current,
+                  });
+                  if (decision.action === 'restore-rate' && softCatchUpRateRef.current !== null) {
+                    softCatchUpRateRef.current = null;
+                    try { player?.setPlaybackRate?.(decision.targetRate); } catch (err) {}
+                  } else if (decision.action === 'soft-rate') {
+                    softCatchUpRateRef.current = decision.targetRate;
+                    try { player?.setPlaybackRate?.(decision.targetRate); } catch (err) {}
+                  } else if (decision.action === 'hard-seek' && typeof decision.seekTarget === 'number') {
+                    const nowMs = Date.now();
+                    lastProgrammaticSeekAtRef.current = nowMs;
+                    lastDriftSeekAtRef.current = nowMs;
+                    softCatchUpRateRef.current = null;
+                    inFlightSeekRef.current = { target: decision.seekTarget, issuedAt: nowMs };
                     if (player && typeof player.seekTo === 'function') {
                       try {
-                        player.seekTo(targetSeconds, true);
+                        player.setPlaybackRate?.(decision.targetRate);
+                        player.seekTo(decision.seekTarget, true);
                       } catch (err) {}
                     }
                   }
@@ -880,14 +985,21 @@ export const VinylStage: React.FC<VinylStageProps> = ({
     }
   }, [currentTrack?.youtubeId, isPlaying]);
 
-  // Periodic playhead tracking & gentle drift correction (runs every 1.5s while playing)
+  // Periodic playhead tracking & soft rate catch-up drift compensation (runs every 1.5s only while PLAYING)
   useEffect(() => {
     const player = ytPlayerInstanceRef.current;
-    if (!player || !isPlaying) return;
+    if (!player || !isPlaying) {
+      softCatchUpRateRef.current = null;
+      return;
+    }
 
     const interval = setInterval(() => {
       try {
         if (!isPlayingRef.current || !isPlaying) return;
+        const liveState = player.getPlayerState?.();
+        // NEVER run drift correction or seekTo while buffering (3) or paused (2)
+        if (liveState !== window.YT?.PlayerState?.PLAYING) return;
+
         const curTime = player.getCurrentTime?.();
         if (typeof curTime !== 'number' || !isFinite(curTime)) return;
 
@@ -913,15 +1025,46 @@ export const VinylStage: React.FC<VinylStageProps> = ({
           return;
         }
 
-        // If local player drifts from authoritative progressSeconds by > 2.5s, gently seek
-        // Never seek backward to 0 during the first few seconds of a track (buffer-jitter deadband)
-        const drift = Math.abs(curTime - targetSeconds);
-        if (tick.action === 'correct-drift' && drift > 2.5 && !isSeekingDueToSyncRef.current && !(targetSeconds === 0 && curTime > 0.2 && curTime < 3.5)) {
+        if (!tick.clearInFlight || isSeekingDueToSyncRef.current) return;
+
+        const baseRate = playbackRateRef.current || 1;
+        const expectedTime = getExpectedPlaybackTimeRef.current();
+        const decision = evaluateMovieDriftStrategy({
+          isPlaying: isPlayingRef.current,
+          playerState: liveState,
+          expectedTime,
+          actualTime: curTime,
+          baseRate,
+          isCatchingUp: softCatchUpRateRef.current !== null,
+          lastDriftSeekAt: lastDriftSeekAtRef.current,
+        });
+
+        if (decision.action === 'restore-rate') {
+          if (softCatchUpRateRef.current !== null) {
+            softCatchUpRateRef.current = null;
+            player.setPlaybackRate?.(decision.targetRate);
+          }
+          return;
+        }
+
+        if (decision.action === 'soft-rate') {
+          if (softCatchUpRateRef.current !== decision.targetRate) {
+            softCatchUpRateRef.current = decision.targetRate;
+            player.setPlaybackRate?.(decision.targetRate);
+          }
+          return;
+        }
+
+        if (decision.action === 'hard-seek' && typeof decision.seekTarget === 'number') {
+          const nowMs = Date.now();
           isSeekingDueToSyncRef.current = true;
-          lastProgrammaticSeekAtRef.current = Date.now();
-          inFlightSeekRef.current = { target: targetSeconds, issuedAt: Date.now() };
+          lastProgrammaticSeekAtRef.current = nowMs;
+          lastDriftSeekAtRef.current = nowMs;
+          softCatchUpRateRef.current = null;
+          inFlightSeekRef.current = { target: decision.seekTarget, issuedAt: nowMs };
+          player.setPlaybackRate?.(decision.targetRate);
           if (typeof player.seekTo === 'function') {
-            player.seekTo(targetSeconds, true);
+            player.seekTo(decision.seekTarget, true);
           }
           setTimeout(() => {
             isSeekingDueToSyncRef.current = false;
@@ -935,6 +1078,7 @@ export const VinylStage: React.FC<VinylStageProps> = ({
 
   // Synchronize playbackRate to live YouTube player
   useEffect(() => {
+    softCatchUpRateRef.current = null;
     const player = ytPlayerInstanceRef.current || (typeof window !== 'undefined' ? (window as any).__nocturneYtPlayer : null);
     if (!player) return;
     try {
@@ -971,15 +1115,26 @@ export const VinylStage: React.FC<VinylStageProps> = ({
       } else if (document.visibilityState === 'visible') {
         if (player && isPlayingRef.current) {
           try {
-            let targetSec = progressSecondsRef.current || 0;
-            if (hiddenAt && Date.now() - hiddenAt > 300) {
-              const elapsedSec = (Date.now() - hiddenAt) / 1000;
+            const rate = playbackRateRef.current || 1;
+            const livePlayerTime =
+              typeof player.getCurrentTime === 'function' ? player.getCurrentTime() : progressSecondsRef.current;
+            let targetSec = getExpectedPlaybackTimeRef.current() || progressSecondsRef.current || 0;
+            if (isHostRef.current && hiddenAt && Date.now() - hiddenAt > 300) {
+              const elapsedSec = ((Date.now() - hiddenAt) / 1000) * rate;
               targetSec = Math.min(durationSeconds > 0 ? durationSeconds : Infinity, hiddenProgress + elapsedSec);
-              seekTo(Math.floor(targetSec), false);
+              seekTo(Math.floor(targetSec), true);
             }
-            player.seekTo?.(targetSec, true);
-            player.unMute?.();
-            player.setVolume?.(Math.round(volumeRef.current || 80));
+            if (typeof livePlayerTime === 'number' && Math.abs(livePlayerTime - targetSec) > 3.5) {
+              const nowMs = Date.now();
+              lastProgrammaticSeekAtRef.current = nowMs;
+              lastDriftSeekAtRef.current = nowMs;
+              inFlightSeekRef.current = { target: targetSec, issuedAt: nowMs };
+              player.seekTo?.(targetSec, true);
+            }
+            if (!isMutedRef.current && volumeRef.current > 0) {
+              player.unMute?.();
+              player.setVolume?.(Math.round(volumeRef.current || 80));
+            }
             player.playVideo?.();
           } catch (e) {}
 
@@ -1519,13 +1674,15 @@ export const VinylStage: React.FC<VinylStageProps> = ({
         {/* Tier 2 (52px): Flat Progress Scrubber & Monospace Timestamps */}
         <div className="h-9 sm:h-10 flex items-center gap-2 sm:gap-3">
           <span className="font-mono text-[11px] sm:text-xs text-[var(--text-muted)] tabular-nums shrink-0 w-9 sm:w-11">
-            {formatTime(progressSeconds)}
+            {formatTime(displayedProgressSeconds)}
           </span>
 
           {/* Straight Horizontal Timeline Scrubber */}
           <div
+            ref={scrubberTrackRef}
+            onPointerDown={handleScrubPointerDown}
             onClick={handleWaveformSeek}
-            className={`flex-1 relative h-6 flex items-center group ${isHost && currentTrack ? 'cursor-pointer' : 'cursor-default'}`}
+            className={`flex-1 relative h-6 flex items-center group touch-none ${isHost && currentTrack ? 'cursor-pointer' : 'cursor-default'}`}
             title={isHost ? 'Seek playback' : 'Host controls playback position'}
           >
             <div className="w-full h-1.5 rounded-full bg-[var(--border-subtle)] relative overflow-hidden">
@@ -1575,21 +1732,7 @@ export const VinylStage: React.FC<VinylStageProps> = ({
             {/* -10s Seek Button */}
             <button
               type="button"
-              onClick={() => {
-                if (!isHost) return;
-                const cur = ytPlayerInstanceRef.current?.getCurrentTime?.() ?? progressSeconds;
-                const { target, nextInFlightSeek } = computeAccumulatedSeekTarget({
-                  deltaSeconds: -10,
-                  playerCurrentTime: typeof cur === 'number' && isFinite(cur) ? cur : progressSeconds,
-                  progressSeconds,
-                  durationSeconds,
-                  inFlightSeek: inFlightSeekRef.current,
-                });
-                inFlightSeekRef.current = nextInFlightSeek;
-                lastProgrammaticSeekAtRef.current = nextInFlightSeek.issuedAt;
-                lastObservedPlayerTimeRef.current = target;
-                seekByDelta(-10);
-              }}
+              onClick={() => handleDeltaSeek(-10)}
               disabled={!isHost || !currentTrack}
               className="px-1.5 h-8 rounded-lg flex items-center justify-center text-[11px] font-mono font-semibold text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-recessed)] disabled:opacity-40 transition-colors"
               title={isHost ? 'Seek back 10s (Left Arrow)' : 'Host controls playback'}
@@ -1620,21 +1763,7 @@ export const VinylStage: React.FC<VinylStageProps> = ({
             {/* +10s Seek Button */}
             <button
               type="button"
-              onClick={() => {
-                if (!isHost) return;
-                const cur = ytPlayerInstanceRef.current?.getCurrentTime?.() ?? progressSeconds;
-                const { target, nextInFlightSeek } = computeAccumulatedSeekTarget({
-                  deltaSeconds: 10,
-                  playerCurrentTime: typeof cur === 'number' && isFinite(cur) ? cur : progressSeconds,
-                  progressSeconds,
-                  durationSeconds,
-                  inFlightSeek: inFlightSeekRef.current,
-                });
-                inFlightSeekRef.current = nextInFlightSeek;
-                lastProgrammaticSeekAtRef.current = nextInFlightSeek.issuedAt;
-                lastObservedPlayerTimeRef.current = target;
-                seekByDelta(10);
-              }}
+              onClick={() => handleDeltaSeek(10)}
               disabled={!isHost || !currentTrack}
               className="px-1.5 h-8 rounded-lg flex items-center justify-center text-[11px] font-mono font-semibold text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-recessed)] disabled:opacity-40 transition-colors"
               title={isHost ? 'Seek forward 10s (Right Arrow)' : 'Host controls playback'}

@@ -5,6 +5,7 @@ import path from 'node:path';
 import {
   computeAccumulatedSeekTarget,
   computeExpectedPosition,
+  evaluateMovieDriftStrategy,
   shouldAcceptIncomingPlaybackPacket,
   evaluatePlayerTick,
 } from '../src/lib/playbackSync.ts';
@@ -23,10 +24,11 @@ test('Playback Synchronization & Light Theme Invariants', async (t) => {
     assert.ok(vinylStageSrc.includes('player.pauseVideo?.()'), 'VinylStage must pause video without calling cueVideoById');
   });
 
-  await t.test('2. VinylStage contains continuous playhead tracking & gentle drift correction', () => {
-    assert.ok(vinylStageSrc.includes('Periodic playhead tracking & gentle drift correction'), 'VinylStage must have continuous drift correction effect');
-    assert.ok(vinylStageSrc.includes('drift > 2.5'), 'Drift threshold must be calibrated around 2.5s');
-    assert.ok(vinylStageSrc.includes('player.seekTo'), 'Must seek to authoritative targetSeconds when drifted');
+  await t.test('2. VinylStage contains continuous playhead tracking & soft rate drift catch-up', () => {
+    assert.ok(vinylStageSrc.includes('Periodic playhead tracking & soft rate catch-up drift compensation'), 'VinylStage must have continuous drift compensation effect');
+    assert.ok(vinylStageSrc.includes('evaluateMovieDriftStrategy'), 'VinylStage must use evaluateMovieDriftStrategy for soft catch-up');
+    assert.ok(vinylStageSrc.includes('lastDriftSeekAtRef'), 'VinylStage must enforce 8000ms cooldown via lastDriftSeekAtRef');
+    assert.ok(vinylStageSrc.includes('player.seekTo'), 'Must seek cleanly when hard-seek threshold > 4.5s is crossed');
   });
 
   await t.test('3. LoungeContext togglePlay captures authoritative live YouTube time at toggle moment', () => {
@@ -40,10 +42,11 @@ test('Playback Synchronization & Light Theme Invariants', async (t) => {
     assert.ok(loungeCtxSrc.includes("type: 'PLAY'"), 'Broadcast must supply playback event');
   });
 
-  await t.test('5. LoungeContext handleRealtimePlayback checks drift against live YouTube player', () => {
+  await t.test('5. LoungeContext handleRealtimePlayback checks drift against live YouTube player without small-drift hard seeks', () => {
     assert.ok(loungeCtxSrc.includes('ytPlayerRef.current?.getCurrentTime'), 'handleRealtimePlayback must read live player clock');
-    assert.ok(loungeCtxSrc.includes('const drift = Math.abs(localCurrentTime - payload.progressSeconds)'), 'Must calculate drift against local player time');
-    assert.ok(loungeCtxSrc.includes('if (drift > 2.0)'), 'Must enforce 2.0s drift threshold');
+    assert.ok(loungeCtxSrc.includes('expectedDrift = Math.abs(localCurrentTime - expectedPos)'), 'Must calculate drift against expected anchor position');
+    assert.ok(loungeCtxSrc.includes('expectedDrift > 4.5'), 'Must only hard-seek passive drift > 4.5s and leave 1.2s-4.5s to soft rate catch-up');
+    assert.ok(loungeCtxSrc.includes('isRemotePause'), 'Remote pause must immediately pause members');
   });
 
   await t.test('6. Header isRoomPage strictly matches /room and /room/ without false-positive on /rooms', () => {
@@ -74,12 +77,12 @@ test('Playback Synchronization & Light Theme Invariants', async (t) => {
   });
 
   await t.test('10. Small-drift and position-0 seeks are suppressed to prevent micro-seek backward loops', () => {
-    // VinylStage onStateChange PLAYING handler must use 2.5s deadband, not 0.8s
-    assert.ok(vinylStageSrc.includes('drift > 2.5'), 'onStateChange PLAYING must use 2.5s drift deadband');
+    const playbackSyncSrc = fs.readFileSync(path.join(process.cwd(), 'src/lib/playbackSync.ts'), 'utf8');
+    // VinylStage uses evaluateMovieDriftStrategy (<= 1.2s deadzone, 1.2-4.5s soft rate, > 4.5s hard seek / 8000ms cooldown)
+    assert.ok(playbackSyncSrc.includes('absDelta <= 1.2'), 'Deadzone must suppress small <= 1.2s drifts');
     assert.ok(!vinylStageSrc.includes('drift > 0.9'), 'drift > 0.9 threshold must be removed — it caused the micro-seek loop');
     // Must not seek backward to 0 when player is near the start of a track
-    assert.ok(vinylStageSrc.includes('targetSeconds === 0 && currentTime > 0.2 && currentTime < 3.5'), 'Must guard against backward seek to 0 during early playback');
-    assert.ok(vinylStageSrc.includes('targetSeconds === 0 && curTime > 0.2 && curTime < 3.5'), 'Drift correction must also guard against backward seek to 0');
+    assert.ok(playbackSyncSrc.includes('params.expectedTime === 0 && params.actualTime > 0.2 && params.actualTime < 3.5'), 'Must guard against backward action at 0 during early playback');
     // VinylStage must track programmatic seek timestamps to suppress BUFFERING→PLAYING re-broadcasts
     assert.ok(vinylStageSrc.includes('lastProgrammaticSeekAtRef'), 'VinylStage must have lastProgrammaticSeekAtRef');
     assert.ok(vinylStageSrc.includes('Date.now() - lastProgrammaticSeekAtRef.current > 1500'), 'syncYouTubePlaybackState must be suppressed within 1500ms of a programmatic seek');
@@ -236,5 +239,116 @@ test('Playback Synchronization & Light Theme Invariants', async (t) => {
       t0 + 10000
     );
     assert.equal(posPaused, 60);
+  });
+
+  await t.test('18. Soft playback-rate drift strategy avoids seekTo in 1.2s-4.5s, ignores buffering, and respects non-1x rates', () => {
+    const t0 = 500000;
+
+    // Never runs while buffering (state 3) or paused
+    const buffering = evaluateMovieDriftStrategy({
+      isPlaying: true,
+      playerState: 3,
+      expectedTime: 100,
+      actualTime: 92,
+      baseRate: 1.25,
+      isCatchingUp: false,
+      lastDriftSeekAt: 0,
+      now: t0,
+    });
+    assert.equal(buffering.action, 'none');
+
+    // <= 1.2s deadzone restores/preserves room baseRate (e.g. 1.25x, never hardcoded 1.0)
+    const inDeadzone = evaluateMovieDriftStrategy({
+      isPlaying: true,
+      playerState: 1,
+      expectedTime: 101.0,
+      actualTime: 100.0,
+      baseRate: 1.25,
+      isCatchingUp: false,
+      lastDriftSeekAt: 0,
+      now: t0,
+    });
+    assert.equal(inDeadzone.action, 'restore-rate');
+    assert.equal(inDeadzone.targetRate, 1.25);
+
+    // 1.2s < delta <= 4.5s uses soft rate nudge (baseRate * 1.06 / 0.94), NO hard seek
+    const behindSoft = evaluateMovieDriftStrategy({
+      isPlaying: true,
+      playerState: 1,
+      expectedTime: 102.5,
+      actualTime: 100.0,
+      baseRate: 1.25,
+      isCatchingUp: false,
+      lastDriftSeekAt: 0,
+      now: t0,
+    });
+    assert.equal(behindSoft.action, 'soft-rate');
+    assert.equal(behindSoft.targetRate, 1.325);
+    assert.equal(behindSoft.isCatchingUp, true);
+
+    const aheadSoft = evaluateMovieDriftStrategy({
+      isPlaying: true,
+      playerState: 1,
+      expectedTime: 100.0,
+      actualTime: 103.0,
+      baseRate: 1,
+      isCatchingUp: false,
+      lastDriftSeekAt: 0,
+      now: t0,
+    });
+    assert.equal(aheadSoft.action, 'soft-rate');
+    assert.equal(aheadSoft.targetRate, 0.94);
+
+    // Hysteresis stays catching up at 0.8s, restores at <= 0.35s
+    const midCatchup = evaluateMovieDriftStrategy({
+      isPlaying: true,
+      playerState: 1,
+      expectedTime: 100.8,
+      actualTime: 100.0,
+      baseRate: 1.5,
+      isCatchingUp: true,
+      lastDriftSeekAt: 0,
+      now: t0,
+    });
+    assert.equal(midCatchup.action, 'soft-rate');
+    const converged = evaluateMovieDriftStrategy({
+      isPlaying: true,
+      playerState: 1,
+      expectedTime: 100.3,
+      actualTime: 100.0,
+      baseRate: 1.5,
+      isCatchingUp: true,
+      lastDriftSeekAt: 0,
+      now: t0,
+    });
+    assert.equal(converged.action, 'restore-rate');
+    assert.equal(converged.targetRate, 1.5);
+
+    // > 4.5s enforces 8000ms cooldown before hard-seek
+    const blockedByCooldown = evaluateMovieDriftStrategy({
+      isPlaying: true,
+      playerState: 1,
+      expectedTime: 108.0,
+      actualTime: 100.0,
+      baseRate: 1,
+      isCatchingUp: false,
+      lastDriftSeekAt: t0 - 5000,
+      now: t0,
+    });
+    assert.equal(blockedByCooldown.action, 'soft-rate');
+
+    const allowedHardSeek = evaluateMovieDriftStrategy({
+      isPlaying: true,
+      playerState: 1,
+      expectedTime: 108.0,
+      actualTime: 100.0,
+      baseRate: 1.25,
+      isCatchingUp: false,
+      lastDriftSeekAt: t0 - 8500,
+      now: t0,
+    });
+    assert.equal(allowedHardSeek.action, 'hard-seek');
+    assert.equal(allowedHardSeek.seekTarget, 108.0);
+    assert.equal(allowedHardSeek.targetRate, 1.25);
   });
 });
