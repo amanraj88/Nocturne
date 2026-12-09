@@ -87,6 +87,9 @@ export interface ChatMessage {
   createdAt?: string;
   isSystem?: boolean;
   reactionEmoji?: string;
+  failed?: boolean;
+  retryText?: string;
+  errorMessage?: string;
 }
 
 export interface ReactionBurst {

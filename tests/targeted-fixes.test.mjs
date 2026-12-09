@@ -597,3 +597,22 @@ test('ADMIN ROLE PERSISTENCE & COALESCED DELTA SEEK BUFFERING RECOVERY', () => {
   assert.match(stateRoute, /get_server_now_ms/);
   assert.match(clockMigration, /CREATE OR REPLACE FUNCTION public\.get_server_now_ms/);
 });
+
+test('CHAT DELIVERY FOR PROMOTED ADMINS, CHRONOLOGICAL SORTING, SYSTEM PILL DEDUP, & RETRY', () => {
+  const lounge = readFileSync('src/context/LoungeContext.tsx', 'utf8');
+  const socialDock = readFileSync('src/components/lounge/SocialDock.tsx', 'utf8');
+  const chatMigration = readFileSync('supabase/migrations/20261211_fix_chat_send_permissions.sql', 'utf8');
+
+  // 1. Constraint and trigger permit promoted cohost / admin roles
+  assert.match(chatMigration, /chat_messages_user_role_check/);
+  assert.match(chatMigration, /CHECK\s*\(user_role IN \('host', 'cohost', 'admin', 'listener'\)\)/);
+  assert.match(chatMigration, /CREATE OR REPLACE FUNCTION public\.guard_chat_metadata/);
+
+  // 2. Chronological sorting, system notice deduplication, error logging, and retry action
+  assert.match(lounge, /mergeAndSortChatMessages/);
+  assert.match(lounge, /console\.error\('\[NOCTURNE Chat\] Message delivery failed:'/);
+  assert.match(lounge, /retryChatMessage/);
+  assert.match(socialDock, /sortedMessages/);
+  assert.match(socialDock, /retryChatMessage\(msg\.id\)/);
+  assert.match(socialDock, />\s*Retry\s*</);
+});
