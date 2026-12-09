@@ -65,11 +65,16 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       }
 
       // The visitor-scoped client applies the room RLS policies to every read.
-      // Fetch related records in parallel
-      const [tracksRes, playbackRes, chatRes] = await Promise.all([
+      // Fetch related records in parallel (+ server clock to cancel DB-vs-client clock skew)
+      const [tracksRes, playbackRes, chatRes, pgNowRes] = await Promise.all([
         client.from('tracks').select('*').eq('room_id', dbRoom.id).order('position', { ascending: true }),
         client.from('room_playback').select('*').eq('room_id', dbRoom.id).maybeSingle(),
         client.from('chat_messages').select('*').eq('room_id', dbRoom.id).order('created_at', { ascending: false }).limit(100),
+        Promise.resolve(
+          typeof (client as any).rpc === 'function'
+            ? (client as any).rpc('get_server_now_ms')
+            : { data: null, error: null }
+        ).catch(() => ({ data: null, error: null })),
       ]);
 
       if (tracksRes.error || playbackRes.error || chatRes.error) {
@@ -100,7 +105,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       }
 
       let activeListeners = 0;
-      const participants: Array<{ id: string; name: string; isHost: boolean; joinedAt: number; avatar?: string }> = [];
+      const participants: Array<{ id: string; name: string; role: string; isHost: boolean; joinedAt: number; avatar?: string }> = [];
       try {
         const cutoffIso = new Date(Date.now() - 75 * 1000).toISOString();
         const { data: memberRows, count } = await client
@@ -119,6 +124,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
             participants.push({
               id: m.user_id,
               name: m.display_name || 'Anonymous Listener',
+              role: m.role === 'host' || m.user_id === dbRoom.host_id ? 'host' : (m.role || 'listener'),
               isHost: m.role === 'host' || m.user_id === dbRoom.host_id,
               joinedAt: m.joined_at ? new Date(m.joined_at).getTime() : Date.now(),
             });
@@ -140,6 +146,14 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         return mapped;
       });
       const playback = mapDbPlaybackToPlayback(playbackRes.data);
+      const pgNowMs = pgNowRes && !pgNowRes.error && pgNowRes.data != null ? Number(pgNowRes.data) : NaN;
+      if (Number.isFinite(pgNowMs) && playbackRes.data?.updated_at) {
+        const pgUpdatedMs = new Date(playbackRes.data.updated_at).getTime();
+        if (Number.isFinite(pgUpdatedMs)) {
+          const elapsedMs = Math.max(0, pgNowMs - pgUpdatedMs);
+          playback.lastUpdatedTimestamp = Date.now() - elapsedMs;
+        }
+      }
       const chatMessages = (chatRes.data || []).slice().reverse().map(mapDbChatToChat);
 
       return res.status(200).json({

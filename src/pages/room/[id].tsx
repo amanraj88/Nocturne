@@ -41,11 +41,13 @@ export default function RoomPage() {
     chatMessages,
     currentTrack,
     clientId,
+    authUid,
     clientName,
     setClientName,
     leaveRoom,
     endRoom,
     isHost,
+    isAdmin,
     canControlPlayback,
     promoteToHost,
     promoteToAdmin,
@@ -228,12 +230,13 @@ export default function RoomPage() {
   // Build full participant list with unique IDs
   const allParticipants = React.useMemo(() => {
     const list = [...members];
+    const selfIds = new Set([authUid, clientId].filter(Boolean));
     // Ensure current user is in participants list
-    if (!list.some((m) => m.id === clientId || m.name === clientName)) {
+    if (!list.some((m) => (m.id && selfIds.has(m.id)) || (clientName && m.name === clientName))) {
       list.push({
-        id: clientId,
+        id: authUid || clientId,
         name: clientName,
-        role: isHost ? 'host' : 'listener',
+        role: isHost ? 'host' : isAdmin ? 'cohost' : 'listener',
         isListening: true,
         joinedAt: 'Just now',
       });
@@ -243,7 +246,7 @@ export default function RoomPage() {
       list.unshift(currentRoom.host);
     }
     return list;
-  }, [members, clientId, clientName, isHost, currentRoom.host]);
+  }, [members, authUid, clientId, clientName, isHost, isAdmin, currentRoom.host]);
 
   // Participant initials helper
   const getInitials = (name: string) => {
@@ -442,7 +445,10 @@ export default function RoomPage() {
 
                     <div className="space-y-1.5 max-h-56 overflow-y-auto pr-1">
                       {allParticipants.map((p) => {
-                        const isSelf = p.id === clientId || p.name === clientName;
+                        const isSelf =
+                          (Boolean(authUid) && p.id === authUid) ||
+                          p.id === clientId ||
+                          (Boolean(clientName) && p.name === clientName);
                         const userIsHost = p.role === 'host' || p.id === currentRoom.host?.id;
                         const userIsAdmin = !userIsHost && (p.role === 'cohost' || p.role === 'admin');
 

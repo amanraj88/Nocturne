@@ -86,6 +86,7 @@ export const VinylStage: React.FC<VinylStageProps> = ({
     isHost: contextIsHost,
     canControlPlayback: contextCanControlPlayback,
     getExpectedPlaybackTime,
+    getAuthoritativeIsPlaying,
     registerYouTubePlayer,
     registerYouTubeDuration,
     syncYouTubePlaybackState,
@@ -250,6 +251,9 @@ export const VinylStage: React.FC<VinylStageProps> = ({
   isHostRef.current = isHost;
   const seekToRef = useRef(seekTo);
   seekToRef.current = seekTo;
+  const seekByDeltaRef = useRef(seekByDelta);
+  seekByDeltaRef.current = seekByDelta;
+  const wasBufferingRef = useRef(false);
   const playbackRateRef = useRef(playbackRate);
   playbackRateRef.current = playbackRate;
   const preferredQualityRef = useRef(preferredQuality);
@@ -279,6 +283,8 @@ export const VinylStage: React.FC<VinylStageProps> = ({
   progressSecondsRef.current = progressSeconds;
   const getExpectedPlaybackTimeRef = useRef(getExpectedPlaybackTime);
   getExpectedPlaybackTimeRef.current = getExpectedPlaybackTime;
+  const getAuthoritativeIsPlayingRef = useRef(getAuthoritativeIsPlaying);
+  getAuthoritativeIsPlayingRef.current = getAuthoritativeIsPlaying;
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -410,11 +416,11 @@ export const VinylStage: React.FC<VinylStageProps> = ({
       const liveState = typeof player.getPlayerState === 'function' ? player.getPlayerState() : playerStateRef.current;
       if (liveState === 1 || liveState === 3) return;
 
-      const liveTargetSec = Math.max(0, Math.floor(getExpectedPlaybackTimeRef.current() || progressSecondsRef.current || 0));
+      const liveTargetSec = Math.max(0, getExpectedPlaybackTimeRef.current() || progressSecondsRef.current || 0);
       try {
         player.mute?.();
         const cur = typeof player.getCurrentTime === 'function' ? player.getCurrentTime() : 0;
-        if (Math.abs(cur - liveTargetSec) > 2.5) {
+        if (Math.abs(cur - liveTargetSec) > 0.8) {
           lastProgrammaticSeekAtRef.current = Date.now();
           inFlightSeekRef.current = { target: liveTargetSec, issuedAt: Date.now() };
           player.seekTo?.(liveTargetSec, true);
@@ -498,7 +504,7 @@ export const VinylStage: React.FC<VinylStageProps> = ({
       lastDriftSeekAtRef.current = nextInFlightSeek.issuedAt;
       lastObservedPlayerTimeRef.current = target;
       softCatchUpRateRef.current = null;
-      seekToRef.current(target, true);
+      seekByDeltaRef.current(deltaSeconds);
     },
     [isHost, durationSeconds]
   );
@@ -552,7 +558,7 @@ export const VinylStage: React.FC<VinylStageProps> = ({
   // Fallback click seek for synthetic/accessible clicks without pointerdown/up pair
   const handleWaveformSeek = (e: React.MouseEvent<HTMLDivElement>) => {
     if (!isHost || durationSeconds <= 0 || isScrubbingRef.current) return;
-    if (lastProgrammaticSeekAtRef.current && Date.now() - lastProgrammaticSeekAtRef.current < 120) {
+    if (lastProgrammaticSeekAtRef.current && Date.now() - lastProgrammaticSeekAtRef.current < 350) {
       return;
     }
     const targetSeconds = calcScrubSeconds(e.clientX, e.currentTarget.getBoundingClientRect());
@@ -726,7 +732,7 @@ export const VinylStage: React.FC<VinylStageProps> = ({
                 loadedYoutubeIdRef.current = activeYtId;
                 const liveTargetSec = Math.max(
                   0,
-                  Math.floor(getExpectedPlaybackTimeRef.current() || progressSecondsRef.current || 0)
+                  getExpectedPlaybackTimeRef.current() || progressSecondsRef.current || 0
                 );
                 lastObservedPlayerTimeRef.current = liveTargetSec;
                 if (isPlayingRef.current) {
@@ -750,6 +756,9 @@ export const VinylStage: React.FC<VinylStageProps> = ({
             onStateChange: (event: any) => {
               if (destroyed) return;
               const state = event.data;
+              if (state === window.YT.PlayerState.BUFFERING) {
+                wasBufferingRef.current = true;
+              }
               playerStateRef.current = state;
               setPlayerState(state);
 
@@ -782,6 +791,9 @@ export const VinylStage: React.FC<VinylStageProps> = ({
                 } catch {}
 
                 // Prevent buffered/stale PLAYING callback from auto-resuming right after 1-click Pause
+                if (getAuthoritativeIsPlayingRef.current()) {
+                  isPlayingRef.current = true;
+                }
                 if (!isPlayingRef.current) {
                   try {
                     player?.pauseVideo?.();
@@ -796,6 +808,26 @@ export const VinylStage: React.FC<VinylStageProps> = ({
 
                 const targetSeconds = progressSecondsRef.current;
                 const currentTime = player && typeof player.getCurrentTime === 'function' ? player.getCurrentTime() : 0;
+
+                if (wasBufferingRef.current) {
+                  wasBufferingRef.current = false;
+                  if (!isHostRef.current && Date.now() - lastProgrammaticSeekAtRef.current > 400) {
+                    const expectedAfterBuffer = getExpectedPlaybackTimeRef.current();
+                    if (Math.abs(expectedAfterBuffer - currentTime) > 1.8) {
+                      const nowMs = Date.now();
+                      lastProgrammaticSeekAtRef.current = nowMs;
+                      lastDriftSeekAtRef.current = nowMs;
+                      inFlightSeekRef.current = { target: expectedAfterBuffer, issuedAt: nowMs };
+                      lastObservedPlayerTimeRef.current = expectedAfterBuffer;
+                      softCatchUpRateRef.current = null;
+                      try {
+                        player?.setPlaybackRate?.(playbackRateRef.current || 1);
+                        player?.seekTo?.(expectedAfterBuffer, true);
+                      } catch {}
+                      return;
+                    }
+                  }
+                }
 
                 const tick = evaluatePlayerTick({
                   playerTime: currentTime,
@@ -987,14 +1019,15 @@ export const VinylStage: React.FC<VinylStageProps> = ({
 
   // Periodic playhead tracking & soft rate catch-up drift compensation (runs every 1.5s only while PLAYING)
   useEffect(() => {
-    const player = ytPlayerInstanceRef.current;
-    if (!player || !isPlaying) {
+    if (!isPlaying) {
       softCatchUpRateRef.current = null;
       return;
     }
 
     const interval = setInterval(() => {
       try {
+        const player = ytPlayerInstanceRef.current;
+        if (!player) return;
         if (!isPlayingRef.current || !isPlaying) return;
         const liveState = player.getPlayerState?.();
         // NEVER run drift correction or seekTo while buffering (3) or paused (2)
@@ -1025,7 +1058,7 @@ export const VinylStage: React.FC<VinylStageProps> = ({
           return;
         }
 
-        if (!tick.clearInFlight || isSeekingDueToSyncRef.current) return;
+        if ((tick.action === 'none' && !tick.clearInFlight) || isSeekingDueToSyncRef.current) return;
 
         const baseRate = playbackRateRef.current || 1;
         const expectedTime = getExpectedPlaybackTimeRef.current();
@@ -1479,14 +1512,14 @@ export const VinylStage: React.FC<VinylStageProps> = ({
                 const player = ytPlayerInstanceRef.current || (typeof window !== 'undefined' ? (window as any).__nocturneYtPlayer : null);
                 const liveTargetSec = Math.max(
                   0,
-                  Math.floor(getExpectedPlaybackTimeRef.current() || progressSecondsRef.current || 0)
+                  getExpectedPlaybackTimeRef.current() || progressSecondsRef.current || 0
                 );
                 if (player) {
                   try {
                     player.unMute?.();
                     player.setVolume?.(Math.round(volumeRef.current || 80));
                     const cur = typeof player.getCurrentTime === 'function' ? player.getCurrentTime() : 0;
-                    if (isPlayingRef.current && Math.abs(cur - liveTargetSec) > 1.5) {
+                    if (isPlayingRef.current && Math.abs(cur - liveTargetSec) > 0.6) {
                       lastProgrammaticSeekAtRef.current = Date.now();
                       inFlightSeekRef.current = { target: liveTargetSec, issuedAt: Date.now() };
                       player.seekTo?.(liveTargetSec, true);
@@ -1710,21 +1743,17 @@ export const VinylStage: React.FC<VinylStageProps> = ({
         <div className="min-h-[44px] flex flex-wrap sm:flex-nowrap items-center justify-between gap-x-2 gap-y-2 w-full">
           {/* Left: Transport Cluster */}
           <div className={`flex items-center gap-1 sm:gap-3 shrink-0 ${!currentTrack ? 'opacity-35 pointer-events-none' : ''}`}>
-            {/* Restart / Prev Button */}
+            {/* Previous / Restart Button */}
             <button
               type="button"
               onClick={() => {
                 if (isHost) {
-                  const nowMs = Date.now();
-                  inFlightSeekRef.current = { target: 0, issuedAt: nowMs };
-                  lastProgrammaticSeekAtRef.current = nowMs;
-                  lastObservedPlayerTimeRef.current = 0;
-                  seekTo(0, true);
+                  previousTrack(true);
                 }
               }}
               disabled={!isHost || !currentTrack}
               className="w-8 h-8 rounded-lg flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-primary)] disabled:opacity-40 disabled:hover:text-[var(--text-muted)] transition-colors"
-              title={isHost ? 'Restart Track' : 'Host controls playback'}
+              title={isHost ? 'Previous / Restart Track' : 'Host controls playback'}
             >
               <SkipBack className="w-4 h-4 fill-current" />
             </button>
