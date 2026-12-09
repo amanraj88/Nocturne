@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { useLounge } from '@/context/LoungeContext';
 import { formatLocalTime } from '@/lib/utils';
 import {
@@ -6,6 +6,7 @@ import {
   Smile,
   Music,
   MessageSquare,
+  RotateCw,
 } from 'lucide-react';
 
 const EMOJI_CATEGORIES = {
@@ -36,6 +37,7 @@ export const SocialDock: React.FC = () => {
     currentRoom,
     chatMessages,
     sendChatMessage,
+    retryChatMessage,
     clientName,
     setClientName,
     typingUsers,
@@ -140,6 +142,31 @@ export const SocialDock: React.FC = () => {
     }
   };
 
+  const sortedMessages = useMemo(() => {
+    const withOrder = chatMessages.map((msg, idx) => {
+      const raw = msg.createdAt || msg.timestamp;
+      const parsed = raw ? new Date(raw).getTime() : NaN;
+      return { msg, idx, ts: Number.isFinite(parsed) ? parsed : idx };
+    });
+    withOrder.sort((a, b) => (a.ts !== b.ts ? a.ts - b.ts : a.idx - b.idx));
+
+    const result: typeof chatMessages = [];
+    for (const entry of withOrder) {
+      const m = entry.msg;
+      if (m.isSystem && result.length > 0) {
+        const last = result[result.length - 1];
+        if (last.isSystem && last.text === m.text) {
+          const prevTs = new Date(last.createdAt || last.timestamp || 0).getTime();
+          if (!Number.isFinite(prevTs) || Math.abs(entry.ts - prevTs) < 15000) {
+            continue;
+          }
+        }
+      }
+      result.push(m);
+    }
+    return result;
+  }, [chatMessages]);
+
   return (
     <div className="h-full flex-1 min-h-0 min-w-0 w-full max-w-full overflow-hidden flex flex-col bg-[var(--bg-panel)]">
       {/* ================================================================== */}
@@ -149,7 +176,7 @@ export const SocialDock: React.FC = () => {
         ref={chatContainerRef}
         className="flex-1 min-h-0 w-full max-w-full overflow-y-auto overflow-x-hidden overscroll-contain px-3 py-2 space-y-3 custom-scrollbar"
       >
-        {chatMessages.length === 0 ? (
+        {sortedMessages.length === 0 ? (
           <div className="h-full flex flex-col items-center justify-center py-10 px-4 text-center">
             <MessageSquare className="w-8 h-8 text-[var(--text-muted)]/50 mx-auto mb-2" />
             <p className="text-xs font-semibold text-[var(--text-primary)]">Room chat is live</p>
@@ -158,9 +185,13 @@ export const SocialDock: React.FC = () => {
             </p>
           </div>
         ) : (
-          chatMessages.map((msg) => {
+          sortedMessages.map((msg) => {
             const userName = msg.user?.name || (msg as any).userName || 'Listener';
-            const isHost = (msg.user?.role || (msg as any).userRole) === 'host' || msg.user?.id === currentRoom.host?.id;
+            const userRole = msg.user?.role || (msg as any).userRole;
+            const isHost = userRole === 'host' || msg.user?.id === currentRoom.host?.id;
+            const isAdmin = !isHost && (userRole === 'cohost' || userRole === 'admin');
+            const isFailed = Boolean(msg.failed || msg.text.endsWith('(failed to send)'));
+            const displayBody = isFailed ? msg.text.replace(/\s*\(failed to send\)$/i, '') : msg.text;
             const isSystemMessage = msg.isSystem || msg.text.startsWith('🎵') || msg.text.includes('added') || msg.text.includes('felt:') || msg.text.startsWith('Queued YouTube stream');
 
             // Understated Inline System / Queue / Presence Activity Row
@@ -215,10 +246,15 @@ export const SocialDock: React.FC = () => {
                       {userName}
                     </span>
 
-                    {/* Amber HOST Badge (suppressed on NOCTURNE system user) */}
+                    {/* Amber HOST Badge or Violet ADMIN Badge (suppressed on NOCTURNE system user) */}
                     {isHost && userName !== 'NOCTURNE' && !msg.isSystem && (
                       <span className="rounded-md px-1.5 py-0.5 text-[9px] bg-amber-500/15 text-amber-400 font-mono font-semibold tracking-wide shrink-0">
                         HOST
+                      </span>
+                    )}
+                    {isAdmin && userName !== 'NOCTURNE' && !msg.isSystem && (
+                      <span className="rounded-md px-1.5 py-0.5 text-[9px] bg-[#8B5CF6]/20 text-[#A78BFA] font-mono font-semibold tracking-wide shrink-0">
+                        ADMIN
                       </span>
                     )}
 
@@ -229,9 +265,22 @@ export const SocialDock: React.FC = () => {
                   </div>
 
                   {/* Clean Borderless Message Body */}
-                  <p className="text-[13px] leading-relaxed text-[var(--text-primary)]/90 break-words whitespace-normal min-w-0 mt-1">
-                    {msg.text}
+                  <p className={`text-[13px] leading-relaxed break-words whitespace-normal min-w-0 mt-1 ${isFailed ? 'text-[var(--text-muted)]' : 'text-[var(--text-primary)]/90'}`}>
+                    {displayBody}
                   </p>
+                  {isFailed && (
+                    <div className="mt-1 flex items-center gap-2 text-[11px] text-rose-400">
+                      <span>(failed to send)</span>
+                      <button
+                        type="button"
+                        onClick={() => void retryChatMessage(msg.id)}
+                        className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-rose-300 font-medium transition-colors"
+                      >
+                        <RotateCw className="w-2.5 h-2.5" />
+                        <span>Retry</span>
+                      </button>
+                    </div>
+                  )}
                 </div>
               </div>
             );

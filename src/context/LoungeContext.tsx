@@ -87,7 +87,8 @@ interface LoungeContextType {
   voteSkip: (trackId: string) => void;
   addTrackToQueue: (track: Partial<Track>) => Promise<boolean>;
   removeTrack: (trackId: string) => void;
-  sendChatMessage: (text: string) => void;
+  sendChatMessage: (text: string, options?: { replaceId?: string }) => Promise<boolean>;
+  retryChatMessage: (messageId: string) => Promise<boolean>;
   triggerReaction: (emoji: string) => void;
   switchRoom: (roomId: string) => void;
   createRoom: (data: Partial<Room>) => Promise<Room>;
@@ -527,6 +528,44 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   currentRoomRef.current = currentRoom;
   const membersRef = useRef(members);
   membersRef.current = members;
+  const chatMessagesRef = useRef(chatMessages);
+  chatMessagesRef.current = chatMessages;
+
+  const mergeAndSortChatMessages = useCallback((base: ChatMessage[], extra: ChatMessage[] = []): ChatMessage[] => {
+    const byId = new Map<string, ChatMessage>();
+    const combined = [...base, ...extra];
+    for (const msg of combined) {
+      if (!msg?.id) continue;
+      const existing = byId.get(msg.id);
+      // Prefer persisted / non-failed message over a failed local placeholder with the same id
+      if (!existing || (existing.failed && !msg.failed)) {
+        byId.set(msg.id, msg);
+      }
+    }
+
+    const withOrder = Array.from(byId.values()).map((msg, idx) => {
+      const raw = msg.createdAt || msg.timestamp;
+      const parsed = raw ? new Date(raw).getTime() : NaN;
+      return { msg, idx, ts: Number.isFinite(parsed) ? parsed : idx };
+    });
+    withOrder.sort((a, b) => (a.ts !== b.ts ? a.ts - b.ts : a.idx - b.idx));
+
+    // Deduplicate identical system notices (e.g. "Aman is now a Listener" from DB + local) within 15s
+    const deduped: ChatMessage[] = [];
+    for (const entry of withOrder) {
+      const m = entry.msg;
+      if (m.isSystem) {
+        const dup = deduped.some((prev) => {
+          if (!prev.isSystem || prev.text !== m.text) return false;
+          const prevTs = new Date(prev.createdAt || prev.timestamp || 0).getTime();
+          return Number.isFinite(prevTs) && Math.abs(entry.ts - prevTs) < 15000;
+        });
+        if (dup) continue;
+      }
+      deduped.push(m);
+    }
+    return deduped;
+  }, []);
 
   const activePendingTransition =
     pendingTrackTransitionRef.current && Date.now() < pendingTrackTransitionRef.current.expiresAt
@@ -1274,11 +1313,11 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
                 // Preserve any recently sent/received or failed local messages not yet in persisted snapshot
                 const recentUnpersisted = prev.filter((m) => {
                   if (persistedIds.has(m.id)) return false;
-                  if ((m as any).failed) return true;
+                  if (m.failed) return true;
                   const ts = new Date(m.createdAt || m.timestamp || 0).getTime();
                   return Number.isFinite(ts) && nowMs - ts < 15000;
                 });
-                return [...persisted, ...recentUnpersisted];
+                return mergeAndSortChatMessages(persisted, recentUnpersisted);
               });
             }
             if (state.room && state.room.id) {
@@ -1424,7 +1463,7 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
                 }
               }
               if (activityEvents.length > 0) {
-                setChatMessages((prev) => [...prev, ...activityEvents]);
+                setChatMessages((prev) => mergeAndSortChatMessages(prev, activityEvents));
               }
             }
             previousPresenceUsersRef.current = nextUsers;
@@ -1486,10 +1525,7 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
               prev.filter((u) => u.clientId !== payload.senderId && u.clientId !== payload.message?.user?.id)
             );
             if (payload.message) {
-              setChatMessages((prev) => {
-                if (prev.some((m) => m.id === payload.message.id)) return prev;
-                return [...prev, payload.message];
-              });
+              setChatMessages((prev) => mergeAndSortChatMessages(prev, [payload.message]));
             }
             void refreshPersistedRoomState();
           })
@@ -3864,75 +3900,135 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     }
   };
 
-  const sendChatMessage = async (text: string) => {
-    if (!text.trim()) return;
+  const sendChatMessage = async (text: string, options?: { replaceId?: string }): Promise<boolean> => {
+    const trimmedText = text.trim();
+    if (!trimmedText) return false;
 
     if (isSupabaseConfigured()) {
-      const activeUserId = authUidRef.current;
-      const { data: { session } } = await supabase.auth.getSession();
-      if (!session?.user?.id || !activeUserId) {
+      let { data: { session } } = await supabase.auth.getSession();
+      if (!session?.user?.id) {
+        try {
+          const { user } = await initAnonymousAuth();
+          if (user?.id) {
+            setAuthUid(user.id);
+            authUidRef.current = user.id;
+            const refreshed = await supabase.auth.getSession();
+            session = refreshed.data.session;
+          }
+        } catch {}
+      }
+      const senderUid = session?.user?.id || authUidRef.current;
+      if (!senderUid) {
+        console.error('[NOCTURNE Chat] Message delivery failed: no active auth session.');
         setAudioError('You must have an active session to send chat messages.');
-        return;
+        return false;
+      }
+      if (!authUidRef.current) {
+        authUidRef.current = senderUid;
       }
 
       const newMsgId = `c-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`;
-      const isHost = currentRoomRef.current.host?.id === session.user.id;
+      const isHostSender = currentRoomRef.current.host?.id === senderUid;
+      const stickyRole =
+        promotedRolesRef.current.get(senderUid) || promotedRolesRef.current.get(clientId);
+      const memberRole = membersRef.current.find(
+        (m) => m.id === senderUid || m.id === clientId || (clientNameRef.current && m.name === clientNameRef.current)
+      )?.role;
+      const isAdminSender = !isHostSender && (
+        stickyRole === 'cohost' || stickyRole === 'admin' || memberRole === 'cohost' || memberRole === 'admin'
+      );
+      const senderRole: UserProfile['role'] = isHostSender ? 'host' : isAdminSender ? 'cohost' : 'listener';
       const nowIso = new Date().toISOString();
 
       const newMsg: ChatMessage = {
         id: newMsgId,
         user: {
-          id: session.user.id,
-          name: clientName,
-          role: isHost ? 'host' : 'listener',
+          id: senderUid,
+          name: clientNameRef.current || clientName,
+          role: senderRole,
           isListening: true,
           joinedAt: 'Just now',
         },
-        text: text.trim(),
+        text: trimmedText,
         timestamp: nowIso,
         createdAt: nowIso,
       };
 
       // STRICT PERSISTENCE: Write to PostgreSQL before treating as sent (retry once if session/membership expired)
-      let { error: insertError } = await supabase.from('chat_messages').insert({
+      // Return server created_at & user_role so Realtime peer broadcasts share Postgres clock ordering (zero NTP skew)
+      const insertPayload = {
         id: newMsgId,
         room_id: currentRoomRef.current.id,
-        user_id: session.user.id,
+        user_id: senderUid,
         user_name: clientNameRef.current || clientName,
-        text: text.trim(),
-      });
+        text: trimmedText,
+      };
+      const initialInsert = await supabase
+        .from('chat_messages')
+        .insert(insertPayload)
+        .select('created_at, user_role')
+        .maybeSingle();
+      let insertError = initialInsert.error;
+      let persistedMeta: { created_at?: string; user_role?: UserProfile['role'] } | null = initialInsert.data as any;
 
       if (insertError) {
         try {
           await supabase.auth.refreshSession();
           await supabase.rpc('touch_room_membership', {
             p_room_id: currentRoomRef.current.id,
-            p_user_id: session.user.id,
+            p_user_id: senderUid,
             p_display_name: clientNameRef.current || clientName || 'Anonymous Listener',
-            p_role: isHost ? 'host' : 'listener',
+            p_role: senderRole,
             p_is_active: true,
           });
-          const retryRes = await supabase.from('chat_messages').insert({
-            id: newMsgId,
-            room_id: currentRoomRef.current.id,
-            user_id: session.user.id,
-            user_name: clientNameRef.current || clientName,
-            text: text.trim(),
-          });
+          const retryRes = await supabase
+            .from('chat_messages')
+            .insert(insertPayload)
+            .select('created_at, user_role')
+            .maybeSingle();
           insertError = retryRes.error;
+          if (!retryRes.error && retryRes.data) {
+            persistedMeta = retryRes.data as any;
+          }
         } catch (e) {}
       }
 
       if (insertError) {
-        console.warn('[NOCTURNE Chat] Message delivery failed:', insertError.message);
+        console.error('[NOCTURNE Chat] Message delivery failed:', insertError.message, insertError);
         setAudioError('Failed to send message: ' + insertError.message);
-        // Keep message visible with failed indicator rather than silently dropping it
-        setChatMessages((prev) => [...prev, { ...newMsg, text: `${newMsg.text} (failed to send)`, failed: true } as any]);
-        return;
+        const failedMsg: ChatMessage = {
+          ...newMsg,
+          text: `${trimmedText} (failed to send)`,
+          failed: true,
+          retryText: trimmedText,
+          errorMessage: insertError.message,
+        };
+        setChatMessages((prev) =>
+          mergeAndSortChatMessages(
+            options?.replaceId ? prev.filter((m) => m.id !== options.replaceId) : prev,
+            [failedMsg]
+          )
+        );
+        return false;
       }
 
-      // Append to local state only after successful database insert
-      setChatMessages((prev) => [...prev, newMsg]);
+      const confirmedMsg: ChatMessage = {
+        ...newMsg,
+        timestamp: persistedMeta?.created_at || newMsg.timestamp,
+        createdAt: persistedMeta?.created_at || newMsg.createdAt,
+        user: {
+          ...newMsg.user,
+          role: persistedMeta?.user_role || newMsg.user.role,
+        },
+      };
+
+      // Append to local state in chronological order after successful database insert
+      setChatMessages((prev) =>
+        mergeAndSortChatMessages(
+          options?.replaceId ? prev.filter((m) => m.id !== options.replaceId) : prev,
+          [confirmedMsg]
+        )
+      );
 
       // Broadcast notification to peers
       lastTypingSentAtRef.current = 0;
@@ -3943,7 +4039,7 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
             event: 'typing',
             payload: {
               type: 'typing',
-              senderId: session.user.id,
+              senderId: senderUid,
               clientId,
               name: clientNameRef.current || clientName,
               active: false,
@@ -3954,10 +4050,11 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
           .send({
             type: 'broadcast',
             event: 'chat_message',
-            payload: { message: newMsg, eventId: newMsg.id, senderId: session.user.id },
+            payload: { message: confirmedMsg, eventId: confirmedMsg.id, senderId: senderUid },
           })
           .catch(() => {});
       }
+      return true;
     } else {
       // Local development mode fallback
       const nowIso = new Date().toISOString();
@@ -3970,13 +4067,27 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
           isListening: true,
           joinedAt: 'Just now',
         },
-        text: text.trim(),
+        text: trimmedText,
         timestamp: nowIso,
         createdAt: nowIso,
       };
-      setChatMessages((prev) => [...prev, newMsg]);
+      setChatMessages((prev) =>
+        mergeAndSortChatMessages(
+          options?.replaceId ? prev.filter((m) => m.id !== options.replaceId) : prev,
+          [newMsg]
+        )
+      );
       dispatchServerAction({ type: 'CHAT_MESSAGE', message: newMsg });
+      return true;
     }
+  };
+
+  const retryChatMessage = async (messageId: string): Promise<boolean> => {
+    const target = chatMessagesRef.current.find((m) => m.id === messageId);
+    if (!target) return false;
+    const rawText = (target.retryText || target.text.replace(/\s*\(failed to send\)$/i, '')).trim();
+    if (!rawText) return false;
+    return sendChatMessage(rawText, { replaceId: messageId });
   };
 
   const triggerReaction = (emoji: string) => {
@@ -4211,7 +4322,7 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
           }
           return next;
         });
-        setChatMessages(Array.isArray(data.chatMessages) ? data.chatMessages : []);
+        setChatMessages(mergeAndSortChatMessages(Array.isArray(data.chatMessages) ? data.chatMessages : [], []));
 
         // Ensure every guest listener upserts their room_memberships row immediately on room join
         if (isSupabaseConfigured() && authUidRef.current && data.room?.id) {
@@ -4648,12 +4759,7 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
           createdAt: new Date().toISOString(),
           isSystem: true,
         };
-        setChatMessages((prev) => {
-          if (prev.some((m) => m.text === sysMsg.text && Math.abs(new Date(m.timestamp).getTime() - Date.now()) < 5000)) {
-            return prev;
-          }
-          return [...prev, sysMsg];
-        });
+        setChatMessages((prev) => mergeAndSortChatMessages(prev, [sysMsg]));
 
         return { success: true };
       } catch (err: any) {
@@ -4768,12 +4874,7 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
           createdAt: new Date().toISOString(),
           isSystem: true,
         };
-        setChatMessages((prev) => {
-          if (prev.some((m) => m.text === sysMsg.text && Math.abs(new Date(m.timestamp).getTime() - Date.now()) < 5000)) {
-            return prev;
-          }
-          return [...prev, sysMsg];
-        });
+        setChatMessages((prev) => mergeAndSortChatMessages(prev, [sysMsg]));
 
         return { success: true, role: nextRole };
       } catch (err: any) {
@@ -5333,6 +5434,7 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         addTrackToQueue,
         removeTrack,
         sendChatMessage,
+        retryChatMessage,
         triggerReaction,
         switchRoom,
         createRoom,
