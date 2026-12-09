@@ -3,7 +3,7 @@ import { Room, Track, UserProfile, ChatMessage, ReactionBurst, GraphicsQuality, 
 import { FEATURED_ROOMS, INITIAL_TRACKS } from '@/lib/mockData';
 import { initAnonymousAuth, isSupabaseConfigured, supabase } from '@/lib/supabase';
 import { validateAudioBuffer } from '@/lib/audioValidation';
-import { StarterTape, sampleFreshRoomQueue } from '@/data/starterTapes';
+import { STARTER_TAPES, StarterTape, sampleFreshRoomQueue } from '@/data/starterTapes';
 import {
   SavedRoomEntry,
   loadSavedRooms,
@@ -16,6 +16,14 @@ import {
   isValidListenerPass,
   normalizeListenerPass,
 } from '@/lib/savedRooms';
+import {
+  SavedPlaylistEntry,
+  SavedPlaylistSourceProvider,
+  loadSavedPlaylists,
+  upsertSavedPlaylist,
+  removeSavedPlaylist,
+  mergeSavedPlaylists,
+} from '@/lib/savedPlaylists';
 import {
   InFlightSeek,
   PlaybackTimelineAnchor,
@@ -112,9 +120,16 @@ interface LoungeContextType {
   savedRooms: SavedRoomEntry[];
   isRoomSaved: (roomIdOrSlug?: string) => boolean;
   toggleSaveRoom: (room?: Room) => boolean;
+  unsaveRoom: (roomIdOrSlug: string) => void;
   toggleRoomVisibility: (roomId?: string, nextIsPublic?: boolean) => Promise<{ success: boolean; isPublic?: boolean; error?: string }>;
   adoptListenerPass: (code: string) => Promise<{ ok: boolean; error?: string; syncedCount?: number }>;
   refreshSavedRooms: (passOverride?: string) => Promise<number>;
+  // Persistent Reusable Saved Playlists
+  savedPlaylists: SavedPlaylistEntry[];
+  lastImportedPlaylistName: string | null;
+  saveCurrentQueueAsPlaylist: (name?: string, sourceProvider?: SavedPlaylistSourceProvider) => SavedPlaylistEntry | null;
+  deleteSavedPlaylist: (id: string) => void;
+  loadSavedPlaylistIntoQueue: (id: string) => Promise<number>;
   // Lightweight Realtime Typing Indicator
   typingUsers: Array<{ clientId: string; name: string }>;
   notifyTyping: (isTyping?: boolean) => void;
@@ -272,6 +287,48 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   const listenerPassRef = useRef<string>(listenerPass);
   listenerPassRef.current = listenerPass;
   const [savedRooms, setSavedRooms] = useState<SavedRoomEntry[]>([]);
+  const [savedPlaylists, setSavedPlaylists] = useState<SavedPlaylistEntry[]>([]);
+  const [lastImportedPlaylistName, setLastImportedPlaylistName] = useState<string | null>(null);
+  const lastImportedPlaylistNameRef = useRef<string | null>(null);
+
+  const syncUserMetadataPlaylistsBestEffort = useCallback((playlists: SavedPlaylistEntry[]) => {
+    if (!isSupabaseConfigured()) return;
+    const compact = playlists.slice(0, 20).map((pl) => ({
+      ...pl,
+      tracks: (pl.tracks || []).slice(0, 100).map((t) => ({
+        id: t.id,
+        title: t.title,
+        artist: t.artist,
+        youtubeId: t.youtubeId,
+        durationSeconds: t.durationSeconds,
+        albumArt: t.albumArt,
+        artworkId: t.artworkId,
+        sourceType: t.sourceType,
+      })),
+    }));
+    void supabase.auth.updateUser({ data: { nocturne_saved_playlists: compact } }).catch(() => {});
+  }, []);
+
+  const syncUserMetadataSavedRoomsBestEffort = useCallback((entries: SavedRoomEntry[]) => {
+    if (!isSupabaseConfigured()) return;
+    const compact = entries.slice(0, 40).map((r) => ({
+      id: r.id,
+      slug: r.slug,
+      title: r.title,
+      mood: r.mood,
+      vibeTag: r.vibeTag,
+      isPublic: r.isPublic,
+      trackCount: r.trackCount,
+      updatedAt: r.updatedAt,
+      coverUrl: r.coverUrl,
+      isOwned: r.isOwned,
+      createdByMe: r.createdByMe,
+      hostId: r.hostId,
+      hostName: r.hostName,
+      isCurated: r.isCurated,
+    }));
+    void supabase.auth.updateUser({ data: { nocturne_saved_rooms: compact } }).catch(() => {});
+  }, []);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -279,6 +336,7 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     setListenerPassState(pass);
     listenerPassRef.current = pass;
     setSavedRooms(loadSavedRooms());
+    setSavedPlaylists(loadSavedPlaylists());
     try {
       const stored = sessionStorage.getItem('nocturne_auth_uid');
       if (stored) setAuthUid(stored);
@@ -293,6 +351,10 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       .then(({ user }) => {
         if (isCancelled || !user?.id) return;
         setAuthUid(user.id);
+        const metaPlaylists = (user as any)?.user_metadata?.nocturne_saved_playlists;
+        if (Array.isArray(metaPlaylists) && metaPlaylists.length > 0) {
+          setSavedPlaylists(mergeSavedPlaylists(metaPlaylists, loadSavedPlaylists()));
+        }
         try {
           sessionStorage.setItem('nocturne_auth_uid', user.id);
         } catch (e) {}
@@ -342,18 +404,43 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       }
       const data = await res.json().catch(() => ({}));
       const serverList: SavedRoomEntry[] = Array.isArray(data?.rooms)
-        ? data.rooms.map((r: Room) => ({
-            id: r.id,
-            slug: r.slug,
-            title: r.title,
-            mood: r.mood || r.vibeTag,
-            vibeTag: r.vibeTag,
-            isPublic: r.isPublic !== false && !r.isPrivate,
-            trackCount: typeof r.trackCount === 'number' ? r.trackCount : 0,
-            updatedAt: r.updatedAt || new Date().toISOString(),
-            coverUrl: r.artworkUrl,
-            isOwned: true,
-          }))
+        ? data.rooms.map((r: Room) => {
+            const isCuratedMix = STARTER_TAPES.some(
+              (t) =>
+                t.id === r.slug ||
+                t.title.trim().toLowerCase() === (r.title || '').trim().toLowerCase()
+            );
+            const activeUserId = authUidRef.current || clientId;
+            const matchesPass = Boolean(
+              activePass &&
+                activePass !== 'NCT-0000-0000' &&
+                r.listenerPass &&
+                r.listenerPass === activePass
+            );
+            const isCreator =
+              !isCuratedMix &&
+              (Boolean(
+                activeUserId &&
+                  (r.host?.id === activeUserId || r.ownerUserId === activeUserId)
+              ) ||
+                matchesPass);
+            return {
+              id: r.id,
+              slug: r.slug,
+              title: r.title,
+              mood: r.mood || r.vibeTag,
+              vibeTag: r.vibeTag,
+              isPublic: r.isPublic !== false && !r.isPrivate,
+              trackCount: typeof r.trackCount === 'number' ? r.trackCount : 0,
+              updatedAt: r.updatedAt || new Date().toISOString(),
+              coverUrl: r.artworkUrl,
+              isOwned: isCreator,
+              createdByMe: isCreator,
+              hostId: r.host?.id,
+              hostName: isCuratedMix ? 'Nocturne Curated' : r.host?.name,
+              isCurated: isCuratedMix,
+            };
+          })
         : [];
       const merged = mergeServerAndLocalSavedRooms(serverList, local);
       setSavedRooms(merged);
@@ -3549,6 +3636,8 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   const emitPlaylistImportNotice = async (importedCount: number, playlistName: string) => {
     if (importedCount <= 0) return;
     const cleanName = (playlistName || 'Playlist').trim().slice(0, 80);
+    lastImportedPlaylistNameRef.current = cleanName;
+    setLastImportedPlaylistName(cleanName);
     const senderName = (clientNameRef.current || clientName || 'Listener').trim();
     await sendChatMessage(
       `${senderName} imported ${importedCount} ${importedCount === 1 ? 'track' : 'tracks'} from ${cleanName}`
@@ -4399,6 +4488,9 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
       try {
         const requestHeaders: Record<string, string> = {};
+        if (listenerPassRef.current && listenerPassRef.current !== 'NCT-0000-0000') {
+          requestHeaders['x-nocturne-listener-pass'] = listenerPassRef.current;
+        }
         if (isSupabaseConfigured()) {
           try {
             let { data: { session } } = await supabase.auth.getSession();
@@ -4473,7 +4565,7 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         }
         setProgressSeconds(Math.floor(initialProgress));
         progressSecondsRef.current = initialProgress;
-        if (isYouTubeActiveRef.current && ytPlayerRef.current && typeof ytPlayerRef.current.seekTo === 'function') {
+        if (!isAlreadyActive && isYouTubeActiveRef.current && ytPlayerRef.current && typeof ytPlayerRef.current.seekTo === 'function') {
           try {
             ytPlayerRef.current.seekTo(initialProgress, true);
           } catch (e) {}
@@ -4534,7 +4626,12 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
           }
           return next;
         });
-        setChatMessages(mergeAndSortChatMessages(Array.isArray(data.chatMessages) ? data.chatMessages : [], []));
+        setChatMessages((prev) =>
+          mergeAndSortChatMessages(
+            Array.isArray(data.chatMessages) ? data.chatMessages : [],
+            isAlreadyActive ? prev : []
+          )
+        );
 
         // Ensure every guest listener upserts their room_memberships row immediately on room join
         if (isSupabaseConfigured() && authUidRef.current && data.room?.id) {
@@ -4690,21 +4787,7 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     }
     const newRoom = result.room as Room;
 
-    // Persist newly created room (Public or Private) into My Rooms automatically
-    const updatedSaved = upsertSavedRoom({
-      id: newRoom.id,
-      slug: newRoom.slug,
-      title: newRoom.title,
-      mood: newRoom.mood || newRoom.vibeTag,
-      vibeTag: newRoom.vibeTag,
-      isPublic: newRoom.isPublic !== false && !newRoom.isPrivate,
-      trackCount: typeof newRoom.trackCount === 'number' ? newRoom.trackCount : queue.length,
-      updatedAt: new Date().toISOString(),
-      coverUrl: newRoom.artworkUrl,
-      isOwned: true,
-    });
-    setSavedRooms(updatedSaved);
-
+    // Rooms start Unsaved by default (opt-in saving only when user clicks Save Room).
     setRooms((prev) => {
       const filtered = prev.filter((r) => r.slug !== newRoom.slug);
       const shouldListPublic = newRoom.isPublic !== false && !newRoom.isPrivate;
@@ -4778,6 +4861,11 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       description: tape.subtitle,
       artworkId,
     });
+    newRoom.isCurated = true;
+    setCurrentRoom((prev) => (prev.id === newRoom.id ? { ...prev, isCurated: true } : prev));
+    if (currentRoomRef.current.id === newRoom.id) {
+      currentRoomRef.current = { ...currentRoomRef.current, isCurated: true };
+    }
 
     // Dynamically sample and shuffle 12 tracks from the mood vault (~45-60 mins)
     const sampledTracks = sampleFreshRoomQueue(tape.id || tape.mood, 12);
@@ -4808,8 +4896,48 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     const room = currentRoomRef.current;
     if (!room || !room.id || room.isFeatured) return false;
     const activeUserId = authUidRef.current || clientId;
-    const isHost = Boolean(room.host?.id && room.host.id === activeUserId);
+    const isHost = Boolean(
+      room.host?.id &&
+        (room.host.id === activeUserId ||
+          (room.listenerPass &&
+            listenerPassRef.current !== 'NCT-0000-0000' &&
+            room.listenerPass === listenerPassRef.current))
+    );
     if (!isHost) return false;
+
+    const roomIsSaved = savedRooms.some(
+      (entry) => entry.slug === room.slug || entry.id === room.id
+    );
+
+    // If room is Saved, refresh its snapshot track count & artwork before clearing local queue
+    if (roomIsSaved) {
+      const isCuratedMix = Boolean(
+        room.isCurated ||
+          STARTER_TAPES.some(
+            (t) =>
+              t.id === room.slug ||
+              t.title.trim().toLowerCase() === (room.title || '').trim().toLowerCase()
+          )
+      );
+      const isCreatedByMe = !isCuratedMix && Boolean(room.host?.id === activeUserId);
+      const snapshotList = upsertSavedRoom({
+        id: room.id,
+        slug: room.slug,
+        title: room.title,
+        mood: room.mood || room.vibeTag,
+        vibeTag: room.vibeTag,
+        isPublic: room.isPublic !== false && !room.isPrivate,
+        trackCount: queueRef.current.length,
+        updatedAt: new Date().toISOString(),
+        coverUrl: queueRef.current[0]?.albumArt || room.artworkUrl,
+        isOwned: isCreatedByMe,
+        createdByMe: isCreatedByMe,
+        hostId: room.host?.id,
+        hostName: isCuratedMix ? 'Nocturne Curated' : room.host?.name,
+        isCurated: isCuratedMix,
+      });
+      setSavedRooms(snapshotList);
+    }
 
     // 1. Broadcast room_ended event to peers
     if (realtimeChannelRef.current) {
@@ -4822,19 +4950,31 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       } catch (e) {}
     }
 
-    // 2. Delete room from Supabase or server API
-    if (isSupabaseConfigured()) {
-      try {
-        const { error } = await supabase.from('rooms').delete().eq('id', room.id);
-        if (error) console.warn('[NOCTURNE Room] Delete error:', error.message);
-      } catch (e) {}
-    } else {
-      try {
-        await fetch(`/api/rooms/${encodeURIComponent(room.id)}/end`, { method: 'POST' });
-      } catch (e) {}
-    }
+    // 2. Mark room dormant (is_active = false) instead of hard-deleting so Saved Rooms remain relaunchable
+    try {
+      const headers: Record<string, string> = {
+        'Content-Type': 'application/json',
+      };
+      if (listenerPassRef.current && listenerPassRef.current !== 'NCT-0000-0000') {
+        headers['x-nocturne-listener-pass'] = listenerPassRef.current;
+      }
+      if (isSupabaseConfigured()) {
+        const { data: { session } } = await supabase.auth.getSession();
+        if (session?.access_token) {
+          headers['Authorization'] = `Bearer ${session.access_token}`;
+        }
+      }
+      await fetch(`/api/rooms/${encodeURIComponent(room.id)}/end`, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ isSaved: roomIsSaved }),
+      });
+    } catch (e) {}
 
-    // 3. Stop local playback and fully clear room-scoped state
+    // 3. Remove from live All Rooms list while keeping Saved Rooms intact
+    setRooms((prev) => prev.filter((r) => r.id !== room.id && r.slug !== room.slug));
+
+    // 4. Stop local playback and fully clear room-scoped state
     if (audioRef.current) {
       audioRef.current.pause();
       audioRef.current.removeAttribute('src');
@@ -4851,6 +4991,8 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     currentTrackIndexRef.current = -1;
     setCurrentRoom(EMPTY_ROOM);
     currentRoomRef.current = EMPTY_ROOM;
+    setLastImportedPlaylistName(null);
+    lastImportedPlaylistNameRef.current = null;
     setMembers([]);
     promotedRolesRef.current.clear();
     if (deltaDebounceTimerRef.current) {
@@ -4862,7 +5004,7 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     setRoomLoadState('ended');
     clearLastVisitedRoom();
     return true;
-  }, [clientId]);
+  }, [clientId, savedRooms]);
 
   const promoteToHost = useCallback(
     async (targetUserId: string, targetUserName?: string): Promise<{ success: boolean; error?: string }> => {
@@ -5465,6 +5607,39 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     [savedRooms, currentRoom?.slug, currentRoom?.id]
   );
 
+  const persistRoomSaveFlagBestEffort = useCallback(async (roomIdOrSlug: string, saved: boolean) => {
+    try {
+      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+      if (listenerPassRef.current && listenerPassRef.current !== 'NCT-0000-0000') {
+        headers['x-nocturne-listener-pass'] = listenerPassRef.current;
+      }
+      if (isSupabaseConfigured()) {
+        const { data: { session } } = await supabase.auth.getSession();
+        if (session?.access_token) {
+          headers['Authorization'] = `Bearer ${session.access_token}`;
+        }
+      }
+      await fetch(`/api/rooms/${encodeURIComponent(roomIdOrSlug)}/save`, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ saved }),
+      });
+    } catch {
+      // ignore offline save sync error
+    }
+  }, []);
+
+  const unsaveRoom = useCallback(
+    (roomIdOrSlug: string) => {
+      if (!roomIdOrSlug) return;
+      const next = removeSavedRoom(roomIdOrSlug);
+      setSavedRooms(next);
+      syncUserMetadataSavedRoomsBestEffort(next);
+      void persistRoomSaveFlagBestEffort(roomIdOrSlug, false);
+    },
+    [persistRoomSaveFlagBestEffort, syncUserMetadataSavedRoomsBestEffort]
+  );
+
   const toggleSaveRoom = useCallback(
     (roomArg?: Room): boolean => {
       const targetRoom = roomArg || currentRoom;
@@ -5473,9 +5648,27 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         (entry) => entry.slug === targetRoom.slug || entry.id === targetRoom.id
       );
       if (already) {
-        setSavedRooms(removeSavedRoom(targetRoom.slug));
+        unsaveRoom(targetRoom.slug);
         return false;
       }
+      const isCuratedMix = Boolean(
+        targetRoom.isCurated ||
+          STARTER_TAPES.some(
+            (t) =>
+              t.id === targetRoom.slug ||
+              t.title.trim().toLowerCase() === (targetRoom.title || '').trim().toLowerCase()
+          )
+      );
+      const currentUid = authUidRef.current || clientId;
+      const isCreatedByMe =
+        !isCuratedMix &&
+        Boolean(
+          (targetRoom.host?.id && targetRoom.host.id === currentUid) ||
+            (targetRoom.ownerUserId && targetRoom.ownerUserId === currentUid) ||
+            (targetRoom.listenerPass &&
+              listenerPassRef.current !== 'NCT-0000-0000' &&
+              targetRoom.listenerPass === listenerPassRef.current)
+        );
       const next = upsertSavedRoom({
         id: targetRoom.id,
         slug: targetRoom.slug,
@@ -5485,13 +5678,99 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         isPublic: targetRoom.isPublic !== false && !targetRoom.isPrivate,
         trackCount: targetRoom.id === currentRoom?.id ? queue.length : (targetRoom.trackCount ?? 0),
         updatedAt: new Date().toISOString(),
-        coverUrl: targetRoom.artworkUrl || queue[0]?.albumArt,
-        isOwned: Boolean(targetRoom.host?.id === (authUid || clientId)),
+        coverUrl: queue[0]?.albumArt || targetRoom.artworkUrl,
+        isOwned: isCreatedByMe,
+        createdByMe: isCreatedByMe,
+        hostId: targetRoom.host?.id,
+        hostName: isCuratedMix ? 'Nocturne Curated' : targetRoom.host?.name,
+        isCurated: isCuratedMix,
       });
       setSavedRooms(next);
+      syncUserMetadataSavedRoomsBestEffort(next);
+      void persistRoomSaveFlagBestEffort(targetRoom.id || targetRoom.slug, true);
       return true;
     },
-    [currentRoom, savedRooms, queue, authUid, clientId]
+    [
+      currentRoom,
+      savedRooms,
+      queue,
+      clientId,
+      unsaveRoom,
+      persistRoomSaveFlagBestEffort,
+      syncUserMetadataSavedRoomsBestEffort,
+    ]
+  );
+
+  const saveCurrentQueueAsPlaylist = useCallback(
+    (nameArg?: string, sourceProviderArg?: SavedPlaylistSourceProvider): SavedPlaylistEntry | null => {
+      const currentQ = queueRef.current;
+      if (!currentQ || currentQ.length === 0) return null;
+      const resolvedName =
+        (nameArg || '').trim() ||
+        lastImportedPlaylistNameRef.current ||
+        currentRoomRef.current?.title ||
+        'Nocturne Mix';
+      const inferredProvider: SavedPlaylistSourceProvider =
+        sourceProviderArg ||
+        (currentQ.every((t) => t.sourceType === 'youtube' || Boolean(t.youtubeId))
+          ? 'youtube'
+          : 'mixed');
+      const cover =
+        currentQ[0]?.albumArt ||
+        (currentQ[0]?.youtubeId
+          ? `https://i.ytimg.com/vi/${currentQ[0].youtubeId}/hqdefault.jpg`
+          : '/artwork/noc-01.svg');
+      const entry: SavedPlaylistEntry = {
+        id: `pl-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
+        name: resolvedName.slice(0, 80),
+        sourceProvider: inferredProvider,
+        trackCount: currentQ.length,
+        coverArt: cover,
+        tracks: currentQ.slice(0, 250),
+        createdAt: new Date().toISOString(),
+      };
+      const next = upsertSavedPlaylist(entry);
+      setSavedPlaylists(next);
+      syncUserMetadataPlaylistsBestEffort(next);
+      return entry;
+    },
+    [syncUserMetadataPlaylistsBestEffort]
+  );
+
+  const deleteSavedPlaylist = useCallback(
+    (id: string) => {
+      const next = removeSavedPlaylist(id);
+      setSavedPlaylists(next);
+      syncUserMetadataPlaylistsBestEffort(next);
+    },
+    [syncUserMetadataPlaylistsBestEffort]
+  );
+
+  const loadSavedPlaylistIntoQueue = useCallback(
+    async (id: string): Promise<number> => {
+      const target = savedPlaylists.find((p) => p.id === id);
+      if (!target || !Array.isArray(target.tracks) || target.tracks.length === 0) return 0;
+      const remainingSlots = Math.max(0, 250 - queueRef.current.length);
+      if (remainingSlots === 0) {
+        setAudioError('Room queue capacity reached (maximum 250 tracks).');
+        return 0;
+      }
+      const batch = target.tracks.slice(0, remainingSlots).map((t) => ({
+        title: t.title,
+        artist: t.artist,
+        youtubeId: t.youtubeId,
+        durationSeconds: t.durationSeconds,
+        albumArt: t.albumArt,
+        artworkId: t.artworkId,
+        sourceType: t.sourceType || (t.youtubeId ? 'youtube' : 'specimen'),
+      }));
+      const added = await addTracksBatch(batch, { silent: true });
+      if (added > 0) {
+        await emitPlaylistImportNotice(added, target.name);
+      }
+      return added;
+    },
+    [savedPlaylists]
   );
 
   const toggleRoomVisibility = useCallback(
@@ -5669,9 +5948,15 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         savedRooms,
         isRoomSaved: isRoomSavedCheck,
         toggleSaveRoom,
+        unsaveRoom,
         toggleRoomVisibility,
         adoptListenerPass,
         refreshSavedRooms,
+        savedPlaylists,
+        lastImportedPlaylistName,
+        saveCurrentQueueAsPlaylist,
+        deleteSavedPlaylist,
+        loadSavedPlaylistIntoQueue,
         typingUsers,
         notifyTyping,
       }}

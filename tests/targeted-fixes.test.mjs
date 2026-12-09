@@ -719,3 +719,63 @@ test('CHUNKED PROGRESSIVE PLAYLIST IMPORT (SPOTIFY PLAYLIST/ALBUM/TRACK, YOUTUBE
   assert.match(socialDock, /imported \\d\+ tracks/);
   assert.match(queueMigration, /v_total >= 250/);
 });
+
+test('UNIFIED ROOM LIFECYCLE, OPT-IN SAVING, REUSABLE PLAYLISTS, MINIMIZED BADGES, & DORMANT RELAUNCH', () => {
+  const card = readFileSync('src/components/rooms/RoomDirectoryCard.tsx', 'utf8');
+  const roomsPage = readFileSync('src/pages/rooms.tsx', 'utf8');
+  const liveGrid = readFileSync('src/components/home/LiveLoungesGrid.tsx', 'utf8');
+  const hero = readFileSync('src/components/home/HeroSection.tsx', 'utf8');
+  const lounge = readFileSync('src/context/LoungeContext.tsx', 'utf8');
+  const roomPage = readFileSync('src/pages/room/[id].tsx', 'utf8');
+  const queueDock = readFileSync('src/components/lounge/QueueDock.tsx', 'utf8');
+  const playlistsLib = readFileSync('src/lib/savedPlaylists.ts', 'utf8');
+  const myRoomsApi = readFileSync('src/pages/api/rooms/my.ts', 'utf8');
+  const saveApi = readFileSync('src/pages/api/rooms/[id]/save.ts', 'utf8');
+  const endApi = readFileSync('src/pages/api/rooms/[id]/end.ts', 'utf8');
+  const stateApi = readFileSync('src/pages/api/rooms/[id]/state.ts', 'utf8');
+  const dormancyMigration = readFileSync('supabase/migrations/20261212_room_dormancy_and_playlists.sql', 'utf8');
+
+  // 1. Minimized-room directory badge replaces Tune In with Hosting · Return / In Room · Return
+  assert.match(card, /Hosting · Return/);
+  assert.match(card, /In Room · Return/);
+  assert.match(card, /isCurrentActive/);
+  assert.match(roomsPage, /activeSessionRole=\{isMinimizedHere/);
+  assert.match(liveGrid, /activeSessionRole=\{isCurrentActive/);
+  assert.match(hero, /Hosting · Return/);
+  assert.match(hero, /In Room · Return/);
+
+  // 2. Opt-in saving only (no auto-save on createRoom) + accurate creator attribution + Remove/Copy Link
+  const createRoomBlock = lounge.slice(
+    lounge.indexOf('const createRoom = async'),
+    lounge.indexOf('const launchStarterTape = async')
+  );
+  assert.doesNotMatch(createRoomBlock, /upsertSavedRoom/);
+  assert.match(myRoomsApi, /\.eq\('is_saved', true\)/);
+  assert.match(saveApi, /is_saved:\s*saved/);
+  assert.match(roomsPage, /Nocturne Curated/);
+  assert.match(roomsPage, /Created by You/);
+  assert.match(roomsPage, /unsaveRoom\(/);
+  assert.match(roomsPage, />Remove</);
+  assert.match(roomsPage, /Copy Link for /);
+
+  // 3. Reusable Saved Playlists store & QueueDock UI
+  assert.match(playlistsLib, /nocturne_saved_playlists_v1/);
+  assert.match(lounge, /saveCurrentQueueAsPlaylist\s*:/);
+  assert.match(lounge, /loadSavedPlaylistIntoQueue\s*:/);
+  assert.match(lounge, /deleteSavedPlaylist\s*:/);
+  assert.match(lounge, /leaveRoom\s*:/);
+  assert.match(queueDock, /Save Playlist/);
+  assert.match(queueDock, /Saved Playlists/);
+  assert.match(queueDock, /Load to Queue/);
+
+  // 4. 3-way exit, End Room modal with Save queue checkbox, & cross-device dormant relaunch
+  assert.match(roomPage, /Save queue as playlist before ending/);
+  assert.match(roomPage, /End Session/);
+  assert.match(roomPage, /Public · Listed in Lobby when live/);
+  assert.match(roomPage, /Private · Link-only access/);
+  assert.match(endApi, /is_active:\s*false/);
+  assert.match(stateApi, /reactivate_dormant_room/);
+  assert.match(stateApi, /claim_room_access_with_pass/);
+  assert.match(dormancyMigration, /reactivate_dormant_room/);
+  assert.match(dormancyMigration, /claim_room_access_with_pass/);
+});

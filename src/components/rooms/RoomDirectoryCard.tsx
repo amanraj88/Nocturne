@@ -11,6 +11,8 @@ interface RoomDirectoryCardProps {
   coverUrl: string | null;
   footerMeta: React.ReactNode;
   ctaLabel: string;
+  activeSessionRole?: 'host' | 'listener' | null;
+  secondaryActions?: React.ReactNode;
   isLoading?: boolean;
   disabled?: boolean;
   onSelect: () => void;
@@ -27,11 +29,14 @@ export const RoomDirectoryCard: React.FC<RoomDirectoryCardProps> = ({
   coverUrl,
   footerMeta,
   ctaLabel,
+  activeSessionRole = null,
+  secondaryActions,
   isLoading = false,
   disabled = false,
   onSelect,
   ctaClassName = 'btn-nocturne-glass',
 }) => {
+  const isCurrentActive = activeSessionRole === 'host' || activeSessionRole === 'listener';
   return (
     <article
       role="button"
@@ -48,7 +53,16 @@ export const RoomDirectoryCard: React.FC<RoomDirectoryCardProps> = ({
       <div>
         {/* Status & Category Header */}
         <div className="flex items-center justify-between min-w-0 gap-2">
-          {isLive && listenerCount > 0 ? (
+          {isCurrentActive ? (
+            <span className="text-[11px] font-medium text-[#10B981] flex items-center gap-1.5 font-mono shrink-0">
+              <span className="inline-flex items-end gap-[2px] h-3" aria-hidden="true">
+                <span className="w-[2px] h-2 bg-[#10B981] rounded-full animate-pulse" />
+                <span className="w-[2px] h-3 bg-[#10B981] rounded-full animate-pulse [animation-delay:150ms]" />
+                <span className="w-[2px] h-1.5 bg-[#10B981] rounded-full animate-pulse [animation-delay:300ms]" />
+              </span>
+              {activeSessionRole === 'host' ? 'HOSTING LIVE' : 'IN ROOM'}
+            </span>
+          ) : isLive && listenerCount > 0 ? (
             <span className="text-[11px] font-medium text-[#10B981] flex items-center gap-1.5 font-mono shrink-0">
               <span className="w-1.5 h-1.5 rounded-full bg-[#10B981] animate-pulse" />
               LIVE · {listenerCount} listening
@@ -121,30 +135,44 @@ export const RoomDirectoryCard: React.FC<RoomDirectoryCardProps> = ({
         </div>
       </div>
 
-      {/* Aligned Footer: Track/Listener Metadata + Smoked-Glass Pill CTA */}
-      <div className="mt-5 flex items-center justify-between gap-3 min-w-0">
+      {/* Aligned Footer: Track/Listener Metadata + Actions + Smoked-Glass Pill CTA */}
+      <div className="mt-5 flex items-center justify-between gap-2 min-w-0">
         <div className="text-xs text-zinc-600 dark:text-[#9B96A9] flex items-center gap-1.5 min-w-0 truncate font-mono">
           {isLive && <Users className="w-3.5 h-3.5 shrink-0" />}
           <span className="truncate">{footerMeta}</span>
         </div>
-        <button
-          type="button"
-          onClick={(e) => {
-            e.stopPropagation();
-            onSelect();
-          }}
-          disabled={disabled}
-          className={`${ctaClassName} rounded-full px-4 py-1.5 text-xs font-medium inline-flex items-center justify-center gap-1.5 transition-all disabled:opacity-50 shrink-0`}
-        >
-          {isLoading ? (
-            <>
-              <Loader2 className="w-3 h-3 animate-spin text-current" />
-              <span>Opening...</span>
-            </>
-          ) : (
-            <span>{ctaLabel}</span>
-          )}
-        </button>
+        <div className="flex items-center gap-1.5 shrink-0">
+          {secondaryActions}
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              onSelect();
+            }}
+            disabled={disabled}
+            className={`${ctaClassName} rounded-full px-4 py-1.5 text-xs font-medium inline-flex items-center justify-center gap-1.5 transition-all disabled:opacity-50 shrink-0 ${
+              isCurrentActive ? 'border-emerald-500/40 text-emerald-600 dark:text-emerald-300' : ''
+            }`}
+          >
+            {isLoading ? (
+              <>
+                <Loader2 className="w-3 h-3 animate-spin text-current" />
+                <span>Opening...</span>
+              </>
+            ) : isCurrentActive ? (
+              <>
+                <span className="inline-flex items-end gap-[1.5px] h-2.5 shrink-0" aria-hidden="true">
+                  <span className="w-[2px] h-1.5 bg-emerald-400 rounded-full animate-pulse" />
+                  <span className="w-[2px] h-2.5 bg-emerald-400 rounded-full animate-pulse [animation-delay:150ms]" />
+                  <span className="w-[2px] h-1 bg-emerald-400 rounded-full animate-pulse [animation-delay:300ms]" />
+                </span>
+                <span>{activeSessionRole === 'host' ? 'Hosting · Return' : 'In Room · Return'}</span>
+              </>
+            ) : (
+              <span>{ctaLabel}</span>
+            )}
+          </button>
+        </div>
       </div>
     </article>
   );

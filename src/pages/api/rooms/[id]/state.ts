@@ -28,9 +28,26 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         global: { headers: bearerToken ? { Authorization: `Bearer ${bearerToken}` } : {} },
         auth: { persistSession: false, autoRefreshToken: false },
       });
+      const rawPass =
+        (typeof req.headers['x-nocturne-listener-pass'] === 'string' && req.headers['x-nocturne-listener-pass']) ||
+        '';
+      const normalizedPass = rawPass.trim().toUpperCase();
+      const listenerPass = /^NCT-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(normalizedPass) ? normalizedPass : '';
+
+      if (bearerToken && listenerPass) {
+        try {
+          await client.rpc('claim_room_access_with_pass', {
+            p_slug_or_id: id,
+            p_listener_pass: listenerPass,
+          });
+        } catch {
+          // ignore if migration/function unavailable
+        }
+      }
+
       const { data: dbRoom, error: roomError } = await client
         .from('rooms')
-        .select('id,slug,title,vibe_tag,description,artwork_id,ambient_color,accent_color,mode,is_private,host_id,host_name,created_at')
+        .select('id,slug,title,vibe_tag,description,artwork_id,ambient_color,accent_color,mode,is_private,is_public,is_active,is_saved,mood,owner_user_id,listener_pass,host_id,host_name,created_at')
         .or(`slug.eq.${id},id.eq.${id},id.eq.room-${id}`)
         .maybeSingle();
 
@@ -54,14 +71,16 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         return res.status(404).json({ error: `Room "${id}" not found` });
       }
 
-      // Check if room has expired or ended under the 5-minute grace period policy
+      // Check active status and transparently reactivate dormant persisted rooms on relaunch
+      let wasDormant = dbRoom.is_active === false;
       try {
         const { data: isActive, error: activeError } = await client.rpc('is_room_active', { p_room_id: dbRoom.id });
-        if (!activeError && isActive === false) {
-          return res.status(404).json({ error: `Room "${id}" has expired or closed.` });
+        if (!activeError && (isActive === false || dbRoom.is_active === false)) {
+          wasDormant = true;
+          await client.rpc('reactivate_dormant_room', { p_room_id: dbRoom.id });
         }
       } catch (e) {
-        // If RPC fails, fallback to allowing room access
+        // If RPC fails, continue returning persisted room state
       }
 
       // The visitor-scoped client applies the room RLS policies to every read.
@@ -135,7 +154,10 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         }
       } catch (e) {}
 
-      const room = mapDbRoomToRoom(dbRoom, activeListeners);
+      const room = {
+        ...mapDbRoomToRoom(dbRoom, activeListeners),
+        isActive: true,
+      };
       const queue = rawTracks.map((row) => {
         const mapped = mapDbTrackToTrack(row);
         if (row.storage_path && signedUrlMap.has(row.storage_path)) {
@@ -162,6 +184,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         playback,
         participants,
         chatMessages,
+        wasDormant,
       });
     } catch (err: any) {
       return res.status(503).json({ error: 'Database connection failed.' });
@@ -173,15 +196,21 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   if (!roomState) {
     return res.status(404).json({ error: `Room "${id}" not found` });
   }
+  const localWasDormant = roomState.room.isActive === false;
+  if (localWasDormant) {
+    roomManager.setRoomDormant(roomState.room.id, false);
+  }
 
   return res.status(200).json({
     room: {
       ...roomState.room,
+      isActive: true,
       listenerCount: roomState.participants.size,
     },
     queue: roomState.queue,
     playback: roomState.playback,
     participants: Array.from(roomState.participants.values()),
     chatMessages: roomState.chatMessages,
+    wasDormant: localWasDormant,
   });
 }

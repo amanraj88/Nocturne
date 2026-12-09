@@ -47,7 +47,7 @@ const getLiveRoomCover = (room: Room): string | null => {
 
 export const HeroSection: React.FC = () => {
   const router = useRouter();
-  const { currentRoom, rooms, setIsCreateRoomOpen, launchStarterTape } = useLounge();
+  const { currentRoom, isHost, rooms, setIsCreateRoomOpen, launchStarterTape } = useLounge();
   const [isMounted, setIsMounted] = useState(false);
   const [joinInput, setJoinInput] = useState('');
   const [isLaunching, setIsLaunching] = useState(false);
@@ -236,7 +236,18 @@ export const HeroSection: React.FC = () => {
                     href={`/room/${room.slug}`}
                     className="btn-nocturne-featured w-full h-10 rounded-full transition-all font-medium text-xs sm:text-sm flex items-center justify-center gap-1.5"
                   >
-                    <span>{room.listenerCount > 0 ? 'Join Session →' : 'Tune In →'}</span>
+                    {currentRoom?.id && (currentRoom.id === room.id || currentRoom.slug === room.slug) ? (
+                      <>
+                        <span className="inline-flex items-end gap-[2px] h-3 shrink-0" aria-hidden="true">
+                          <span className="w-[2px] h-2 bg-emerald-400 rounded-full animate-pulse" />
+                          <span className="w-[2px] h-3 bg-emerald-400 rounded-full animate-pulse [animation-delay:150ms]" />
+                          <span className="w-[2px] h-1.5 bg-emerald-400 rounded-full animate-pulse [animation-delay:300ms]" />
+                        </span>
+                        <span>{isHost ? 'Hosting · Return' : 'In Room · Return'}</span>
+                      </>
+                    ) : (
+                      <span>{room.listenerCount > 0 ? 'Join Session →' : 'Tune In →'}</span>
+                    )}
                   </Link>
                 </div>
               );

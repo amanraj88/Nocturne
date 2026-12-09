@@ -193,6 +193,7 @@ class RoomManager extends EventEmitter {
     Array.from(this.rooms.values()).forEach((state) => {
       const isPrivate = state.room.isPublic === false ? true : Boolean(state.room.isPrivate);
       if (!includePrivate && isPrivate) return;
+      if (!state.room.isFeatured && state.room.isActive === false) return;
       list.push({
         ...state.room,
         isPrivate,
@@ -426,6 +427,27 @@ class RoomManager extends EventEmitter {
     return true;
   }
 
+  public setRoomDormant(roomId: string, dormant = true): boolean {
+    const state = this.getRoomState(roomId);
+    if (!state) return false;
+    state.room.isActive = !dormant;
+    if (dormant) {
+      state.playback.isPlaying = false;
+      state.participants.clear();
+      this.emitRoomUpdate(state.room.id, { type: 'ROOM_ENDED' });
+    }
+    this.persistRooms();
+    return true;
+  }
+
+  public setRoomSaved(roomId: string, saved: boolean): boolean {
+    const state = this.getRoomState(roomId);
+    if (!state) return false;
+    state.room.isSaved = saved;
+    this.persistRooms();
+    return true;
+  }
+
   public deleteRoom(roomId: string): boolean {
     const state = this.getRoomState(roomId);
     if (!state) return false;
@@ -647,6 +669,7 @@ class RoomManager extends EventEmitter {
     const list: Room[] = [];
     Array.from(this.rooms.values()).forEach((state) => {
       if (state.room.isFeatured) return;
+      if (!state.room.isSaved) return;
       const matchesUser = Boolean(
         userId &&
         (state.room.host?.id === userId ||

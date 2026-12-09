@@ -61,6 +61,9 @@ export interface Room {
   trackCount?: number;
   updatedAt?: string;
   isFeatured?: boolean;
+  isActive?: boolean;
+  isSaved?: boolean;
+  isCurated?: boolean;
   mode: 'collaborative' | 'host-curated';
   currentTrackId: string;
   artworkId?: 'noc-01' | 'noc-02' | 'noc-03';

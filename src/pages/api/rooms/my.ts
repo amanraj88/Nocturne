@@ -61,9 +61,10 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     let rows: any[] = [];
     const richQuery = await admin
       .from('rooms')
-      .select('id,slug,title,vibe_tag,description,artwork_id,ambient_color,accent_color,is_private,is_public,mood,owner_user_id,listener_pass,host_id,host_name,created_at,updated_at,is_featured')
+      .select('id,slug,title,vibe_tag,description,artwork_id,ambient_color,accent_color,is_private,is_public,is_active,is_saved,mood,owner_user_id,listener_pass,host_id,host_name,created_at,updated_at,is_featured')
       .or(filters.join(','))
       .eq('is_featured', false)
+      .eq('is_saved', true)
       .order('updated_at', { ascending: false })
       .limit(50);
 
