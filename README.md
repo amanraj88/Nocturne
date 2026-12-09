@@ -1,4 +1,4 @@
-```markdown
+
 <div align="center">
 
 # NOCTURNE
@@ -125,4 +125,4 @@ node tests/sync-telemetry-benchmark.mjs
 node tests/live-browser-sync-benchmark.mjs
 ```
 
-```
+
