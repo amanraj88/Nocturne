@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useLounge } from '@/context/LoungeContext';
 import { formatTime, parseYouTubeVideoId } from '@/lib/utils';
-import { detectPlaylistUrl } from '@/lib/playlistParser';
+import { detectPlaylistUrl, type ExternalMediaKind } from '@/lib/playlistParser';
 import { sampleFreshRoomQueue } from '@/data/starterTapes';
 import { resolveMoodAtmosphere } from '@/lib/moodAtmospheres';
 import {
@@ -31,6 +31,7 @@ interface YouTubeSearchItem {
 interface PlaylistPreviewData {
   url: string;
   provider: 'spotify' | 'youtube';
+  kind: ExternalMediaKind;
   displayProvider: 'Spotify' | 'YouTube' | 'YT Music';
   playlistTitle: string;
   totalFound: number;
@@ -84,7 +85,6 @@ export const QueueDock: React.FC<{ embeddedMobileTab?: boolean }> = ({ embeddedM
   const [openTrackMenuId, setOpenTrackMenuId] = useState<string | null>(null);
   const [inputError, setInputError] = useState<string | null>(null);
   const [isQueueExpanded, setIsQueueExpanded] = useState(false);
-  const [isMobileDrawerOpen, setIsMobileDrawerOpen] = useState(false);
 
   // In-room YouTube search dropdown state
   const [searchResults, setSearchResults] = useState<YouTubeSearchItem[]>([]);
@@ -103,6 +103,7 @@ export const QueueDock: React.FC<{ embeddedMobileTab?: boolean }> = ({ embeddedM
   const [isFetchingPlaylist, setIsFetchingPlaylist] = useState(false);
   const [importProgress, setImportProgress] = useState<PlaylistImportProgress | null>(null);
   const playlistFetchAbortRef = useRef<AbortController | null>(null);
+  const inFlightPlaylistFetchRef = useRef<{ url: string; promise: Promise<PlaylistPreviewData | null> } | null>(null);
   const importAbortRef = useRef<AbortController | null>(null);
   const importCancelledRef = useRef(false);
 
@@ -477,9 +478,10 @@ export const QueueDock: React.FC<{ embeddedMobileTab?: boolean }> = ({ embeddedM
 
   const runYouTubeSearch = useCallback(async (query: string) => {
     const clean = query.trim();
-    if (clean.length < 2) {
+    if (clean.length < 2 || detectPlaylistUrl(clean) || parseYouTubeVideoId(clean)) {
       setSearchResults([]);
       setIsDropdownOpen(false);
+      setIsSearching(false);
       return;
     }
 
@@ -620,61 +622,107 @@ export const QueueDock: React.FC<{ embeddedMobileTab?: boolean }> = ({ embeddedM
     }
 
     const timer = setTimeout(() => {
-      void fetchPlaylistMetadata(trimmedComposerInput, detectedPlaylist.displayProvider);
-    }, 220);
+      void fetchPlaylistMetadata(
+        trimmedComposerInput,
+        detectedPlaylist.displayProvider,
+        detectedPlaylist.kind
+      );
+    }, 180);
 
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [trimmedComposerInput, Boolean(detectedPlaylist)]);
 
+  const handleComposerChange = (nextValue: string) => {
+    setYoutubeInputUrl(nextValue);
+    if (inputError) setInputError(null);
+    const trimmed = nextValue.trim();
+    if (detectPlaylistUrl(trimmed) || parseYouTubeVideoId(trimmed)) {
+      if (searchTimerRef.current) {
+        clearTimeout(searchTimerRef.current);
+        searchTimerRef.current = null;
+      }
+      if (searchAbortRef.current) {
+        searchAbortRef.current.abort();
+      }
+      setSearchResults([]);
+      setIsDropdownOpen(false);
+      setIsSearching(false);
+    }
+  };
+
   const fetchPlaylistMetadata = async (
     targetUrl: string,
-    displayProvider: 'Spotify' | 'YouTube' | 'YT Music'
+    displayProvider: 'Spotify' | 'YouTube' | 'YT Music',
+    fallbackKind: ExternalMediaKind = 'playlist'
   ): Promise<PlaylistPreviewData | null> => {
+    if (inFlightPlaylistFetchRef.current?.url === targetUrl) {
+      return inFlightPlaylistFetchRef.current.promise;
+    }
+
     playlistFetchAbortRef.current?.abort();
     const controller = new AbortController();
     playlistFetchAbortRef.current = controller;
     setIsFetchingPlaylist(true);
     setInputError(null);
 
-    try {
-      const res = await fetch('/api/playlists/fetch', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ url: targetUrl }),
-        signal: controller.signal,
-      });
-      const data = await res.json().catch(() => ({}));
-      if (controller.signal.aborted) return null;
+    const requestPromise = (async (): Promise<PlaylistPreviewData | null> => {
+      try {
+        const res = await fetch('/api/playlists/fetch', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ url: targetUrl }),
+          signal: controller.signal,
+        });
+        const data = await res.json().catch(() => ({}));
+        if (controller.signal.aborted) return null;
 
-      if (!res.ok) {
+        if (!res.ok) {
+          setPlaylistPreview(null);
+          setInputError(data?.error || 'Playlist is private or unavailable. Set it to Public and try again.');
+          return null;
+        }
+
+        const resolvedKind: ExternalMediaKind =
+          data.kind === 'album' || data.kind === 'track' ? data.kind : fallbackKind;
+        const preview: PlaylistPreviewData = {
+          url: targetUrl,
+          provider: data.provider === 'spotify' ? 'spotify' : 'youtube',
+          kind: resolvedKind,
+          displayProvider,
+          playlistTitle:
+            data.playlistTitle ||
+            (data.provider === 'spotify'
+              ? resolvedKind === 'album'
+                ? 'Spotify Album'
+                : resolvedKind === 'track'
+                ? 'Spotify Track'
+                : 'Spotify Playlist'
+              : 'YouTube Playlist'),
+          totalFound: Number(data.totalFound) || 0,
+          resolvedTracks: Array.isArray(data.resolvedTracks) ? data.resolvedTracks : [],
+          unresolvedTracks: Array.isArray(data.unresolvedTracks) ? data.unresolvedTracks : [],
+          truncatedByEmbedLimit: Boolean(data.truncatedByEmbedLimit),
+        };
+        setPlaylistPreview(preview);
+        return preview;
+      } catch (err: any) {
+        if (err?.name === 'AbortError') return null;
         setPlaylistPreview(null);
-        setInputError(data?.error || 'Playlist is private or unavailable. Set it to Public and try again.');
+        setInputError('Could not load playlist. Make sure it is Public and try again.');
         return null;
+      } finally {
+        if (inFlightPlaylistFetchRef.current?.url === targetUrl) {
+          inFlightPlaylistFetchRef.current = null;
+        }
+        if (!controller.signal.aborted) {
+          setIsFetchingPlaylist(false);
+        }
       }
+    })();
 
-      const preview: PlaylistPreviewData = {
-        url: targetUrl,
-        provider: data.provider === 'spotify' ? 'spotify' : 'youtube',
-        displayProvider,
-        playlistTitle: data.playlistTitle || (data.provider === 'spotify' ? 'Spotify Playlist' : 'YouTube Playlist'),
-        totalFound: Number(data.totalFound) || 0,
-        resolvedTracks: Array.isArray(data.resolvedTracks) ? data.resolvedTracks : [],
-        unresolvedTracks: Array.isArray(data.unresolvedTracks) ? data.unresolvedTracks : [],
-        truncatedByEmbedLimit: Boolean(data.truncatedByEmbedLimit),
-      };
-      setPlaylistPreview(preview);
-      return preview;
-    } catch (err: any) {
-      if (err?.name === 'AbortError') return null;
-      setPlaylistPreview(null);
-      setInputError('Could not load playlist. Make sure it is Public and try again.');
-      return null;
-    } finally {
-      if (!controller.signal.aborted) {
-        setIsFetchingPlaylist(false);
-      }
-    }
+    inFlightPlaylistFetchRef.current = { url: targetUrl, promise: requestPromise };
+    return requestPromise;
   };
 
   const handleStopPlaylistImport = () => {
@@ -803,13 +851,24 @@ export const QueueDock: React.FC<{ embeddedMobileTab?: boolean }> = ({ embeddedM
     const url = youtubeInputUrl.trim();
     if (!url || isAddingUrl) return;
 
-    // Handle Spotify / YouTube / YouTube Music playlist URLs via 2-step progressive importer
+    // Handle Spotify (playlist / album / track) & YouTube / YT Music playlists via 2-step progressive importer
     const detected = detectPlaylistUrl(url);
     if (detected) {
+      if (searchTimerRef.current) {
+        clearTimeout(searchTimerRef.current);
+        searchTimerRef.current = null;
+      }
+      if (searchAbortRef.current) {
+        searchAbortRef.current.abort();
+      }
+      setSearchResults([]);
+      setIsDropdownOpen(false);
+      setIsSearching(false);
+
       if (playlistPreview && playlistPreview.url === url) {
         await handleStartPlaylistImport(playlistPreview);
       } else {
-        const fetched = await fetchPlaylistMetadata(url, detected.displayProvider);
+        const fetched = await fetchPlaylistMetadata(url, detected.displayProvider, detected.kind);
         if (fetched) {
           await handleStartPlaylistImport(fetched);
         }
@@ -963,16 +1022,23 @@ export const QueueDock: React.FC<{ embeddedMobileTab?: boolean }> = ({ embeddedM
         ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
         : 'bg-rose-500/15 text-rose-300 border-rose-500/30';
 
+    const kindLabel =
+      playlistPreview.kind === 'album'
+        ? 'Album'
+        : playlistPreview.kind === 'track'
+        ? 'Track'
+        : 'Playlist';
+
     return (
       <div className="mt-2 p-2.5 rounded-xl dark:bg-[#13131A]/90 bg-white/85 backdrop-blur-xl border border-white/15 shadow-lg space-y-2">
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-1.5 flex-wrap">
               <span className={`px-1.5 py-0.5 rounded-full text-[10px] font-mono font-semibold border ${badgeClasses}`}>
-                {playlistPreview.displayProvider}
+                {playlistPreview.displayProvider} · {kindLabel}
               </span>
               <span className="text-[11px] font-mono text-[var(--text-muted)]">
-                {playlistPreview.totalFound} tracks
+                {playlistPreview.totalFound} {playlistPreview.totalFound === 1 ? 'track' : 'tracks'}
               </span>
             </div>
             <p className="text-xs font-semibold text-[var(--text-primary)] truncate mt-1">
@@ -1003,7 +1069,11 @@ export const QueueDock: React.FC<{ embeddedMobileTab?: boolean }> = ({ embeddedM
           className="btn-nocturne-primary w-full h-8 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5"
         >
           <Plus className="w-3.5 h-3.5" />
-          <span>Import All ({playlistPreview.totalFound})</span>
+          <span>
+            {playlistPreview.kind === 'track'
+              ? 'Import Track (1)'
+              : `Import All (${playlistPreview.totalFound})`}
+          </span>
         </button>
       </div>
     );
@@ -1025,9 +1095,13 @@ export const QueueDock: React.FC<{ embeddedMobileTab?: boolean }> = ({ embeddedM
                     setIsDropdownOpen(true);
                   }
                 }}
-                onChange={(e) => {
-                  setYoutubeInputUrl(e.target.value);
-                  if (inputError) setInputError(null);
+                onChange={(e) => handleComposerChange(e.target.value)}
+                onPaste={(e) => {
+                  const pasted = e.clipboardData?.getData('text') || '';
+                  if (detectPlaylistUrl(pasted)) {
+                    setIsDropdownOpen(false);
+                    setSearchResults([]);
+                  }
                 }}
                 placeholder="Search YouTube or paste URL..."
                 className="flex-1 bg-transparent border-0 p-0 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:ring-0 focus:outline-none min-w-0"
@@ -1040,6 +1114,7 @@ export const QueueDock: React.FC<{ embeddedMobileTab?: boolean }> = ({ embeddedM
                     setYoutubeInputUrl('');
                     setSearchResults([]);
                     setIsDropdownOpen(false);
+                    setPlaylistPreview(null);
                     setInputError(null);
                   }}
                   className="p-0.5 text-[var(--text-muted)] hover:text-[var(--text-primary)] shrink-0 transition-colors"
@@ -1050,7 +1125,7 @@ export const QueueDock: React.FC<{ embeddedMobileTab?: boolean }> = ({ embeddedM
               )}
               <button
                 type="submit"
-                disabled={isAddingUrl || isSearching || !youtubeInputUrl.trim()}
+                disabled={isAddingUrl || isSearching || Boolean(importProgress?.active) || !youtubeInputUrl.trim()}
                 className="h-7 px-3 rounded-md bg-[#8B5CF6] hover:bg-[#7C3AED] disabled:opacity-40 text-white text-xs font-medium shrink-0 flex items-center gap-1 transition-colors"
                 title="Add YouTube URL"
               >
@@ -1059,11 +1134,18 @@ export const QueueDock: React.FC<{ embeddedMobileTab?: boolean }> = ({ embeddedM
                     <Loader2 className="w-3 h-3 animate-spin" />
                     <span>Adding…</span>
                   </>
+                ) : isFetchingPlaylist ? (
+                  <>
+                    <Loader2 className="w-3 h-3 animate-spin" />
+                    <span>Loading…</span>
+                  </>
                 ) : isSearching ? (
                   <>
                     <Loader2 className="w-3 h-3 animate-spin" />
                     <span>Searching…</span>
                   </>
+                ) : isPlaylistInput ? (
+                  <span>Import</span>
                 ) : isDirectYouTubeInput || !trimmedComposerInput ? (
                   <span>+ Add</span>
                 ) : (
@@ -1216,9 +1298,13 @@ export const QueueDock: React.FC<{ embeddedMobileTab?: boolean }> = ({ embeddedM
                   setIsDropdownOpen(true);
                 }
               }}
-              onChange={(e) => {
-                setYoutubeInputUrl(e.target.value);
-                if (inputError) setInputError(null);
+              onChange={(e) => handleComposerChange(e.target.value)}
+              onPaste={(e) => {
+                const pasted = e.clipboardData?.getData('text') || '';
+                if (detectPlaylistUrl(pasted)) {
+                  setIsDropdownOpen(false);
+                  setSearchResults([]);
+                }
               }}
               placeholder="Search a song on YouTube or paste URL..."
               className="flex-1 bg-transparent border-none p-0 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:ring-0 focus:outline-none min-w-0"
@@ -1231,6 +1317,7 @@ export const QueueDock: React.FC<{ embeddedMobileTab?: boolean }> = ({ embeddedM
                   setYoutubeInputUrl('');
                   setSearchResults([]);
                   setIsDropdownOpen(false);
+                  setPlaylistPreview(null);
                   setInputError(null);
                 }}
                 className="p-0.5 text-[var(--text-muted)] hover:text-[var(--text-primary)] shrink-0 transition-colors"
@@ -1241,7 +1328,7 @@ export const QueueDock: React.FC<{ embeddedMobileTab?: boolean }> = ({ embeddedM
             )}
             <button
               type="submit"
-              disabled={isAddingUrl || isSearching || !youtubeInputUrl.trim()}
+              disabled={isAddingUrl || isSearching || Boolean(importProgress?.active) || !youtubeInputUrl.trim()}
               className="h-6 px-2.5 rounded-md bg-[#8B5CF6] hover:bg-[#7C3AED] disabled:opacity-40 text-white text-[11px] font-medium shrink-0 flex items-center gap-1 transition-colors"
               title="Add YouTube URL"
             >
@@ -1250,11 +1337,18 @@ export const QueueDock: React.FC<{ embeddedMobileTab?: boolean }> = ({ embeddedM
                   <Loader2 className="w-3 h-3 animate-spin" />
                   <span>Adding…</span>
                 </>
+              ) : isFetchingPlaylist ? (
+                <>
+                  <Loader2 className="w-3 h-3 animate-spin" />
+                  <span>Loading…</span>
+                </>
               ) : isSearching ? (
                 <>
                   <Loader2 className="w-3 h-3 animate-spin" />
                   <span>Searching…</span>
                 </>
+              ) : isPlaylistInput ? (
+                <span>Import</span>
               ) : isDirectYouTubeInput || !trimmedComposerInput ? (
                 <span>+ Add</span>
               ) : (
@@ -1422,247 +1516,6 @@ export const QueueDock: React.FC<{ embeddedMobileTab?: boolean }> = ({ embeddedM
         </div>
       )}
       </div>
-
-      {/* ================================================================== */}
-      {/* 2. MOBILE PERSISTENT 40px UP NEXT BAR (< lg)                         */}
-      {/* ================================================================== */}
-      <div
-        onClick={() => setIsMobileDrawerOpen(true)}
-        className="lg:hidden h-10 px-3.5 flex items-center justify-between cursor-pointer bg-[var(--bg-panel)] border-b border-[var(--border-subtle)] hover:bg-[var(--bg-elevated)]/60 transition-colors select-none shrink-0 w-full max-w-full min-w-0 overflow-hidden"
-        title="Open Queue & Add Music"
-      >
-        <span className="flex items-center gap-1.5 font-mono text-xs text-[var(--text-primary)] min-w-0 overflow-hidden">
-          <span className="w-1.5 h-1.5 rounded-full bg-[#8B5CF6] shrink-0" />
-          <span className="truncate min-w-0">
-            {nextTrack
-              ? `Next: ${nextTrack.title}${nextTrack.artist ? ` · ${nextTrack.artist}` : ''}`
-              : 'Queue empty'}
-          </span>
-        </span>
-
-        <button
-          type="button"
-          onClick={(e) => {
-            e.stopPropagation();
-            setIsMobileDrawerOpen(true);
-          }}
-          className="text-xs font-mono font-medium text-[#8B5CF6] hover:text-[#7C3AED] flex items-center gap-1 transition-colors shrink-0 ml-2"
-        >
-          <span>{upcomingQueue.length === 0 ? '+ Add a song' : `Up Next (${upcomingQueue.length})`}</span>
-        </button>
-      </div>
-
-      {/* ================================================================== */}
-      {/* 3. MOBILE 75dvh SLIDE-UP BOTTOM SHEET DRAWER                         */}
-      {/* ================================================================== */}
-      {isMobileDrawerOpen && (
-        <>
-          {/* Backdrop */}
-          <div
-            className="fixed inset-0 bg-black/60 z-40 lg:hidden animate-in fade-in duration-200"
-            onClick={() => setIsMobileDrawerOpen(false)}
-          />
-
-          {/* 75dvh Sheet */}
-          <div className="fixed inset-x-0 bottom-0 h-[75dvh] z-50 rounded-t-2xl bg-[var(--bg-panel)] border-t border-[var(--border-subtle)] shadow-2xl flex flex-col lg:hidden animate-in slide-in-from-bottom duration-200">
-            {/* Top Drag Handle + Header */}
-            <div className="pt-2.5 pb-2 px-4 border-b border-[var(--border-subtle)] flex flex-col gap-1.5 shrink-0">
-              <div className="w-10 h-1 rounded-full bg-[var(--border-subtle)] self-center mb-1" />
-              <div className="flex items-center justify-between">
-                <span className="font-mono text-xs font-semibold text-[var(--text-primary)] flex items-center gap-2">
-                  <span className="w-2 h-2 rounded-full bg-[#8B5CF6]" />
-                  <span>Up Next · {upcomingQueue.length} {upcomingQueue.length === 1 ? 'track' : 'tracks'}</span>
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setIsMobileDrawerOpen(false)}
-                  className="w-7 h-7 rounded-lg flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-recessed)] transition-colors"
-                  aria-label="Close queue sheet"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-            </div>
-
-            {/* Pinned YouTube Search / URL Composer Capsule */}
-            <div ref={mobileSearchContainerRef} className="relative p-3 border-b border-[var(--border-subtle)] bg-[var(--bg-recessed)]/50 shrink-0">
-              <form onSubmit={handleInlineAddYouTube} className="w-full">
-                <div className="w-full h-9 rounded-lg bg-[var(--bg-panel)] border border-[var(--border-subtle)] focus-within:border-[#8B5CF6]/50 px-2.5 flex items-center gap-2 transition-colors shadow-inner">
-                  <Youtube className="w-3.5 h-3.5 text-rose-500 shrink-0" />
-                  <input
-                    type="text"
-                    value={youtubeInputUrl}
-                    onFocus={() => {
-                      if (searchResults.length > 0 && !isDirectYouTubeInput && trimmedComposerInput.length >= 2) {
-                        setIsDropdownOpen(true);
-                      }
-                    }}
-                    onChange={(e) => {
-                      setYoutubeInputUrl(e.target.value);
-                      if (inputError) setInputError(null);
-                    }}
-                    placeholder="Search a song on YouTube or paste URL..."
-                    className="flex-1 bg-transparent border-none p-0 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:ring-0 focus:outline-none min-w-0"
-                    aria-label="Add YouTube URL"
-                  />
-                  {youtubeInputUrl && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setYoutubeInputUrl('');
-                        setSearchResults([]);
-                        setIsDropdownOpen(false);
-                        setInputError(null);
-                      }}
-                      className="p-0.5 text-[var(--text-muted)] hover:text-[var(--text-primary)] shrink-0 transition-colors"
-                      aria-label="Clear search"
-                    >
-                      <X className="w-3.5 h-3.5" />
-                    </button>
-                  )}
-                  <button
-                    type="submit"
-                    disabled={isAddingUrl || isSearching || !youtubeInputUrl.trim()}
-                    className="h-7 px-3 rounded-md bg-[#8B5CF6] hover:bg-[#7C3AED] disabled:opacity-40 text-white text-xs font-medium shrink-0 flex items-center gap-1 transition-colors"
-                    title="Add YouTube URL"
-                  >
-                    {isAddingUrl ? (
-                      <>
-                        <Loader2 className="w-3 h-3 animate-spin" />
-                        <span>Adding…</span>
-                      </>
-                    ) : isSearching ? (
-                      <>
-                        <Loader2 className="w-3 h-3 animate-spin" />
-                        <span>Searching…</span>
-                      </>
-                    ) : isDirectYouTubeInput || !trimmedComposerInput ? (
-                      <span>+ Add</span>
-                    ) : (
-                      <>
-                        <Search className="w-3 h-3" />
-                        <span>Search</span>
-                      </>
-                    )}
-                  </button>
-                </div>
-              </form>
-
-              {isDropdownOpen && !isDirectYouTubeInput && trimmedComposerInput.length >= 2 && (
-                <div
-                  role="listbox"
-                  aria-label="YouTube search results"
-                  className="mt-2 rounded-xl bg-[var(--bg-panel)]/95 backdrop-blur-xl border border-[var(--border-subtle)] shadow-2xl overflow-hidden"
-                >
-                  <div className="px-3 py-1.5 border-b border-[var(--border-subtle)] flex items-center justify-between gap-2 bg-[var(--bg-recessed)]/60">
-                    <span className="text-[10px] font-mono uppercase tracking-wider text-[var(--text-muted)] truncate">
-                      {isSearching ? 'Searching YouTube…' : `Results for "${lastSearchQuery || trimmedComposerInput}"`}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => setIsDropdownOpen(false)}
-                      className="p-0.5 rounded text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors"
-                      aria-label="Close search results"
-                    >
-                      <X className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
-
-                  <div className="max-h-[240px] overflow-y-auto divide-y divide-[var(--border-subtle)]/50">
-                    {isSearching ? (
-                      <div className="px-3 py-4 flex items-center justify-center gap-2 text-xs text-[var(--text-muted)]">
-                        <Loader2 className="w-4 h-4 animate-spin text-[#8B5CF6]" />
-                        <span>Finding playable YouTube tracks…</span>
-                      </div>
-                    ) : searchResults.length === 0 ? (
-                      <div className="px-3 py-3 text-center text-xs text-[var(--text-muted)]">
-                        No playable YouTube tracks found.
-                      </div>
-                    ) : (
-                      searchResults.map((result) => {
-                        const isAdded = Boolean(addedVideoIds[result.videoId]);
-                        const isAddingThis = addingVideoId === result.videoId;
-                        return (
-                          <div
-                            key={result.videoId}
-                            className="px-3 py-2 flex items-center gap-2.5 hover:bg-[var(--bg-recessed)]/70 transition-colors"
-                          >
-                            <img
-                              src={result.thumbnailUrl}
-                              alt={result.title}
-                              className="w-12 h-9 rounded-md object-cover shrink-0 border border-white/10 bg-black"
-                            />
-                            <div className="min-w-0 flex-1">
-                              <p className="text-xs font-medium text-[var(--text-primary)] truncate">
-                                {result.title}
-                              </p>
-                              <p className="text-[11px] text-[var(--text-muted)] truncate mt-0.5">
-                                {result.channel}
-                                {result.durationSeconds > 0 ? ` · ${formatTime(result.durationSeconds)}` : ''}
-                              </p>
-                            </div>
-                            <button
-                              type="button"
-                              disabled={isAddingThis || Boolean(addingVideoId && addingVideoId !== result.videoId)}
-                              onClick={() => void handleAddSearchResult(result)}
-                              className="btn-nocturne-glass h-7 px-2.5 rounded-md text-[11px] font-medium shrink-0 inline-flex items-center gap-1 disabled:opacity-50"
-                            >
-                              {isAddingThis ? (
-                                <>
-                                  <Loader2 className="w-3 h-3 animate-spin" />
-                                  <span>Adding</span>
-                                </>
-                              ) : isAdded ? (
-                                <>
-                                  <Check className="w-3 h-3 text-emerald-400" />
-                                  <span>Added</span>
-                                </>
-                              ) : (
-                                <>
-                                  <Plus className="w-3 h-3" />
-                                  <span>Add</span>
-                                </>
-                              )}
-                            </button>
-                          </div>
-                        );
-                      })
-                    )}
-                  </div>
-                </div>
-              )}
-
-              {inputError && (
-                <div className="mt-2 p-2 bg-rose-500/10 border border-rose-500/20 text-rose-300 text-xs rounded-md flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-1.5 min-w-0">
-                    <AlertCircle className="w-3.5 h-3.5 text-rose-400 shrink-0" />
-                    <span className="truncate">{inputError}</span>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => setInputError(null)}
-                    className="text-rose-400 hover:text-white p-0.5 shrink-0"
-                  >
-                    <X className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-              )}
-            </div>
-
-            {/* Scrollable Queue List */}
-            <div className="flex-1 overflow-y-auto divide-y divide-[var(--border-subtle)]/50 p-2">
-              {renderQueueControlBar(true)}
-              {upcomingQueue.length === 0 ? (
-                <div className="p-8 text-xs font-mono text-[var(--text-muted)] text-center leading-relaxed">
-                  Queue is empty — paste a YouTube link above to line up the next track.
-                </div>
-              ) : (
-                upcomingQueue.map((track, idx) => renderUpcomingRow(track, idx, true))
-              )}
-            </div>
-          </div>
-        </>
-      )}
     </>
   );
 };

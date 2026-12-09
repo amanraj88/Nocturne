@@ -620,40 +620,80 @@ test('CHAT DELIVERY FOR PROMOTED ADMINS, CHRONOLOGICAL SORTING, SYSTEM PILL DEDU
   assert.match(socialDock, />\s*Retry\s*</);
 });
 
-test('CHUNKED PROGRESSIVE PLAYLIST IMPORT (SPOTIFY, YOUTUBE, & YT MUSIC)', () => {
-  // 1. Live URL detection across Spotify, YouTube, YT Music, and non-playlist URLs
+test('CHUNKED PROGRESSIVE PLAYLIST IMPORT (SPOTIFY PLAYLIST/ALBUM/TRACK, YOUTUBE, & YT MUSIC)', () => {
+  // 1. Live URL detection across Spotify (playlist, album, track), YouTube, YT Music, and non-playlist URLs
   assert.deepEqual(detectPlaylistUrl('https://open.spotify.com/playlist/37i9dQZF1DXcBWIGoYBM5M?si=abc'), {
     provider: 'spotify',
+    kind: 'playlist',
     displayProvider: 'Spotify',
     playlistId: '37i9dQZF1DXcBWIGoYBM5M',
   });
   assert.deepEqual(detectPlaylistUrl('spotify:playlist:37i9dQZF1DX0XUsuxWHRQd'), {
     provider: 'spotify',
+    kind: 'playlist',
     displayProvider: 'Spotify',
     playlistId: '37i9dQZF1DX0XUsuxWHRQd',
   });
+  assert.deepEqual(detectPlaylistUrl('https://open.spotify.com/album/4aawyAB9vmqN3uQ7FjRGTy?si=xyz'), {
+    provider: 'spotify',
+    kind: 'album',
+    displayProvider: 'Spotify',
+    playlistId: '4aawyAB9vmqN3uQ7FjRGTy',
+  });
+  assert.deepEqual(detectPlaylistUrl('spotify:album:4aawyAB9vmqN3uQ7FjRGTy'), {
+    provider: 'spotify',
+    kind: 'album',
+    displayProvider: 'Spotify',
+    playlistId: '4aawyAB9vmqN3uQ7FjRGTy',
+  });
+  assert.deepEqual(detectPlaylistUrl('https://open.spotify.com/track/4cOdK2wGLETKBW3PvgPWqT?si=123'), {
+    provider: 'spotify',
+    kind: 'track',
+    displayProvider: 'Spotify',
+    playlistId: '4cOdK2wGLETKBW3PvgPWqT',
+  });
+  assert.deepEqual(detectPlaylistUrl('spotify:track:4cOdK2wGLETKBW3PvgPWqT'), {
+    provider: 'spotify',
+    kind: 'track',
+    displayProvider: 'Spotify',
+    playlistId: '4cOdK2wGLETKBW3PvgPWqT',
+  });
   assert.deepEqual(detectPlaylistUrl('https://www.youtube.com/playlist?list=PL4fGSI1pDJn6O1LS0XSdF3RyO0Rq_LDeI'), {
     provider: 'youtube',
+    kind: 'playlist',
     displayProvider: 'YouTube',
     playlistId: 'PL4fGSI1pDJn6O1LS0XSdF3RyO0Rq_LDeI',
   });
   assert.deepEqual(detectPlaylistUrl('https://music.youtube.com/playlist?list=OLAK5uy_n9abc1234567890'), {
     provider: 'youtube',
+    kind: 'album',
     displayProvider: 'YT Music',
     playlistId: 'OLAK5uy_n9abc1234567890',
   });
+  assert.deepEqual(
+    detectPlaylistUrl('https://www.youtube.com/watch?v=dQw4w9WgXcQ&list=PL4fGSI1pDJn6O1LS0XSdF3RyO0Rq_LDeI'),
+    {
+      provider: 'youtube',
+      kind: 'playlist',
+      displayProvider: 'YouTube',
+      playlistId: 'PL4fGSI1pDJn6O1LS0XSdF3RyO0Rq_LDeI',
+    }
+  );
   assert.equal(detectPlaylistUrl('https://www.youtube.com/watch?v=dQw4w9WgXcQ'), null);
 
-  // 2. Fetch & Resolve-Batch API endpoints enforce bounds and fallbacks
+  // 2. Fetch & Resolve-Batch API endpoints enforce bounds and support Spotify playlist/album/track
   const fetchApi = readFileSync('src/pages/api/playlists/fetch.ts', 'utf8');
   const resolveBatchApi = readFileSync('src/pages/api/playlists/resolve-batch.ts', 'utf8');
   const lounge = readFileSync('src/context/LoungeContext.tsx', 'utf8');
   const queueDock = readFileSync('src/components/lounge/QueueDock.tsx', 'utf8');
+  const roomPage = readFileSync('src/pages/room/[id].tsx', 'utf8');
   const socialDock = readFileSync('src/components/lounge/SocialDock.tsx', 'utf8');
   const queueMigration = readFileSync('supabase/migrations/20261211_raise_playlist_queue_limit.sql', 'utf8');
 
   assert.match(fetchApi, /MAX_PLAYLIST_TRACKS\s*=\s*200/);
-  assert.match(fetchApi, /open\.spotify\.com\/embed\/playlist/);
+  assert.match(fetchApi, /open\.spotify\.com\/embed\/\$\{kind\}\//);
+  assert.match(fetchApi, /api\.spotify\.com\/v1\/albums\//);
+  assert.match(fetchApi, /api\.spotify\.com\/v1\/tracks\//);
   assert.match(fetchApi, /truncatedByEmbedLimit/);
   assert.match(fetchApi, /nextPageToken/);
 
@@ -661,15 +701,21 @@ test('CHUNKED PROGRESSIVE PLAYLIST IMPORT (SPOTIFY, YOUTUBE, & YT MUSIC)', () =>
   assert.match(resolveBatchApi, /RESOLVE_CONCURRENCY\s*=\s*4/);
   assert.match(resolveBatchApi, /searchYouTubeTracks/);
 
-  // 3. Batch queue API, live progress + Stop cancellation, and inline system notice
+  // 3. Single room search box delegates external URLs to importer (never runs broken YouTube search)
+  assert.match(roomPage, /<QueueDock embeddedMobileTab \/>/);
+  assert.match(roomPage, /<QueueDock \/>/);
   assert.match(lounge, /addTracksBatch\s*:\s*\(/);
   assert.match(lounge, /emitPlaylistImportNotice/);
   assert.match(lounge, /250 - queueRef\.current\.length/);
+  assert.match(queueDock, /if \(clean\.length < 2 \|\| detectPlaylistUrl\(clean\) \|\| parseYouTubeVideoId\(clean\)\)/);
+  assert.match(queueDock, /handleComposerChange/);
   assert.match(queueDock, /\/api\/playlists\/fetch/);
   assert.match(queueDock, /\/api\/playlists\/resolve-batch/);
   assert.match(queueDock, /Import All/);
+  assert.match(queueDock, /Import Track/);
   assert.match(queueDock, /Stop/);
   assert.match(queueDock, /AbortController/);
+  assert.doesNotMatch(queueDock, /isMobileDrawerOpen/);
   assert.match(socialDock, /imported \\d\+ tracks/);
   assert.match(queueMigration, /v_total >= 250/);
 });
