@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useLounge } from '@/context/LoungeContext';
 import { formatTime, parseYouTubeVideoId } from '@/lib/utils';
+import { detectPlaylistUrl } from '@/lib/playlistParser';
 import { sampleFreshRoomQueue } from '@/data/starterTapes';
 import { resolveMoodAtmosphere } from '@/lib/moodAtmospheres';
 import {
@@ -27,6 +28,34 @@ interface YouTubeSearchItem {
   thumbnailUrl: string;
 }
 
+interface PlaylistPreviewData {
+  url: string;
+  provider: 'spotify' | 'youtube';
+  displayProvider: 'Spotify' | 'YouTube' | 'YT Music';
+  playlistTitle: string;
+  totalFound: number;
+  resolvedTracks: Array<{
+    videoId: string;
+    title: string;
+    artist: string;
+    duration: number;
+    thumbnail: string;
+  }>;
+  unresolvedTracks: Array<{
+    title: string;
+    artist: string;
+  }>;
+  truncatedByEmbedLimit: boolean;
+}
+
+interface PlaylistImportProgress {
+  active: boolean;
+  playlistTitle: string;
+  provider: string;
+  imported: number;
+  total: number;
+}
+
 export const QueueDock: React.FC<{ embeddedMobileTab?: boolean }> = ({ embeddedMobileTab = false }) => {
   const {
     currentRoom,
@@ -34,6 +63,8 @@ export const QueueDock: React.FC<{ embeddedMobileTab?: boolean }> = ({ embeddedM
     currentTrack,
     removeTrack,
     addTrackToQueue,
+    addTracksBatch,
+    emitPlaylistImportNotice,
     shuffleUpcomingQueue,
     playTrackNext,
     moveQueueTrack,
@@ -66,6 +97,21 @@ export const QueueDock: React.FC<{ embeddedMobileTab?: boolean }> = ({ embeddedM
   const mobileSearchContainerRef = useRef<HTMLDivElement | null>(null);
   const searchAbortRef = useRef<AbortController | null>(null);
   const searchTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // Progressive playlist import state
+  const [playlistPreview, setPlaylistPreview] = useState<PlaylistPreviewData | null>(null);
+  const [isFetchingPlaylist, setIsFetchingPlaylist] = useState(false);
+  const [importProgress, setImportProgress] = useState<PlaylistImportProgress | null>(null);
+  const playlistFetchAbortRef = useRef<AbortController | null>(null);
+  const importAbortRef = useRef<AbortController | null>(null);
+  const importCancelledRef = useRef(false);
+
+  useEffect(() => {
+    return () => {
+      playlistFetchAbortRef.current?.abort();
+      importAbortRef.current?.abort();
+    };
+  }, []);
 
   // Role check: Host / Admin vs Member
   const isHost = Boolean(
@@ -424,9 +470,8 @@ export const QueueDock: React.FC<{ embeddedMobileTab?: boolean }> = ({ embeddedM
   };
 
   const trimmedComposerInput = youtubeInputUrl.trim();
-  const isPlaylistInput =
-    /[?&]list=([a-zA-Z0-9_-]+)/.test(trimmedComposerInput) &&
-    (!trimmedComposerInput.includes('v=') || trimmedComposerInput.includes('/playlist'));
+  const detectedPlaylist = trimmedComposerInput ? detectPlaylistUrl(trimmedComposerInput) : null;
+  const isPlaylistInput = Boolean(detectedPlaylist);
   const parsedDirectVideoId = trimmedComposerInput ? parseYouTubeVideoId(trimmedComposerInput) : null;
   const isDirectYouTubeInput = Boolean(parsedDirectVideoId || isPlaylistInput);
 
@@ -562,11 +607,215 @@ export const QueueDock: React.FC<{ embeddedMobileTab?: boolean }> = ({ embeddedM
     }
   };
 
-  // Handle adding a YouTube URL directly or immediately searching by text on submit
+  useEffect(() => {
+    if (!detectedPlaylist) {
+      playlistFetchAbortRef.current?.abort();
+      setIsFetchingPlaylist(false);
+      setPlaylistPreview(null);
+      return;
+    }
+
+    if (playlistPreview?.url === trimmedComposerInput) {
+      return;
+    }
+
+    const timer = setTimeout(() => {
+      void fetchPlaylistMetadata(trimmedComposerInput, detectedPlaylist.displayProvider);
+    }, 220);
+
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [trimmedComposerInput, Boolean(detectedPlaylist)]);
+
+  const fetchPlaylistMetadata = async (
+    targetUrl: string,
+    displayProvider: 'Spotify' | 'YouTube' | 'YT Music'
+  ): Promise<PlaylistPreviewData | null> => {
+    playlistFetchAbortRef.current?.abort();
+    const controller = new AbortController();
+    playlistFetchAbortRef.current = controller;
+    setIsFetchingPlaylist(true);
+    setInputError(null);
+
+    try {
+      const res = await fetch('/api/playlists/fetch', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ url: targetUrl }),
+        signal: controller.signal,
+      });
+      const data = await res.json().catch(() => ({}));
+      if (controller.signal.aborted) return null;
+
+      if (!res.ok) {
+        setPlaylistPreview(null);
+        setInputError(data?.error || 'Playlist is private or unavailable. Set it to Public and try again.');
+        return null;
+      }
+
+      const preview: PlaylistPreviewData = {
+        url: targetUrl,
+        provider: data.provider === 'spotify' ? 'spotify' : 'youtube',
+        displayProvider,
+        playlistTitle: data.playlistTitle || (data.provider === 'spotify' ? 'Spotify Playlist' : 'YouTube Playlist'),
+        totalFound: Number(data.totalFound) || 0,
+        resolvedTracks: Array.isArray(data.resolvedTracks) ? data.resolvedTracks : [],
+        unresolvedTracks: Array.isArray(data.unresolvedTracks) ? data.unresolvedTracks : [],
+        truncatedByEmbedLimit: Boolean(data.truncatedByEmbedLimit),
+      };
+      setPlaylistPreview(preview);
+      return preview;
+    } catch (err: any) {
+      if (err?.name === 'AbortError') return null;
+      setPlaylistPreview(null);
+      setInputError('Could not load playlist. Make sure it is Public and try again.');
+      return null;
+    } finally {
+      if (!controller.signal.aborted) {
+        setIsFetchingPlaylist(false);
+      }
+    }
+  };
+
+  const handleStopPlaylistImport = () => {
+    importCancelledRef.current = true;
+    importAbortRef.current?.abort();
+  };
+
+  const handleStartPlaylistImport = async (overridePreview?: PlaylistPreviewData) => {
+    const activePreview = overridePreview || playlistPreview;
+    if (!activePreview || importProgress?.active) return;
+
+    const total =
+      activePreview.provider === 'youtube'
+        ? activePreview.resolvedTracks.length
+        : activePreview.unresolvedTracks.length;
+    if (total === 0) {
+      setInputError('No playable tracks found in this playlist.');
+      return;
+    }
+
+    importCancelledRef.current = false;
+    importAbortRef.current?.abort();
+    const controller = new AbortController();
+    importAbortRef.current = controller;
+
+    setInputError(null);
+    setImportProgress({
+      active: true,
+      playlistTitle: activePreview.playlistTitle,
+      provider: activePreview.displayProvider,
+      imported: 0,
+      total,
+    });
+
+    let importedTotal = 0;
+
+    try {
+      if (activePreview.provider === 'youtube') {
+        const CHUNK_SIZE = 50;
+        for (let i = 0; i < activePreview.resolvedTracks.length; i += CHUNK_SIZE) {
+          if (importCancelledRef.current) break;
+          const chunk = activePreview.resolvedTracks.slice(i, i + CHUNK_SIZE);
+          const added = await addTracksBatch(
+            chunk.map((t) => ({
+              title: t.title,
+              artist: t.artist || activePreview.playlistTitle,
+              youtubeId: t.videoId,
+              durationSeconds: t.duration || 180,
+              artworkId: currentRoom?.artworkId || 'noc-01',
+              albumArt: t.thumbnail || `https://i.ytimg.com/vi/${t.videoId}/hqdefault.jpg`,
+              sourceType: 'youtube',
+            })),
+            { silent: true }
+          );
+          importedTotal += added;
+          setImportProgress((prev) => (prev ? { ...prev, imported: importedTotal } : null));
+        }
+      } else {
+        // Spotify: progressive resolution in chunks of 15 via /api/playlists/resolve-batch
+        const CHUNK_SIZE = 15;
+        for (let i = 0; i < activePreview.unresolvedTracks.length; i += CHUNK_SIZE) {
+          if (importCancelledRef.current || controller.signal.aborted) break;
+          const chunk = activePreview.unresolvedTracks.slice(i, i + CHUNK_SIZE);
+
+          const res = await fetch('/api/playlists/resolve-batch', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ tracks: chunk }),
+            signal: controller.signal,
+          });
+          if (!res.ok) {
+            const errJson = await res.json().catch(() => ({}));
+            throw new Error(errJson?.error || 'Could not resolve playlist batch.');
+          }
+          const data = await res.json();
+          if (importCancelledRef.current || controller.signal.aborted) break;
+
+          const matched = Array.isArray(data?.matchedTracks) ? data.matchedTracks : [];
+          if (matched.length > 0) {
+            const added = await addTracksBatch(
+              matched.map((t: any) => ({
+                title: t.title,
+                artist: t.artist,
+                youtubeId: t.videoId,
+                durationSeconds: t.duration || 180,
+                artworkId: currentRoom?.artworkId || 'noc-01',
+                albumArt: t.thumbnail || `https://i.ytimg.com/vi/${t.videoId}/hqdefault.jpg`,
+                sourceType: 'youtube',
+              })),
+              { silent: true }
+            );
+            importedTotal += added;
+          }
+
+          setImportProgress((prev) =>
+            prev
+              ? {
+                  ...prev,
+                  imported: Math.min(total, importedTotal),
+                }
+              : null
+          );
+        }
+      }
+
+      if (importedTotal > 0) {
+        await emitPlaylistImportNotice(importedTotal, activePreview.playlistTitle);
+      }
+      if (!importCancelledRef.current) {
+        setYoutubeInputUrl('');
+        setPlaylistPreview(null);
+      }
+    } catch (err: any) {
+      if (err?.name !== 'AbortError') {
+        setInputError(err?.message || 'Playlist import interrupted.');
+      } else if (importedTotal > 0) {
+        await emitPlaylistImportNotice(importedTotal, activePreview.playlistTitle);
+      }
+    } finally {
+      setImportProgress(null);
+    }
+  };
+
   const handleInlineAddYouTube = async (e: React.FormEvent) => {
     e.preventDefault();
     const url = youtubeInputUrl.trim();
     if (!url || isAddingUrl) return;
+
+    // Handle Spotify / YouTube / YouTube Music playlist URLs via 2-step progressive importer
+    const detected = detectPlaylistUrl(url);
+    if (detected) {
+      if (playlistPreview && playlistPreview.url === url) {
+        await handleStartPlaylistImport(playlistPreview);
+      } else {
+        const fetched = await fetchPlaylistMetadata(url, detected.displayProvider);
+        if (fetched) {
+          await handleStartPlaylistImport(fetched);
+        }
+      }
+      return;
+    }
 
     const isPlaylistUrl = /[?&]list=([a-zA-Z0-9_-]+)/.test(url) && (!url.includes('v=') || url.includes('/playlist'));
     const videoId = parseYouTubeVideoId(url);
@@ -663,6 +912,101 @@ export const QueueDock: React.FC<{ embeddedMobileTab?: boolean }> = ({ embeddedM
     } finally {
       setIsAddingUrl(false);
     }
+  };
+
+  const renderPlaylistImporterCard = () => {
+    if (importProgress?.active) {
+      const pct =
+        importProgress.total > 0
+          ? Math.min(100, Math.max(4, Math.round((importProgress.imported / importProgress.total) * 100)))
+          : 10;
+      return (
+        <div className="mt-2 p-2.5 rounded-xl dark:bg-[#13131A]/90 bg-white/85 backdrop-blur-xl border border-white/15 shadow-lg">
+          <div className="flex items-center justify-between gap-2 text-xs">
+            <div className="min-w-0 flex items-center gap-2">
+              <Loader2 className="w-3.5 h-3.5 animate-spin text-[#FB7185] shrink-0" />
+              <span className="font-medium text-[var(--text-primary)] truncate">
+                Importing {importProgress.imported} / {importProgress.total}...
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={handleStopPlaylistImport}
+              className="btn-nocturne-glass h-6 px-2.5 rounded-full text-[11px] font-semibold text-rose-300 border-rose-500/35 shrink-0"
+            >
+              Stop
+            </button>
+          </div>
+          <div className="mt-2 w-full h-1.5 rounded-full bg-white/10 overflow-hidden">
+            <div
+              className="h-full rounded-full bg-gradient-to-r from-[#8B5CF6] via-[#EC4899] to-[#F43F5E] transition-all duration-300"
+              style={{ width: `${pct}%` }}
+            />
+          </div>
+        </div>
+      );
+    }
+
+    if (isFetchingPlaylist) {
+      return (
+        <div className="mt-2 p-2.5 rounded-xl dark:bg-[#13131A]/90 bg-white/85 backdrop-blur-xl border border-white/15 flex items-center gap-2 text-xs text-[var(--text-muted)]">
+          <Loader2 className="w-3.5 h-3.5 animate-spin text-[#8B5CF6] shrink-0" />
+          <span>Reading {detectedPlaylist?.displayProvider || 'playlist'} tracks…</span>
+        </div>
+      );
+    }
+
+    if (!playlistPreview) return null;
+
+    const badgeClasses =
+      playlistPreview.provider === 'spotify'
+        ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
+        : 'bg-rose-500/15 text-rose-300 border-rose-500/30';
+
+    return (
+      <div className="mt-2 p-2.5 rounded-xl dark:bg-[#13131A]/90 bg-white/85 backdrop-blur-xl border border-white/15 shadow-lg space-y-2">
+        <div className="flex items-start justify-between gap-2">
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center gap-1.5 flex-wrap">
+              <span className={`px-1.5 py-0.5 rounded-full text-[10px] font-mono font-semibold border ${badgeClasses}`}>
+                {playlistPreview.displayProvider}
+              </span>
+              <span className="text-[11px] font-mono text-[var(--text-muted)]">
+                {playlistPreview.totalFound} tracks
+              </span>
+            </div>
+            <p className="text-xs font-semibold text-[var(--text-primary)] truncate mt-1">
+              {playlistPreview.playlistTitle}
+            </p>
+            {playlistPreview.truncatedByEmbedLimit && (
+              <p className="text-[10px] text-[var(--text-muted)] mt-0.5">
+                First 100 tracks available
+              </p>
+            )}
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              setPlaylistPreview(null);
+              setYoutubeInputUrl('');
+            }}
+            className="p-0.5 rounded text-[var(--text-muted)] hover:text-[var(--text-primary)] shrink-0"
+            aria-label="Dismiss playlist preview"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => void handleStartPlaylistImport()}
+          className="btn-nocturne-primary w-full h-8 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5"
+        >
+          <Plus className="w-3.5 h-3.5" />
+          <span>Import All ({playlistPreview.totalFound})</span>
+        </button>
+      </div>
+    );
   };
 
   if (embeddedMobileTab) {
@@ -814,6 +1158,8 @@ export const QueueDock: React.FC<{ embeddedMobileTab?: boolean }> = ({ embeddedM
               </div>
             </div>
           )}
+
+          {renderPlaylistImporterCard()}
 
           {inputError && (
             <div className="mt-2 p-2 bg-rose-500/10 border border-rose-500/20 text-rose-300 text-xs rounded-md flex items-center justify-between gap-2">
@@ -1007,6 +1353,13 @@ export const QueueDock: React.FC<{ embeddedMobileTab?: boolean }> = ({ embeddedM
         </div>
       )}
       </div>
+
+      {/* Progressive Playlist Importer Card (Desktop) */}
+      {(playlistPreview || isFetchingPlaylist || importProgress?.active) && (
+        <div className="px-3 pb-2.5 border-b border-[var(--border-subtle)] bg-[var(--bg-panel)] shrink-0">
+          {renderPlaylistImporterCard()}
+        </div>
+      )}
 
       {/* Persistent Inline Error Banner */}
       {inputError && (

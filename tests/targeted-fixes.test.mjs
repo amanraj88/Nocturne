@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
 import { parseIso8601Duration, formatTime, parseYouTubeVideoId } from '../src/lib/utils.ts';
+import { detectPlaylistUrl } from '../src/lib/playlistParser.ts';
 
 // -----------------------------------------------------------------------------
 // BUG 3: ISO 8601 Duration Parser & Time Formatting
@@ -200,13 +201,15 @@ test('MOOD VAULTS & ATMOSPHERES: 6 vaults have >=20 tracks, sampleFreshRoomQueue
 
 test('YOUTUBE SEARCH: cached /api/youtube/search endpoint & QueueDock unified search-or-paste UX', () => {
   const searchApi = readFileSync('src/pages/api/youtube/search.ts', 'utf8');
+  const youtubeSearchLib = readFileSync('src/lib/server/youtubeSearch.ts', 'utf8');
+  const searchCombined = `${searchApi}\n${youtubeSearchLib}`;
   const queueDock = readFileSync('src/components/lounge/QueueDock.tsx', 'utf8');
 
-  assert.match(searchApi, /CACHE_TTL_MS\s*=\s*15\s*\*\s*60\s*\*\s*1000/);
-  assert.match(searchApi, /MAX_CACHE_ENTRIES\s*=\s*200/);
+  assert.match(searchCombined, /CACHE_TTL_MS\s*=\s*15\s*\*\s*60\s*\*\s*1000/);
+  assert.match(searchCombined, /MAX_CACHE_ENTRIES\s*=\s*200/);
   assert.match(searchApi, /sanitized\.length < 2 \|\| sanitized\.length > 100/);
-  assert.match(searchApi, /videoEmbeddable=true/);
-  assert.match(searchApi, /youtubei\/v1\/search/);
+  assert.match(searchCombined, /videoEmbeddable=true/);
+  assert.match(searchCombined, /youtubei\/v1\/search/);
   assert.match(searchApi, /res\.status\(400\)/);
 
   assert.match(queueDock, /Search a song on YouTube or paste URL\.\.\./);
@@ -615,4 +618,58 @@ test('CHAT DELIVERY FOR PROMOTED ADMINS, CHRONOLOGICAL SORTING, SYSTEM PILL DEDU
   assert.match(socialDock, /sortedMessages/);
   assert.match(socialDock, /retryChatMessage\(msg\.id\)/);
   assert.match(socialDock, />\s*Retry\s*</);
+});
+
+test('CHUNKED PROGRESSIVE PLAYLIST IMPORT (SPOTIFY, YOUTUBE, & YT MUSIC)', () => {
+  // 1. Live URL detection across Spotify, YouTube, YT Music, and non-playlist URLs
+  assert.deepEqual(detectPlaylistUrl('https://open.spotify.com/playlist/37i9dQZF1DXcBWIGoYBM5M?si=abc'), {
+    provider: 'spotify',
+    displayProvider: 'Spotify',
+    playlistId: '37i9dQZF1DXcBWIGoYBM5M',
+  });
+  assert.deepEqual(detectPlaylistUrl('spotify:playlist:37i9dQZF1DX0XUsuxWHRQd'), {
+    provider: 'spotify',
+    displayProvider: 'Spotify',
+    playlistId: '37i9dQZF1DX0XUsuxWHRQd',
+  });
+  assert.deepEqual(detectPlaylistUrl('https://www.youtube.com/playlist?list=PL4fGSI1pDJn6O1LS0XSdF3RyO0Rq_LDeI'), {
+    provider: 'youtube',
+    displayProvider: 'YouTube',
+    playlistId: 'PL4fGSI1pDJn6O1LS0XSdF3RyO0Rq_LDeI',
+  });
+  assert.deepEqual(detectPlaylistUrl('https://music.youtube.com/playlist?list=OLAK5uy_n9abc1234567890'), {
+    provider: 'youtube',
+    displayProvider: 'YT Music',
+    playlistId: 'OLAK5uy_n9abc1234567890',
+  });
+  assert.equal(detectPlaylistUrl('https://www.youtube.com/watch?v=dQw4w9WgXcQ'), null);
+
+  // 2. Fetch & Resolve-Batch API endpoints enforce bounds and fallbacks
+  const fetchApi = readFileSync('src/pages/api/playlists/fetch.ts', 'utf8');
+  const resolveBatchApi = readFileSync('src/pages/api/playlists/resolve-batch.ts', 'utf8');
+  const lounge = readFileSync('src/context/LoungeContext.tsx', 'utf8');
+  const queueDock = readFileSync('src/components/lounge/QueueDock.tsx', 'utf8');
+  const socialDock = readFileSync('src/components/lounge/SocialDock.tsx', 'utf8');
+  const queueMigration = readFileSync('supabase/migrations/20261211_raise_playlist_queue_limit.sql', 'utf8');
+
+  assert.match(fetchApi, /MAX_PLAYLIST_TRACKS\s*=\s*200/);
+  assert.match(fetchApi, /open\.spotify\.com\/embed\/playlist/);
+  assert.match(fetchApi, /truncatedByEmbedLimit/);
+  assert.match(fetchApi, /nextPageToken/);
+
+  assert.match(resolveBatchApi, /MAX_BATCH_SIZE\s*=\s*20/);
+  assert.match(resolveBatchApi, /RESOLVE_CONCURRENCY\s*=\s*4/);
+  assert.match(resolveBatchApi, /searchYouTubeTracks/);
+
+  // 3. Batch queue API, live progress + Stop cancellation, and inline system notice
+  assert.match(lounge, /addTracksBatch\s*:\s*\(/);
+  assert.match(lounge, /emitPlaylistImportNotice/);
+  assert.match(lounge, /250 - queueRef\.current\.length/);
+  assert.match(queueDock, /\/api\/playlists\/fetch/);
+  assert.match(queueDock, /\/api\/playlists\/resolve-batch/);
+  assert.match(queueDock, /Import All/);
+  assert.match(queueDock, /Stop/);
+  assert.match(queueDock, /AbortController/);
+  assert.match(socialDock, /imported \\d\+ tracks/);
+  assert.match(queueMigration, /v_total >= 250/);
 });
