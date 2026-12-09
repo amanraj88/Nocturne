@@ -31,3 +31,7 @@ pnpm-debug.log*
 Thumbs.db
 .vscode/
 .idea/
+
+# Local AI agent config folders
+.agent/
+.agents/
