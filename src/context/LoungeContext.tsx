@@ -103,6 +103,7 @@ interface LoungeContextType {
   promoteToHost: (targetUserId: string, targetUserName?: string) => Promise<{ success: boolean; error?: string }>;
   promoteToAdmin: (targetUserId: string, targetUserName?: string, demote?: boolean) => Promise<{ success: boolean; error?: string; role?: string }>;
   getExpectedPlaybackTime: () => number;
+  getAuthoritativeIsPlaying: () => boolean;
   // Persistent Saved Rooms & Passwordless Listener Pass Identity
   listenerPass: string;
   savedRooms: SavedRoomEntry[];
@@ -503,6 +504,10 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   const pendingPlayStateRef = useRef<{ target: boolean; expiresAt: number } | null>(null);
   const pendingTrackTransitionRef = useRef<{ trackId: string; youtubeId?: string; expiresAt: number } | null>(null);
   const pendingQueueMutationRef = useRef<number>(0);
+  const promotedRolesRef = useRef<Map<string, 'cohost' | 'admin'>>(new Map());
+  const pendingDeltaTargetRef = useRef<{ target: number; expiresAt: number } | null>(null);
+  const deltaDebounceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const playbackSyncChainRef = useRef<Promise<void>>(Promise.resolve());
   const previousPresenceUsersRef = useRef<Map<string, string> | null>(null);
   const recentPresenceNoticeRef = useRef<Map<string, number>>(new Map());
   const [isQueueFinished, setIsQueueFinished] = useState(false);
@@ -678,6 +683,7 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       const hasRevision = typeof payload.revision === 'number' && payload.revision > 0;
       if (hasRevision) {
         lastReceivedRevisionRef.current = Math.max(lastReceivedRevisionRef.current, payload.revision);
+        playbackRevisionRef.current = Math.max(playbackRevisionRef.current, payload.revision);
         if (typeof payload.timestamp === 'number') {
           lastReceivedTimestampRef.current = Math.max(lastReceivedTimestampRef.current, payload.timestamp);
         }
@@ -917,9 +923,19 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       }
       const isCurated = (room.mode as string) === 'host-curated';
       const isHost = Boolean(room.host?.id && room.host.id === activeUserId);
+      const isAdminOrHost = Boolean(
+        isHost ||
+          membersRef.current.some(
+            (m) =>
+              (m.id === activeUserId || m.id === clientId || (clientNameRef.current && m.name === clientNameRef.current)) &&
+              (m.role === 'cohost' || m.role === 'admin')
+          ) ||
+          (activeUserId && promotedRolesRef.current.has(activeUserId)) ||
+          (clientId && promotedRolesRef.current.has(clientId))
+      );
 
-      // In host-curated mode, only the host may broadcast playback events
-      if (isCurated && !isHost) {
+      // In host-curated mode, only the host or promoted co-host/admin may broadcast playback events
+      if (isCurated && !isAdminOrHost) {
         return;
       }
 
@@ -983,67 +999,65 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
             });
         }
 
-        // 3. Authoritative PostgreSQL persistence alongside live broadcast
-        try {
-          const { data, error } = await supabase.rpc('sync_room_playback', {
-            p_room_id: room.id,
-            p_track_id: nextTrackId,
-            p_is_playing: nextPlaying,
-            p_progress_seconds: Math.round(nextProgress),
-            p_source_type: isYouTubeActiveRef.current ? 'youtube' : 'fixture',
-            p_expected_revision: expectedRev > 0 ? expectedRev : null,
-          });
+        // 3. Authoritative PostgreSQL persistence alongside live broadcast (serialized so rapid toggles never race revisions)
+        playbackSyncChainRef.current = playbackSyncChainRef.current
+          .catch(() => {})
+          .then(async () => {
+            if (!currentRoomRef.current?.id || currentRoomRef.current.id !== room.id) return;
+            const seqRev = playbackRevisionRef.current;
+            const latestTrackId = currentTrackRef.current?.id ?? nextTrackId;
+            const latestPlaying = isPlayingRef.current;
+            const latestProgress = Math.max(0, Math.round(computeExpectedPosition(playbackAnchorRef.current)));
 
-          if (error) {
-            console.warn('[NOCTURNE Playback] Database playback sync error:', error.message);
-            return;
-          }
+            try {
+              const { data, error } = await supabase.rpc('sync_room_playback', {
+                p_room_id: room.id,
+                p_track_id: latestTrackId,
+                p_is_playing: latestPlaying,
+                p_progress_seconds: latestProgress,
+                p_source_type: isYouTubeActiveRef.current ? 'youtube' : 'fixture',
+                p_expected_revision: seqRev > 0 ? seqRev : null,
+              });
 
-          if (data?.conflict) {
-            console.warn('[NOCTURNE Playback] Concurrency conflict detected. Reconciling with database state.');
-            // Reconcile with latest authoritative database playback state
-            const currentRev = typeof data.currentRevision === 'number' ? data.currentRevision : expectedRev;
-            playbackRevisionRef.current = currentRev;
-            lastReceivedRevisionRef.current = currentRev;
+              if (error) {
+                console.warn('[NOCTURNE Playback] Database playback sync error:', error.message);
+                return;
+              }
 
-            if (data.playback) {
-              const pb = data.playback;
-              const pendingTrack = pendingTrackTransitionRef.current;
-              const trackLocked = Boolean(
-                pendingTrack && Date.now() < pendingTrack.expiresAt && pb.current_track_id !== pendingTrack.trackId
-              );
-              const activeTrackForSync = queueRef.current[currentTrackIndexRef.current] || currentTrackRef.current;
-              if (!trackLocked && pb.current_track_id && !matchesTrackIdentity(activeTrackForSync, pb.current_track_id)) {
-                const idx = queueRef.current.findIndex((t: Track) => matchesTrackIdentity(t, pb.current_track_id));
-                if (idx !== -1) {
-                  setCurrentTrackIndex(idx);
-                  currentTrackIndexRef.current = idx;
-                  currentTrackRef.current = queueRef.current[idx];
+              if (data?.conflict) {
+                const currentRev = typeof data.currentRevision === 'number' ? data.currentRevision : seqRev;
+                playbackRevisionRef.current = currentRev;
+                lastReceivedRevisionRef.current = currentRev;
+
+                const retryRes = await supabase.rpc('sync_room_playback', {
+                  p_room_id: room.id,
+                  p_track_id: currentTrackRef.current?.id ?? latestTrackId,
+                  p_is_playing: isPlayingRef.current,
+                  p_progress_seconds: Math.max(0, Math.round(computeExpectedPosition(playbackAnchorRef.current))),
+                  p_source_type: isYouTubeActiveRef.current ? 'youtube' : 'fixture',
+                  p_expected_revision: currentRev > 0 ? currentRev : null,
+                });
+                if (!retryRes.error && !retryRes.data?.conflict) {
+                  const retryRev =
+                    typeof retryRes.data?.currentRevision === 'number'
+                      ? retryRes.data.currentRevision
+                      : currentRev + 1;
+                  playbackRevisionRef.current = retryRev;
+                  lastReceivedRevisionRef.current = retryRev;
+                } else if (typeof retryRes.data?.currentRevision === 'number') {
+                  playbackRevisionRef.current = retryRes.data.currentRevision;
                 }
+                return;
               }
-              const pendingPlay = pendingPlayStateRef.current;
-              const playLocked = Boolean(
-                pendingPlay && Date.now() < pendingPlay.expiresAt && pb.is_playing !== pendingPlay.target
-              );
-              if (!playLocked && typeof pb.is_playing === 'boolean' && pb.is_playing !== isPlayingRef.current) {
-                isPlayingRef.current = pb.is_playing;
-                setIsPlaying(pb.is_playing);
-              }
-              if (typeof pb.progress_seconds === 'number' && Date.now() - lastLocalSeekAtRef.current >= 1500) {
-                setProgressSeconds(pb.progress_seconds);
-                progressSecondsRef.current = pb.progress_seconds;
-              }
-            }
-            return;
-          }
 
-          // Authoritative revision confirmed by PostgreSQL
-          const authoritativeRev = typeof data?.currentRevision === 'number' ? data.currentRevision : expectedRev + 1;
-          playbackRevisionRef.current = authoritativeRev;
-          lastReceivedRevisionRef.current = authoritativeRev;
-        } catch (e: any) {
-          console.warn('[NOCTURNE Playback] Sync error:', e?.message);
-        }
+              const authoritativeRev =
+                typeof data?.currentRevision === 'number' ? data.currentRevision : seqRev + 1;
+              playbackRevisionRef.current = authoritativeRev;
+              lastReceivedRevisionRef.current = authoritativeRev;
+            } catch (e: any) {
+              console.warn('[NOCTURNE Playback] Sync error:', e?.message);
+            }
+          });
         return;
       }
 
@@ -1172,6 +1186,10 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
             }
             if (syncPlayback && state.playback) {
               const pb = state.playback;
+              if (typeof pb.revision === 'number' && pb.revision > playbackRevisionRef.current) {
+                playbackRevisionRef.current = pb.revision;
+                lastReceivedRevisionRef.current = Math.max(lastReceivedRevisionRef.current, pb.revision);
+              }
               const pendingTrack = pendingTrackTransitionRef.current;
               const trackLocked = Boolean(
                 pendingTrack && Date.now() < pendingTrack.expiresAt && pb.currentTrackId !== pendingTrack.trackId
@@ -1276,14 +1294,40 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
               };
             }
             if (Array.isArray(state.participants)) {
-              setMembers(state.participants.map((p: any) => ({
-                id: p.id,
-                name: p.name,
-                role: p.isHost ? 'host' : (p.role || 'listener'),
-                isListening: true,
-                joinedAt: p.joinedAt ? new Date(p.joinedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'Just now',
-                avatar: p.avatar,
-              })));
+              setMembers(
+                state.participants.map((p: any) => {
+                  const candidateIds = [p.id, p.userId, p.authUid, p.clientId].filter(Boolean) as string[];
+                  const isHostMember = Boolean(
+                    p.isHost || p.role === 'host' || (currentRoomRef.current?.host?.id && candidateIds.includes(currentRoomRef.current.host.id))
+                  );
+                  let resolvedRole: UserProfile['role'] = isHostMember
+                    ? 'host'
+                    : p.role === 'cohost' || p.role === 'admin'
+                      ? p.role
+                      : 'listener';
+                  if (!isHostMember) {
+                    if (resolvedRole === 'cohost' || resolvedRole === 'admin') {
+                      candidateIds.forEach((cid) => promotedRolesRef.current.set(cid, resolvedRole as 'cohost' | 'admin'));
+                    } else {
+                      for (const cid of candidateIds) {
+                        const sticky = promotedRolesRef.current.get(cid);
+                        if (sticky) {
+                          resolvedRole = sticky;
+                          break;
+                        }
+                      }
+                    }
+                  }
+                  return {
+                    id: p.id,
+                    name: p.name,
+                    role: resolvedRole,
+                    isListening: true,
+                    joinedAt: p.joinedAt ? new Date(p.joinedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'Just now',
+                    avatar: p.avatar,
+                  };
+                })
+              );
             }
           } catch (error) {
             console.warn('[NOCTURNE Realtime] Could not refresh persisted room state.');
@@ -1295,6 +1339,9 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
           try {
             const state = channel.presenceState();
             const existingRoleMap = new Map<string, UserProfile['role']>();
+            for (const [k, r] of Array.from(promotedRolesRef.current.entries())) {
+              existingRoleMap.set(k, r);
+            }
             for (const existing of membersRef.current) {
               if (existing?.id && (existing.role === 'cohost' || existing.role === 'admin')) {
                 existingRoleMap.set(existing.id, existing.role);
@@ -1309,16 +1356,21 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
                   const keyUserId = key.includes(':') ? key.split(':')[0] : key;
                   const uid = p.userId === keyUserId ? p.userId : keyUserId;
                   if (!uid) continue;
+                  const extraIds = [uid, p.userId, p.authUid, p.clientId].filter(Boolean) as string[];
+                  const preservedRole =
+                    extraIds.map((cid) => existingRoleMap.get(cid)).find((r) => r === 'cohost' || r === 'admin');
+                  const presenceRole = p.role === 'cohost' || p.role === 'admin' ? p.role : undefined;
+                  if (presenceRole) {
+                    extraIds.forEach((cid) => promotedRolesRef.current.set(cid, presenceRole));
+                  }
                   if (!uniqueUsers.has(uid)) {
-                    const preservedRole = existingRoleMap.get(uid);
-                    const presenceRole = p.role === 'cohost' || p.role === 'admin' ? p.role : undefined;
                     uniqueUsers.set(uid, {
                       id: uid,
                       name: p.name || 'Anonymous Listener',
                       role:
                         uid === currentRoomRef.current?.host?.id
                           ? 'host'
-                          : preservedRole || presenceRole || 'listener',
+                          : presenceRole || preservedRole || 'listener',
                       isListening: Boolean(p.isListening),
                       joinedAt: p.joinedAt || 'Just now',
                       avatar: p.avatar,
@@ -1501,11 +1553,43 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
             if (isCancelled || !payload?.targetUserId) return;
             const targetId = String(payload.targetUserId);
             const nextRole: 'cohost' | 'listener' = payload.role === 'cohost' || payload.role === 'admin' ? 'cohost' : 'listener';
+            const matchesSelf =
+              targetId === effectiveUid ||
+              targetId === clientId ||
+              (payload.targetUserName && clientNameRef.current && payload.targetUserName === clientNameRef.current);
+            if (nextRole === 'cohost') {
+              promotedRolesRef.current.set(targetId, 'cohost');
+              if (matchesSelf) {
+                if (effectiveUid) promotedRolesRef.current.set(effectiveUid, 'cohost');
+                if (clientId) promotedRolesRef.current.set(clientId, 'cohost');
+              }
+            } else {
+              promotedRolesRef.current.delete(targetId);
+              if (matchesSelf) {
+                if (effectiveUid) promotedRolesRef.current.delete(effectiveUid);
+                if (clientId) promotedRolesRef.current.delete(clientId);
+              }
+            }
             setMembers((prev) => {
-              const updated = prev.map((m) => (m.id === targetId ? { ...m, role: nextRole } : m));
+              const updated = prev.map((m) =>
+                m.id === targetId || (matchesSelf && (m.id === effectiveUid || m.id === clientId))
+                  ? { ...m, role: nextRole }
+                  : m
+              );
               membersRef.current = updated;
               return updated;
             });
+            if (matchesSelf && realtimeChannelRef.current) {
+              void realtimeChannelRef.current.track({
+                userId: effectiveUid,
+                authUid: authUidRef.current || undefined,
+                clientId,
+                name: clientNameRef.current || 'Anonymous Listener',
+                role: currentRoomRef.current?.host?.id === effectiveUid ? 'host' : nextRole,
+                isListening: true,
+                joinedAt: 'Just now',
+              });
+            }
             void refreshPersistedRoomState();
           })
           .on('broadcast', { event: 'member_renamed' }, ({ payload }) => {
@@ -1577,10 +1661,19 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
             wasDisconnected = false;
 
             try {
+              const existingSelf = membersRef.current.find((m) => m.id === effectiveUid || m.id === clientId);
+              const stickySelfRole =
+                promotedRolesRef.current.get(effectiveUid) ||
+                promotedRolesRef.current.get(clientId) ||
+                (existingSelf && (existingSelf.role === 'cohost' || existingSelf.role === 'admin') ? existingSelf.role : undefined);
+              const initialSelfRole: UserProfile['role'] = isHost ? 'host' : stickySelfRole || 'listener';
+
               await channel.track({
                 userId: effectiveUid,
+                authUid: authUidRef.current || undefined,
+                clientId,
                 name: clientName || 'Anonymous Listener',
-                role: isHost ? 'host' : 'listener',
+                role: initialSelfRole,
                 isListening: true,
                 joinedAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
                 avatar: undefined,
@@ -1591,11 +1684,16 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
             // Register active membership in database
             try {
+              const existingSelfDb = membersRef.current.find((m) => m.id === effectiveUid || m.id === clientId);
+              const stickyDbRole =
+                promotedRolesRef.current.get(effectiveUid) ||
+                promotedRolesRef.current.get(clientId) ||
+                (existingSelfDb && (existingSelfDb.role === 'cohost' || existingSelfDb.role === 'admin') ? existingSelfDb.role : undefined);
               await supabase.rpc('touch_room_membership', {
                 p_room_id: roomId,
                 p_user_id: effectiveUid,
                 p_display_name: clientName || 'Anonymous Listener',
-                p_role: isHost ? 'host' : 'listener',
+                p_role: isHost ? 'host' : stickyDbRole || 'listener',
                 p_is_active: true,
               });
             } catch (e) {}
@@ -1609,11 +1707,21 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
                   if (session?.expires_at && session.expires_at * 1000 - Date.now() < 5 * 60 * 1000) {
                     await supabase.auth.refreshSession();
                   }
+                  const isHeartbeatHost = currentRoomRef.current?.host?.id === effectiveUid;
+                  const heartbeatSticky =
+                    promotedRolesRef.current.get(effectiveUid) ||
+                    promotedRolesRef.current.get(clientId) ||
+                    (membersRef.current.find((m) => m.id === effectiveUid || m.id === clientId)?.role as 'cohost' | 'admin' | undefined);
+                  const heartbeatRole: UserProfile['role'] = isHeartbeatHost
+                    ? 'host'
+                    : heartbeatSticky === 'cohost' || heartbeatSticky === 'admin'
+                      ? heartbeatSticky
+                      : 'listener';
                   await supabase.rpc('touch_room_membership', {
                     p_room_id: roomId,
                     p_user_id: effectiveUid,
                     p_display_name: clientNameRef.current || 'Anonymous Listener',
-                    p_role: currentRoomRef.current?.host?.id === effectiveUid ? 'host' : 'listener',
+                    p_role: heartbeatRole,
                     p_is_active: true,
                   });
                 } catch (e) {}
@@ -1739,14 +1847,38 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
               });
               previousPresenceUsersRef.current = nextMap;
               setMembers(
-                payload.participants.map((p: any) => ({
-                  id: p.id,
-                  name: p.name,
-                  role: p.role || 'listener',
-                  isListening: true,
-                  joinedAt: p.joinedAt || 'Just now',
-                  avatar: p.avatar,
-                }))
+                payload.participants.map((p: any) => {
+                  const candidateIds = [p.id, p.userId, p.authUid, p.clientId].filter(Boolean) as string[];
+                  const isHostMember = Boolean(
+                    p.isHost || p.role === 'host' || (currentRoomRef.current?.host?.id && candidateIds.includes(currentRoomRef.current.host.id))
+                  );
+                  let resolvedRole: UserProfile['role'] = isHostMember
+                    ? 'host'
+                    : p.role === 'cohost' || p.role === 'admin'
+                      ? p.role
+                      : 'listener';
+                  if (!isHostMember) {
+                    if (resolvedRole === 'cohost' || resolvedRole === 'admin') {
+                      candidateIds.forEach((cid) => promotedRolesRef.current.set(cid, resolvedRole as 'cohost' | 'admin'));
+                    } else {
+                      for (const cid of candidateIds) {
+                        const sticky = promotedRolesRef.current.get(cid);
+                        if (sticky) {
+                          resolvedRole = sticky;
+                          break;
+                        }
+                      }
+                    }
+                  }
+                  return {
+                    id: p.id,
+                    name: p.name,
+                    role: resolvedRole,
+                    isListening: true,
+                    joinedAt: p.joinedAt || 'Just now',
+                    avatar: p.avatar,
+                  };
+                })
               );
             }
             if (payload.playback) {
@@ -1910,14 +2042,38 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
               }
               previousPresenceUsersRef.current = nextUsers;
               setMembers(
-                payload.participants.map((p: any) => ({
-                  id: p.id,
-                  name: p.name,
-                  role: p.role || 'listener',
-                  isListening: true,
-                  joinedAt: p.joinedAt || 'Just now',
-                  avatar: p.avatar,
-                }))
+                payload.participants.map((p: any) => {
+                  const candidateIds = [p.id, p.userId, p.authUid, p.clientId].filter(Boolean) as string[];
+                  const isHostMember = Boolean(
+                    p.isHost || p.role === 'host' || (currentRoomRef.current?.host?.id && candidateIds.includes(currentRoomRef.current.host.id))
+                  );
+                  let resolvedRole: UserProfile['role'] = isHostMember
+                    ? 'host'
+                    : p.role === 'cohost' || p.role === 'admin'
+                      ? p.role
+                      : 'listener';
+                  if (!isHostMember) {
+                    if (resolvedRole === 'cohost' || resolvedRole === 'admin') {
+                      candidateIds.forEach((cid) => promotedRolesRef.current.set(cid, resolvedRole as 'cohost' | 'admin'));
+                    } else {
+                      for (const cid of candidateIds) {
+                        const sticky = promotedRolesRef.current.get(cid);
+                        if (sticky) {
+                          resolvedRole = sticky;
+                          break;
+                        }
+                      }
+                    }
+                  }
+                  return {
+                    id: p.id,
+                    name: p.name,
+                    role: resolvedRole,
+                    isListening: true,
+                    joinedAt: p.joinedAt || 'Just now',
+                    avatar: p.avatar,
+                  };
+                })
               );
             }
             if (typeof payload.listenerCount === 'number') {
@@ -2136,16 +2292,20 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         setIsQueueFinished(false);
         isQueueFinishedRef.current = false;
       }
-      if (isPlayingRef.current === nextPlaying) return;
-      isPlayingRef.current = nextPlaying;
-      setIsPlaying(nextPlaying);
 
       const activeUid = authUidRef.current || clientId;
       const isHost = currentRoomRef.current?.host?.id === activeUid;
-      const isCoHost = membersRef.current.some(
-        (m) => m.id === activeUid && (m.role === 'cohost' || m.role === 'admin')
-      );
+      const isCoHost =
+        membersRef.current.some(
+          (m) => (m.id === activeUid || m.id === clientId) && (m.role === 'cohost' || m.role === 'admin')
+        ) ||
+        (activeUid ? promotedRolesRef.current.has(activeUid) : false) ||
+        (clientId ? promotedRolesRef.current.has(clientId) : false);
       if (!isHost && !isCoHost) return;
+
+      if (isPlayingRef.current === nextPlaying) return;
+      isPlayingRef.current = nextPlaying;
+      setIsPlaying(nextPlaying);
 
       const actionType = nextPlaying ? 'PLAY' : 'PAUSE';
       broadcastPlayback({
@@ -2653,9 +2813,14 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     }
   };
 
+  const seekToRef = useRef(seekTo);
+  seekToRef.current = seekTo;
+
   const seekByDelta = useCallback(
     (deltaSeconds: number) => {
       if (!currentTrackRef.current) return;
+      const now = Date.now();
+      const maxDur = durationSecondsRef.current > 0 ? durationSecondsRef.current : Infinity;
       const ytPlayer = ytPlayerRef.current;
       const ytState = isYouTubeActiveRef.current && ytPlayer?.getPlayerState ? ytPlayer.getPlayerState() : -1;
       const rawYtTime = isYouTubeActiveRef.current && ytPlayer?.getCurrentTime ? ytPlayer.getCurrentTime() : undefined;
@@ -2667,15 +2832,50 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
           : isLocalAudioActiveRef.current && audioRef.current && isFinite(audioRef.current.currentTime)
             ? audioRef.current.currentTime
             : progressSecondsRef.current;
-      const { target, nextInFlightSeek } = computeAccumulatedSeekTarget({
-        deltaSeconds,
-        playerCurrentTime: liveTime,
-        progressSeconds: progressSecondsRef.current,
-        durationSeconds: durationSecondsRef.current,
-        inFlightSeek: inFlightSeekRef.current,
-      });
-      inFlightSeekRef.current = nextInFlightSeek;
-      seekTo(target, true);
+
+      const activePending =
+        pendingDeltaTargetRef.current && now < pendingDeltaTargetRef.current.expiresAt
+          ? pendingDeltaTargetRef.current
+          : null;
+
+      let target: number;
+      if (activePending) {
+        target = Math.max(0, Math.min(activePending.target + deltaSeconds, maxDur));
+        inFlightSeekRef.current = { target, issuedAt: now };
+      } else {
+        const computed = computeAccumulatedSeekTarget({
+          deltaSeconds,
+          playerCurrentTime: liveTime,
+          progressSeconds: progressSecondsRef.current,
+          durationSeconds: durationSecondsRef.current,
+          inFlightSeek: inFlightSeekRef.current,
+          now,
+        });
+        target = computed.target;
+        inFlightSeekRef.current = computed.nextInFlightSeek;
+      }
+
+      pendingDeltaTargetRef.current = { target, expiresAt: now + 1200 };
+      lastSeekTimestampRef.current = now;
+      lastLocalSeekAtRef.current = now;
+      lastLocalSeekTargetRef.current = target;
+      setProgressSeconds(Math.floor(target));
+      progressSecondsRef.current = target;
+      playbackAnchorRef.current = {
+        ...playbackAnchorRef.current,
+        anchorPosition: target,
+        anchorTimestamp: now,
+      };
+
+      if (deltaDebounceTimerRef.current) {
+        clearTimeout(deltaDebounceTimerRef.current);
+      }
+      deltaDebounceTimerRef.current = setTimeout(() => {
+        deltaDebounceTimerRef.current = null;
+        const settledTarget = pendingDeltaTargetRef.current?.target ?? target;
+        pendingDeltaTargetRef.current = null;
+        seekToRef.current(settledTarget, true);
+      }, 220);
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [broadcastPlayback]
@@ -2723,7 +2923,7 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     const nextIdx = (activeIdx + 1) % list.length;
     const nextTrack = list[nextIdx];
     if (nextTrack) {
-      selectTrack(nextTrack.id, broadcast);
+      selectTrack(nextTrack.id, broadcast, { preservePlayState: !options?.fromEnded });
     }
   };
 
@@ -2737,7 +2937,7 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       const prevIdx = (activeIdx - 1 + list.length) % list.length;
       const prevTrack = list[prevIdx];
       if (prevTrack) {
-        selectTrack(prevTrack.id, broadcast);
+        selectTrack(prevTrack.id, broadcast, { preservePlayState: true });
       }
     }
   };
@@ -2750,31 +2950,34 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     selectTrack(list[0].id, true);
   };
 
-  const selectTrack = (trackId: string, broadcast = true) => {
+  const selectTrack = (trackId: string, broadcast = true, options?: { preservePlayState?: boolean }) => {
     const list = queueRef.current.length > 0 ? queueRef.current : queue;
     const idx = list.findIndex((track) => matchesTrackIdentity(track, trackId, trackId));
     if (idx < 0) return;
 
-    if (audioRef.current) audioRef.current.pause();
-    if (ytPlayerRef.current && typeof ytPlayerRef.current.pauseVideo === 'function') {
-      try { ytPlayerRef.current.pauseVideo(); } catch (e) {}
-    }
-
     const targetTrack = list[idx];
     const hasPlayableSource = Boolean(targetTrack.youtubeId || targetTrack.audioUrl);
+    const wasPlaying = isPlayingRef.current;
+    const shouldPlay = Boolean(hasPlayableSource && (options?.preservePlayState ? wasPlaying : true));
+    const now = Date.now();
+    const nextSeq = ++playbackSeqRef.current;
+
     setIsQueueFinished(false);
     isQueueFinishedRef.current = false;
     pendingTrackTransitionRef.current = {
       trackId: targetTrack.id,
       youtubeId: getTrackYoutubeId(targetTrack),
-      expiresAt: Date.now() + 1500,
+      expiresAt: now + 1500,
     };
-    pendingPlayStateRef.current = { target: hasPlayableSource, expiresAt: Date.now() + 1500 };
+    pendingPlayStateRef.current = { target: shouldPlay, expiresAt: now + 1500 };
     lastLocalIntentRef.current = {
-      isPlaying: hasPlayableSource,
-      timestamp: Date.now(),
+      isPlaying: shouldPlay,
+      timestamp: now,
       revision: ++localRevisionCounterRef.current,
     };
+    lastSeekTimestampRef.current = now;
+    lastLocalSeekAtRef.current = now;
+    lastLocalSeekTargetRef.current = 0;
 
     setCurrentTrackIndex(idx);
     currentTrackIndexRef.current = idx;
@@ -2782,27 +2985,52 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     setProgressSeconds(0);
     progressSecondsRef.current = 0;
     setPhysicalDuration(targetTrack.durationSeconds || null);
-    setIsPlaying(hasPlayableSource);
-    isPlayingRef.current = hasPlayableSource;
+    setIsPlaying(shouldPlay);
+    isPlayingRef.current = shouldPlay;
     setAudioError(hasPlayableSource ? null : 'This queue item has no playable audio source.');
+
+    const nextAnchor: PlaybackTimelineAnchor = {
+      anchorPosition: 0,
+      anchorTimestamp: now,
+      isPlaying: shouldPlay,
+      playbackRate: playbackRateRef.current,
+      seq: nextSeq,
+    };
+    playbackAnchorRef.current = nextAnchor;
+    setPlaybackAnchor(nextAnchor);
+
+    if (audioRef.current) audioRef.current.pause();
+    if (!shouldPlay && ytPlayerRef.current && typeof ytPlayerRef.current.pauseVideo === 'function') {
+      try { ytPlayerRef.current.pauseVideo(); } catch (e) {}
+    }
 
     const targetIsYouTube = Boolean(targetTrack.youtubeId && (targetTrack.sourceType === 'youtube' || !targetTrack.audioUrl));
     if (targetIsYouTube) {
       setHasPhysicalAudio(false);
-      if (ytPlayerRef.current && typeof ytPlayerRef.current.loadVideoById === 'function') {
-        try { ytPlayerRef.current.loadVideoById({ videoId: targetTrack.youtubeId, startSeconds: 0 }); } catch (e) {}
+      if (ytPlayerRef.current) {
+        try {
+          if (shouldPlay && typeof ytPlayerRef.current.loadVideoById === 'function') {
+            ytPlayerRef.current.loadVideoById({ videoId: targetTrack.youtubeId, startSeconds: 0 });
+          } else if (!shouldPlay && typeof ytPlayerRef.current.cueVideoById === 'function') {
+            ytPlayerRef.current.cueVideoById({ videoId: targetTrack.youtubeId, startSeconds: 0 });
+          } else if (typeof ytPlayerRef.current.loadVideoById === 'function') {
+            ytPlayerRef.current.loadVideoById({ videoId: targetTrack.youtubeId, startSeconds: 0 });
+          }
+        } catch (e) {}
       }
     } else if (targetTrack.audioUrl) {
       setHasPhysicalAudio(true);
       if (audioRef.current) {
         audioRef.current.src = targetTrack.audioUrl;
         audioRef.current.currentTime = 0;
-        audioRef.current.play().catch(() => {
-          setAudioPlaybackBlocked(true);
-          setAudioError('Playback in this tab needs a tap. Press play to join the room.');
-          setIsPlaying(false);
-          isPlayingRef.current = false;
-        });
+        if (shouldPlay) {
+          audioRef.current.play().catch(() => {
+            setAudioPlaybackBlocked(true);
+            setAudioError('Playback in this tab needs a tap. Press play to join the room.');
+            setIsPlaying(false);
+            isPlayingRef.current = false;
+          });
+        }
       }
     } else {
       setHasPhysicalAudio(false);
@@ -2813,7 +3041,7 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         type: 'SELECT_TRACK',
         trackId: targetTrack.id,
         progressSeconds: 0,
-        isPlaying: hasPlayableSource,
+        isPlaying: shouldPlay,
       });
     }
   };
@@ -3800,6 +4028,12 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
       // Only wipe room state if navigating to a completely different room
       if (!isAlreadyActive) {
+        promotedRolesRef.current.clear();
+        if (deltaDebounceTimerRef.current) {
+          clearTimeout(deltaDebounceTimerRef.current);
+          deltaDebounceTimerRef.current = null;
+        }
+        pendingDeltaTargetRef.current = null;
         setRoomLoadState('loading');
         currentTrackRef.current = null;
         currentRoomRef.current = EMPTY_ROOM;
@@ -3912,9 +4146,9 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         const lastTimestamp = data.playback.lastUpdatedTimestamp || (data.playback.updatedAt ? new Date(data.playback.updatedAt).getTime() : 0);
         if (isPlayingNow && lastTimestamp > 0) {
           const elapsed = Math.max(0, (Date.now() - lastTimestamp) / 1000);
-          initialProgress = Math.floor(initialProgress + elapsed * initialRate);
+          initialProgress = initialProgress + elapsed * initialRate;
         }
-        setProgressSeconds(initialProgress);
+        setProgressSeconds(Math.floor(initialProgress));
         progressSecondsRef.current = initialProgress;
         if (isYouTubeActiveRef.current && ytPlayerRef.current && typeof ytPlayerRef.current.seekTo === 'function') {
           try {
@@ -3934,14 +4168,38 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         };
         playbackAnchorRef.current = loadedAnchor;
         setPlaybackAnchor(loadedAnchor);
-        const loadedParticipants = Array.isArray(data.participants) ? data.participants.map((p: any) => ({
-          id: p.id,
-          name: p.name,
-          role: p.role || 'listener',
-          isListening: true,
-          joinedAt: p.joinedAt || 'Just now',
-          avatar: p.avatar,
-        })) : [];
+        const loadedParticipants = Array.isArray(data.participants) ? data.participants.map((p: any) => {
+          const candidateIds = [p.id, p.userId, p.authUid, p.clientId].filter(Boolean) as string[];
+          const isHostMember = Boolean(
+            p.isHost || p.role === 'host' || (data.room?.host?.id && candidateIds.includes(data.room.host.id))
+          );
+          let resolvedRole: UserProfile['role'] = isHostMember
+            ? 'host'
+            : p.role === 'cohost' || p.role === 'admin'
+              ? p.role
+              : 'listener';
+          if (!isHostMember) {
+            if (resolvedRole === 'cohost' || resolvedRole === 'admin') {
+              candidateIds.forEach((cid) => promotedRolesRef.current.set(cid, resolvedRole as 'cohost' | 'admin'));
+            } else {
+              for (const cid of candidateIds) {
+                const sticky = promotedRolesRef.current.get(cid);
+                if (sticky) {
+                  resolvedRole = sticky;
+                  break;
+                }
+              }
+            }
+          }
+          return {
+            id: p.id,
+            name: p.name,
+            role: resolvedRole,
+            isListening: true,
+            joinedAt: p.joinedAt || 'Just now',
+            avatar: p.avatar,
+          };
+        }) : [];
         setMembers(loadedParticipants);
         setSessionNameMap((prev) => {
           const next = { ...prev };
@@ -4271,6 +4529,12 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     setCurrentRoom(EMPTY_ROOM);
     currentRoomRef.current = EMPTY_ROOM;
     setMembers([]);
+    promotedRolesRef.current.clear();
+    if (deltaDebounceTimerRef.current) {
+      clearTimeout(deltaDebounceTimerRef.current);
+      deltaDebounceTimerRef.current = null;
+    }
+    pendingDeltaTargetRef.current = null;
     setChatMessages([]);
     setRoomLoadState('ended');
     clearLastVisitedRoom();
@@ -4473,6 +4737,12 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
               },
             });
           } catch {}
+        }
+
+        if (nextRole === 'cohost') {
+          promotedRolesRef.current.set(targetUserId, 'cohost');
+        } else {
+          promotedRolesRef.current.delete(targetUserId);
         }
 
         setMembers((prev) => {
@@ -4785,6 +5055,12 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     setCurrentRoom(EMPTY_ROOM);
     currentRoomRef.current = EMPTY_ROOM;
     setMembers([]);
+    promotedRolesRef.current.clear();
+    if (deltaDebounceTimerRef.current) {
+      clearTimeout(deltaDebounceTimerRef.current);
+      deltaDebounceTimerRef.current = null;
+    }
+    pendingDeltaTargetRef.current = null;
     setChatMessages([]);
     setRoomLoadState('ready');
     clearLastVisitedRoom();
@@ -4840,15 +5116,29 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
   const effectiveIdentity = authUid || clientId;
   const selfParticipant = members.find(
-    (m) => m.id === effectiveIdentity || m.id === clientId || (clientName && m.name === clientName)
+    (m) =>
+      m.id === effectiveIdentity ||
+      (authUid && m.id === authUid) ||
+      (clientId && m.id === clientId) ||
+      (clientName && m.name === clientName)
   );
+  const selfStickyRole =
+    (authUid ? promotedRolesRef.current.get(authUid) : undefined) ||
+    (clientId ? promotedRolesRef.current.get(clientId) : undefined);
   const isAdmin = Boolean(
-    !isHost && selfParticipant && (selfParticipant.role === 'cohost' || selfParticipant.role === 'admin')
+    !isHost &&
+      ((selfParticipant && (selfParticipant.role === 'cohost' || selfParticipant.role === 'admin')) ||
+        selfStickyRole === 'cohost' ||
+        selfStickyRole === 'admin')
   );
   const canControlPlayback = Boolean(isHost || isAdmin);
 
   const getExpectedPlaybackTime = useCallback(() => {
     return computeExpectedPosition(playbackAnchorRef.current);
+  }, []);
+
+  const getAuthoritativeIsPlaying = useCallback(() => {
+    return isPlayingRef.current;
   }, []);
 
   const isRoomSavedCheck = useCallback(
@@ -5058,6 +5348,7 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         promoteToHost,
         promoteToAdmin,
         getExpectedPlaybackTime,
+        getAuthoritativeIsPlaying,
         listenerPass,
         savedRooms,
         isRoomSaved: isRoomSavedCheck,

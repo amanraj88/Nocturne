@@ -562,3 +562,38 @@ test('MOVIE SYNC SOFT CATCH-UP, REMOTE PAUSE, +/-10S SEEK, TRIGGER SERVICE_ROLE 
   assert.match(triggerMigration, /auth\.role\(\) = 'service_role'/);
   assert.match(triggerMigration, /Membership role is server-controlled and cannot be edited directly/);
 });
+
+test('ADMIN ROLE PERSISTENCE & COALESCED DELTA SEEK BUFFERING RECOVERY', () => {
+  const lounge = readFileSync('src/context/LoungeContext.tsx', 'utf8');
+  const vinylStage = readFileSync('src/components/lounge/VinylStage.tsx', 'utf8');
+  const stateRoute = readFileSync('src/pages/api/rooms/[id]/state.ts', 'utf8');
+  const touchMigration = readFileSync('supabase/migrations/20261210_preserve_cohost_in_touch_membership.sql', 'utf8');
+
+  // 1. Admin role persists across state API, touch_room_membership RPC, and client promotedRolesRef
+  assert.match(stateRoute, /role:\s*m\.role === 'host'/);
+  assert.match(touchMigration, /public\.room_memberships\.role IN \('host', 'cohost', 'admin'\)/);
+  assert.match(lounge, /promotedRolesRef/);
+  assert.match(lounge, /isAdminOrHost/);
+  assert.match(lounge, /selfStickyRole/);
+
+  // 2. Coalesced +/-10s delta seek (1200ms target window + 220ms debounce) & buffering-exit alignment
+  assert.match(lounge, /pendingDeltaTargetRef/);
+  assert.match(lounge, /deltaDebounceTimerRef/);
+  assert.match(lounge, /expiresAt:\s*now \+ 1200/);
+  assert.match(lounge, /},\s*220\);/);
+  assert.match(vinylStage, /seekByDeltaRef\.current\(deltaSeconds\)/);
+  assert.match(vinylStage, /wasBufferingRef/);
+  assert.match(vinylStage, /expectedAfterBuffer/);
+
+  // 3. Real-browser stress fixes: authoritative play state check, serialized RPC chain, clock-skew compensation, and paused track switching
+  const clockMigration = readFileSync('supabase/migrations/20261210_get_server_now_ms.sql', 'utf8');
+  assert.match(lounge, /getAuthoritativeIsPlaying/);
+  assert.match(lounge, /playbackSyncChainRef/);
+  assert.match(lounge, /seekToRef\.current\(settledTarget, true\)/);
+  assert.match(lounge, /preservePlayState/);
+  assert.match(vinylStage, /getAuthoritativeIsPlayingRef\.current\(\)/);
+  assert.match(vinylStage, /previousTrack\(true\)/);
+  assert.match(vinylStage, /tick\.action === 'none' && !tick\.clearInFlight/);
+  assert.match(stateRoute, /get_server_now_ms/);
+  assert.match(clockMigration, /CREATE OR REPLACE FUNCTION public\.get_server_now_ms/);
+});
