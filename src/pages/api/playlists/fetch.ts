@@ -1,6 +1,6 @@
 import dns from 'node:dns';
 import type { NextApiRequest, NextApiResponse } from 'next';
-import { detectPlaylistUrl } from '@/lib/playlistParser';
+import { detectPlaylistUrl, type ExternalMediaKind } from '@/lib/playlistParser';
 import { parseIso8601Duration } from '@/lib/utils';
 
 try {
@@ -343,7 +343,8 @@ async function fetchYouTubePlaylistFallback(playlistId: string): Promise<{
 }
 
 async function fetchSpotifyWithCredentials(
-  playlistId: string,
+  spotifyId: string,
+  kind: ExternalMediaKind,
   clientId: string,
   clientSecret: string
 ): Promise<{
@@ -368,8 +369,108 @@ async function fetchSpotifyWithCredentials(
     const accessToken = tokenJson?.access_token;
     if (!accessToken) return null;
 
+    if (kind === 'track') {
+      const trackRes = await fetch(
+        `https://api.spotify.com/v1/tracks/${encodeURIComponent(spotifyId)}`,
+        {
+          headers: { Authorization: `Bearer ${accessToken}` },
+          signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+        }
+      );
+      if (trackRes.status === 401 || trackRes.status === 403 || trackRes.status === 404) {
+        return {
+          playlistTitle: 'Spotify Track',
+          unresolvedTracks: [],
+          truncatedByEmbedLimit: false,
+          inaccessible: true,
+        };
+      }
+      if (!trackRes.ok) return null;
+      const trackJson = await trackRes.json();
+      const title = String(trackJson?.name || '').trim();
+      const artist = Array.isArray(trackJson?.artists)
+        ? trackJson.artists.map((a: any) => a?.name).filter(Boolean).join(', ')
+        : 'Spotify Artist';
+      return {
+        playlistTitle: title || 'Spotify Track',
+        unresolvedTracks: title ? [{ title, artist: artist || 'Spotify Artist' }] : [],
+        truncatedByEmbedLimit: false,
+      };
+    }
+
+    if (kind === 'album') {
+      const albumRes = await fetch(
+        `https://api.spotify.com/v1/albums/${encodeURIComponent(spotifyId)}`,
+        {
+          headers: { Authorization: `Bearer ${accessToken}` },
+          signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+        }
+      );
+      if (albumRes.status === 401 || albumRes.status === 403 || albumRes.status === 404) {
+        return {
+          playlistTitle: 'Spotify Album',
+          unresolvedTracks: [],
+          truncatedByEmbedLimit: false,
+          inaccessible: true,
+        };
+      }
+      if (!albumRes.ok) return null;
+      const albumJson = await albumRes.json();
+      const albumTitle = String(albumJson?.name || 'Spotify Album').trim();
+      const albumArtist = Array.isArray(albumJson?.artists)
+        ? albumJson.artists.map((a: any) => a?.name).filter(Boolean).join(', ')
+        : 'Spotify Artist';
+      const unresolvedTracks: UnresolvedPlaylistTrack[] = [];
+
+      const firstPageItems = Array.isArray(albumJson?.tracks?.items) ? albumJson.tracks.items : [];
+      for (const track of firstPageItems) {
+        if (unresolvedTracks.length >= MAX_PLAYLIST_TRACKS) break;
+        if (!track || typeof track.name !== 'string' || !track.name.trim()) continue;
+        const artist = Array.isArray(track.artists)
+          ? track.artists.map((a: any) => a?.name).filter(Boolean).join(', ')
+          : albumArtist;
+        unresolvedTracks.push({
+          title: track.name.trim(),
+          artist: artist || albumArtist || 'Spotify Artist',
+        });
+      }
+
+      if (albumJson?.tracks?.next) {
+        for (let offset = firstPageItems.length; offset < MAX_PLAYLIST_TRACKS; offset += 50) {
+          const pageRes = await fetch(
+            `https://api.spotify.com/v1/albums/${encodeURIComponent(spotifyId)}/tracks?limit=50&offset=${offset}`,
+            {
+              headers: { Authorization: `Bearer ${accessToken}` },
+              signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+            }
+          );
+          if (!pageRes.ok) break;
+          const pageJson = await pageRes.json();
+          const items = Array.isArray(pageJson?.items) ? pageJson.items : [];
+          for (const track of items) {
+            if (unresolvedTracks.length >= MAX_PLAYLIST_TRACKS) break;
+            if (!track || typeof track.name !== 'string' || !track.name.trim()) continue;
+            const artist = Array.isArray(track.artists)
+              ? track.artists.map((a: any) => a?.name).filter(Boolean).join(', ')
+              : albumArtist;
+            unresolvedTracks.push({
+              title: track.name.trim(),
+              artist: artist || albumArtist || 'Spotify Artist',
+            });
+          }
+          if (!pageJson?.next || items.length === 0) break;
+        }
+      }
+
+      return {
+        playlistTitle: albumTitle,
+        unresolvedTracks,
+        truncatedByEmbedLimit: false,
+      };
+    }
+
     const metaRes = await fetch(
-      `https://api.spotify.com/v1/playlists/${encodeURIComponent(playlistId)}?fields=name,tracks.total`,
+      `https://api.spotify.com/v1/playlists/${encodeURIComponent(spotifyId)}?fields=name,tracks.total`,
       {
         headers: { Authorization: `Bearer ${accessToken}` },
         signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
@@ -391,7 +492,7 @@ async function fetchSpotifyWithCredentials(
 
     for (let offset = 0; offset < MAX_PLAYLIST_TRACKS; offset += 100) {
       const pageRes = await fetch(
-        `https://api.spotify.com/v1/playlists/${encodeURIComponent(playlistId)}/tracks?limit=100&offset=${offset}`,
+        `https://api.spotify.com/v1/playlists/${encodeURIComponent(spotifyId)}/tracks?limit=100&offset=${offset}`,
         {
           headers: { Authorization: `Bearer ${accessToken}` },
           signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
@@ -427,25 +528,34 @@ async function fetchSpotifyWithCredentials(
   }
 }
 
-async function fetchSpotifyEmbedFallback(playlistId: string): Promise<{
+async function fetchSpotifyEmbedFallback(
+  spotifyId: string,
+  kind: ExternalMediaKind
+): Promise<{
   playlistTitle: string;
   unresolvedTracks: UnresolvedPlaylistTrack[];
   truncatedByEmbedLimit: boolean;
   inaccessible?: boolean;
 }> {
+  const defaultTitle =
+    kind === 'album' ? 'Spotify Album' : kind === 'track' ? 'Spotify Track' : 'Spotify Playlist';
+
   try {
-    const embedRes = await fetch(`https://open.spotify.com/embed/playlist/${encodeURIComponent(playlistId)}`, {
-      headers: {
-        'User-Agent':
-          'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
-        'Accept-Language': 'en-US,en;q=0.9',
-      },
-      signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
-    });
+    const embedRes = await fetch(
+      `https://open.spotify.com/embed/${kind}/${encodeURIComponent(spotifyId)}`,
+      {
+        headers: {
+          'User-Agent':
+            'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
+          'Accept-Language': 'en-US,en;q=0.9',
+        },
+        signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+      }
+    );
 
     if (embedRes.status === 403 || embedRes.status === 404 || !embedRes.ok) {
       return {
-        playlistTitle: 'Spotify Playlist',
+        playlistTitle: defaultTitle,
         unresolvedTracks: [],
         truncatedByEmbedLimit: false,
         inaccessible: true,
@@ -454,51 +564,88 @@ async function fetchSpotifyEmbedFallback(playlistId: string): Promise<{
 
     const html = await embedRes.text();
     const nextDataMatch = html.match(/<script id="__NEXT_DATA__"[^>]*>([\s\S]*?)<\/script>/i);
-    if (!nextDataMatch?.[1]) {
-      return {
-        playlistTitle: 'Spotify Playlist',
-        unresolvedTracks: [],
-        truncatedByEmbedLimit: false,
-        inaccessible: true,
-      };
+    if (nextDataMatch?.[1]) {
+      const nextData = JSON.parse(nextDataMatch[1]);
+      const entity = nextData?.props?.pageProps?.state?.data?.entity;
+      if (entity && typeof entity === 'object') {
+        const entityTitle = String(entity.name || entity.title || defaultTitle).trim();
+        const entityArtists = Array.isArray(entity.artists)
+          ? entity.artists.map((a: any) => a?.name).filter(Boolean).join(', ')
+          : '';
+        const entitySubtitle = String(entity.subtitle || entityArtists || '')
+          .replace(/\s*\u00a0\s*/g, ' ')
+          .trim();
+
+        if (kind === 'track' || !Array.isArray(entity.trackList)) {
+          const trackTitle = String(entity.name || entity.title || '').trim();
+          const trackArtist = (entityArtists || entitySubtitle || 'Spotify Artist')
+            .replace(/\s*\u00a0\s*/g, ' ')
+            .trim();
+          if (trackTitle) {
+            return {
+              playlistTitle: trackTitle,
+              unresolvedTracks: [{ title: trackTitle, artist: trackArtist || 'Spotify Artist' }],
+              truncatedByEmbedLimit: false,
+            };
+          }
+        }
+
+        if (Array.isArray(entity.trackList)) {
+          const unresolvedTracks: UnresolvedPlaylistTrack[] = [];
+          for (const item of entity.trackList) {
+            if (unresolvedTracks.length >= MAX_PLAYLIST_TRACKS) break;
+            const title = String(item?.title || item?.name || '').trim();
+            if (!title) continue;
+            const artist = String(
+              item?.subtitle ||
+                (Array.isArray(item?.artists)
+                  ? item.artists.map((a: any) => a?.name).filter(Boolean).join(', ')
+                  : '') ||
+                entitySubtitle ||
+                'Spotify Artist'
+            )
+              .replace(/\s*\u00a0\s*/g, ' ')
+              .trim();
+            unresolvedTracks.push({ title, artist: artist || 'Spotify Artist' });
+          }
+
+          return {
+            playlistTitle: entityTitle || defaultTitle,
+            unresolvedTracks,
+            truncatedByEmbedLimit: entity.trackList.length >= 100 || Boolean(entity.isTruncated),
+          };
+        }
+      }
     }
 
-    const nextData = JSON.parse(nextDataMatch[1]);
-    const entity = nextData?.props?.pageProps?.state?.data?.entity;
-    if (!entity || !Array.isArray(entity.trackList)) {
-      return {
-        playlistTitle: 'Spotify Playlist',
-        unresolvedTracks: [],
-        truncatedByEmbedLimit: false,
-        inaccessible: true,
-      };
-    }
-
-    const playlistTitle = String(entity.name || entity.title || 'Spotify Playlist').trim();
-    const unresolvedTracks: UnresolvedPlaylistTrack[] = [];
-
-    for (const item of entity.trackList) {
-      if (unresolvedTracks.length >= MAX_PLAYLIST_TRACKS) break;
-      const title = String(item?.title || item?.name || '').trim();
-      if (!title) continue;
-      const artist = String(
-        item?.subtitle ||
-          (Array.isArray(item?.artists) ? item.artists.map((a: any) => a?.name).filter(Boolean).join(', ') : '') ||
-          'Spotify Artist'
-      )
-        .replace(/\s*\u00a0\s*/g, ' ')
-        .trim();
-      unresolvedTracks.push({ title, artist: artist || 'Spotify Artist' });
+    // Minimal HTML <title> fallback for single Spotify track embeds
+    if (kind === 'track') {
+      const titleTagMatch = html.match(/<title>([^<]+)<\/title>/i);
+      const rawTitle = titleTagMatch?.[1]?.replace(/\s*\|\s*Spotify\s*$/i, '').trim() || '';
+      const songSplit = rawTitle.match(/^(.+?)\s+-\s+(?:song(?:\s+and\s+lyrics)?\s+by|single\s+by)\s+(.+)$/i);
+      if (songSplit?.[1]) {
+        return {
+          playlistTitle: songSplit[1].trim(),
+          unresolvedTracks: [
+            {
+              title: songSplit[1].trim(),
+              artist: songSplit[2].trim() || 'Spotify Artist',
+            },
+          ],
+          truncatedByEmbedLimit: false,
+        };
+      }
     }
 
     return {
-      playlistTitle,
-      unresolvedTracks,
-      truncatedByEmbedLimit: entity.trackList.length >= 100 || Boolean(entity.isTruncated),
+      playlistTitle: defaultTitle,
+      unresolvedTracks: [],
+      truncatedByEmbedLimit: false,
+      inaccessible: true,
     };
   } catch {
     return {
-      playlistTitle: 'Spotify Playlist',
+      playlistTitle: defaultTitle,
       unresolvedTracks: [],
       truncatedByEmbedLimit: false,
       inaccessible: true,
@@ -544,6 +691,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     const capped = result.resolvedTracks.slice(0, MAX_PLAYLIST_TRACKS);
     return res.status(200).json({
       provider: 'youtube',
+      kind: detected.kind,
       playlistTitle: result.playlistTitle || 'YouTube Playlist',
       totalFound: capped.length,
       resolvedTracks: capped,
@@ -552,12 +700,17 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     });
   }
 
-  // Spotify
+  // Spotify (playlist, album, or single track)
   const spClientId = process.env.SPOTIFY_CLIENT_ID?.trim();
   const spClientSecret = process.env.SPOTIFY_CLIENT_SECRET?.trim();
   let spResult =
     spClientId && spClientSecret
-      ? await fetchSpotifyWithCredentials(detected.playlistId, spClientId, spClientSecret)
+      ? await fetchSpotifyWithCredentials(
+          detected.playlistId,
+          detected.kind,
+          spClientId,
+          spClientSecret
+        )
       : null;
 
   if (spResult?.inaccessible) {
@@ -565,7 +718,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   }
 
   if (!spResult || spResult.unresolvedTracks.length === 0) {
-    spResult = await fetchSpotifyEmbedFallback(detected.playlistId);
+    spResult = await fetchSpotifyEmbedFallback(detected.playlistId, detected.kind);
   }
 
   if (spResult.inaccessible || spResult.unresolvedTracks.length === 0) {
@@ -575,7 +728,14 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   const cappedUnresolved = spResult.unresolvedTracks.slice(0, MAX_PLAYLIST_TRACKS);
   return res.status(200).json({
     provider: 'spotify',
-    playlistTitle: spResult.playlistTitle || 'Spotify Playlist',
+    kind: detected.kind,
+    playlistTitle:
+      spResult.playlistTitle ||
+      (detected.kind === 'album'
+        ? 'Spotify Album'
+        : detected.kind === 'track'
+        ? 'Spotify Track'
+        : 'Spotify Playlist'),
     totalFound: cappedUnresolved.length,
     resolvedTracks: [],
     unresolvedTracks: cappedUnresolved,
