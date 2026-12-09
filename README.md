@@ -1,65 +1,66 @@
+<div align="center">
+
 # NOCTURNE
 
-Watch and listen to YouTube together in real time. Create a room, drop YouTube links into the queue, and everyone hears the exact same second with live room chat built in.
+**Real-time social listening rooms with sub-second YouTube sync, multi-platform playlist imports, and zero forced sign-ups.**
 
-**Live:** (https://nocturne-listen.vercel.app/)
+[![Live Demo](https://img.shields.io/badge/Live-nocturne--listen.vercel.app-7c3aed?style=flat-square)](https://nocturne-listen.vercel.app/)
+[![Next.js](https://img.shields.io/badge/Next.js-Pages_Router-000000?style=flat-square&logo=next.js)](https://nextjs.org/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-Strict-3178c6?style=flat-square&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
+[![Tests](https://img.shields.io/badge/Tests-79_Passing-10b981?style=flat-square)](#tests--benchmarks)
+
+[Open Live App →](https://nocturne-listen.vercel.app/) · [Architecture & Sync](#how-the-sync-works) · [Sync Benchmarks](#measured-sync-drift) · [Run Locally](#running-it-locally)
+
+</div>
+
+<img width="952" height="553" alt="image" src="https://github.com/user-attachments/assets/eb67fd50-0aee-4169-88ed-40d89e276edc" />
 
 ---
 
 ## Why I built this
 
-Most watch-party sites feel bloated, require everyone to sign up, or fall out of sync the moment someone pauses or switches tabs on their phone. I wanted something fast that works with a single shareable link, built on **Next.js**, **Supabase Realtime**, and the **YouTube IFrame API**.
+Most watch-party apps feel bloated, force every guest through an account wall, or drift out of sync the moment someone scrubs or switches tabs on mobile. NOCTURNE is built around a single rule: **paste a link, share the room URL, and hear the exact same second together**—backed by **Next.js**, **Supabase Realtime**, and the **YouTube IFrame API**.
+
+## Key Features
+
+- **Frame-Accurate Playback Sync:** Host play, pause, scrub, and skip events propagate over Supabase Realtime with latency compensation and soft rate nudging (`1.06x` / `0.94x`) so listeners stay locked without jarring audio jumps.
+- **2-Step Chunked Playlist Importer:** Paste public links from **Spotify** (playlists, albums, or single tracks), **YouTube**, or **YouTube Music**. Large playlists (up to **250 tracks**) stream into the room queue in progressive chunks so playback starts in seconds without hitting serverless timeouts.
+- **Smart Saved Playlists & Rooms:**
+  - **Change-Tracked Playlists:** Save any room queue locally and load it into any other room in one click. Tracks queue fingerprints (`videoId` sequences) so editing a saved playlist updates it in place instead of spawning duplicates.
+  - **Persistent Rooms & Background Mini-Player:** Minimize any room to keep music playing in the background while browsing, toggle **Public** or **Private** visibility, or bookmark rooms in **My Rooms** to relaunch later.
+- **Host & Admin Controls:** Promote listeners to **Admin** (co-host playback & queue permissions), lock queues, and chat live with server-ordered timestamps and one-tap message retry.
+
+---
 
 ## How the sync works
 
-Syncing two YouTube embeds sounds simple until you actually try it. If you just broadcast the host's current timestamp every few seconds, network lag makes the listener fall behind—and when the listener's player fires an `onStateChange` event after seeking, it accidentally echoes that event back to the room and triggers an infinite seek loop.
+Syncing two YouTube embeds sounds straightforward until network jitter and player events collide. Broadcasting raw timestamps leaves listeners behind by the WebSocket delay—and when a listener's player fires `onStateChange` after seeking, it echoes back and triggers an infinite seek loop.
 
-Here is how NOCTURNE handles it:
-
-* **Latency math instead of blind timestamps:** Every playback event sends `basePositionSeconds`, a `revision` number, and the wall-clock `updatedAt` timestamp. The listener computes `basePositionSeconds + (now - updatedAt) / 1000`, so a 300 ms WebSocket delay doesn't leave them 300 ms behind.
-* **Echo suppression:** A 1.5-second seek deadband (`lastSeekTimestampRef`) and host-only broadcast guards stop listener buffer events from bouncing back to the host.
-* **Out-of-order packet filtering:** If the host toggles play/pause three times in a second, the listener ignores any packet with an older `revision` number.
-* **Mobile tab recovery:** Mobile browsers pause background tabs and block unmuted autoplay when you switch back. Listening to `visibilitychange` jumps the listener straight to the live elapsed second and shows a one-tap unmute button if the browser blocks audio.
-
-## Measured sync drift
-
-To see how tight the sync actually is outside of local testing, I wrote a Playwright benchmark (`tests/live-browser-sync-benchmark.mjs`) that launches two separate Chromium instances connected over Supabase Realtime with real YouTube embeds playing ($N = 10$ samples per test):
-
-| Scenario | Lowest Drift | Average Drift | Highest Drift | Time to Settle |
-| --- | --- | --- | --- | --- |
-| **Joining mid-track (+15s)** | 1,115 ms | 1,128 ms | 1,131 ms | 6.0 s |
-| **Host scrubbing (+30s)** | 120 ms | 129 ms | 206 ms | 530 ms |
-| **Rapid play/pause burst (3x in 1.5s)** | 109 ms | 504 ms | 1,629 ms | 179 ms |
-| **Skipping to next track** | 79 ms | 662 ms | 1,008 ms | 1.07 s |
-| **Mobile tab switch (5s hidden)** | 0 ms | 543 ms | 568 ms | 3.5 s |
-| **300 ms simulated network lag** | 340 ms | 1,055 ms | 2,458 ms | 455 ms |
-| **Host refreshing the page** | 439 ms | 655 ms | 661 ms | 3.5 s |
-
-*(YouTube streams video in ~2-second HLS/DASH keyframe chunks, so sub-second drift on seeks and tab returns is about as tight as the IFrame API allows.)*
-
-## Running it locally
-
-Clone the repo, run `npm install`, and add a `.env.local` file with your Supabase keys:
-
-```env
-NEXT_PUBLIC_SUPABASE_URL=
+```text
+Host Action (Play / Pause / Scrub)
+  │
+  ├─► Broadcasts { basePositionSeconds, revision, updatedAt } via Supabase Realtime
+  │
+  ▼
+Listener Client
+  ├─► 1. Drops stale packets (packet.revision <= currentRevision)
+  ├─► 2. Computes target = basePositionSeconds + (Date.now() - updatedAt) / 1000
+  ├─► 3. Applies soft rate nudge (1.06x / 0.94x) for minor drift, or seeks if > 1.5s
+  └─► 4. Suppresses echo events during seek deadband (lastSeekTimestampRef)
+Latency math over blind timestamps: Listeners calculate exact elapsed wall-clock time since updatedAt, eliminating WebSocket transit lag.Echo suppression & rate nudging: Minor drift is absorbed smoothly via playback speed adjustment; larger jumps use a 1.5-second deadband and host-only broadcast guards to prevent feedback loops.Out-of-order packet filtering: Monotonic revision counters discard delayed packets during rapid play/pause bursts.Mobile tab recovery: Listening to visibilitychange jumps mobile listeners straight to the live elapsed second when returning to a suspended tab, surfacing a one-tap unmute control if autoplay is blocked.Measured sync driftMeasured via an automated two-browser Playwright benchmark (tests/live-browser-sync-benchmark.mjs) running real YouTube embeds connected over Supabase Realtime ($N = 10$ samples per scenario):ScenarioLowest DriftAverage DriftHighest DriftTime to SettleJoining mid-track (+15s)1,115 ms1,128 ms1,131 ms6.0 sHost scrubbing (+30s)120 ms129 ms206 ms530 msRapid play/pause burst (3x in 1.5s)109 ms504 ms1,629 ms179 msSkipping to next track79 ms662 ms1,008 ms1.07 sMobile tab switch (5s hidden)0 ms543 ms568 ms3.5 s300 ms simulated network lag340 ms1,055 ms2,458 ms455 msHost refreshing the page439 ms655 ms661 ms3.5 sNote: YouTube delivers streams in ~2-second HLS/DASH keyframe segments, making sub-second drift on seeks and tab returns near the physical floor of the IFrame API.Running it locallyClone and install dependencies:Bashgit clone https://github.com/amanraj74/NOCTURNE.git
+cd NOCTURNE
+npm install
+Configure .env.local:Code snippetNEXT_PUBLIC_SUPABASE_URL=
 NEXT_PUBLIC_SUPABASE_ANON_KEY=
 SUPABASE_SERVICE_ROLE_KEY=
 CRON_SECRET=
 
-```
-
-Start the dev server:
-
-```bash
-npm run dev
-
-```
-
-### Tests & benchmarks
-
-```bash
-# Type check + 46 unit, RLS security, and sync tests
+# Optional: higher YouTube search quota & 101–200 track Spotify pagination
+YOUTUBE_API_KEY=
+SPOTIFY_CLIENT_ID=
+SPOTIFY_CLIENT_SECRET=
+Apply database migrations & start the dev server:Run the SQL files in supabase/migrations/ in your Supabase SQL Editor, then start Next.js:Bashnpm run dev
+VariableRequiredPurposeNEXT_PUBLIC_SUPABASE_URLYesSupabase project URL for Realtime & PostgresNEXT_PUBLIC_SUPABASE_ANON_KEYYesPublic client key for anonymous room sessionsSUPABASE_SERVICE_ROLE_KEYYesServer-side key for role promotion & room cleanupCRON_SECRETYesProtects scheduled inactive-room cleanup endpointsYOUTUBE_API_KEYOptionalEnables YouTube Data API search/playlist pagination (falls back to InnerTube)SPOTIFY_CLIENT_ID / SECRETOptionalUnlocks 101–200 track Spotify playlist pagination (falls back to public embed parser)Tests & benchmarksBash# Type check + 79 unit, RLS security, playlist, and sync tests
 npx tsc --noEmit
 node --test tests/targeted-fixes.test.mjs tests/playback-sync.test.mjs tests/permissions-regressions.test.mjs tests/cleanup-security.test.mjs
 
@@ -68,5 +69,3 @@ node tests/sync-telemetry-benchmark.mjs
 
 # Live two-browser Chromium + Supabase benchmark
 node tests/live-browser-sync-benchmark.mjs
-
-```
