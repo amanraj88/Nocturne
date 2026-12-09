@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
 import { parseIso8601Duration, formatTime, parseYouTubeVideoId } from '../src/lib/utils.ts';
 import { detectPlaylistUrl } from '../src/lib/playlistParser.ts';
+import { deriveQueuePlaylistState, saveQueueToPlaylists } from '../src/lib/savedPlaylists.ts';
 
 // -----------------------------------------------------------------------------
 // BUG 3: ISO 8601 Duration Parser & Time Formatting
@@ -475,10 +476,11 @@ test('MOBILE ROOM OVERHAUL: 2-tab Chat/Queue switcher, mobile ⋯ Room Options s
   assert.match(vinylStage, /hidden md:flex w-full px-5 pt-2\.5/);
   assert.match(vinylStage, /hidden sm:flex w-20 md:w-24/);
 
-  // 4. Mobile chat pinned composer + scrollable viewport & direct End/Leave beside "⋯"
+  // 4. Mobile chat pinned composer + scrollable viewport & unified Leave trigger beside "⋯"
   const socialDock = readFileSync('src/components/lounge/SocialDock.tsx', 'utf8');
   assert.match(roomPage, /h-\[100dvh\] max-h-\[100dvh\] overflow-hidden/);
-  assert.match(roomPage, /\{isHost \? 'End' : 'Leave'\}/);
+  assert.match(roomPage, /<span>Leave<\/span>/);
+  assert.match(roomPage, /aria-label="Host exit options"/);
   assert.match(socialDock, /h-full flex-1 min-h-0 min-w-0/);
   assert.match(socialDock, /overflow-y-auto overflow-x-hidden overscroll-contain/);
   assert.match(socialDock, /shrink-0 p-3 pb-\[max\(0\.5rem,env\(safe-area-inset-bottom\)\)\]/);
@@ -763,14 +765,23 @@ test('UNIFIED ROOM LIFECYCLE, OPT-IN SAVING, REUSABLE PLAYLISTS, MINIMIZED BADGE
   assert.match(lounge, /saveCurrentQueueAsPlaylist\s*:/);
   assert.match(lounge, /loadSavedPlaylistIntoQueue\s*:/);
   assert.match(lounge, /deleteSavedPlaylist\s*:/);
+  assert.match(lounge, /queuePlaylistStatus\s*:/);
+  assert.match(lounge, /linkedPlaylistId\s*:/);
   assert.match(lounge, /leaveRoom\s*:/);
-  assert.match(queueDock, /Save Playlist/);
   assert.match(queueDock, /Saved Playlists/);
+  assert.match(queueDock, /Saved · Up to date/);
+  assert.match(queueDock, /Save Queue/);
   assert.match(queueDock, /Load to Queue/);
+  assert.doesNotMatch(queueDock, /aria-label="Save Playlist"/);
 
-  // 4. 3-way exit, End Room modal with Save queue checkbox, & cross-device dormant relaunch
-  assert.match(roomPage, /Save queue as playlist before ending/);
-  assert.match(roomPage, /End Session/);
+  // 4. Merged Leave / End Room dropdown, compact icon-only bookmark, smart End Room skip, & dormant relaunch
+  assert.match(roomPage, /title=\{isRoomSaved\(currentRoom\.slug\) \? 'Saved in My Rooms' : 'Save room'\}/);
+  assert.match(roomPage, /aria-label="Host exit options"/);
+  assert.match(roomPage, /Leave Room/);
+  assert.match(roomPage, /End Room/);
+  assert.match(roomPage, /if \(queuePlaylistStatus === 'synced' \|\| queuePlaylistStatus === 'empty'\)/);
+  assert.match(roomPage, /Save as Playlist &amp; End/);
+  assert.match(roomPage, /End Without Updating/);
   assert.match(roomPage, /Public · Listed in Lobby when live/);
   assert.match(roomPage, /Private · Link-only access/);
   assert.match(endApi, /is_active:\s*false/);
@@ -778,4 +789,102 @@ test('UNIFIED ROOM LIFECYCLE, OPT-IN SAVING, REUSABLE PLAYLISTS, MINIMIZED BADGE
   assert.match(stateApi, /claim_room_access_with_pass/);
   assert.match(dormancyMigration, /reactivate_dormant_room/);
   assert.match(dormancyMigration, /claim_room_access_with_pass/);
+});
+
+test('SMART PLAYLIST CHANGE-TRACKING: status transitions, update-in-place without duplicates, & per-room isolation', () => {
+  const mkTrack = (ytId) => ({
+    id: `tr-${ytId}`,
+    sourceType: 'youtube',
+    youtubeId: ytId,
+    title: `Song ${ytId}`,
+    artist: 'Artist',
+    albumArt: `https://i.ytimg.com/vi/${ytId}/hqdefault.jpg`,
+    durationSeconds: 180,
+    addedBy: { id: 'u1', name: 'Host' },
+    addedAt: 'Just now',
+    upvotes: 1,
+    skipVotes: 0,
+  });
+
+  // 1. Empty -> Unsaved
+  const emptyState = deriveQueuePlaylistState({
+    queue: [],
+    savedPlaylists: [],
+    linkedPlaylistId: null,
+    activeRoomId: 'room-a',
+  });
+  assert.equal(emptyState.status, 'empty');
+
+  const q1 = [mkTrack('vid1'), mkTrack('vid2')];
+  const unsavedState = deriveQueuePlaylistState({
+    queue: q1,
+    savedPlaylists: [],
+    linkedPlaylistId: null,
+    activeRoomId: 'room-a',
+  });
+  assert.equal(unsavedState.status, 'unsaved');
+
+  // 2. Save in Room A -> Synced
+  const firstSave = saveQueueToPlaylists({
+    queue: q1,
+    existingPlaylists: [],
+    linkedPlaylistId: null,
+    activeRoomId: 'room-a',
+    name: 'Late Night Vibes',
+  });
+  assert.equal(firstSave.playlists.length, 1);
+  assert.ok(firstSave.savedEntry);
+  assert.equal(firstSave.savedEntry.sourceRoomId, 'room-a');
+  assert.equal(firstSave.savedEntry.fingerprint, 'vid1,vid2');
+
+  const syncedState = deriveQueuePlaylistState({
+    queue: q1,
+    savedPlaylists: firstSave.playlists,
+    linkedPlaylistId: firstSave.savedEntry.id,
+    activeRoomId: 'room-a',
+  });
+  assert.equal(syncedState.status, 'synced');
+
+  // 3. Edit queue in Room A -> Modified -> Save updates in place (0 duplicates)
+  const q1Edited = [...q1, mkTrack('vid3')];
+  const modifiedState = deriveQueuePlaylistState({
+    queue: q1Edited,
+    savedPlaylists: firstSave.playlists,
+    linkedPlaylistId: firstSave.savedEntry.id,
+    activeRoomId: 'room-a',
+  });
+  assert.equal(modifiedState.status, 'modified');
+
+  const inPlaceUpdate = saveQueueToPlaylists({
+    queue: q1Edited,
+    existingPlaylists: firstSave.playlists,
+    linkedPlaylistId: firstSave.savedEntry.id,
+    activeRoomId: 'room-a',
+    name: 'Late Night Vibes',
+  });
+  assert.equal(inPlaceUpdate.playlists.length, 1);
+  assert.equal(inPlaceUpdate.savedEntry?.id, firstSave.savedEntry.id);
+  assert.equal(inPlaceUpdate.savedEntry?.trackCount, 3);
+  assert.equal(inPlaceUpdate.savedEntry?.fingerprint, 'vid1,vid2,vid3');
+
+  // 4. Switch to Room B (no auto-link to Room A's playlist) -> saves as separate playlist
+  const roomBUnsaved = deriveQueuePlaylistState({
+    queue: q1Edited,
+    savedPlaylists: inPlaceUpdate.playlists,
+    linkedPlaylistId: null,
+    activeRoomId: 'room-b',
+  });
+  assert.equal(roomBUnsaved.status, 'unsaved');
+  assert.equal(roomBUnsaved.linkedPlaylist, null);
+
+  const roomBSave = saveQueueToPlaylists({
+    queue: q1Edited,
+    existingPlaylists: inPlaceUpdate.playlists,
+    linkedPlaylistId: null,
+    activeRoomId: 'room-b',
+    name: 'Room B Mix',
+  });
+  assert.equal(roomBSave.playlists.length, 2);
+  assert.notEqual(roomBSave.savedEntry?.id, firstSave.savedEntry.id);
+  assert.equal(roomBSave.savedEntry?.sourceRoomId, 'room-b');
 });
