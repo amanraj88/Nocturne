@@ -86,6 +86,8 @@ interface LoungeContextType {
   toggleMute: () => void;
   voteSkip: (trackId: string) => void;
   addTrackToQueue: (track: Partial<Track>) => Promise<boolean>;
+  addTracksBatch: (tracks: Array<Partial<Track>>, options?: { silent?: boolean }) => Promise<number>;
+  emitPlaylistImportNotice: (importedCount: number, playlistName: string) => Promise<void>;
   removeTrack: (trackId: string) => void;
   sendChatMessage: (text: string, options?: { replaceId?: string }) => Promise<boolean>;
   retryChatMessage: (messageId: string) => Promise<boolean>;
@@ -3343,6 +3345,216 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     return true;
   };
 
+  const addTracksBatch = async (
+    trackPartials: Array<Partial<Track>>,
+    options?: { silent?: boolean }
+  ): Promise<number> => {
+    if (!Array.isArray(trackPartials) || trackPartials.length === 0) return 0;
+
+    const remainingSlots = Math.max(0, 250 - queueRef.current.length);
+    if (remainingSlots === 0) {
+      setAudioError('Room queue capacity reached (maximum 250 tracks).');
+      return 0;
+    }
+
+    const boundedPartials = trackPartials.slice(0, remainingSlots);
+    const defaultArtwork =
+      (currentRoom.artworkId as 'noc-01' | 'noc-02' | 'noc-03') || 'noc-01';
+    const basePos = queueRef.current.length;
+    const nowMs = Date.now();
+
+    const prepared = boundedPartials
+      .filter((t) => Boolean(t.youtubeId || t.audioUrl || t.title))
+      .map((t, idx) => {
+        const artworkId = t.artworkId || defaultArtwork;
+        const inferredSource: TrackSourceType =
+          t.sourceType ||
+          (t.audioUrl ? (t.isTestFixture ? 'fixture' : 'local') : t.youtubeId ? 'youtube' : 'specimen');
+        const newTrackId =
+          t.id || `tr-${nowMs}-${idx}-${Math.random().toString(36).slice(2, 6)}`;
+        const title = (t.title || 'Untitled Track').trim().slice(0, 120);
+        const artist = (
+          t.artist || (inferredSource === 'youtube' ? 'YouTube Broadcast' : 'Curated Artist')
+        )
+          .trim()
+          .slice(0, 120);
+        const durationSeconds = t.durationSeconds ?? 0;
+        const albumArt =
+          t.albumArt ||
+          (t.youtubeId ? `https://i.ytimg.com/vi/${t.youtubeId}/hqdefault.jpg` : `/artwork/${artworkId}.svg`);
+
+        return {
+          newTrackId,
+          inferredSource,
+          artworkId,
+          title,
+          artist,
+          durationSeconds,
+          albumArt,
+          partial: t,
+          position: basePos + idx,
+        };
+      });
+
+    if (prepared.length === 0) return 0;
+
+    if (isSupabaseConfigured()) {
+      let { data: { session } } = await supabase.auth.getSession();
+      if (!session?.user?.id) {
+        try {
+          const { user } = await initAnonymousAuth();
+          if (user?.id) {
+            setAuthUid(user.id);
+            authUidRef.current = user.id;
+            const refreshed = await supabase.auth.getSession();
+            session = refreshed.data.session;
+          }
+        } catch {}
+      }
+      const senderId = session?.user?.id || authUidRef.current;
+      if (!senderId) {
+        setAudioError('You must have an active session to import tracks.');
+        return 0;
+      }
+
+      pendingQueueMutationRef.current = Date.now() + 2500;
+      const dbRows = prepared.map((item) => ({
+        id: item.newTrackId,
+        room_id: currentRoomRef.current.id,
+        source_type:
+          item.inferredSource === 'youtube'
+            ? 'youtube'
+            : item.inferredSource === 'shared-audio' || item.partial.storagePath
+              ? 'shared-audio'
+              : 'specimen',
+        youtube_id: item.partial.youtubeId || null,
+        title: item.title,
+        artist: item.artist,
+        album_art: item.albumArt,
+        artwork_id: item.artworkId,
+        duration_seconds: item.durationSeconds,
+        storage_path: item.partial.storagePath || null,
+        file_name: item.partial.fileName || null,
+        added_by_id: senderId,
+        added_by_name: clientNameRef.current || clientName,
+        position: item.position,
+      }));
+
+      const { error: insertError } = await supabase.from('tracks').insert(dbRows);
+      if (insertError) {
+        console.warn('[NOCTURNE Queue] Batch queue insert failed:', insertError.message);
+        setAudioError('Failed to import tracks: ' + insertError.message);
+        return 0;
+      }
+
+      const newTracks: Track[] = prepared.map((item) => ({
+        id: item.newTrackId,
+        sourceType: item.inferredSource,
+        youtubeId: item.partial.youtubeId,
+        title: item.title,
+        artist: item.artist,
+        albumArt: item.albumArt,
+        artworkId: item.artworkId,
+        durationSeconds: item.durationSeconds,
+        audioUrl: item.partial.audioUrl,
+        storagePath: item.partial.storagePath,
+        fileName: item.partial.fileName,
+        isLocalFile: false,
+        isTestFixture: false,
+        addedBy: {
+          id: senderId,
+          name: clientNameRef.current || clientName,
+        },
+        addedAt: 'Just now',
+        upvotes: 1,
+        skipVotes: 0,
+      }));
+
+      const wasQueueFinished = isQueueFinishedRef.current;
+      const prevLen = queueRef.current.length;
+      setIsQueueFinished(false);
+      isQueueFinishedRef.current = false;
+      const updatedQueue = [...queueRef.current, ...newTracks];
+      queueRef.current = updatedQueue;
+      setQueue(updatedQueue);
+
+      if (!currentTrackRef.current || prevLen === 0 || wasQueueFinished) {
+        selectTrack(newTracks[0].id, true);
+      }
+
+      if (!options?.silent) {
+        await sendChatMessage(
+          `${clientNameRef.current || clientName} imported ${newTracks.length} ${newTracks.length === 1 ? 'track' : 'tracks'}`
+        );
+      }
+
+      if (realtimeChannelRef.current) {
+        realtimeChannelRef.current
+          .send({
+            type: 'broadcast',
+            event: 'queue_update',
+            payload: {
+              queue: updatedQueue,
+              eventId: `evt-qb-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+              senderId,
+            },
+          })
+          .catch(() => {});
+      }
+      return newTracks.length;
+    }
+
+    // Local development mode fallback
+    const localTracks: Track[] = prepared.map((item) => ({
+      id: item.newTrackId,
+      sourceType: item.inferredSource,
+      youtubeId: item.partial.youtubeId,
+      title: item.title,
+      artist: item.artist,
+      albumArt: item.albumArt,
+      artworkId: item.artworkId,
+      durationSeconds: item.durationSeconds,
+      audioUrl: item.partial.audioUrl,
+      isLocalFile: item.partial.isLocalFile,
+      isTestFixture: item.partial.isTestFixture,
+      fileName: item.partial.fileName,
+      fileSize: item.partial.fileSize,
+      addedBy: {
+        id: clientId,
+        name: clientNameRef.current || clientName,
+      },
+      addedAt: 'Just now',
+      upvotes: 1,
+      skipVotes: 0,
+    }));
+
+    const wasQueueFinished = isQueueFinishedRef.current;
+    const prevLen = queueRef.current.length;
+    setIsQueueFinished(false);
+    isQueueFinishedRef.current = false;
+    const updatedQueue = [...queueRef.current, ...localTracks];
+    queueRef.current = updatedQueue;
+    setQueue(updatedQueue);
+    if (!currentTrackRef.current || prevLen === 0 || wasQueueFinished) {
+      selectTrack(localTracks[0].id, true);
+    }
+    if (!options?.silent) {
+      await sendChatMessage(
+        `${clientNameRef.current || clientName} imported ${localTracks.length} ${localTracks.length === 1 ? 'track' : 'tracks'}`
+      );
+    }
+    return localTracks.length;
+  };
+
+  const emitPlaylistImportNotice = async (importedCount: number, playlistName: string) => {
+    if (importedCount <= 0) return;
+    const cleanName = (playlistName || 'Playlist').trim().slice(0, 80);
+    const senderName = (clientNameRef.current || clientName || 'Listener').trim();
+    await sendChatMessage(
+      `${senderName} imported ${importedCount} ${importedCount === 1 ? 'track' : 'tracks'} from ${cleanName}`
+    );
+  };
+
   const loadLocalAudioFiles = async (files: FileList | File[]) => {
     const allFiles = Array.from(files);
     const oversized = allFiles.filter((f) => f.size > 25 * 1024 * 1024);
@@ -5432,6 +5644,8 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         toggleMute,
         voteSkip,
         addTrackToQueue,
+        addTracksBatch,
+        emitPlaylistImportNotice,
         removeTrack,
         sendChatMessage,
         retryChatMessage,

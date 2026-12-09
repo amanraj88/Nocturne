@@ -192,7 +192,13 @@ export const SocialDock: React.FC = () => {
             const isAdmin = !isHost && (userRole === 'cohost' || userRole === 'admin');
             const isFailed = Boolean(msg.failed || msg.text.endsWith('(failed to send)'));
             const displayBody = isFailed ? msg.text.replace(/\s*\(failed to send\)$/i, '') : msg.text;
-            const isSystemMessage = msg.isSystem || msg.text.startsWith('🎵') || msg.text.includes('added') || msg.text.includes('felt:') || msg.text.startsWith('Queued YouTube stream');
+            const isSystemMessage =
+              msg.isSystem ||
+              msg.text.startsWith('🎵') ||
+              msg.text.includes('added') ||
+              msg.text.includes('felt:') ||
+              msg.text.startsWith('Queued YouTube stream') ||
+              /\bimported \d+ tracks?\b/i.test(msg.text);
 
             // Understated Inline System / Queue / Presence Activity Row
             if (isSystemMessage) {
