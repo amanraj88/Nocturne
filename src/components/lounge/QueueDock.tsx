@@ -19,7 +19,6 @@ import {
   ListStart,
   MoreHorizontal,
   ListMusic,
-  BookmarkPlus,
 } from 'lucide-react';
 
 interface YouTubeSearchItem {
@@ -73,6 +72,8 @@ export const QueueDock: React.FC<{ embeddedMobileTab?: boolean }> = ({ embeddedM
     moveQueueTrack,
     clearUpcomingQueue,
     savedPlaylists,
+    linkedPlaylist,
+    queuePlaylistStatus,
     lastImportedPlaylistName,
     saveCurrentQueueAsPlaylist,
     deleteSavedPlaylist,
@@ -93,10 +94,9 @@ export const QueueDock: React.FC<{ embeddedMobileTab?: boolean }> = ({ embeddedM
   const [inputError, setInputError] = useState<string | null>(null);
   const [isQueueExpanded, setIsQueueExpanded] = useState(false);
 
-  // Reusable Saved Playlists & Save Queue as Playlist state
+  // Reusable Saved Playlists popover state
   const [isSavedPlaylistsOpen, setIsSavedPlaylistsOpen] = useState(false);
   const [loadingSavedPlaylistId, setLoadingSavedPlaylistId] = useState<string | null>(null);
-  const [isSavePlaylistOpen, setIsSavePlaylistOpen] = useState(false);
   const [playlistNameDraft, setPlaylistNameDraft] = useState('');
   const [playlistSavedNotice, setPlaylistSavedNotice] = useState<string | null>(null);
 
@@ -204,20 +204,32 @@ export const QueueDock: React.FC<{ embeddedMobileTab?: boolean }> = ({ embeddedM
     }
   };
 
-  const openSavePlaylistPopover = (e?: React.MouseEvent) => {
-    e?.stopPropagation();
-    const defaultName =
-      lastImportedPlaylistName || currentRoom?.title || 'Nocturne Mix';
-    setPlaylistNameDraft(defaultName);
-    setIsSavePlaylistOpen((prev) => !prev);
+  const toggleSavedPlaylistsPopover = () => {
+    setIsDropdownOpen(false);
+    setIsSavedPlaylistsOpen((prev) => {
+      const next = !prev;
+      if (next) {
+        setPlaylistNameDraft(
+          linkedPlaylist?.name || lastImportedPlaylistName || currentRoom?.title || 'Nocturne Mix'
+        );
+      }
+      return next;
+    });
   };
 
   const handleConfirmSavePlaylist = (e: React.FormEvent) => {
     e.preventDefault();
     const saved = saveCurrentQueueAsPlaylist(playlistNameDraft);
     if (saved) {
-      setIsSavePlaylistOpen(false);
       setPlaylistSavedNotice(`Saved "${saved.name}"`);
+      setTimeout(() => setPlaylistSavedNotice(null), 2600);
+    }
+  };
+
+  const handleUpdateLinkedPlaylist = () => {
+    const updated = saveCurrentQueueAsPlaylist(linkedPlaylist?.name);
+    if (updated) {
+      setPlaylistSavedNotice(`Updated "${updated.name}"`);
       setTimeout(() => setPlaylistSavedNotice(null), 2600);
     }
   };
@@ -231,49 +243,6 @@ export const QueueDock: React.FC<{ embeddedMobileTab?: boolean }> = ({ embeddedM
     } finally {
       setLoadingSavedPlaylistId(null);
     }
-  };
-
-  const renderSavePlaylistPopover = () => {
-    if (!isSavePlaylistOpen) return null;
-    return (
-      <form
-        onSubmit={handleConfirmSavePlaylist}
-        onClick={(e) => e.stopPropagation()}
-        className="mx-3 my-2 p-2.5 rounded-xl dark:bg-[#13131A]/95 bg-white/95 backdrop-blur-xl border border-black/10 dark:border-white/12 shadow-xl space-y-2"
-      >
-        <div className="flex items-center justify-between gap-2">
-          <span className="text-[11px] font-mono font-semibold text-[var(--text-primary)]">
-            Save Queue as Playlist ({queue.length} {queue.length === 1 ? 'track' : 'tracks'})
-          </span>
-          <button
-            type="button"
-            onClick={() => setIsSavePlaylistOpen(false)}
-            className="p-0.5 text-[var(--text-muted)] hover:text-[var(--text-primary)]"
-            aria-label="Close save playlist popover"
-          >
-            <X className="w-3.5 h-3.5" />
-          </button>
-        </div>
-        <div className="flex items-center gap-1.5">
-          <input
-            type="text"
-            value={playlistNameDraft}
-            onChange={(e) => setPlaylistNameDraft(e.target.value)}
-            maxLength={80}
-            placeholder="Playlist name..."
-            className="flex-1 h-8 px-2.5 rounded-lg bg-[var(--bg-recessed)] border border-[var(--border-subtle)] focus:border-[#F43F5E]/55 focus:outline-none text-xs text-[var(--text-primary)] min-w-0"
-            autoFocus
-          />
-          <button
-            type="submit"
-            disabled={!playlistNameDraft.trim() || queue.length === 0}
-            className="btn-nocturne-primary h-8 px-3 rounded-lg text-xs font-semibold shrink-0 disabled:opacity-50"
-          >
-            Save
-          </button>
-        </div>
-      </form>
-    );
   };
 
   const renderSavedPlaylistsPopover = (mobileMode: boolean) => {
@@ -303,10 +272,62 @@ export const QueueDock: React.FC<{ embeddedMobileTab?: boolean }> = ({ embeddedM
           </button>
         </div>
 
-        <div className="max-h-[260px] overflow-y-auto divide-y divide-[var(--border-subtle)]/50">
+        {/* Context-aware queue save / update action inside Saved Playlists popover */}
+        {queuePlaylistStatus !== 'empty' && (
+          <div className="px-3 py-2.5 border-b border-[var(--border-subtle)] bg-[var(--bg-recessed)]/40 space-y-1.5">
+            {queuePlaylistStatus === 'synced' && linkedPlaylist && (
+              <div className="flex items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-emerald-500 dark:text-emerald-400 truncate">
+                  <Check className="w-3.5 h-3.5 shrink-0" />
+                  <span className="truncate">Saved · Up to date (&ldquo;{linkedPlaylist.name}&rdquo;)</span>
+                </span>
+              </div>
+            )}
+
+            {queuePlaylistStatus === 'modified' && linkedPlaylist && (
+              <button
+                type="button"
+                onClick={handleUpdateLinkedPlaylist}
+                className="btn-nocturne-primary w-full h-8 px-3 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5"
+              >
+                <span className="truncate">
+                  Update &ldquo;{linkedPlaylist.name}&rdquo; ({queue.length} {queue.length === 1 ? 'track' : 'tracks'})
+                </span>
+              </button>
+            )}
+
+            {queuePlaylistStatus === 'unsaved' && (
+              <form onSubmit={handleConfirmSavePlaylist} className="flex items-center gap-1.5">
+                <input
+                  type="text"
+                  value={playlistNameDraft}
+                  onChange={(e) => setPlaylistNameDraft(e.target.value)}
+                  maxLength={80}
+                  placeholder="Playlist name..."
+                  className="flex-1 h-8 px-2.5 rounded-lg bg-[var(--bg-panel)] border border-[var(--border-subtle)] focus:border-[#F43F5E]/55 focus:outline-none text-xs text-[var(--text-primary)] min-w-0"
+                />
+                <button
+                  type="submit"
+                  disabled={!playlistNameDraft.trim() || queue.length === 0}
+                  className="btn-nocturne-primary h-8 px-3 rounded-lg text-xs font-semibold shrink-0 disabled:opacity-50"
+                >
+                  Save Queue
+                </button>
+              </form>
+            )}
+
+            {playlistSavedNotice && (
+              <p className="text-[11px] text-emerald-500 dark:text-emerald-400 font-medium">
+                {playlistSavedNotice}
+              </p>
+            )}
+          </div>
+        )}
+
+        <div className="max-h-[240px] overflow-y-auto divide-y divide-[var(--border-subtle)]/50">
           {savedPlaylists.length === 0 ? (
             <div className="px-3 py-5 text-center text-xs text-[var(--text-muted)] leading-relaxed">
-              No saved playlists yet. Click <strong className="text-[var(--text-primary)]">Save Playlist</strong> in Up Next to reuse any queue.
+              No saved playlists yet. Add songs to the queue and click <strong className="text-[var(--text-primary)]">Save Queue</strong> above.
             </div>
           ) : (
             savedPlaylists.map((pl) => {
@@ -368,8 +389,7 @@ export const QueueDock: React.FC<{ embeddedMobileTab?: boolean }> = ({ embeddedM
   const renderQueueControlBar = (isMobileLayout: boolean) => {
     const showMoodShuffle = Boolean(isHost && roomMood);
     const showManageControls = Boolean(canControlQueue && upcomingQueue.length > 0);
-    const showSavePlaylist = queue.length > 0;
-    if (!showMoodShuffle && !showManageControls && !showSavePlaylist) return null;
+    if (!showMoodShuffle && !showManageControls) return null;
 
     return (
       <div
@@ -390,18 +410,6 @@ export const QueueDock: React.FC<{ embeddedMobileTab?: boolean }> = ({ embeddedM
         </div>
 
         <div className="flex items-center gap-1.5 flex-wrap shrink-0">
-          {showSavePlaylist && isMobileLayout && (
-            <button
-              type="button"
-              onClick={openSavePlaylistPopover}
-              className="btn-nocturne-glass h-7 px-2.5 rounded-full text-[11px] font-medium inline-flex items-center gap-1 shrink-0"
-              title="Save queue as playlist"
-              aria-label="Save Playlist"
-            >
-              <BookmarkPlus className="w-3 h-3 text-[#FB7185]" />
-              <span>Save Playlist</span>
-            </button>
-          )}
           {showManageControls && (
             <>
               <button
@@ -739,7 +747,7 @@ export const QueueDock: React.FC<{ embeddedMobileTab?: boolean }> = ({ embeddedM
   }, [trimmedComposerInput, isDirectYouTubeInput, runYouTubeSearch]);
 
   useEffect(() => {
-    if (!isDropdownOpen) return;
+    if (!isDropdownOpen && !isSavedPlaylistsOpen) return;
     const handlePointerDown = (event: MouseEvent) => {
       const target = event.target as Node | null;
       if (
@@ -749,10 +757,12 @@ export const QueueDock: React.FC<{ embeddedMobileTab?: boolean }> = ({ embeddedM
         return;
       }
       setIsDropdownOpen(false);
+      setIsSavedPlaylistsOpen(false);
     };
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         setIsDropdownOpen(false);
+        setIsSavedPlaylistsOpen(false);
       }
     };
     document.addEventListener('mousedown', handlePointerDown);
@@ -761,7 +771,7 @@ export const QueueDock: React.FC<{ embeddedMobileTab?: boolean }> = ({ embeddedM
       document.removeEventListener('mousedown', handlePointerDown);
       window.removeEventListener('keydown', handleKeyDown);
     };
-  }, [isDropdownOpen]);
+  }, [isDropdownOpen, isSavedPlaylistsOpen]);
 
   const handleAddSearchResult = async (result: YouTubeSearchItem) => {
     if (addingVideoId) return;
@@ -1348,17 +1358,18 @@ export const QueueDock: React.FC<{ embeddedMobileTab?: boolean }> = ({ embeddedM
           </form>
           <button
             type="button"
-            onClick={() => {
-              setIsDropdownOpen(false);
-              setIsSavedPlaylistsOpen((prev) => !prev);
-            }}
-            className="btn-nocturne-glass h-9 px-2.5 rounded-lg text-xs font-medium shrink-0 inline-flex items-center gap-1.5"
+            onClick={toggleSavedPlaylistsPopover}
+            className="btn-nocturne-glass h-9 px-2.5 rounded-lg text-xs font-medium shrink-0 inline-flex items-center gap-1.5 relative"
             title="Saved Playlists"
             aria-label="Saved Playlists"
+            aria-expanded={isSavedPlaylistsOpen}
           >
             <ListMusic className="w-3.5 h-3.5 text-[#FB7185]" />
             {savedPlaylists.length > 0 && (
               <span className="font-mono text-[10px]">{savedPlaylists.length}</span>
+            )}
+            {queuePlaylistStatus === 'modified' && (
+              <span className="w-1.5 h-1.5 rounded-full bg-amber-400" title="Queue modified since last save" />
             )}
           </button>
           </div>
@@ -1469,12 +1480,6 @@ export const QueueDock: React.FC<{ embeddedMobileTab?: boolean }> = ({ embeddedM
 
         {/* Full Embedded Queue List */}
         <div className="flex-1 overflow-y-auto divide-y divide-[var(--border-subtle)]/50 p-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))]">
-          {playlistSavedNotice && (
-            <div className="mx-2 mb-2 px-3 py-1.5 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-xs font-medium">
-              {playlistSavedNotice}
-            </div>
-          )}
-          {renderSavePlaylistPopover()}
           {renderQueueControlBar(true)}
           {upcomingQueue.length === 0 ? (
             <div className="p-8 text-xs font-mono text-[var(--text-muted)] text-center leading-relaxed">
@@ -1575,17 +1580,18 @@ export const QueueDock: React.FC<{ embeddedMobileTab?: boolean }> = ({ embeddedM
         </form>
         <button
           type="button"
-          onClick={() => {
-            setIsDropdownOpen(false);
-            setIsSavedPlaylistsOpen((prev) => !prev);
-          }}
-          className="btn-nocturne-glass h-8 px-2 rounded-lg text-[11px] font-medium shrink-0 inline-flex items-center gap-1"
+          onClick={toggleSavedPlaylistsPopover}
+          className="btn-nocturne-glass h-8 px-2 rounded-lg text-[11px] font-medium shrink-0 inline-flex items-center gap-1 relative"
           title="Saved Playlists"
           aria-label="Saved Playlists"
+          aria-expanded={isSavedPlaylistsOpen}
         >
           <ListMusic className="w-3.5 h-3.5 text-[#FB7185]" />
           {savedPlaylists.length > 0 && (
             <span className="font-mono text-[10px]">{savedPlaylists.length}</span>
+          )}
+          {queuePlaylistStatus === 'modified' && (
+            <span className="w-1.5 h-1.5 rounded-full bg-amber-400" title="Queue modified since last save" />
           )}
         </button>
       </div>
@@ -1719,19 +1725,7 @@ export const QueueDock: React.FC<{ embeddedMobileTab?: boolean }> = ({ embeddedM
         </span>
 
         <div className="flex items-center gap-1.5 min-w-0">
-          {queue.length > 0 && (
-            <button
-              type="button"
-              onClick={openSavePlaylistPopover}
-              className="btn-nocturne-glass h-6 px-2 rounded-full text-[10px] font-medium inline-flex items-center gap-1 shrink-0"
-              title="Save queue as reusable playlist"
-              aria-label="Save Playlist"
-            >
-              <BookmarkPlus className="w-3 h-3 text-[#FB7185]" />
-              <span>Save Playlist</span>
-            </button>
-          )}
-          <span className="text-xs text-[var(--text-muted)] truncate max-w-[110px]">
+          <span className="text-xs text-[var(--text-muted)] truncate max-w-[165px]">
             {nextTrack ? `Next: ${nextTrack.title}` : 'Queue empty'}
           </span>
           <ChevronDown
@@ -1741,13 +1735,6 @@ export const QueueDock: React.FC<{ embeddedMobileTab?: boolean }> = ({ embeddedM
           />
         </div>
       </div>
-
-      {playlistSavedNotice && (
-        <div className="mx-3 mb-2 px-3 py-1.5 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-xs font-medium shrink-0">
-          {playlistSavedNotice}
-        </div>
-      )}
-      {renderSavePlaylistPopover()}
 
       {/* ================================================================== */}
       {/* EXPANDABLE FIFO QUEUE SHEET (Opens directly below Row 2)           */}

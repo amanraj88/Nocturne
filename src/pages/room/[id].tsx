@@ -9,6 +9,7 @@ import { SocialDock } from '@/components/lounge/SocialDock';
 import { MoodAtmosphereId, VALID_MOOD_IDS, createRainAmbienceController, resolveMoodAtmosphere } from '@/lib/moodAtmospheres';
 import {
   ChevronLeft,
+  ChevronDown,
   Link as LinkIcon,
   Check,
   MessageSquare,
@@ -27,6 +28,8 @@ import {
   ListMusic,
   Eye,
   EyeOff,
+  LogOut,
+  Power,
 } from 'lucide-react';
 
 export default function RoomPage() {
@@ -55,13 +58,16 @@ export default function RoomPage() {
     toggleSaveRoom,
     toggleRoomVisibility,
     saveCurrentQueueAsPlaylist,
+    linkedPlaylist,
+    queuePlaylistStatus,
     lastImportedPlaylistName,
   } = useLounge();
 
   const [isMounted, setIsMounted] = useState(false);
   const [isLeaving, setIsLeaving] = useState(false);
+  const [isLeaveMenuOpen, setIsLeaveMenuOpen] = useState(false);
   const [isEndModalOpen, setIsEndModalOpen] = useState(false);
-  const [saveQueueBeforeEnd, setSaveQueueBeforeEnd] = useState(true);
+  const [endPlaylistNameDraft, setEndPlaylistNameDraft] = useState('');
   const [isEndingSession, setIsEndingSession] = useState(false);
   const [isCopied, setIsCopied] = useState(false);
   const [isTogglingVisibility, setIsTogglingVisibility] = useState(false);
@@ -79,6 +85,7 @@ export default function RoomPage() {
   const [isRainOn, setIsRainOn] = useState(false);
   const rainControllerRef = useRef<ReturnType<typeof createRainAmbienceController> | null>(null);
   const popoverRef = useRef<HTMLDivElement | null>(null);
+  const leaveMenuRef = useRef<HTMLDivElement | null>(null);
 
   const resolvedMobileMood = activeMood || resolveMoodAtmosphere(currentRoom?.vibeTag || currentRoom?.slug || currentRoom?.title)?.id || null;
 
@@ -145,6 +152,25 @@ export default function RoomPage() {
       document.removeEventListener('mousedown', handleOutsideClick);
     };
   }, [isAvatarPopoverOpen]);
+
+  // Close Host Leave/End dropdown on outside click or Escape
+  useEffect(() => {
+    if (!isLeaveMenuOpen) return;
+    const handlePointerDown = (e: MouseEvent) => {
+      if (leaveMenuRef.current && !leaveMenuRef.current.contains(e.target as Node)) {
+        setIsLeaveMenuOpen(false);
+      }
+    };
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setIsLeaveMenuOpen(false);
+    };
+    document.addEventListener('mousedown', handlePointerDown);
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handlePointerDown);
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [isLeaveMenuOpen]);
 
   const handlePromoteAdmin = async (targetUserId: string, targetUserName: string, demote = false) => {
     setConfirmingPromoteId(null);
@@ -215,6 +241,7 @@ export default function RoomPage() {
   };
 
   const handleLeaveOnly = async () => {
+    setIsLeaveMenuOpen(false);
     setIsMobileMenuOpen(false);
     setIsLeaving(true);
     try {
@@ -226,20 +253,21 @@ export default function RoomPage() {
     }
   };
 
-  const handleOpenEndModal = () => {
-    setSaveQueueBeforeEnd(queue.length > 0);
-    setIsMobileMenuOpen(false);
-    setIsEndModalOpen(true);
-  };
-
-  const handleConfirmEndRoom = async () => {
+  const executeEndRoom = async (saveMode: 'none' | 'save' | 'update' = 'none') => {
     if (isEndingSession) return;
     setIsEndingSession(true);
-    if (saveQueueBeforeEnd && queue.length > 0) {
+    if (saveMode === 'update' && queue.length > 0) {
+      saveCurrentQueueAsPlaylist(linkedPlaylist?.name);
+    } else if (saveMode === 'save' && queue.length > 0) {
       saveCurrentQueueAsPlaylist(
-        lastImportedPlaylistName || currentRoom?.title || 'Nocturne Session'
+        endPlaylistNameDraft.trim() ||
+          lastImportedPlaylistName ||
+          currentRoom?.title ||
+          'Nocturne Session'
       );
     }
+    setIsLeaveMenuOpen(false);
+    setIsMobileMenuOpen(false);
     setIsEndModalOpen(false);
     setIsLeaving(true);
     try {
@@ -252,12 +280,18 @@ export default function RoomPage() {
     }
   };
 
-  const handleExitRoom = async () => {
-    if (isHost) {
-      handleOpenEndModal();
+  const handleSmartEndRoomTrigger = async () => {
+    setIsLeaveMenuOpen(false);
+    setIsMobileMenuOpen(false);
+    // Synced or empty queues end immediately without any confirmation modal
+    if (queuePlaylistStatus === 'synced' || queuePlaylistStatus === 'empty') {
+      await executeEndRoom('none');
       return;
     }
-    await handleLeaveOnly();
+    setEndPlaylistNameDraft(
+      linkedPlaylist?.name || lastImportedPlaylistName || currentRoom?.title || 'Nocturne Session'
+    );
+    setIsEndModalOpen(true);
   };
 
   const roomName = (currentRoom as any)?.name || currentRoom?.title;
@@ -616,25 +650,19 @@ export default function RoomPage() {
                 </button>
               </div>
 
-              {/* Save Room Bookmark Toggle (>= md inline) */}
+              {/* Compact Icon-Only Bookmark Toggle (>= md inline) */}
               {currentRoom?.slug && (
                 <button
                   type="button"
                   onClick={() => toggleSaveRoom(currentRoom)}
-                  className="hidden md:inline-flex btn-nocturne-glass h-8 px-2.5 rounded-lg text-xs font-medium items-center gap-1.5 shrink-0"
-                  title={isRoomSaved(currentRoom.slug) ? 'Saved in My Rooms (click to remove)' : 'Unsaved by default — click to bookmark in My Rooms'}
+                  className="hidden md:inline-flex btn-nocturne-glass w-8 h-8 rounded-lg items-center justify-center shrink-0"
+                  title={isRoomSaved(currentRoom.slug) ? 'Saved in My Rooms' : 'Save room'}
                   aria-label="Save Room"
                 >
                   {isRoomSaved(currentRoom.slug) ? (
-                    <>
-                      <BookmarkCheck className="w-3.5 h-3.5 text-[#8B5CF6]" />
-                      <span>Saved</span>
-                    </>
+                    <BookmarkCheck className="w-4 h-4 text-[#FB7185] fill-[#FB7185]/25" />
                   ) : (
-                    <>
-                      <Bookmark className="w-3.5 h-3.5" />
-                      <span>Save Room</span>
-                    </>
+                    <Bookmark className="w-4 h-4" />
                   )}
                 </button>
               )}
@@ -684,47 +712,66 @@ export default function RoomPage() {
                 </span>
               )}
 
-              {/* 3-Way Exit Actions (>= md inline): Leave (keeps room live) + End Room (Host only) */}
+              {/* Mobile "⋯" Room Options Trigger (< md) */}
               <button
                 type="button"
-                onClick={() => void handleLeaveOnly()}
-                className="hidden md:inline-flex btn-nocturne-glass h-8 px-3 rounded-lg text-xs font-medium shrink-0 items-center"
-                title="Stop local playback and leave without closing the room for others"
+                onClick={() => setIsMobileMenuOpen(true)}
+                className="flex md:hidden btn-nocturne-glass w-8 h-8 rounded-lg items-center justify-center shrink-0"
+                title="Room Options"
+                aria-label="Room Options"
               >
-                Leave
+                <MoreHorizontal className="w-4 h-4" />
               </button>
-              {isHost && (
-                <button
-                  type="button"
-                  onClick={handleOpenEndModal}
-                  className="hidden md:inline-flex h-8 px-3 rounded-lg text-xs font-medium text-rose-300 hover:text-white bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 transition-all shrink-0 items-center"
-                >
-                  End Room
-                </button>
-              )}
 
-              {/* Single Clean "⋯" Room Options Trigger + Direct End/Leave for Mobile (< md) */}
-              <div className="flex md:hidden items-center gap-1.5 shrink-0">
+              {/* Unified Single Leave Button (Host opens Leave Room / End Room dropdown; Listener leaves directly) */}
+              <div ref={leaveMenuRef} className="relative shrink-0">
                 <button
                   type="button"
-                  onClick={() => setIsMobileMenuOpen(true)}
-                  className="btn-nocturne-glass w-8 h-8 rounded-lg flex items-center justify-center shrink-0"
-                  title="Room Options"
-                  aria-label="Room Options"
+                  onClick={() => {
+                    if (isHost) {
+                      setIsLeaveMenuOpen((prev) => !prev);
+                    } else {
+                      void handleLeaveOnly();
+                    }
+                  }}
+                  aria-expanded={isHost ? isLeaveMenuOpen : undefined}
+                  aria-haspopup={isHost ? 'menu' : undefined}
+                  className="btn-nocturne-glass h-8 px-2.5 sm:px-3 rounded-lg text-xs font-medium inline-flex items-center gap-1 shrink-0"
                 >
-                  <MoreHorizontal className="w-4 h-4" />
+                  <span>Leave</span>
+                  {isHost && <ChevronDown className={`w-3 h-3 transition-transform duration-150 ${isLeaveMenuOpen ? 'rotate-180' : ''}`} />}
                 </button>
-                <button
-                  type="button"
-                  onClick={handleExitRoom}
-                  className={
-                    isHost
-                      ? 'border border-rose-500/35 bg-rose-500/15 text-rose-300 hover:bg-rose-500/25 px-2.5 py-1.5 rounded-xl text-xs font-semibold shrink-0 transition-colors'
-                      : 'btn-nocturne-glass px-2.5 py-1.5 rounded-xl text-xs font-semibold shrink-0'
-                  }
-                >
-                  {isHost ? 'End' : 'Leave'}
-                </button>
+
+                {isHost && isLeaveMenuOpen && (
+                  <div
+                    role="menu"
+                    aria-label="Host exit options"
+                    className="absolute right-0 top-full mt-2 w-48 rounded-xl dark:bg-[#13131A]/95 bg-white/95 backdrop-blur-xl border border-black/10 dark:border-white/15 shadow-2xl py-1.5 z-50 animate-in fade-in slide-in-from-top-1 duration-150"
+                  >
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => void handleLeaveOnly()}
+                      className="w-full px-3 py-2 text-left text-xs text-[var(--text-primary)] hover:bg-black/[0.05] dark:hover:bg-white/[0.07] flex items-center gap-2 transition-colors"
+                    >
+                      <LogOut className="w-3.5 h-3.5 text-[var(--text-muted)] shrink-0" />
+                      <div className="min-w-0">
+                        <div className="font-medium">Leave Room</div>
+                        <div className="text-[10px] text-[var(--text-muted)]">Keep session live</div>
+                      </div>
+                    </button>
+                    <div className="my-1 border-t border-[var(--border-subtle)]" />
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => void handleSmartEndRoomTrigger()}
+                      className="w-full px-3 py-2 text-left text-xs text-rose-500 dark:text-rose-400 hover:bg-rose-500/15 flex items-center gap-2 transition-colors font-medium"
+                    >
+                      <Power className="w-3.5 h-3.5 shrink-0" />
+                      <span>End Room</span>
+                    </button>
+                  </div>
+                )}
               </div>
             </div>
           </header>
@@ -886,17 +933,6 @@ export default function RoomPage() {
                   </button>
                 )}
 
-                {isHost && (
-                  <button
-                    type="button"
-                    onClick={() => void handleLeaveOnly()}
-                    className="btn-nocturne-glass w-full h-10 px-3.5 rounded-xl text-xs font-medium flex items-center justify-between"
-                  >
-                    <span>Leave Room</span>
-                    <span className="font-mono text-[11px] text-[var(--text-muted)]">Keep session live</span>
-                  </button>
-                )}
-
                 {visibilityNotice && (
                   <p className="text-[11px] font-mono text-rose-400 text-center">{visibilityNotice}</p>
                 )}
@@ -905,7 +941,7 @@ export default function RoomPage() {
           )}
 
           {/* ============================================================== */}
-          {/* HOST "END ROOM" CONFIRMATION MODAL                             */}
+          {/* SMART HOST "END ROOM" CONFIRMATION MODAL (Only when modified/unsaved) */}
           {/* ============================================================== */}
           {isEndModalOpen && (
             <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
@@ -922,12 +958,14 @@ export default function RoomPage() {
                 <div className="flex items-start justify-between gap-3">
                   <div>
                     <h2 className="font-syne text-lg font-bold text-[var(--text-primary)]">
-                      End this session?
+                      {queuePlaylistStatus === 'modified'
+                        ? `Update "${linkedPlaylist?.name || 'Playlist'}" before ending?`
+                        : 'Save queue before ending?'}
                     </h2>
                     <p className="text-xs text-[var(--text-muted)] mt-1 leading-relaxed">
-                      {isRoomSaved(currentRoom.slug)
-                        ? 'This removes the room from All Rooms while preserving its Saved bookmark and track snapshot in My Rooms for cross-device relaunch.'
-                        : 'This removes the room from All Rooms and disconnects active listeners. You can Leave instead to keep the room playing for others.'}
+                      {queuePlaylistStatus === 'modified'
+                        ? `Your queue (${queue.length} ${queue.length === 1 ? 'track' : 'tracks'}) changed since "${linkedPlaylist?.name || 'Playlist'}" was saved.`
+                        : `Save these ${queue.length} ${queue.length === 1 ? 'track' : 'tracks'} as a reusable playlist before closing the session.`}
                     </p>
                   </div>
                   <button
@@ -940,41 +978,55 @@ export default function RoomPage() {
                   </button>
                 </div>
 
-                {queue.length > 0 && (
-                  <label className="flex items-center gap-2.5 p-3 rounded-xl bg-[var(--bg-recessed)] border border-[var(--border-subtle)] cursor-pointer select-none">
+                {queuePlaylistStatus === 'unsaved' && (
+                  <div>
+                    <label className="block text-[11px] font-mono text-[var(--text-muted)] mb-1">
+                      Playlist Name
+                    </label>
                     <input
-                      type="checkbox"
-                      checked={saveQueueBeforeEnd}
-                      onChange={(e) => setSaveQueueBeforeEnd(e.target.checked)}
-                      className="w-4 h-4 rounded accent-[#F43F5E]"
+                      type="text"
+                      value={endPlaylistNameDraft}
+                      onChange={(e) => setEndPlaylistNameDraft(e.target.value)}
+                      maxLength={80}
+                      placeholder="Playlist name..."
+                      className="w-full h-9 px-3 rounded-xl bg-[var(--bg-recessed)] border border-[var(--border-subtle)] focus:border-[#F43F5E]/55 focus:outline-none text-xs text-[var(--text-primary)]"
                     />
-                    <span className="text-xs font-medium text-[var(--text-primary)]">
-                      Save queue as playlist before ending ({queue.length} {queue.length === 1 ? 'track' : 'tracks'})
-                    </span>
-                  </label>
+                  </div>
                 )}
 
-                <div className="flex items-center justify-end gap-2 pt-1">
+                <div className="flex flex-wrap items-center justify-end gap-2 pt-1">
                   <button
                     type="button"
                     onClick={() => setIsEndModalOpen(false)}
-                    className="btn-nocturne-glass h-9 px-4 rounded-xl text-xs font-medium"
+                    className="btn-nocturne-glass h-9 px-3.5 rounded-xl text-xs font-medium"
                   >
                     Cancel
                   </button>
                   <button
                     type="button"
                     disabled={isEndingSession}
-                    onClick={() => void handleConfirmEndRoom()}
-                    className="h-9 px-4 rounded-xl text-xs font-semibold bg-rose-500 hover:bg-rose-600 text-white shadow-lg shadow-rose-500/25 disabled:opacity-50 transition-all inline-flex items-center gap-1.5"
+                    onClick={() => void executeEndRoom('none')}
+                    className="btn-nocturne-glass h-9 px-3.5 rounded-xl text-xs font-medium text-rose-400 border-rose-500/30 hover:bg-rose-500/15 disabled:opacity-50"
+                  >
+                    {queuePlaylistStatus === 'modified' ? 'End Without Updating' : 'End Without Saving'}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={isEndingSession}
+                    onClick={() =>
+                      void executeEndRoom(queuePlaylistStatus === 'modified' ? 'update' : 'save')
+                    }
+                    className="btn-nocturne-primary h-9 px-4 rounded-xl text-xs font-semibold disabled:opacity-50 inline-flex items-center gap-1.5"
                   >
                     {isEndingSession ? (
                       <>
                         <Loader2 className="w-3.5 h-3.5 animate-spin" />
                         <span>Ending…</span>
                       </>
+                    ) : queuePlaylistStatus === 'modified' ? (
+                      <span>Update &ldquo;{linkedPlaylist?.name || 'Playlist'}&rdquo; &amp; End</span>
                     ) : (
-                      <span>End Session</span>
+                      <span>Save as Playlist &amp; End</span>
                     )}
                   </button>
                 </div>

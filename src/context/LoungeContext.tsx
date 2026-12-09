@@ -19,10 +19,12 @@ import {
 import {
   SavedPlaylistEntry,
   SavedPlaylistSourceProvider,
+  QueuePlaylistStatus,
   loadSavedPlaylists,
-  upsertSavedPlaylist,
   removeSavedPlaylist,
   mergeSavedPlaylists,
+  deriveQueuePlaylistState,
+  saveQueueToPlaylists,
 } from '@/lib/savedPlaylists';
 import {
   InFlightSeek,
@@ -124,8 +126,12 @@ interface LoungeContextType {
   toggleRoomVisibility: (roomId?: string, nextIsPublic?: boolean) => Promise<{ success: boolean; isPublic?: boolean; error?: string }>;
   adoptListenerPass: (code: string) => Promise<{ ok: boolean; error?: string; syncedCount?: number }>;
   refreshSavedRooms: (passOverride?: string) => Promise<number>;
-  // Persistent Reusable Saved Playlists
+  // Persistent Reusable Saved Playlists & Smart Change-Tracking
   savedPlaylists: SavedPlaylistEntry[];
+  linkedPlaylistId: string | null;
+  linkedPlaylist: SavedPlaylistEntry | null;
+  queuePlaylistStatus: QueuePlaylistStatus;
+  queueFingerprint: string;
   lastImportedPlaylistName: string | null;
   saveCurrentQueueAsPlaylist: (name?: string, sourceProvider?: SavedPlaylistSourceProvider) => SavedPlaylistEntry | null;
   deleteSavedPlaylist: (id: string) => void;
@@ -288,6 +294,11 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   listenerPassRef.current = listenerPass;
   const [savedRooms, setSavedRooms] = useState<SavedRoomEntry[]>([]);
   const [savedPlaylists, setSavedPlaylists] = useState<SavedPlaylistEntry[]>([]);
+  const savedPlaylistsRef = useRef<SavedPlaylistEntry[]>(savedPlaylists);
+  savedPlaylistsRef.current = savedPlaylists;
+  const [linkedPlaylistId, setLinkedPlaylistId] = useState<string | null>(null);
+  const linkedPlaylistIdRef = useRef<string | null>(linkedPlaylistId);
+  linkedPlaylistIdRef.current = linkedPlaylistId;
   const [lastImportedPlaylistName, setLastImportedPlaylistName] = useState<string | null>(null);
   const lastImportedPlaylistNameRef = useRef<string | null>(null);
 
@@ -4454,6 +4465,8 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         isPlayingRef.current = false;
         pendingSharedSeekRef.current = null;
         setCurrentRoom(EMPTY_ROOM);
+        setLinkedPlaylistId(null);
+        linkedPlaylistIdRef.current = null;
         setQueue([]);
         setCurrentTrackIndex(0);
         setIsPlaying(false);
@@ -4805,6 +4818,8 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
     setCurrentRoom(newRoom);
     currentRoomRef.current = newRoom;
+    setLinkedPlaylistId(null);
+    linkedPlaylistIdRef.current = null;
     setRoomLoadState('ready');
     setQueue([]);
     queueRef.current = [];
@@ -4991,6 +5006,8 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     currentTrackIndexRef.current = -1;
     setCurrentRoom(EMPTY_ROOM);
     currentRoomRef.current = EMPTY_ROOM;
+    setLinkedPlaylistId(null);
+    linkedPlaylistIdRef.current = null;
     setLastImportedPlaylistName(null);
     lastImportedPlaylistNameRef.current = null;
     setMembers([]);
@@ -5509,6 +5526,10 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     currentTrackIndexRef.current = -1;
     setCurrentRoom(EMPTY_ROOM);
     currentRoomRef.current = EMPTY_ROOM;
+    setLinkedPlaylistId(null);
+    linkedPlaylistIdRef.current = null;
+    setLastImportedPlaylistName(null);
+    lastImportedPlaylistNameRef.current = null;
     setMembers([]);
     promotedRolesRef.current.clear();
     if (deltaDebounceTimerRef.current) {
@@ -5701,38 +5722,84 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     ]
   );
 
+  useEffect(() => {
+    const roomId = currentRoom?.id || null;
+    if (!roomId) {
+      if (linkedPlaylistIdRef.current !== null) {
+        setLinkedPlaylistId(null);
+        linkedPlaylistIdRef.current = null;
+      }
+      return;
+    }
+
+    if (linkedPlaylistIdRef.current) {
+      const stillExists = savedPlaylists.some((p) => p.id === linkedPlaylistIdRef.current);
+      if (!stillExists) {
+        setLinkedPlaylistId(null);
+        linkedPlaylistIdRef.current = null;
+      }
+      return;
+    }
+
+    const roomLinked = savedPlaylists.find(
+      (p) => Boolean(p.sourceRoomId) && p.sourceRoomId === roomId
+    );
+    if (roomLinked) {
+      setLinkedPlaylistId(roomLinked.id);
+      linkedPlaylistIdRef.current = roomLinked.id;
+    }
+  }, [currentRoom?.id, savedPlaylists]);
+
+  const {
+    fingerprint: queueFingerprint,
+    linkedPlaylist,
+    status: queuePlaylistStatus,
+  } = useMemo(
+    () =>
+      deriveQueuePlaylistState({
+        queue,
+        savedPlaylists,
+        linkedPlaylistId,
+        activeRoomId: currentRoom?.id || null,
+      }),
+    [queue, savedPlaylists, linkedPlaylistId, currentRoom?.id]
+  );
+
   const saveCurrentQueueAsPlaylist = useCallback(
     (nameArg?: string, sourceProviderArg?: SavedPlaylistSourceProvider): SavedPlaylistEntry | null => {
       const currentQ = queueRef.current;
       if (!currentQ || currentQ.length === 0) return null;
-      const resolvedName =
+      const activeRoomId = currentRoomRef.current?.id || undefined;
+      const existing = loadSavedPlaylists();
+      const baseList = existing.length > 0 ? existing : savedPlaylistsRef.current;
+      const currentLinked = linkedPlaylistIdRef.current
+        ? baseList.find((p) => p.id === linkedPlaylistIdRef.current) || null
+        : activeRoomId
+        ? baseList.find((p) => p.sourceRoomId === activeRoomId) || null
+        : null;
+      const defaultName =
         (nameArg || '').trim() ||
+        currentLinked?.name ||
         lastImportedPlaylistNameRef.current ||
         currentRoomRef.current?.title ||
         'Nocturne Mix';
-      const inferredProvider: SavedPlaylistSourceProvider =
-        sourceProviderArg ||
-        (currentQ.every((t) => t.sourceType === 'youtube' || Boolean(t.youtubeId))
-          ? 'youtube'
-          : 'mixed');
-      const cover =
-        currentQ[0]?.albumArt ||
-        (currentQ[0]?.youtubeId
-          ? `https://i.ytimg.com/vi/${currentQ[0].youtubeId}/hqdefault.jpg`
-          : '/artwork/noc-01.svg');
-      const entry: SavedPlaylistEntry = {
-        id: `pl-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
-        name: resolvedName.slice(0, 80),
-        sourceProvider: inferredProvider,
-        trackCount: currentQ.length,
-        coverArt: cover,
-        tracks: currentQ.slice(0, 250),
-        createdAt: new Date().toISOString(),
-      };
-      const next = upsertSavedPlaylist(entry);
+
+      const { playlists: next, savedEntry } = saveQueueToPlaylists({
+        queue: currentQ,
+        existingPlaylists: baseList,
+        linkedPlaylistId: linkedPlaylistIdRef.current,
+        activeRoomId,
+        name: defaultName,
+        sourceProvider: sourceProviderArg,
+      });
+
+      if (!savedEntry) return null;
       setSavedPlaylists(next);
+      savedPlaylistsRef.current = next;
+      setLinkedPlaylistId(savedEntry.id);
+      linkedPlaylistIdRef.current = savedEntry.id;
       syncUserMetadataPlaylistsBestEffort(next);
-      return entry;
+      return savedEntry;
     },
     [syncUserMetadataPlaylistsBestEffort]
   );
@@ -5741,6 +5808,11 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     (id: string) => {
       const next = removeSavedPlaylist(id);
       setSavedPlaylists(next);
+      savedPlaylistsRef.current = next;
+      if (linkedPlaylistIdRef.current === id) {
+        setLinkedPlaylistId(null);
+        linkedPlaylistIdRef.current = null;
+      }
       syncUserMetadataPlaylistsBestEffort(next);
     },
     [syncUserMetadataPlaylistsBestEffort]
@@ -5748,7 +5820,7 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
   const loadSavedPlaylistIntoQueue = useCallback(
     async (id: string): Promise<number> => {
-      const target = savedPlaylists.find((p) => p.id === id);
+      const target = savedPlaylistsRef.current.find((p) => p.id === id);
       if (!target || !Array.isArray(target.tracks) || target.tracks.length === 0) return 0;
       const remainingSlots = Math.max(0, 250 - queueRef.current.length);
       if (remainingSlots === 0) {
@@ -5764,13 +5836,15 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         artworkId: t.artworkId,
         sourceType: t.sourceType || (t.youtubeId ? 'youtube' : 'specimen'),
       }));
+      setLinkedPlaylistId(target.id);
+      linkedPlaylistIdRef.current = target.id;
       const added = await addTracksBatch(batch, { silent: true });
       if (added > 0) {
         await emitPlaylistImportNotice(added, target.name);
       }
       return added;
     },
-    [savedPlaylists]
+    []
   );
 
   const toggleRoomVisibility = useCallback(
@@ -5953,6 +6027,10 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         adoptListenerPass,
         refreshSavedRooms,
         savedPlaylists,
+        linkedPlaylistId,
+        linkedPlaylist,
+        queuePlaylistStatus,
+        queueFingerprint,
         lastImportedPlaylistName,
         saveCurrentQueueAsPlaylist,
         deleteSavedPlaylist,
