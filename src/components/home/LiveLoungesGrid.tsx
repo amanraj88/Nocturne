@@ -55,7 +55,7 @@ const getLiveRoomCover = (room: Room): string | null => {
 
 export const LiveLoungesGrid: React.FC = () => {
   const router = useRouter();
-  const { rooms, launchStarterTape } = useLounge();
+  const { rooms, currentRoom, isHost, launchStarterTape } = useLounge();
   const [activeCategory, setActiveCategory] = useState<'All Rooms' | TapeMood>('All Rooms');
   const [launchingTapeId, setLaunchingTapeId] = useState<string | null>(null);
 
@@ -142,40 +142,60 @@ export const LiveLoungesGrid: React.FC = () => {
 
       {/* 3-Column Responsive Card Grid */}
       <div className="mt-5 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 w-full max-w-full min-w-0">
-        {filteredLiveRooms.map((room) => (
-          <RoomDirectoryCard
-            key={room.id}
-            title={formatRoomTitle(room.title, room.slug, room.id)}
-            subtitle={`Hosted by ${room.host?.name || 'Curator'}`}
-            eyebrowText={room.description || 'Real-time synchronized lounge'}
-            isLive
-            listenerCount={room.listenerCount}
-            categoryLabel={`COMMUNITY · ${room.vibeTag || 'Live Room'}`}
-            coverUrl={getLiveRoomCover(room)}
-            footerMeta={room.listenerCount > 0 ? `${room.listenerCount} listening` : 'Ready to play'}
-            ctaLabel="Tune In →"
-            onSelect={() => void router.push(`/room/${room.slug}`)}
-            ctaClassName="btn-nocturne-glass"
-          />
-        ))}
+        {filteredLiveRooms.map((room) => {
+          const isCurrentActive = Boolean(
+            currentRoom?.id && (currentRoom.id === room.id || currentRoom.slug === room.slug)
+          );
+          return (
+            <RoomDirectoryCard
+              key={room.id}
+              title={formatRoomTitle(room.title, room.slug, room.id)}
+              subtitle={`Hosted by ${room.host?.name || 'Curator'}`}
+              eyebrowText={room.description || 'Real-time synchronized lounge'}
+              isLive
+              listenerCount={room.listenerCount}
+              categoryLabel={`COMMUNITY · ${room.vibeTag || 'Live Room'}`}
+              coverUrl={getLiveRoomCover(room)}
+              footerMeta={room.listenerCount > 0 ? `${room.listenerCount} listening` : 'Ready to play'}
+              ctaLabel="Tune In →"
+              activeSessionRole={isCurrentActive ? (isHost ? 'host' : 'listener') : null}
+              onSelect={() => void router.push(`/room/${room.slug}`)}
+              ctaClassName="btn-nocturne-glass"
+            />
+          );
+        })}
 
-        {visibleTapes.map((tape) => (
-          <RoomDirectoryCard
-            key={tape.id}
-            title={tape.title}
-            subtitle={tape.subtitle}
-            eyebrowText={`${tape.tracks[0]?.title} / ${tape.tracks[1]?.title}`}
-            isLive={false}
-            categoryLabel={tape.mood}
-            coverUrl={tape.tracks[0]?.thumbnailUrl || 'https://i.ytimg.com/vi/A7ZxRs45tTg/hqdefault.jpg'}
-            footerMeta={`12 tracks · ${tape.totalDurationLabel?.match(/\d+m/)?.[0] || '52m'}`}
-            ctaLabel="Launch Room →"
-            isLoading={launchingTapeId === tape.id}
-            disabled={Boolean(launchingTapeId)}
-            onSelect={() => void handleLaunchTape(tape)}
-            ctaClassName="btn-nocturne-glass"
-          />
-        ))}
+        {visibleTapes.map((tape) => {
+          const isCurrentTapeActive = Boolean(
+            currentRoom?.id &&
+              (currentRoom.slug === tape.id ||
+                currentRoom.title?.trim().toLowerCase() === tape.title.trim().toLowerCase())
+          );
+          return (
+            <RoomDirectoryCard
+              key={tape.id}
+              title={tape.title}
+              subtitle={tape.subtitle}
+              eyebrowText={`${tape.tracks[0]?.title} / ${tape.tracks[1]?.title}`}
+              isLive={isCurrentTapeActive}
+              categoryLabel={tape.mood}
+              coverUrl={tape.tracks[0]?.thumbnailUrl || 'https://i.ytimg.com/vi/A7ZxRs45tTg/hqdefault.jpg'}
+              footerMeta={`12 tracks · ${tape.totalDurationLabel?.match(/\d+m/)?.[0] || '52m'}`}
+              ctaLabel="Launch Room →"
+              activeSessionRole={isCurrentTapeActive ? (isHost ? 'host' : 'listener') : null}
+              isLoading={launchingTapeId === tape.id}
+              disabled={Boolean(launchingTapeId)}
+              onSelect={() => {
+                if (isCurrentTapeActive && currentRoom?.slug) {
+                  void router.push(`/room/${currentRoom.slug}`);
+                } else {
+                  void handleLaunchTape(tape);
+                }
+              }}
+              ctaClassName="btn-nocturne-glass"
+            />
+          );
+        })}
       </div>
     </section>
   );

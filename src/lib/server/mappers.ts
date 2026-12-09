@@ -30,6 +30,8 @@ export function mapDbRoomToRoom(row: any, listenerCount = 0): Room {
     trackCount: typeof row.track_count === 'number' ? row.track_count : undefined,
     updatedAt: row.updated_at || row.created_at || undefined,
     isFeatured: isEditorial,
+    isActive: row.is_active !== false,
+    isSaved: Boolean(row.is_saved),
     listenerCount,
     currentTrackId: '',
     host: {

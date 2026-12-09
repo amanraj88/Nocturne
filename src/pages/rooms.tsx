@@ -5,7 +5,7 @@ import { useLounge } from '@/context/LoungeContext';
 import { Room } from '@/types';
 import { STARTER_TAPES, StarterTape, TapeMood } from '@/data/starterTapes';
 import { formatRoomTitle } from '@/lib/utils';
-import { Search, RefreshCw, AlertCircle, Bookmark, Plus } from 'lucide-react';
+import { Search, RefreshCw, AlertCircle, Bookmark, Plus, Link as LinkIcon, Check, Trash2 } from 'lucide-react';
 import { Footer } from '@/components/layout/Footer';
 import { RoomDirectoryCard } from '@/components/rooms/RoomDirectoryCard';
 
@@ -48,13 +48,38 @@ const getLiveRoomCover = (room: Room): string | null => {
 
 export default function RoomsPage() {
   const router = useRouter();
-  const { setIsCreateRoomOpen, launchStarterTape, savedRooms, refreshSavedRooms } = useLounge();
+  const {
+    setIsCreateRoomOpen,
+    launchStarterTape,
+    savedRooms,
+    refreshSavedRooms,
+    unsaveRoom,
+    currentRoom,
+    isHost,
+    authUid,
+    clientId,
+  } = useLounge();
   const [rooms, setRooms] = useState<Room[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [activeCategory, setActiveCategory] = useState<'All Rooms' | 'My Rooms' | TapeMood>('All Rooms');
   const [launchingTapeId, setLaunchingTapeId] = useState<string | null>(null);
+  const [copiedSlug, setCopiedSlug] = useState<string | null>(null);
+
+  const handleCopySavedRoomLink = async (slug: string) => {
+    if (typeof window === 'undefined') return;
+    const url = `${window.location.origin}/room/${slug}`;
+    try {
+      await navigator.clipboard.writeText(url);
+    } catch {
+      // fallback
+    }
+    setCopiedSlug(slug);
+    setTimeout(() => {
+      setCopiedSlug((prev) => (prev === slug ? null : prev));
+    }, 2000);
+  };
 
   useEffect(() => {
     if (router.query.tab === 'my') {
@@ -318,22 +343,83 @@ export default function RoomsPage() {
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 w-full max-w-full min-w-0">
                   {filteredSavedRooms.map((entry) => {
                     const liveMatch = rooms.find((r) => r.slug === entry.slug || r.id === entry.id);
+                    const isMinimizedHere = Boolean(
+                      currentRoom?.id && (currentRoom.id === entry.id || currentRoom.slug === entry.slug)
+                    );
+                    const isCuratedMix = Boolean(
+                      entry.isCurated ||
+                        STARTER_TAPES.some(
+                          (t) =>
+                            t.id === entry.slug ||
+                            t.title.trim().toLowerCase() === entry.title.trim().toLowerCase()
+                        )
+                    );
+                    const activeIdentity = authUid || clientId;
+                    const isCreatedByMe =
+                      !isCuratedMix &&
+                      Boolean(
+                        entry.createdByMe ||
+                          (entry.hostId && activeIdentity && entry.hostId === activeIdentity)
+                      );
+                    const attributionLabel = isCuratedMix
+                      ? 'Nocturne Curated'
+                      : isCreatedByMe
+                      ? 'Created by You'
+                      : entry.hostName
+                      ? `Hosted by ${entry.hostName}`
+                      : 'Saved Room Playlist';
+                    const isCopiedThis = copiedSlug === entry.slug;
+
                     return (
                       <RoomDirectoryCard
                         key={entry.slug}
                         title={formatRoomTitle(entry.title, entry.slug, entry.id)}
-                        subtitle={entry.isOwned ? 'Created by You' : 'Saved Room Playlist'}
+                        subtitle={attributionLabel}
                         eyebrowText={
                           entry.isPublic
-                            ? 'Public · Listed when live'
-                            : 'Private · Only in My Rooms & invite links'
+                            ? 'Public · Listed in Lobby when live'
+                            : 'Private · Link-only access'
                         }
-                        isLive={Boolean(liveMatch)}
+                        isLive={Boolean(liveMatch) || isMinimizedHere}
                         listenerCount={liveMatch?.listenerCount || 0}
                         categoryLabel={`${entry.isPublic ? 'PUBLIC' : 'PRIVATE'}${entry.mood ? ` · ${entry.mood}` : ''}`}
                         coverUrl={entry.coverUrl || (liveMatch ? getLiveRoomCover(liveMatch) : null)}
                         footerMeta={`${entry.trackCount} ${entry.trackCount === 1 ? 'track' : 'tracks'}`}
                         ctaLabel={liveMatch ? 'Tune In →' : 'Launch Room →'}
+                        activeSessionRole={isMinimizedHere ? (isHost ? 'host' : 'listener') : null}
+                        secondaryActions={
+                          <>
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                void handleCopySavedRoomLink(entry.slug);
+                              }}
+                              className="btn-nocturne-glass h-7 w-7 rounded-full inline-flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-primary)] shrink-0"
+                              title="Copy Room Link"
+                              aria-label={`Copy Link for ${entry.title}`}
+                            >
+                              {isCopiedThis ? (
+                                <Check className="w-3.5 h-3.5 text-emerald-400" />
+                              ) : (
+                                <LinkIcon className="w-3.5 h-3.5" />
+                              )}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                unsaveRoom(entry.id || entry.slug);
+                              }}
+                              className="btn-nocturne-glass h-7 px-2.5 rounded-full text-[11px] font-medium text-[var(--text-muted)] hover:text-rose-300 inline-flex items-center gap-1 shrink-0"
+                              title="Remove from My Rooms"
+                              aria-label={`Remove ${entry.title}`}
+                            >
+                              <Trash2 className="w-3 h-3" />
+                              <span>Remove</span>
+                            </button>
+                          </>
+                        }
                         onSelect={() =>
                           void router.push(
                             `/room/${entry.slug}${entry.mood ? `?mood=${encodeURIComponent(entry.mood)}` : ''}`
@@ -349,40 +435,60 @@ export default function RoomsPage() {
 
             {!loading && !error && activeCategory !== 'My Rooms' && (
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 w-full max-w-full min-w-0">
-                {filteredRooms.map((room) => (
-                  <RoomDirectoryCard
-                    key={room.id}
-                    title={formatRoomTitle(room.title, room.slug, room.id)}
-                    subtitle={`Hosted by ${room.host?.name || 'Curator'}`}
-                    eyebrowText={room.description || 'Real-time synchronized lounge'}
-                    isLive
-                    listenerCount={room.listenerCount}
-                    categoryLabel={`COMMUNITY · ${room.vibeTag || 'Live Room'}`}
-                    coverUrl={getLiveRoomCover(room)}
-                    footerMeta={room.listenerCount > 0 ? `${room.listenerCount} listening` : 'Ready to play'}
-                    ctaLabel="Tune In →"
-                    onSelect={() => void router.push(`/room/${room.slug}`)}
-                    ctaClassName="btn-nocturne-glass"
-                  />
-                ))}
+                {filteredRooms.map((room) => {
+                  const isMinimizedHere = Boolean(
+                    currentRoom?.id && (currentRoom.id === room.id || currentRoom.slug === room.slug)
+                  );
+                  return (
+                    <RoomDirectoryCard
+                      key={room.id}
+                      title={formatRoomTitle(room.title, room.slug, room.id)}
+                      subtitle={`Hosted by ${room.host?.name || 'Curator'}`}
+                      eyebrowText={room.description || 'Real-time synchronized lounge'}
+                      isLive
+                      listenerCount={room.listenerCount}
+                      categoryLabel={`COMMUNITY · ${room.vibeTag || 'Live Room'}`}
+                      coverUrl={getLiveRoomCover(room)}
+                      footerMeta={room.listenerCount > 0 ? `${room.listenerCount} listening` : 'Ready to play'}
+                      ctaLabel="Tune In →"
+                      activeSessionRole={isMinimizedHere ? (isHost ? 'host' : 'listener') : null}
+                      onSelect={() => void router.push(`/room/${room.slug}`)}
+                      ctaClassName="btn-nocturne-glass"
+                    />
+                  );
+                })}
 
-                {filteredTapes.map((tape) => (
-                  <RoomDirectoryCard
-                    key={tape.id}
-                    title={tape.title}
-                    subtitle={tape.subtitle}
-                    eyebrowText={`${tape.tracks[0]?.title} / ${tape.tracks[1]?.title}`}
-                    isLive={false}
-                    categoryLabel={tape.mood}
-                    coverUrl={tape.tracks[0]?.thumbnailUrl || 'https://i.ytimg.com/vi/A7ZxRs45tTg/hqdefault.jpg'}
-                    footerMeta={`12 tracks · ${tape.totalDurationLabel?.match(/\d+m/)?.[0] || '52m'}`}
-                    ctaLabel="Launch Room →"
-                    isLoading={launchingTapeId === tape.id}
-                    disabled={Boolean(launchingTapeId)}
-                    onSelect={() => void handleLaunchTape(tape)}
-                    ctaClassName="btn-nocturne-glass"
-                  />
-                ))}
+                {filteredTapes.map((tape) => {
+                  const isMinimizedHere = Boolean(
+                    currentRoom?.id &&
+                      (currentRoom.slug === tape.id ||
+                        currentRoom.title?.trim().toLowerCase() === tape.title.trim().toLowerCase())
+                  );
+                  return (
+                    <RoomDirectoryCard
+                      key={tape.id}
+                      title={tape.title}
+                      subtitle={tape.subtitle}
+                      eyebrowText={`${tape.tracks[0]?.title} / ${tape.tracks[1]?.title}`}
+                      isLive={isMinimizedHere}
+                      categoryLabel={tape.mood}
+                      coverUrl={tape.tracks[0]?.thumbnailUrl || 'https://i.ytimg.com/vi/A7ZxRs45tTg/hqdefault.jpg'}
+                      footerMeta={`12 tracks · ${tape.totalDurationLabel?.match(/\d+m/)?.[0] || '52m'}`}
+                      ctaLabel="Launch Room →"
+                      activeSessionRole={isMinimizedHere ? (isHost ? 'host' : 'listener') : null}
+                      isLoading={launchingTapeId === tape.id}
+                      disabled={Boolean(launchingTapeId)}
+                      onSelect={() => {
+                        if (isMinimizedHere && currentRoom?.slug) {
+                          void router.push(`/room/${currentRoom.slug}`);
+                        } else {
+                          void handleLaunchTape(tape);
+                        }
+                      }}
+                      ctaClassName="btn-nocturne-glass"
+                    />
+                  );
+                })}
               </div>
             )}
           </div>

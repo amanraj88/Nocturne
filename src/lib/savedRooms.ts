@@ -73,6 +73,10 @@ export interface SavedRoomEntry {
   updatedAt: string;
   coverUrl?: string;
   isOwned?: boolean;
+  createdByMe?: boolean;
+  hostId?: string;
+  hostName?: string;
+  isCurated?: boolean;
 }
 
 function readStorage(): SavedRoomEntry[] {
