@@ -34,6 +34,12 @@ import {
   computeExpectedPosition,
   shouldAcceptIncomingPlaybackPacket,
 } from '@/lib/playbackSync';
+import {
+  EndAdvanceStamp,
+  computeNextSequentialPosition,
+  reconcileIncomingQueueSnapshot,
+  shouldIgnoreDuplicateEndAdvance,
+} from '@/lib/queueReconciliation';
 
 interface LoungeContextType {
   currentRoom: Room;
@@ -97,6 +103,7 @@ interface LoungeContextType {
   voteSkip: (trackId: string) => void;
   addTrackToQueue: (track: Partial<Track>) => Promise<boolean>;
   addTracksBatch: (tracks: Array<Partial<Track>>, options?: { silent?: boolean }) => Promise<number>;
+  setPlaylistImporting: (importing: boolean) => void;
   emitPlaylistImportNotice: (importedCount: number, playlistName: string) => Promise<void>;
   removeTrack: (trackId: string) => void;
   sendChatMessage: (text: string, options?: { replaceId?: string }) => Promise<boolean>;
@@ -556,7 +563,7 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   const tabActionsRef = useRef<{
     seekTo: (seconds: number, broadcast?: boolean) => void;
     selectTrack: (trackId: string, broadcast?: boolean) => void;
-    skipTrack: (broadcast?: boolean) => void;
+    skipTrack: (broadcast?: boolean, options?: { fromEnded?: boolean }) => void;
   }>({ seekTo: () => {}, selectTrack: () => {}, skipTrack: () => {} });
   const roomLoadRequestRef = useRef(0);
   const roomLoadAbortRef = useRef<AbortController | null>(null);
@@ -593,6 +600,10 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   const pendingPlayStateRef = useRef<{ target: boolean; expiresAt: number } | null>(null);
   const pendingTrackTransitionRef = useRef<{ trackId: string; youtubeId?: string; expiresAt: number } | null>(null);
   const pendingQueueMutationRef = useRef<number>(0);
+  const isImportingPlaylistRef = useRef<boolean>(false);
+  const queueMutationVersionRef = useRef<number>(0);
+  const pendingImportedTrackIdsRef = useRef<Map<string, number>>(new Map());
+  const lastEndAdvanceRef = useRef<EndAdvanceStamp | null>(null);
   const promotedRolesRef = useRef<Map<string, 'cohost' | 'admin'>>(new Map());
   const pendingDeltaTargetRef = useRef<{ target: number; expiresAt: number } | null>(null);
   const deltaDebounceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -618,6 +629,37 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   membersRef.current = members;
   const chatMessagesRef = useRef(chatMessages);
   chatMessagesRef.current = chatMessages;
+
+  const getActivePendingImportedIds = (): string[] => {
+    const now = Date.now();
+    const active: string[] = [];
+    const expired: string[] = [];
+    pendingImportedTrackIdsRef.current.forEach((expiresAt, trackId) => {
+      if (expiresAt > now) {
+        active.push(trackId);
+      } else {
+        expired.push(trackId);
+      }
+    });
+    expired.forEach((id) => pendingImportedTrackIdsRef.current.delete(id));
+    return active;
+  };
+
+  const markTracksPendingImport = (trackIds: string[], ttlMs = 120_000) => {
+    const expiresAt = Date.now() + ttlMs;
+    for (const id of trackIds) {
+      if (id) pendingImportedTrackIdsRef.current.set(id, expiresAt);
+    }
+  };
+
+  const setPlaylistImporting = useCallback((importing: boolean) => {
+    isImportingPlaylistRef.current = importing;
+    queueMutationVersionRef.current += 1;
+    pendingQueueMutationRef.current = Math.max(
+      pendingQueueMutationRef.current,
+      Date.now() + (importing ? 15_000 : 3_000)
+    );
+  }, []);
 
   const mergeAndSortChatMessages = useCallback((base: ChatMessage[], extra: ChatMessage[] = []): ChatMessage[] => {
     const byId = new Map<string, ChatMessage>();
@@ -1271,15 +1313,27 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
         const refreshPersistedRoomState = async (syncPlayback = false) => {
           try {
+            const requestQueueVersion = queueMutationVersionRef.current;
             const { data: { session } } = await supabase.auth.getSession();
+            const headers: Record<string, string> = {};
+            if (session?.access_token) {
+              headers.Authorization = `Bearer ${session.access_token}`;
+            }
+            if (listenerPassRef.current && listenerPassRef.current !== 'NCT-0000-0000') {
+              headers['x-nocturne-listener-pass'] = listenerPassRef.current;
+            }
             const response = await fetch(`/api/rooms/${encodeURIComponent(roomId)}/state`, {
               cache: 'no-store',
-              headers: session?.access_token ? { Authorization: `Bearer ${session.access_token}` } : {},
+              headers,
             });
             if (!response.ok || isCancelled) return;
             const state = await response.json();
             let resolvedQueue = queueRef.current;
-            if (Array.isArray(state.queue) && Date.now() > pendingQueueMutationRef.current) {
+            if (Array.isArray(state.queue)) {
+              const preserveLocalOrder =
+                isImportingPlaylistRef.current ||
+                queueMutationVersionRef.current !== requestQueueVersion ||
+                Date.now() < pendingQueueMutationRef.current;
               const pendingTrack =
                 pendingTrackTransitionRef.current && Date.now() < pendingTrackTransitionRef.current.expiresAt
                   ? pendingTrackTransitionRef.current
@@ -1287,28 +1341,37 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
               const activeTrack = queueRef.current[currentTrackIndexRef.current] || currentTrackRef.current;
               const activeId = pendingTrack?.trackId || activeTrack?.id;
               const activeYt = pendingTrack?.youtubeId || getTrackYoutubeId(activeTrack);
-              const merged = mergeRoomQueueWithBrowserLocalTracks(
-                state.queue,
-                queueRef.current,
-                activeId,
-                activeYt
-              );
+              const merged = reconcileIncomingQueueSnapshot({
+                remoteQueue: state.queue,
+                localQueue: queueRef.current,
+                pendingImportedTrackIds: getActivePendingImportedIds(),
+                preserveLocalOrder,
+                activeTrackId: activeId,
+                activeYoutubeId: activeYt,
+              });
+              if (!preserveLocalOrder) {
+                merged.confirmedImportedIds.forEach((confirmedId) => {
+                  pendingImportedTrackIdsRef.current.delete(confirmedId);
+                });
+              }
               resolvedQueue = merged.queue;
-              setQueue(merged.queue);
-              queueRef.current = merged.queue;
-              if (merged.activeIndex >= 0) {
-                setCurrentTrackIndex(merged.activeIndex);
-                currentTrackIndexRef.current = merged.activeIndex;
-                currentTrackRef.current = merged.queue[merged.activeIndex];
-              } else if (merged.queue.length === 0) {
-                setCurrentTrackIndex(0);
-                currentTrackIndexRef.current = 0;
-                currentTrackRef.current = null;
-              } else {
-                const clamped = Math.min(Math.max(0, currentTrackIndexRef.current), merged.queue.length - 1);
-                setCurrentTrackIndex(clamped);
-                currentTrackIndexRef.current = clamped;
-                currentTrackRef.current = merged.queue[clamped] || null;
+              if (!preserveLocalOrder || queueRef.current.length === 0) {
+                setQueue(merged.queue);
+                queueRef.current = merged.queue;
+                if (merged.activeIndex >= 0) {
+                  setCurrentTrackIndex(merged.activeIndex);
+                  currentTrackIndexRef.current = merged.activeIndex;
+                  currentTrackRef.current = merged.queue[merged.activeIndex];
+                } else if (merged.queue.length === 0) {
+                  setCurrentTrackIndex(0);
+                  currentTrackIndexRef.current = 0;
+                  currentTrackRef.current = null;
+                } else {
+                  const clamped = Math.min(Math.max(0, currentTrackIndexRef.current), merged.queue.length - 1);
+                  setCurrentTrackIndex(clamped);
+                  currentTrackIndexRef.current = clamped;
+                  currentTrackRef.current = merged.queue[clamped] || null;
+                }
               }
             }
             if (syncPlayback && state.playback) {
@@ -1638,8 +1701,30 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
             if (isCancelled || typeof payload?.senderId !== 'string') return;
             if (payload.senderId === effectiveUid) return;
             if (Array.isArray(payload.queue)) {
-              setQueue(payload.queue);
-              queueRef.current = payload.queue;
+              const preserveLocalOrder =
+                isImportingPlaylistRef.current || Date.now() < pendingQueueMutationRef.current;
+              const pendingTrack =
+                pendingTrackTransitionRef.current && Date.now() < pendingTrackTransitionRef.current.expiresAt
+                  ? pendingTrackTransitionRef.current
+                  : null;
+              const activeTrack = queueRef.current[currentTrackIndexRef.current] || currentTrackRef.current;
+              const merged = reconcileIncomingQueueSnapshot({
+                remoteQueue: payload.queue,
+                localQueue: queueRef.current,
+                pendingImportedTrackIds: getActivePendingImportedIds(),
+                preserveLocalOrder,
+                activeTrackId: pendingTrack?.trackId || activeTrack?.id,
+                activeYoutubeId: pendingTrack?.youtubeId || getTrackYoutubeId(activeTrack),
+              });
+              if (!preserveLocalOrder || queueRef.current.length === 0) {
+                setQueue(merged.queue);
+                queueRef.current = merged.queue;
+                if (merged.activeIndex >= 0) {
+                  setCurrentTrackIndex(merged.activeIndex);
+                  currentTrackIndexRef.current = merged.activeIndex;
+                  currentTrackRef.current = merged.queue[merged.activeIndex];
+                }
+              }
             }
             void refreshPersistedRoomState();
           })
@@ -1933,32 +2018,38 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
           if (payload.type === 'SNAPSHOT') {
             if (Array.isArray(payload.queue)) {
+              const preserveLocalOrder =
+                isImportingPlaylistRef.current || Date.now() < pendingQueueMutationRef.current;
               const pendingTrack =
                 pendingTrackTransitionRef.current && Date.now() < pendingTrackTransitionRef.current.expiresAt
                   ? pendingTrackTransitionRef.current
                   : null;
               const activeTrack = queueRef.current[currentTrackIndexRef.current] || currentTrackRef.current;
-              const merged = mergeRoomQueueWithBrowserLocalTracks(
-                payload.queue,
-                queueRef.current,
-                pendingTrack?.trackId || activeTrack?.id,
-                pendingTrack?.youtubeId || getTrackYoutubeId(activeTrack)
-              );
-              setQueue(merged.queue);
-              queueRef.current = merged.queue;
-              if (merged.activeIndex >= 0) {
-                setCurrentTrackIndex(merged.activeIndex);
-                currentTrackIndexRef.current = merged.activeIndex;
-                currentTrackRef.current = merged.queue[merged.activeIndex];
-              } else if (merged.queue.length === 0) {
-                setCurrentTrackIndex(0);
-                currentTrackIndexRef.current = 0;
-                currentTrackRef.current = null;
-              } else {
-                const clamped = Math.min(Math.max(0, currentTrackIndexRef.current), merged.queue.length - 1);
-                setCurrentTrackIndex(clamped);
-                currentTrackIndexRef.current = clamped;
-                currentTrackRef.current = merged.queue[clamped] || null;
+              const merged = reconcileIncomingQueueSnapshot({
+                remoteQueue: payload.queue,
+                localQueue: queueRef.current,
+                pendingImportedTrackIds: getActivePendingImportedIds(),
+                preserveLocalOrder,
+                activeTrackId: pendingTrack?.trackId || activeTrack?.id,
+                activeYoutubeId: pendingTrack?.youtubeId || getTrackYoutubeId(activeTrack),
+              });
+              if (!preserveLocalOrder || queueRef.current.length === 0) {
+                setQueue(merged.queue);
+                queueRef.current = merged.queue;
+                if (merged.activeIndex >= 0) {
+                  setCurrentTrackIndex(merged.activeIndex);
+                  currentTrackIndexRef.current = merged.activeIndex;
+                  currentTrackRef.current = merged.queue[merged.activeIndex];
+                } else if (merged.queue.length === 0) {
+                  setCurrentTrackIndex(0);
+                  currentTrackIndexRef.current = 0;
+                  currentTrackRef.current = null;
+                } else {
+                  const clamped = Math.min(Math.max(0, currentTrackIndexRef.current), merged.queue.length - 1);
+                  setCurrentTrackIndex(clamped);
+                  currentTrackIndexRef.current = clamped;
+                  currentTrackRef.current = merged.queue[clamped] || null;
+                }
               }
             }
             if (payload.room && typeof payload.room.listenerCount === 'number') {
@@ -2099,32 +2190,38 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
               }
             }
           } else if (payload.type === 'QUEUE_UPDATE' && Array.isArray(payload.queue)) {
+            const preserveLocalOrder =
+              isImportingPlaylistRef.current || Date.now() < pendingQueueMutationRef.current;
             const pendingTrack =
               pendingTrackTransitionRef.current && Date.now() < pendingTrackTransitionRef.current.expiresAt
                 ? pendingTrackTransitionRef.current
                 : null;
             const activeTrack = queueRef.current[currentTrackIndexRef.current] || currentTrackRef.current;
-            const merged = mergeRoomQueueWithBrowserLocalTracks(
-              payload.queue,
-              queueRef.current,
-              pendingTrack?.trackId || activeTrack?.id,
-              pendingTrack?.youtubeId || getTrackYoutubeId(activeTrack)
-            );
-            setQueue(merged.queue);
-            queueRef.current = merged.queue;
-            if (merged.activeIndex >= 0) {
-              setCurrentTrackIndex(merged.activeIndex);
-              currentTrackIndexRef.current = merged.activeIndex;
-              currentTrackRef.current = merged.queue[merged.activeIndex];
-            } else if (merged.queue.length === 0) {
-              setCurrentTrackIndex(0);
-              currentTrackIndexRef.current = 0;
-              currentTrackRef.current = null;
-            } else {
-              const clamped = Math.min(Math.max(0, currentTrackIndexRef.current), merged.queue.length - 1);
-              setCurrentTrackIndex(clamped);
-              currentTrackIndexRef.current = clamped;
-              currentTrackRef.current = merged.queue[clamped] || null;
+            const merged = reconcileIncomingQueueSnapshot({
+              remoteQueue: payload.queue,
+              localQueue: queueRef.current,
+              pendingImportedTrackIds: getActivePendingImportedIds(),
+              preserveLocalOrder,
+              activeTrackId: pendingTrack?.trackId || activeTrack?.id,
+              activeYoutubeId: pendingTrack?.youtubeId || getTrackYoutubeId(activeTrack),
+            });
+            if (!preserveLocalOrder || queueRef.current.length === 0) {
+              setQueue(merged.queue);
+              queueRef.current = merged.queue;
+              if (merged.activeIndex >= 0) {
+                setCurrentTrackIndex(merged.activeIndex);
+                currentTrackIndexRef.current = merged.activeIndex;
+                currentTrackRef.current = merged.queue[merged.activeIndex];
+              } else if (merged.queue.length === 0) {
+                setCurrentTrackIndex(0);
+                currentTrackIndexRef.current = 0;
+                currentTrackRef.current = null;
+              } else {
+                const clamped = Math.min(Math.max(0, currentTrackIndexRef.current), merged.queue.length - 1);
+                setCurrentTrackIndex(clamped);
+                currentTrackIndexRef.current = clamped;
+                currentTrackRef.current = merged.queue[clamped] || null;
+              }
             }
           } else if (payload.type === 'PARTICIPANTS_UPDATE') {
             if (Array.isArray(payload.participants)) {
@@ -2296,7 +2393,7 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     };
 
     const handleEnded = () => {
-      tabActionsRef.current.skipTrack(true);
+      tabActionsRef.current.skipTrack(true, { fromEnded: true });
     };
 
     const handlePlay = () => {
@@ -3022,6 +3119,16 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     if (list.length === 0) return;
 
     const activeIdx = resolveCurrentQueueIndex(list);
+    const activeTrack = list[activeIdx];
+    if (options?.fromEnded) {
+      const trackKey = activeTrack ? `${activeTrack.id}:${getTrackYoutubeId(activeTrack) || ''}` : '';
+      const nowMs = Date.now();
+      if (shouldIgnoreDuplicateEndAdvance(lastEndAdvanceRef.current, trackKey, nowMs, 2000)) {
+        return;
+      }
+      lastEndAdvanceRef.current = trackKey ? { trackKey, at: nowMs } : null;
+    }
+
     if (options?.fromEnded && activeIdx >= list.length - 1) {
       if (audioRef.current) audioRef.current.pause();
       if (ytPlayerRef.current && typeof ytPlayerRef.current.pauseVideo === 'function') {
@@ -3068,6 +3175,7 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
   const restartQueue = () => {
     const list = queueRef.current.length > 0 ? queueRef.current : queue;
+    lastEndAdvanceRef.current = null;
     setIsQueueFinished(false);
     isQueueFinishedRef.current = false;
     if (list.length === 0) return;
@@ -3313,6 +3421,11 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       const title = (trackPartial.title || 'Untitled Track').trim().slice(0, 120);
       const artist = (trackPartial.artist || (inferredSource === 'youtube' ? 'YouTube Broadcast' : 'Curated Artist')).trim().slice(0, 120);
       const duration = trackPartial.durationSeconds ?? 0;
+      const nextPosition = computeNextSequentialPosition(queueRef.current);
+
+      queueMutationVersionRef.current += 1;
+      pendingQueueMutationRef.current = Math.max(pendingQueueMutationRef.current, Date.now() + 4500);
+      markTracksPendingImport([newTrackId]);
 
       // STRICT PERSISTENCE: Write track to PostgreSQL before mutating local queue
       const { error: insertError } = await supabase.from('tracks').insert({
@@ -3329,10 +3442,11 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         file_name: trackPartial.fileName || null,
         added_by_id: session.user.id,
         added_by_name: clientName,
-        position: queueRef.current.length,
+        position: nextPosition,
       });
 
       if (insertError) {
+        pendingImportedTrackIdsRef.current.delete(newTrackId);
         console.warn('[NOCTURNE Queue] Failed to queue track in database:', insertError.message);
         setAudioError('Failed to queue track: ' + insertError.message);
         return false;
@@ -3357,6 +3471,7 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
           name: clientName,
         },
         addedAt: 'Just now',
+        position: nextPosition,
         upvotes: 1,
         skipVotes: 0,
       };
@@ -3446,7 +3561,7 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     const boundedPartials = trackPartials.slice(0, remainingSlots);
     const defaultArtwork =
       (currentRoom.artworkId as 'noc-01' | 'noc-02' | 'noc-03') || 'noc-01';
-    const basePos = queueRef.current.length;
+    const basePos = computeNextSequentialPosition(queueRef.current);
     const nowMs = Date.now();
 
     const prepared = boundedPartials
@@ -3503,7 +3618,10 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         return 0;
       }
 
-      pendingQueueMutationRef.current = Date.now() + 2500;
+      queueMutationVersionRef.current += 1;
+      pendingQueueMutationRef.current = Math.max(pendingQueueMutationRef.current, Date.now() + 8000);
+      markTracksPendingImport(prepared.map((item) => item.newTrackId));
+
       const dbRows = prepared.map((item) => ({
         id: item.newTrackId,
         room_id: currentRoomRef.current.id,
@@ -3528,6 +3646,7 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
       const { error: insertError } = await supabase.from('tracks').insert(dbRows);
       if (insertError) {
+        prepared.forEach((item) => pendingImportedTrackIdsRef.current.delete(item.newTrackId));
         console.warn('[NOCTURNE Queue] Batch queue insert failed:', insertError.message);
         setAudioError('Failed to import tracks: ' + insertError.message);
         return 0;
@@ -3552,6 +3671,7 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
           name: clientNameRef.current || clientName,
         },
         addedAt: 'Just now',
+        position: item.position,
         upvotes: 1,
         skipVotes: 0,
       }));
@@ -3923,6 +4043,10 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     const toRemove = queueRef.current.find((track) => track.id === trackId);
     if (!toRemove) return;
 
+    queueMutationVersionRef.current += 1;
+    pendingQueueMutationRef.current = Math.max(pendingQueueMutationRef.current, Date.now() + 4500);
+    pendingImportedTrackIdsRef.current.delete(trackId);
+
     if (isSupabaseConfigured() && !isBrowserLocalTrack(toRemove)) {
       const activeUserId = authUidRef.current;
       const { data: { session } } = await supabase.auth.getSession();
@@ -4039,26 +4163,31 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   };
 
   const persistReorderedQueue = async (nextQueue: Track[]) => {
+    const nextQueueWithPositions = nextQueue.map((track, idx) => ({
+      ...track,
+      position: idx,
+    }));
     const activeTrack = currentTrackRef.current;
     const newActiveIdx = activeTrack
-      ? nextQueue.findIndex((t) => matchesTrackIdentity(t, activeTrack.id, getTrackYoutubeId(activeTrack)))
+      ? nextQueueWithPositions.findIndex((t) => matchesTrackIdentity(t, activeTrack.id, getTrackYoutubeId(activeTrack)))
       : -1;
     const resolvedIdx = newActiveIdx >= 0 ? newActiveIdx : 0;
 
-    pendingQueueMutationRef.current = Date.now() + 2500;
-    queueRef.current = nextQueue;
-    setQueue(nextQueue);
-    if (nextQueue.length > 0) {
+    queueMutationVersionRef.current += 1;
+    pendingQueueMutationRef.current = Math.max(pendingQueueMutationRef.current, Date.now() + 5000);
+    queueRef.current = nextQueueWithPositions;
+    setQueue(nextQueueWithPositions);
+    if (nextQueueWithPositions.length > 0) {
       setCurrentTrackIndex(resolvedIdx);
       currentTrackIndexRef.current = resolvedIdx;
-      currentTrackRef.current = nextQueue[resolvedIdx] || null;
+      currentTrackRef.current = nextQueueWithPositions[resolvedIdx] || null;
     }
 
     if (isSupabaseConfigured()) {
       const { data: { session } } = await supabase.auth.getSession();
-      const nonLocalIds = nextQueue.filter((t) => !isBrowserLocalTrack(t)).map((t) => t.id);
+      const nonLocalIds = nextQueueWithPositions.filter((t) => !isBrowserLocalTrack(t)).map((t) => t.id);
       if (session?.access_token && nonLocalIds.length > 0 && currentRoomRef.current?.id) {
-        await fetch(`/api/rooms/${encodeURIComponent(currentRoomRef.current.id)}/queue`, {
+        const reorderRes = await fetch(`/api/rooms/${encodeURIComponent(currentRoomRef.current.id)}/queue`, {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
@@ -4072,7 +4201,11 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
             trackIds: nonLocalIds,
             listenerPass: listenerPassRef.current,
           }),
-        }).catch(() => {});
+        }).catch(() => null);
+        if (reorderRes && !reorderRes.ok) {
+          console.warn('[NOCTURNE Queue] Failed to persist reordered queue positions:', reorderRes.status);
+        }
+        pendingQueueMutationRef.current = Math.max(pendingQueueMutationRef.current, Date.now() + 2000);
       }
       if (session?.user?.id && realtimeChannelRef.current) {
         realtimeChannelRef.current
@@ -4080,7 +4213,7 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
             type: 'broadcast',
             event: 'queue_update',
             payload: {
-              queue: nextQueue,
+              queue: nextQueueWithPositions,
               eventId: `evt-q-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
               senderId: session.user.id,
             },
@@ -4090,7 +4223,7 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     } else {
       await dispatchServerAction({
         type: 'QUEUE_REORDER',
-        trackIds: nextQueue.filter((t) => !isBrowserLocalTrack(t)).map((t) => t.id),
+        trackIds: nextQueueWithPositions.filter((t) => !isBrowserLocalTrack(t)).map((t) => t.id),
       });
     }
   };
@@ -4146,6 +4279,7 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     if (removed.length === 0) return;
 
     removed.forEach((t) => {
+      pendingImportedTrackIdsRef.current.delete(t.id);
       localFilesRef.current.delete(t.id);
       if (t.audioUrl && objectUrlsRef.current.has(t.audioUrl)) {
         try {
@@ -4155,7 +4289,8 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       }
     });
 
-    pendingQueueMutationRef.current = Date.now() + 2500;
+    queueMutationVersionRef.current += 1;
+    pendingQueueMutationRef.current = Math.max(pendingQueueMutationRef.current, Date.now() + 4500);
     queueRef.current = kept;
     setQueue(kept);
 
@@ -4824,6 +4959,10 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     isQueueFinishedRef.current = false;
     pendingPlayStateRef.current = null;
     pendingTrackTransitionRef.current = null;
+    pendingImportedTrackIdsRef.current.clear();
+    isImportingPlaylistRef.current = false;
+    lastEndAdvanceRef.current = null;
+    queueMutationVersionRef.current += 1;
     previousPresenceUsersRef.current = null;
     setPhysicalDuration(null);
     const visited = {
@@ -5004,6 +5143,10 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     lastImportedPlaylistNameRef.current = null;
     setMembers([]);
     promotedRolesRef.current.clear();
+    pendingImportedTrackIdsRef.current.clear();
+    isImportingPlaylistRef.current = false;
+    lastEndAdvanceRef.current = null;
+    queueMutationVersionRef.current += 1;
     if (deltaDebounceTimerRef.current) {
       clearTimeout(deltaDebounceTimerRef.current);
       deltaDebounceTimerRef.current = null;
@@ -5524,6 +5667,10 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     lastImportedPlaylistNameRef.current = null;
     setMembers([]);
     promotedRolesRef.current.clear();
+    pendingImportedTrackIdsRef.current.clear();
+    isImportingPlaylistRef.current = false;
+    lastEndAdvanceRef.current = null;
+    queueMutationVersionRef.current += 1;
     if (deltaDebounceTimerRef.current) {
       clearTimeout(deltaDebounceTimerRef.current);
       deltaDebounceTimerRef.current = null;
@@ -5985,6 +6132,7 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         voteSkip,
         addTrackToQueue,
         addTracksBatch,
+        setPlaylistImporting,
         emitPlaylistImportNotice,
         removeTrack,
         sendChatMessage,

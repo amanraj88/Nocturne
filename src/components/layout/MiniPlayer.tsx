@@ -132,7 +132,16 @@ export const MiniPlayerBar: React.FC = () => {
               } else if (state === window.YT.PlayerState.PAUSED) {
                 syncYtStateRef.current(false);
               } else if (state === window.YT.PlayerState.ENDED && isHostRef.current) {
-                skipTrackRef.current(true);
+                skipTrackRef.current(true, { fromEnded: true });
+              }
+            },
+            onError: (event: any) => {
+              const code = event?.data;
+              console.warn('[NOCTURNE MiniPlayer] YouTube error code:', code);
+              if (isHostRef.current && (code === 100 || code === 101 || code === 150 || code === 2 || code === 5)) {
+                window.setTimeout(() => {
+                  skipTrackRef.current(true, { fromEnded: true });
+                }, 1500);
               }
             },
           },

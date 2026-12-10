@@ -65,6 +65,7 @@ export function mapDbTrackToTrack(row: any): Track {
       name: row.added_by_name || 'Listener',
     },
     addedAt: row.added_at ? new Date(row.added_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'Just now',
+    position: typeof row.position === 'number' && Number.isFinite(row.position) ? row.position : undefined,
     upvotes: Number(row.upvotes) || 0,
     skipVotes: Number(row.skip_votes) || 0,
   };

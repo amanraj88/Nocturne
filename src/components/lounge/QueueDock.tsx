@@ -66,6 +66,7 @@ export const QueueDock: React.FC<{ embeddedMobileTab?: boolean }> = ({ embeddedM
     removeTrack,
     addTrackToQueue,
     addTracksBatch,
+    setPlaylistImporting,
     emitPlaylistImportNotice,
     shuffleUpcomingQueue,
     playTrackNext,
@@ -956,6 +957,7 @@ export const QueueDock: React.FC<{ embeddedMobileTab?: boolean }> = ({ embeddedM
     });
 
     let importedTotal = 0;
+    setPlaylistImporting(true);
 
     try {
       if (activePreview.provider === 'youtube') {
@@ -1036,11 +1038,13 @@ export const QueueDock: React.FC<{ embeddedMobileTab?: boolean }> = ({ embeddedM
     } catch (err: any) {
       if (err?.name !== 'AbortError') {
         setInputError(err?.message || 'Playlist import interrupted.');
-      } else if (importedTotal > 0) {
+      }
+      if (importedTotal > 0) {
         await emitPlaylistImportNotice(importedTotal, activePreview.playlistTitle);
       }
     } finally {
       setImportProgress(null);
+      setPlaylistImporting(false);
     }
   };
 

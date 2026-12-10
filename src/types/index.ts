@@ -33,6 +33,7 @@ export interface Track {
     avatar?: string;
   };
   addedAt: string;
+  position?: number;
   upvotes: number;
   skipVotes: number;
   userVotedSkip?: boolean;

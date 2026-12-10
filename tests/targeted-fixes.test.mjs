@@ -4,6 +4,11 @@ import { readFileSync, existsSync } from 'node:fs';
 import { parseIso8601Duration, formatTime, parseYouTubeVideoId } from '../src/lib/utils.ts';
 import { detectPlaylistUrl } from '../src/lib/playlistParser.ts';
 import { deriveQueuePlaylistState, saveQueueToPlaylists } from '../src/lib/savedPlaylists.ts';
+import {
+  computeNextSequentialPosition,
+  reconcileIncomingQueueSnapshot,
+  shouldIgnoreDuplicateEndAdvance,
+} from '../src/lib/queueReconciliation.ts';
 
 // -----------------------------------------------------------------------------
 // BUG 3: ISO 8601 Duration Parser & Time Formatting
@@ -916,4 +921,112 @@ test('HTTP 494 FIX: never writes saved playlists/rooms to Supabase user_metadata
     assert.match(src, /finally\s*\{/);
   }
   assert.match(card, /if \(disabled \|\| isLoading\) return;/);
+});
+
+test('QUEUE AUDIT: chunked playlist imports survive stale snapshots and sleep/wake until confirmed in remote DB', () => {
+  const mkTrack = (id, position) => ({
+    id,
+    sourceType: 'youtube',
+    youtubeId: `yt_${id}`.padEnd(11, '0').slice(0, 11),
+    title: `Song ${id}`,
+    artist: 'Artist',
+    albumArt: '/artwork/noc-01.svg',
+    durationSeconds: 180,
+    addedBy: { id: 'u1', name: 'Host' },
+    addedAt: 'Just now',
+    position,
+    upvotes: 1,
+    skipVotes: 0,
+  });
+
+  const existing = [mkTrack('t1', 0)];
+  const chunk1 = [mkTrack('t2', 1), mkTrack('t3', 2)];
+  const chunk2 = [mkTrack('t4', 3), mkTrack('t5', 4)];
+  const localDuringImport = [...existing, ...chunk1, ...chunk2];
+
+  // 1. Mid-import or before DB catches up, stale remote only has t1 -> preserveLocalOrder keeps all 5 in order
+  const midImport = reconcileIncomingQueueSnapshot({
+    remoteQueue: [mkTrack('t1', 0)],
+    localQueue: localDuringImport,
+    pendingImportedTrackIds: ['t2', 't3', 't4', 't5'],
+    preserveLocalOrder: true,
+    activeTrackId: 't1',
+  });
+  assert.deepEqual(midImport.queue.map((t) => t.id), ['t1', 't2', 't3', 't4', 't5']);
+  assert.equal(midImport.activeIndex, 0);
+
+  // 2. After mutation window expires (e.g., sleep/wake), remote still only shows t1..t3 -> pending t4..t5 still preserved!
+  const partialSync = reconcileIncomingQueueSnapshot({
+    remoteQueue: [mkTrack('t1', 0), mkTrack('t2', 1), mkTrack('t3', 2)],
+    localQueue: localDuringImport,
+    pendingImportedTrackIds: ['t2', 't3', 't4', 't5'],
+    preserveLocalOrder: false,
+    activeTrackId: 't2',
+  });
+  assert.deepEqual(partialSync.queue.map((t) => t.id), ['t1', 't2', 't3', 't4', 't5']);
+  assert.deepEqual(partialSync.confirmedImportedIds.sort(), ['t2', 't3']);
+  assert.equal(partialSync.activeIndex, 1);
+
+  // 3. Monotonic queue position after middle deletion avoids collisions (0, 4 -> next is 5, not length 2)
+  assert.equal(computeNextSequentialPosition([mkTrack('t1', 0), mkTrack('t5', 4)]), 5);
+
+  const lounge = readFileSync('src/context/LoungeContext.tsx', 'utf8');
+  const queueDock = readFileSync('src/components/lounge/QueueDock.tsx', 'utf8');
+  assert.match(lounge, /isImportingPlaylistRef/);
+  assert.match(lounge, /queueMutationVersionRef/);
+  assert.match(lounge, /pendingImportedTrackIdsRef/);
+  assert.match(queueDock, /setPlaylistImporting\(true\)/);
+  assert.match(queueDock, /setPlaylistImporting\(false\)/);
+});
+
+test('PRIVATE ROOMS AUDIT: direct invite link calls exact-invite RPC while public directory stays unlisted', () => {
+  const stateApi = readFileSync('src/pages/api/rooms/[id]/state.ts', 'utf8');
+  const roomsApi = readFileSync('src/pages/api/rooms/index.ts', 'utf8');
+  const migration = readFileSync('supabase/migrations/20261213_private_invite_and_queue_audit.sql', 'utf8');
+
+  assert.match(stateApi, /join_room_by_exact_invite/);
+  assert.doesNotMatch(stateApi, /admin\.auth\.getUser|admin\s*\.from\('room_memberships'\)/);
+  assert.match(roomsApi, /\.eq\('is_private', false\)/);
+  assert.match(migration, /CREATE OR REPLACE FUNCTION public\.join_room_by_exact_invite/);
+  assert.match(migration, /current_user IN \('service_role', 'postgres', 'supabase_admin'\)/);
+  assert.match(migration, /CREATE POLICY "Host or cohost can update queue track positions"/);
+});
+
+test('QUEUE & PLAYBACK AUDIT: double-advance guard, queue reorder persistence, and universal YouTube error auto-skip', () => {
+  // 1. Duplicate ENDED trigger within 2s is ignored for the same track, allowed for next track
+  const stamp = { trackKey: 'tr-1:abcdefghijk', at: 10000 };
+  assert.equal(shouldIgnoreDuplicateEndAdvance(stamp, 'tr-1:abcdefghijk', 10500), true);
+  assert.equal(shouldIgnoreDuplicateEndAdvance(stamp, 'tr-2:zzzzzzzzzzz', 10500), false);
+  assert.equal(shouldIgnoreDuplicateEndAdvance(stamp, 'tr-1:abcdefghijk', 12500), false);
+
+  const vinyl = readFileSync('src/components/lounge/VinylStage.tsx', 'utf8');
+  const mini = readFileSync('src/components/layout/MiniPlayer.tsx', 'utf8');
+  const queueApi = readFileSync('src/pages/api/rooms/[id]/queue.ts', 'utf8');
+  const lounge = readFileSync('src/context/LoungeContext.tsx', 'utf8');
+
+  // 2. VinylStage & MiniPlayer protect ENDED and auto-skip on code 2 / restricted codes
+  assert.match(vinyl, /if \(code === 101 \|\| code === 150 \|\| code === 100\)/);
+  assert.match(vinyl, /else if \(code === 2\)[\s\S]*?autoSkipTimeoutRef\.current = setTimeout/);
+  assert.match(mini, /skipTrackRef\.current\(true, \{ fromEnded: true \}\)/);
+  assert.match(mini, /onError:/);
+  assert.match(lounge, /tabActionsRef\.current\.skipTrack\(true, \{ fromEnded: true \}\)/);
+
+  // 3. Reorder route requires active cohost membership and updates positions atomically
+  assert.match(queueApi, /\.eq\('is_active', true\)/);
+});
+
+test('PLAYLIST URL EDGE CASES: handles tracking params, locale paths, Shorts, and YT Music playlists', () => {
+  assert.equal(
+    detectPlaylistUrl('https://open.spotify.com/intl-en/playlist/37i9dQZF1DXcBWIGoYBM5M?si=abc123')?.playlistId,
+    '37i9dQZF1DXcBWIGoYBM5M'
+  );
+  assert.equal(
+    detectPlaylistUrl('https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC?si=xyz')?.kind,
+    'track'
+  );
+  assert.equal(
+    detectPlaylistUrl('https://music.youtube.com/playlist?list=OLAK5uy_n1234567890&si=abc')?.provider,
+    'youtube'
+  );
+  assert.equal(parseYouTubeVideoId('https://www.youtube.com/shorts/dQw4w9WgXcQ'), 'dQw4w9WgXcQ');
 });
