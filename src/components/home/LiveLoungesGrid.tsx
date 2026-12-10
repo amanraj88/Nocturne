@@ -58,6 +58,7 @@ export const LiveLoungesGrid: React.FC = () => {
   const { rooms, currentRoom, isHost, launchStarterTape } = useLounge();
   const [activeCategory, setActiveCategory] = useState<'All Rooms' | TapeMood>('All Rooms');
   const [launchingTapeId, setLaunchingTapeId] = useState<string | null>(null);
+  const [launchError, setLaunchError] = useState<string | null>(null);
 
   // Filter only genuine, active public user rooms
   const activeRooms = rooms.filter((r) => !r.isFeatured && r.id && !r.isPrivate && r.isPublic !== false);
@@ -96,13 +97,15 @@ export const LiveLoungesGrid: React.FC = () => {
   const handleLaunchTape = async (tape: StarterTape) => {
     if (launchingTapeId) return;
     setLaunchingTapeId(tape.id);
+    setLaunchError(null);
     try {
       const room = await launchStarterTape(tape);
       if (room?.slug) {
         void router.push(`/room/${room.slug}?mood=${encodeURIComponent(tape.mood)}`);
       }
-    } catch (err) {
+    } catch (err: any) {
       console.error('Failed to launch starter tape:', err);
+      setLaunchError(err?.message || 'Could not launch this room. Please try again.');
     } finally {
       setLaunchingTapeId(null);
     }
@@ -139,6 +142,22 @@ export const LiveLoungesGrid: React.FC = () => {
           })}
         </div>
       </div>
+
+      {launchError && (
+        <div
+          role="alert"
+          className="mt-4 px-3.5 py-2.5 rounded-xl bg-rose-500/10 border border-rose-500/30 text-xs text-rose-300 flex items-center justify-between gap-2"
+        >
+          <span>{launchError}</span>
+          <button
+            type="button"
+            onClick={() => setLaunchError(null)}
+            className="text-rose-300 hover:text-white text-[11px] font-medium shrink-0"
+          >
+            Dismiss
+          </button>
+        </div>
+      )}
 
       {/* 3-Column Responsive Card Grid */}
       <div className="mt-5 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 w-full max-w-full min-w-0">

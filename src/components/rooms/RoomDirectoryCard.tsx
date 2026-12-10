@@ -37,15 +37,20 @@ export const RoomDirectoryCard: React.FC<RoomDirectoryCardProps> = ({
   ctaClassName = 'btn-nocturne-glass',
 }) => {
   const isCurrentActive = activeSessionRole === 'host' || activeSessionRole === 'listener';
+  const handleCardSelect = () => {
+    if (disabled || isLoading) return;
+    onSelect();
+  };
+
   return (
     <article
       role="button"
       tabIndex={0}
-      onClick={onSelect}
+      onClick={handleCardSelect}
       onKeyDown={(e) => {
         if (e.key === 'Enter' || e.key === ' ') {
           e.preventDefault();
-          onSelect();
+          handleCardSelect();
         }
       }}
       className="group cursor-pointer w-full max-w-full min-w-0 overflow-hidden box-border rounded-xl bg-white dark:bg-[#13131A] border border-black/[0.08] dark:border-white/[0.08] hover:border-black/15 dark:hover:border-white/20 shadow-[inset_0_1px_0_rgba(255,255,255,0.6),0_4px_16px_rgba(0,0,0,0.05)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_8px_24px_rgba(0,0,0,0.35)] hover:shadow-lg p-5 flex flex-col justify-between transition-all"

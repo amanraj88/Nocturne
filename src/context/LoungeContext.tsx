@@ -301,44 +301,34 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   linkedPlaylistIdRef.current = linkedPlaylistId;
   const [lastImportedPlaylistName, setLastImportedPlaylistName] = useState<string | null>(null);
   const lastImportedPlaylistNameRef = useRef<string | null>(null);
+  const didHealMetadataRef = useRef(false);
 
-  const syncUserMetadataPlaylistsBestEffort = useCallback((playlists: SavedPlaylistEntry[]) => {
-    if (!isSupabaseConfigured()) return;
-    const compact = playlists.slice(0, 20).map((pl) => ({
-      ...pl,
-      tracks: (pl.tracks || []).slice(0, 100).map((t) => ({
-        id: t.id,
-        title: t.title,
-        artist: t.artist,
-        youtubeId: t.youtubeId,
-        durationSeconds: t.durationSeconds,
-        albumArt: t.albumArt,
-        artworkId: t.artworkId,
-        sourceType: t.sourceType,
-      })),
-    }));
-    void supabase.auth.updateUser({ data: { nocturne_saved_playlists: compact } }).catch(() => {});
-  }, []);
+  const healBloatedUserMetadataIfNeeded = useCallback((user: any) => {
+    if (!isSupabaseConfigured() || didHealMetadataRef.current) return;
+    const meta = user?.user_metadata;
+    if (!meta || typeof meta !== 'object') return;
+    const hasBloatedKeys =
+      meta.saved_playlists != null ||
+      meta.saved_rooms != null ||
+      meta.nocturne_saved_playlists != null ||
+      meta.nocturne_saved_rooms != null;
+    if (!hasBloatedKeys) return;
 
-  const syncUserMetadataSavedRoomsBestEffort = useCallback((entries: SavedRoomEntry[]) => {
-    if (!isSupabaseConfigured()) return;
-    const compact = entries.slice(0, 40).map((r) => ({
-      id: r.id,
-      slug: r.slug,
-      title: r.title,
-      mood: r.mood,
-      vibeTag: r.vibeTag,
-      isPublic: r.isPublic,
-      trackCount: r.trackCount,
-      updatedAt: r.updatedAt,
-      coverUrl: r.coverUrl,
-      isOwned: r.isOwned,
-      createdByMe: r.createdByMe,
-      hostId: r.hostId,
-      hostName: r.hostName,
-      isCurated: r.isCurated,
-    }));
-    void supabase.auth.updateUser({ data: { nocturne_saved_rooms: compact } }).catch(() => {});
+    didHealMetadataRef.current = true;
+    const legacyPlaylists = meta.nocturne_saved_playlists ?? meta.saved_playlists;
+    if (Array.isArray(legacyPlaylists) && legacyPlaylists.length > 0) {
+      setSavedPlaylists(mergeSavedPlaylists(legacyPlaylists, loadSavedPlaylists()));
+    }
+    void supabase.auth
+      .updateUser({
+        data: {
+          saved_playlists: null,
+          saved_rooms: null,
+          nocturne_saved_playlists: null,
+          nocturne_saved_rooms: null,
+        },
+      })
+      .catch(() => {});
   }, []);
 
   useEffect(() => {
@@ -362,10 +352,7 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       .then(({ user }) => {
         if (isCancelled || !user?.id) return;
         setAuthUid(user.id);
-        const metaPlaylists = (user as any)?.user_metadata?.nocturne_saved_playlists;
-        if (Array.isArray(metaPlaylists) && metaPlaylists.length > 0) {
-          setSavedPlaylists(mergeSavedPlaylists(metaPlaylists, loadSavedPlaylists()));
-        }
+        healBloatedUserMetadataIfNeeded(user);
         try {
           sessionStorage.setItem('nocturne_auth_uid', user.id);
         } catch (e) {}
@@ -375,6 +362,7 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     const { data: subscription } = supabase.auth.onAuthStateChange((_event, session) => {
       if (session?.user?.id) {
         setAuthUid(session.user.id);
+        healBloatedUserMetadataIfNeeded(session.user);
         try {
           sessionStorage.setItem('nocturne_auth_uid', session.user.id);
         } catch (e) {}
@@ -385,7 +373,7 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       isCancelled = true;
       subscription?.subscription?.unsubscribe();
     };
-  }, []);
+  }, [healBloatedUserMetadataIfNeeded]);
 
   const refreshSavedRooms = useCallback(async (passOverride?: string): Promise<number> => {
     if (typeof window === 'undefined') return 0;
@@ -4796,7 +4784,11 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     });
     const result = await response.json().catch(() => ({}));
     if (!response.ok || !result.room) {
-      throw new Error(result.error || 'Could not create this room. Check your connection and try again.');
+      const errorMessage =
+        response.status === 494
+          ? 'Session cookie header was too large and has been cleaned up. Please try launching again.'
+          : result.error || 'Could not create this room. Check your connection and try again.';
+      throw new Error(errorMessage);
     }
     const newRoom = result.room as Room;
 
@@ -5655,10 +5647,9 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       if (!roomIdOrSlug) return;
       const next = removeSavedRoom(roomIdOrSlug);
       setSavedRooms(next);
-      syncUserMetadataSavedRoomsBestEffort(next);
       void persistRoomSaveFlagBestEffort(roomIdOrSlug, false);
     },
-    [persistRoomSaveFlagBestEffort, syncUserMetadataSavedRoomsBestEffort]
+    [persistRoomSaveFlagBestEffort]
   );
 
   const toggleSaveRoom = useCallback(
@@ -5707,7 +5698,6 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         isCurated: isCuratedMix,
       });
       setSavedRooms(next);
-      syncUserMetadataSavedRoomsBestEffort(next);
       void persistRoomSaveFlagBestEffort(targetRoom.id || targetRoom.slug, true);
       return true;
     },
@@ -5718,7 +5708,6 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       clientId,
       unsaveRoom,
       persistRoomSaveFlagBestEffort,
-      syncUserMetadataSavedRoomsBestEffort,
     ]
   );
 
@@ -5798,10 +5787,9 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       savedPlaylistsRef.current = next;
       setLinkedPlaylistId(savedEntry.id);
       linkedPlaylistIdRef.current = savedEntry.id;
-      syncUserMetadataPlaylistsBestEffort(next);
       return savedEntry;
     },
-    [syncUserMetadataPlaylistsBestEffort]
+    []
   );
 
   const deleteSavedPlaylist = useCallback(
@@ -5813,9 +5801,8 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         setLinkedPlaylistId(null);
         linkedPlaylistIdRef.current = null;
       }
-      syncUserMetadataPlaylistsBestEffort(next);
     },
-    [syncUserMetadataPlaylistsBestEffort]
+    []
   );
 
   const loadSavedPlaylistIntoQueue = useCallback(
