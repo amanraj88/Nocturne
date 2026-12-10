@@ -45,6 +45,16 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         }
       }
 
+      if (bearerToken) {
+        try {
+          await client.rpc('join_room_by_exact_invite', {
+            p_slug_or_id: id,
+          });
+        } catch {
+          // ignore if migration/function unavailable
+        }
+      }
+
       const { data: dbRoom, error: roomError } = await client
         .from('rooms')
         .select('id,slug,title,vibe_tag,description,artwork_id,ambient_color,accent_color,mode,is_private,is_public,is_active,is_saved,mood,owner_user_id,listener_pass,host_id,host_name,created_at')

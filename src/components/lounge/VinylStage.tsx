@@ -885,6 +885,13 @@ export const VinylStage: React.FC<VinylStageProps> = ({
                 }
                 syncYouTubePlaybackStateRef.current(false);
               } else if (state === window.YT.PlayerState.ENDED) {
+                let targetVideoId = '';
+                try {
+                  targetVideoId = event?.target?.getVideoData?.()?.video_id || '';
+                } catch {}
+                if (targetVideoId && currentYoutubeIdRef.current && targetVideoId !== currentYoutubeIdRef.current) {
+                  return;
+                }
                 skipTrackRef.current(true, { fromEnded: true });
               }
             },
@@ -908,21 +915,28 @@ export const VinylStage: React.FC<VinylStageProps> = ({
             onError: (event: any) => {
               const code = event.data;
               console.warn('[NOCTURNE YouTube] Playback error code:', code);
+              let targetVideoId = '';
+              try {
+                targetVideoId = event?.target?.getVideoData?.()?.video_id || '';
+              } catch {}
+              if (targetVideoId && currentYoutubeIdRef.current && targetVideoId !== currentYoutubeIdRef.current) {
+                return;
+              }
               if (code === 101 || code === 150 || code === 100) {
                 setYtErrorNotice('Video restricted by uploader — skipping to next track...');
-                const trackKey = currentTrackIdRef.current || currentYoutubeIdRef.current || '';
-                if (lastAutoSkippedTrackKeyRef.current !== trackKey) {
-                  lastAutoSkippedTrackKeyRef.current = trackKey;
-                  if (autoSkipTimeoutRef.current) clearTimeout(autoSkipTimeoutRef.current);
-                  autoSkipTimeoutRef.current = setTimeout(() => {
-                    autoSkipTimeoutRef.current = null;
-                    skipTrackRef.current(isHostRef.current);
-                  }, 2000);
-                }
               } else if (code === 2) {
-                setYtErrorNotice('This video is unavailable or has been removed.');
+                setYtErrorNotice('Video unavailable or removed — skipping to next track...');
               } else {
-                setYtErrorNotice('Playback failed. Skipping to next track in queue...');
+                setYtErrorNotice('Playback failed — skipping to next track...');
+              }
+              const trackKey = currentTrackIdRef.current || currentYoutubeIdRef.current || '';
+              if (lastAutoSkippedTrackKeyRef.current !== trackKey) {
+                lastAutoSkippedTrackKeyRef.current = trackKey;
+                if (autoSkipTimeoutRef.current) clearTimeout(autoSkipTimeoutRef.current);
+                autoSkipTimeoutRef.current = setTimeout(() => {
+                  autoSkipTimeoutRef.current = null;
+                  skipTrackRef.current(isHostRef.current, { fromEnded: true });
+                }, 2000);
               }
             },
           },

@@ -71,6 +71,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         .select('role')
         .eq('room_id', room.id)
         .eq('user_id', userId)
+        .eq('is_active', true)
         .maybeSingle();
       isAdminMember = membership?.role === 'cohost' || membership?.role === 'admin';
     }
@@ -84,8 +85,12 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     }
 
     if (actionType === 'reorder') {
-      const trackIds = Array.isArray(body.trackIds)
-        ? body.trackIds.filter((t: unknown): t is string => typeof t === 'string' && t.length > 0)
+      const trackIds: string[] = Array.isArray(body.trackIds)
+        ? Array.from(
+            new Set(
+              body.trackIds.filter((t: unknown): t is string => typeof t === 'string' && t.length > 0)
+            )
+          )
         : [];
       if (trackIds.length === 0) {
         return res.status(400).json({ error: 'trackIds array is required.' });
