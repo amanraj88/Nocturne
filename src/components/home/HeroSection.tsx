@@ -51,6 +51,7 @@ export const HeroSection: React.FC = () => {
   const [isMounted, setIsMounted] = useState(false);
   const [joinInput, setJoinInput] = useState('');
   const [isLaunching, setIsLaunching] = useState(false);
+  const [launchError, setLaunchError] = useState<string | null>(null);
 
   useEffect(() => {
     setIsMounted(true);
@@ -78,13 +79,15 @@ export const HeroSection: React.FC = () => {
   const handleLaunchTape = async () => {
     if (isLaunching) return;
     setIsLaunching(true);
+    setLaunchError(null);
     try {
       const room = await launchStarterTape(defaultTape);
       if (room?.slug) {
         void router.push(`/room/${room.slug}?mood=${encodeURIComponent(defaultTape.mood)}`);
       }
-    } catch (err) {
+    } catch (err: any) {
       console.error('Failed to launch starter tape:', err);
+      setLaunchError(err?.message || 'Could not launch this room. Please try again.');
     } finally {
       setIsLaunching(false);
     }
@@ -317,6 +320,11 @@ export const HeroSection: React.FC = () => {
                     <span>Tune In →</span>
                   )}
                 </button>
+                {launchError && (
+                  <p role="alert" className="text-xs text-rose-400 text-center">
+                    {launchError}
+                  </p>
+                )}
               </div>
             )}
           </div>

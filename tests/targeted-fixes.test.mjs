@@ -888,3 +888,32 @@ test('SMART PLAYLIST CHANGE-TRACKING: status transitions, update-in-place withou
   assert.notEqual(roomBSave.savedEntry?.id, firstSave.savedEntry.id);
   assert.equal(roomBSave.savedEntry?.sourceRoomId, 'room-b');
 });
+
+test('HTTP 494 FIX: never writes saved playlists/rooms to Supabase user_metadata, auto-heals bloated JWTs, & surfaces starter launch errors', () => {
+  const lounge = readFileSync('src/context/LoungeContext.tsx', 'utf8');
+  const playlistsLib = readFileSync('src/lib/savedPlaylists.ts', 'utf8');
+  const hero = readFileSync('src/components/home/HeroSection.tsx', 'utf8');
+  const liveGrid = readFileSync('src/components/home/LiveLoungesGrid.tsx', 'utf8');
+  const roomsPage = readFileSync('src/pages/rooms.tsx', 'utf8');
+  const card = readFileSync('src/components/rooms/RoomDirectoryCard.tsx', 'utf8');
+
+  // 1. No user_metadata sync writes for saved_playlists / saved_rooms
+  assert.doesNotMatch(lounge, /syncUserMetadataPlaylistsBestEffort|syncUserMetadataSavedRoomsBestEffort/);
+  assert.doesNotMatch(playlistsLib, /updateUser|user_metadata/);
+
+  // 2. Startup auto-heal clears legacy bloated keys back to null
+  assert.match(lounge, /healBloatedUserMetadataIfNeeded/);
+  assert.match(lounge, /saved_playlists:\s*null/);
+  assert.match(lounge, /saved_rooms:\s*null/);
+  assert.match(lounge, /nocturne_saved_playlists:\s*null/);
+  assert.match(lounge, /nocturne_saved_rooms:\s*null/);
+  assert.match(lounge, /response\.status === 494/);
+
+  // 3. Starter room launch always resets loading state in finally and surfaces errors
+  for (const src of [hero, liveGrid, roomsPage]) {
+    assert.match(src, /launchError/);
+    assert.match(src, /setLaunchError/);
+    assert.match(src, /finally\s*\{/);
+  }
+  assert.match(card, /if \(disabled \|\| isLoading\) return;/);
+});

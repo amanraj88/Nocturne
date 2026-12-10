@@ -65,6 +65,7 @@ export default function RoomsPage() {
   const [searchQuery, setSearchQuery] = useState('');
   const [activeCategory, setActiveCategory] = useState<'All Rooms' | 'My Rooms' | TapeMood>('All Rooms');
   const [launchingTapeId, setLaunchingTapeId] = useState<string | null>(null);
+  const [launchError, setLaunchError] = useState<string | null>(null);
   const [copiedSlug, setCopiedSlug] = useState<string | null>(null);
 
   const handleCopySavedRoomLink = async (slug: string) => {
@@ -169,13 +170,15 @@ export default function RoomsPage() {
   const handleLaunchTape = async (tape: StarterTape) => {
     if (launchingTapeId) return;
     setLaunchingTapeId(tape.id);
+    setLaunchError(null);
     try {
       const room = await launchStarterTape(tape);
       if (room?.slug) {
         void router.push(`/room/${room.slug}?mood=${encodeURIComponent(tape.mood)}`);
       }
-    } catch (err) {
+    } catch (err: any) {
       console.error('Failed to launch starter tape:', err);
+      setLaunchError(err?.message || 'Could not launch this room. Please try again.');
     } finally {
       setLaunchingTapeId(null);
     }
@@ -287,6 +290,22 @@ export default function RoomsPage() {
                 <span>Refresh</span>
               </button>
             </div>
+
+            {launchError && (
+              <div
+                role="alert"
+                className="mb-5 px-3.5 py-2.5 rounded-xl bg-rose-500/10 border border-rose-500/30 text-xs text-rose-300 flex items-center justify-between gap-2"
+              >
+                <span>{launchError}</span>
+                <button
+                  type="button"
+                  onClick={() => setLaunchError(null)}
+                  className="text-rose-300 hover:text-white text-[11px] font-medium shrink-0"
+                >
+                  Dismiss
+                </button>
+              </div>
+            )}
 
             {loading && (
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
