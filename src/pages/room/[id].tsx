@@ -382,10 +382,6 @@ export default function RoomPage() {
         joinedAt: 'Just now',
       });
     }
-    // Ensure host is in participants list if defined
-    if (currentRoom.host?.id && !list.some((m) => m.id === currentRoom.host.id)) {
-      list.unshift(currentRoom.host);
-    }
     return list;
   }, [members, authUid, clientId, clientName, isHost, isAdmin, currentRoom.host]);
 

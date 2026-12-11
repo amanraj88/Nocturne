@@ -609,6 +609,8 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   const pendingImportedTrackIdsRef = useRef<Map<string, number>>(new Map());
   const lastEndAdvanceRef = useRef<EndAdvanceStamp | null>(null);
   const promotedRolesRef = useRef<Map<string, 'cohost' | 'admin'>>(new Map());
+  const suppressPlaybackBroadcastRef = useRef<boolean>(false);
+  const hostAbsenceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const pendingDeltaTargetRef = useRef<{ target: number; expiresAt: number } | null>(null);
   const deltaDebounceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const playbackSyncChainRef = useRef<Promise<void>>(Promise.resolve());
@@ -1633,6 +1635,7 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
             previousPresenceUsersRef.current = nextUsers;
 
             setMembers(membersList);
+            membersRef.current = membersList;
             setSessionNameMap((prev) => {
               let changed = false;
               const next = { ...prev };
@@ -1648,6 +1651,83 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
               ...prev,
               listenerCount: membersList.length,
             }));
+
+            // Transfer Host cleanly if the Host left/disconnected while active listeners remain
+            const activeHostId = currentRoomRef.current?.host?.id;
+            const isFeaturedRoom = Boolean(currentRoomRef.current?.isFeatured);
+            if (activeHostId && !isFeaturedRoom && membersList.length > 0 && !nextUsers.has(activeHostId)) {
+              if (!hostAbsenceTimerRef.current) {
+                hostAbsenceTimerRef.current = setTimeout(() => {
+                  hostAbsenceTimerRef.current = null;
+                  if (isCancelled) return;
+                  const liveMembers = membersRef.current;
+                  const roomNow = currentRoomRef.current;
+                  if (!roomNow?.id || roomNow.isFeatured || !roomNow.host?.id || liveMembers.length === 0) return;
+                  if (liveMembers.some((m) => m.id === roomNow.host.id)) return;
+
+                  const successor =
+                    liveMembers.find((m) => m.role === 'cohost' || m.role === 'admin') || liveMembers[0];
+                  if (!successor?.id) return;
+
+                  const oldHostId = roomNow.host.id;
+                  const nextHostUser: UserProfile = {
+                    ...successor,
+                    role: 'host',
+                    isListening: true,
+                  };
+                  const applyLocalTransfer = (newHostId: string, newHostName: string) => {
+                    setCurrentRoom((prev) =>
+                      prev.host?.id === oldHostId
+                        ? { ...prev, host: { id: newHostId, name: newHostName, role: 'host', isListening: true, joinedAt: 'Just now' } }
+                        : prev
+                    );
+                    if (currentRoomRef.current?.host?.id === oldHostId) {
+                      currentRoomRef.current = {
+                        ...currentRoomRef.current,
+                        host: { id: newHostId, name: newHostName, role: 'host', isListening: true, joinedAt: 'Just now' },
+                      };
+                    }
+                    setMembers((prev) => {
+                      const updated = prev
+                        .filter((m) => m.id !== oldHostId)
+                        .map((m) => (m.id === newHostId ? { ...m, role: 'host' as const } : m));
+                      membersRef.current = updated;
+                      return updated;
+                    });
+                  };
+
+                  applyLocalTransfer(nextHostUser.id, nextHostUser.name);
+
+                  if (successor.id === effectiveUid || successor.id === clientId) {
+                    void (async () => {
+                      try {
+                        const { data: claimData } = await supabase.rpc('claim_abandoned_host', {
+                          p_room_id: roomId,
+                        });
+                        if (claimData?.transferred && claimData.newHostId) {
+                          const resolvedId = String(claimData.newHostId);
+                          const resolvedName = String(claimData.newHostName || successor.name || 'Host');
+                          applyLocalTransfer(resolvedId, resolvedName);
+                          if (realtimeChannelRef.current) {
+                            await realtimeChannelRef.current.send({
+                              type: 'broadcast',
+                              event: 'host_transferred',
+                              payload: {
+                                newHostId: resolvedId,
+                                newHostName: resolvedName,
+                              },
+                            });
+                          }
+                        }
+                      } catch {}
+                    })();
+                  }
+                }, 5000);
+              }
+            } else if (hostAbsenceTimerRef.current) {
+              clearTimeout(hostAbsenceTimerRef.current);
+              hostAbsenceTimerRef.current = null;
+            }
           } catch (e) {
             console.warn('[NOCTURNE Realtime] Presence sync notice:', e);
           }
@@ -2002,6 +2082,10 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       return () => {
         isCancelled = true;
         if (heartbeatTimer) clearInterval(heartbeatTimer);
+        if (hostAbsenceTimerRef.current) {
+          clearTimeout(hostAbsenceTimerRef.current);
+          hostAbsenceTimerRef.current = null;
+        }
         if (activeChannel) {
           try {
             Promise.resolve(activeChannel.untrack()).catch(() => {});
@@ -2509,6 +2593,7 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
   const syncYouTubePlaybackState = useCallback(
     (nextPlaying: boolean) => {
+      if (suppressPlaybackBroadcastRef.current) return;
       if (!currentRoomRef.current?.id) return;
       if (!isYouTubeActiveRef.current || !currentTrackRef.current || !(currentTrackRef.current.sourceType === 'youtube' || (!currentTrackRef.current.audioUrl && currentTrackRef.current.youtubeId))) return;
 
@@ -4586,6 +4671,11 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     }
 
     const activeChannel = realtimeChannelRef.current;
+    suppressPlaybackBroadcastRef.current = true;
+    if (hostAbsenceTimerRef.current) {
+      clearTimeout(hostAbsenceTimerRef.current);
+      hostAbsenceTimerRef.current = null;
+    }
     if (activeChannel) {
       realtimeChannelRef.current = null;
       try {
@@ -4843,6 +4933,7 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
           pendingSharedSeekRef.current = Math.max(0, data.playback.progressSeconds);
         }
         setRoomLoadState('ready');
+        suppressPlaybackBroadcastRef.current = false;
         if (data.room?.id && data.room?.slug && data.room?.title) {
           const visited = {
             id: data.room.id,
@@ -5005,6 +5096,7 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     setLinkedPlaylistId(null);
     linkedPlaylistIdRef.current = null;
     setRoomLoadState('ready');
+    suppressPlaybackBroadcastRef.current = false;
     setQueue([]);
     queueRef.current = [];
     currentTrackRef.current = null;
@@ -5703,13 +5795,22 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
   const leaveRoom = useCallback(async (): Promise<void> => {
     const room = currentRoomRef.current;
+    // Suppress playback broadcasts and clear room/playing refs BEFORE pausing local players
+    // so leaving the room never broadcasts a PAUSE to remaining listeners.
+    suppressPlaybackBroadcastRef.current = true;
+    if (hostAbsenceTimerRef.current) {
+      clearTimeout(hostAbsenceTimerRef.current);
+      hostAbsenceTimerRef.current = null;
+    }
+    setIsPlaying(false);
+    isPlayingRef.current = false;
+    setCurrentRoom(EMPTY_ROOM);
+    currentRoomRef.current = EMPTY_ROOM;
     if (audioRef.current) {
       audioRef.current.pause();
       audioRef.current.removeAttribute('src');
     }
     try { ytPlayerRef.current?.pauseVideo?.(); } catch (e) {}
-    setIsPlaying(false);
-    isPlayingRef.current = false;
     setProgressSeconds(0);
     progressSecondsRef.current = 0;
     setPhysicalDuration(null);
@@ -5717,8 +5818,6 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     queueRef.current = [];
     setCurrentTrackIndex(-1);
     currentTrackIndexRef.current = -1;
-    setCurrentRoom(EMPTY_ROOM);
-    currentRoomRef.current = EMPTY_ROOM;
     setLinkedPlaylistId(null);
     linkedPlaylistIdRef.current = null;
     setLastImportedPlaylistName(null);
