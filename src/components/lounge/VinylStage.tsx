@@ -1247,19 +1247,19 @@ export const VinylStage: React.FC<VinylStageProps> = ({
       {ytErrorNotice && (
         <div
           role="alert"
-          className="absolute top-3 left-4 right-4 z-40 p-2.5 rounded-lg bg-rose-500/15 border border-rose-500/40 text-rose-300 text-xs flex items-center justify-between gap-2 shadow-lg"
+          className="absolute top-3 left-3 right-3 md:left-4 md:right-4 z-40 p-3 md:p-2.5 rounded-xl md:rounded-lg bg-[#13131A]/95 md:bg-rose-500/15 border border-rose-500/40 text-rose-200 md:text-rose-300 text-xs flex flex-col md:flex-row items-center justify-center md:justify-between text-center md:text-left gap-2 shadow-xl"
         >
-          <div className="flex items-center gap-2">
+          <div className="flex items-center justify-center md:justify-start gap-2 min-w-0 max-w-full">
             <AlertCircle className="w-4 h-4 shrink-0 text-rose-400" />
-            <span className="truncate">{ytErrorNotice}</span>
+            <span className="text-xs leading-snug line-clamp-2 md:truncate">{ytErrorNotice}</span>
           </div>
           {isHost && (
             <button
               type="button"
               onClick={() => skipTrack(true)}
-              className="px-2.5 py-1 bg-[#F43F5E] hover:bg-[#E11D48] text-white font-medium rounded-md text-[11px] shrink-0"
+              className="shrink-0 px-3.5 py-1.5 md:px-2.5 md:py-1 bg-[#F43F5E] hover:bg-[#E11D48] text-white font-semibold md:font-medium rounded-full md:rounded-md text-xs md:text-[11px] transition-colors"
             >
-              Skip
+              Skip Track
             </button>
           )}
         </div>
@@ -1783,7 +1783,7 @@ export const VinylStage: React.FC<VinylStageProps> = ({
         </div>
 
         {/* Tier 3 (44px): Role-Aware Transport Controls, Honest Sync Status & Elastic Volume Slider */}
-        <div className="min-h-[44px] flex flex-wrap sm:flex-nowrap items-center justify-between gap-x-2 gap-y-2 w-full">
+        <div className="h-[44px] flex flex-nowrap items-center justify-between gap-x-1.5 sm:gap-x-2 w-full">
           {/* Left: Transport Cluster */}
           <div className={`flex items-center gap-1 sm:gap-3 shrink-0 ${!currentTrack ? 'opacity-35 pointer-events-none' : ''}`}>
             {/* Previous / Restart Button */}
@@ -1868,7 +1868,7 @@ export const VinylStage: React.FC<VinylStageProps> = ({
                   aria-label="Playback speed"
                   value={playbackRate}
                   onChange={(e) => setPlaybackRate(Number(e.target.value))}
-                  className="h-7 px-1.5 rounded-md bg-[var(--bg-recessed)] border border-[var(--border-subtle)] text-[10px] sm:text-xs font-mono text-[var(--text-primary)] cursor-pointer focus:outline-none focus:border-[#8B5CF6]"
+                  className="hidden md:inline-flex h-7 px-1.5 rounded-md bg-[var(--bg-recessed)] border border-[var(--border-subtle)] text-[10px] sm:text-xs font-mono text-[var(--text-primary)] cursor-pointer focus:outline-none focus:border-[#8B5CF6]"
                   title="Synced playback speed"
                 >
                   {[0.75, 1, 1.25, 1.5, 2].map((rate) => (
@@ -1909,7 +1909,7 @@ export const VinylStage: React.FC<VinylStageProps> = ({
                     player?.setPlaybackQualityRange?.(q, q);
                   } catch {}
                 }}
-                className="h-7 px-1.5 rounded-md bg-[var(--bg-recessed)] border border-[var(--border-subtle)] text-[10px] sm:text-xs font-mono text-[var(--text-primary)] cursor-pointer focus:outline-none focus:border-[#8B5CF6]"
+                className="hidden md:inline-flex h-7 px-1.5 rounded-md bg-[var(--bg-recessed)] border border-[var(--border-subtle)] text-[10px] sm:text-xs font-mono text-[var(--text-primary)] cursor-pointer focus:outline-none focus:border-[#8B5CF6]"
                 title={`Local video quality (${activeQualityLabel})`}
               >
                 <option value="default">Auto</option>

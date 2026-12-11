@@ -535,7 +535,7 @@ export default function RoomPage() {
           {/* ============================================================== */}
           <header className="h-[48px] lg:h-[52px] w-full bg-[var(--bg-canvas)] border-b border-[var(--border-subtle)] px-2.5 sm:px-4 lg:px-6 flex items-center justify-between gap-1.5 sm:gap-3.5 shrink-0 z-30">
             {/* Left Zone: Back Link + Divider + Room Title + Live Capsule */}
-            <div className="flex items-center gap-1.5 sm:gap-3 min-w-0">
+            <div className="flex-1 min-w-0 flex items-center gap-1.5 sm:gap-3">
               <Link
                 href="/rooms"
                 className="text-xs font-mono text-[var(--text-muted)] hover:text-[var(--text-primary)] flex items-center gap-1 transition-colors shrink-0"
@@ -546,7 +546,7 @@ export default function RoomPage() {
 
               <span className="h-3.5 w-[1px] bg-[var(--border-subtle)] shrink-0" />
 
-              <h1 className="font-syne text-xs sm:text-sm lg:text-base font-bold text-[var(--text-primary)] tracking-[-0.02em] truncate max-w-[105px] sm:max-w-[220px] lg:max-w-[320px]">
+              <h1 className="font-syne text-xs sm:text-sm lg:text-base font-bold text-[var(--text-primary)] tracking-[-0.02em] truncate min-w-0 sm:max-w-[220px] lg:max-w-[320px]">
                 {currentRoom.title}
               </h1>
 
@@ -566,8 +566,8 @@ export default function RoomPage() {
 
             {/* Right Zone: Avatar Stack / Popover + Invite Ticket/Button + Exit Action */}
             <div className="flex items-center gap-1.5 sm:gap-3 shrink-0 relative" ref={popoverRef}>
-              {/* Participant Avatar Stack & Popover Trigger */}
-              <div className="relative flex items-center">
+              {/* Participant Avatar Stack & Popover Trigger (Desktop lg+ only; mobile uses People tab) */}
+              <div className="relative hidden lg:flex items-center">
                 <button
                   type="button"
                   onClick={() => setIsAvatarPopoverOpen(!isAvatarPopoverOpen)}
