@@ -730,3 +730,17 @@ a,
   -webkit-tap-highlight-color: transparent;
   touch-action: manipulation;
 }
+
+/* Mobile Floating Bottom Dock Surface (Dark Obsidian Default + Light Ceramic) */
+.nocturne-bottom-dock {
+  background-color: rgba(11, 11, 16, 0.9);
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: 0 -10px 36px rgba(0, 0, 0, 0.55);
+}
+
+html.light .nocturne-bottom-dock,
+[data-theme='light'] .nocturne-bottom-dock {
+  background-color: rgba(255, 255, 255, 0.92);
+  border-top: 1px solid #E7E3ED;
+  box-shadow: 0 -8px 30px rgba(17, 17, 21, 0.08);
+}

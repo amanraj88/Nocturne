@@ -198,7 +198,7 @@ export const HeroSection: React.FC = () => {
                       {room.vibeTag || 'Open session'}
                     </p>
                   </div>
-                  <span className={`${isCurrentActive ? 'btn-nocturne-glass border-emerald-500/40' : 'btn-nocturne-primary'} h-9 px-3.5 rounded-xl text-xs font-semibold inline-flex items-center justify-center shrink-0`}>
+                  <span className="bg-black/[0.06] hover:bg-black/[0.1] border border-black/10 text-[#111115] dark:bg-white/10 dark:hover:bg-white/15 dark:border-white/15 dark:text-white h-9 px-3.5 rounded-xl text-xs font-medium inline-flex items-center justify-center shrink-0 transition-colors">
                     {isCurrentActive ? 'Return' : 'Tune In'}
                   </span>
                 </div>
@@ -236,7 +236,7 @@ export const HeroSection: React.FC = () => {
                     12 tracks · {defaultTape.totalDurationLabel?.match(/\d+m/)?.[0] || '55m'}
                   </p>
                 </div>
-                <span className="btn-nocturne-primary h-9 px-3.5 rounded-xl text-xs font-semibold inline-flex items-center justify-center gap-1.5 shrink-0">
+                <span className="bg-black/[0.06] hover:bg-black/[0.1] border border-black/10 text-[#111115] dark:bg-white/10 dark:hover:bg-white/15 dark:border-white/15 dark:text-white h-9 px-3.5 rounded-xl text-xs font-medium inline-flex items-center justify-center gap-1.5 shrink-0 transition-colors">
                   {isLaunching ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : 'Tune In'}
                 </span>
               </div>
