@@ -1,12 +1,10 @@
 import React from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
-import { Home, Compass, Plus, Bookmark } from 'lucide-react';
-import { useLounge } from '@/context/LoungeContext';
+import { Home, Compass, Bookmark } from 'lucide-react';
 
 export const MobileBottomNav: React.FC = () => {
   const router = useRouter();
-  const { setIsCreateRoomOpen } = useLounge();
 
   const isRoomPage = router.pathname === '/room' || router.pathname.startsWith('/room/');
   if (isRoomPage) {
@@ -22,58 +20,64 @@ export const MobileBottomNav: React.FC = () => {
   return (
     <nav
       aria-label="Mobile Navigation"
-      className="fixed bottom-0 inset-x-0 z-40 md:hidden bg-white/90 dark:bg-[#0E0E14]/88 backdrop-blur-2xl border-t border-black/[0.08] dark:border-white/10 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-1.5 px-3 shadow-[0_-8px_30px_rgba(17,17,21,0.08)] dark:shadow-[0_-10px_36px_rgba(0,0,0,0.55)] transition-colors duration-200"
+      className="nocturne-bottom-dock fixed bottom-0 inset-x-0 z-40 md:hidden backdrop-blur-2xl pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-1.5 px-3 transition-colors duration-200"
     >
-      <div className="max-w-md mx-auto grid grid-cols-4 items-center gap-1">
+      <div className="max-w-md mx-auto grid grid-cols-3 items-center gap-1">
         <Link
           href="/"
           aria-current={isHomeActive ? 'page' : undefined}
-          className={`min-h-[44px] min-w-[44px] rounded-xl flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium active:scale-95 transition-all touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F43F5E]/60 ${
+          className={`min-h-[48px] rounded-xl flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium active:scale-95 transition-all touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F43F5E]/60 ${
             isHomeActive
-              ? 'text-[#F43F5E] font-semibold'
-              : 'text-zinc-600 dark:text-zinc-400 hover:text-[var(--text-primary)]'
+              ? 'text-[#111115] dark:text-white font-semibold'
+              : 'text-zinc-500 dark:text-zinc-400 hover:text-[var(--text-primary)]'
           }`}
         >
-          <Home className="w-5 h-5" />
+          <Home className={`w-5 h-5 ${isHomeActive ? 'text-[#F43F5E]' : ''}`} />
           <span>Home</span>
+          <span
+            className={`w-1 h-1 rounded-full transition-opacity ${
+              isHomeActive ? 'bg-[#F43F5E] opacity-100' : 'opacity-0'
+            }`}
+            aria-hidden="true"
+          />
         </Link>
 
         <Link
           href="/rooms"
           aria-current={isRoomsActive ? 'page' : undefined}
-          className={`min-h-[44px] min-w-[44px] rounded-xl flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium active:scale-95 transition-all touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F43F5E]/60 ${
+          className={`min-h-[48px] rounded-xl flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium active:scale-95 transition-all touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F43F5E]/60 ${
             isRoomsActive
-              ? 'text-[#F43F5E] font-semibold'
-              : 'text-zinc-600 dark:text-zinc-400 hover:text-[var(--text-primary)]'
+              ? 'text-[#111115] dark:text-white font-semibold'
+              : 'text-zinc-500 dark:text-zinc-400 hover:text-[var(--text-primary)]'
           }`}
         >
-          <Compass className="w-5 h-5" />
+          <Compass className={`w-5 h-5 ${isRoomsActive ? 'text-[#F43F5E]' : ''}`} />
           <span>Rooms</span>
+          <span
+            className={`w-1 h-1 rounded-full transition-opacity ${
+              isRoomsActive ? 'bg-[#F43F5E] opacity-100' : 'opacity-0'
+            }`}
+            aria-hidden="true"
+          />
         </Link>
-
-        <div className="flex items-center justify-center">
-          <button
-            type="button"
-            onClick={() => setIsCreateRoomOpen(true)}
-            aria-label="Start a Room"
-            className="btn-nocturne-primary min-h-[44px] min-w-[44px] h-10 px-3.5 rounded-2xl inline-flex items-center justify-center gap-1 text-xs font-semibold active:scale-95 transition-transform touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F43F5E]/60"
-          >
-            <Plus className="w-4 h-4 shrink-0" />
-            <span>Start</span>
-          </button>
-        </div>
 
         <Link
           href="/rooms?tab=my-rooms"
           aria-current={isMyRoomsActive ? 'page' : undefined}
-          className={`min-h-[44px] min-w-[44px] rounded-xl flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium active:scale-95 transition-all touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F43F5E]/60 ${
+          className={`min-h-[48px] rounded-xl flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium active:scale-95 transition-all touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F43F5E]/60 ${
             isMyRoomsActive
-              ? 'text-[#F43F5E] font-semibold'
-              : 'text-zinc-600 dark:text-zinc-400 hover:text-[var(--text-primary)]'
+              ? 'text-[#111115] dark:text-white font-semibold'
+              : 'text-zinc-500 dark:text-zinc-400 hover:text-[var(--text-primary)]'
           }`}
         >
-          <Bookmark className="w-5 h-5" />
+          <Bookmark className={`w-5 h-5 ${isMyRoomsActive ? 'text-[#F43F5E]' : ''}`} />
           <span>My Rooms</span>
+          <span
+            className={`w-1 h-1 rounded-full transition-opacity ${
+              isMyRoomsActive ? 'bg-[#F43F5E] opacity-100' : 'opacity-0'
+            }`}
+            aria-hidden="true"
+          />
         </Link>
       </div>
     </nav>

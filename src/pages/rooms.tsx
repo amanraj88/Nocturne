@@ -209,22 +209,33 @@ export default function RoomsPage() {
           {/* Directory Header Stage */}
           <section className="border-b border-[var(--border-subtle)] bg-[var(--bg-canvas)]/95 backdrop-blur-xl py-5 sm:py-9 transition-colors">
             <div className="max-w-[1280px] mx-auto px-4 sm:px-6">
-              <div>
-                <h1 className="font-syne font-bold text-2xl sm:text-4xl text-[var(--text-primary)] tracking-[-0.025em]">
-                  Rooms
-                  <span className="sr-only">Listening Lounges</span>
-                </h1>
-                <p className="mt-1.5 text-xs sm:text-sm text-zinc-600 dark:text-zinc-300 max-w-xl">
-                  Join live communal music sessions or launch one of six curated starter rooms.
-                </p>
+              <div className="flex items-center justify-between gap-3">
+                <div>
+                  <h1 className="font-syne font-bold text-2xl sm:text-4xl text-[var(--text-primary)] tracking-[-0.025em]">
+                    Rooms
+                    <span className="sr-only">Listening Lounges</span>
+                  </h1>
+                  <p className="mt-1.5 text-xs sm:text-sm text-zinc-600 dark:text-zinc-300 max-w-xl">
+                    Join live communal music sessions or launch one of six curated starter rooms.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setIsCreateRoomOpen(true)}
+                  className="md:hidden btn-nocturne-glass h-8 px-3 rounded-xl text-xs font-medium inline-flex items-center gap-1 shrink-0 active:scale-95 transition-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F43F5E]/60"
+                  aria-label="Start a Room"
+                >
+                  <Plus className="w-3.5 h-3.5 text-[#F43F5E]" />
+                  <span>New</span>
+                </button>
               </div>
 
-              {/* Row 1: Ownership Tabs (Discover | My Rooms) + Search Input */}
-              <div className="mt-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 w-full max-w-full min-w-0">
+              {/* Row 1: Ownership Tabs (Desktop md+ only; mobile uses bottom dock) + Search Input */}
+              <div className="mt-4 md:mt-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 w-full max-w-full min-w-0">
                 <div
                   role="tablist"
                   aria-label="Room directory views"
-                  className="inline-flex items-center p-1 rounded-xl bg-[var(--bg-recessed)] border border-[#E7E3ED] dark:border-white/10 self-start shrink-0"
+                  className="hidden md:inline-flex items-center p-1 rounded-xl bg-[var(--bg-recessed)] border border-[#E7E3ED] dark:border-white/10 self-start shrink-0"
                 >
                   <button
                     type="button"
@@ -279,8 +290,8 @@ export default function RoomsPage() {
                 </div>
               </div>
 
-              {/* Row 2: Mood/Vibe Filter Chips (single-line horizontal scroll on mobile) */}
-              <div className="mt-3 flex flex-nowrap items-center gap-2 -mx-4 px-4 w-[calc(100%+2rem)] md:mx-0 md:px-0 md:w-full max-w-none md:max-w-full min-w-0 overflow-x-auto pb-1 pr-4 no-scrollbar touch-pan-x">
+              {/* Row 2: Mood/Vibe Filter Chips (single-line horizontal scroll with right-edge fade on mobile) */}
+              <div className="mt-3 flex flex-nowrap items-center gap-2 -mx-4 px-4 w-[calc(100%+2rem)] md:mx-0 md:px-0 md:w-full max-w-none md:max-w-full min-w-0 overflow-x-auto pb-1 pr-6 no-scrollbar touch-pan-x [mask-image:linear-gradient(to_right,black_88%,transparent)] md:[mask-image:none]">
                 {MOOD_FILTERS.map((mood) => {
                   const isActive = activeMood === mood;
                   return (
@@ -674,16 +685,16 @@ export default function RoomsPage() {
                                 void handleLaunchTape(tape);
                               }
                             }}
-                            className="text-left rounded-2xl bg-[var(--bg-panel)] border border-[#E7E3ED] dark:border-white/10 p-2.5 active:scale-[0.97] transition-transform disabled:opacity-60 shadow-xs"
+                            className="text-left rounded-2xl bg-[var(--bg-panel)] border border-[#E7E3ED] dark:border-white/10 overflow-hidden active:scale-[0.97] transition-transform disabled:opacity-60 shadow-xs"
                           >
-                            <div className="relative aspect-square w-full rounded-xl overflow-hidden bg-[#181624]">
+                            <div className="relative aspect-square w-full overflow-hidden bg-[#181624]">
                               <img
                                 src={cover}
                                 alt={tape.title}
                                 className="w-full h-full object-cover scale-[1.2]"
                               />
-                              <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/55 via-transparent to-black/15" />
-                              <span className="absolute top-2 right-2 px-2 py-0.5 rounded-full text-[10px] font-medium bg-black/60 backdrop-blur-md text-white border border-white/10">
+                              <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/75 via-black/15 to-transparent" />
+                              <span className="absolute top-2 right-2 px-2 py-0.5 rounded-full text-[10px] font-medium bg-black/55 backdrop-blur-md text-white border border-white/10">
                                 {tape.mood}
                               </span>
                               {isLoadingThis && (
@@ -692,15 +703,17 @@ export default function RoomsPage() {
                                 </div>
                               )}
                             </div>
-                            <h3 className="font-syne font-bold text-sm text-[var(--text-primary)] line-clamp-1 mt-2">
-                              {tape.title}
-                            </h3>
-                            <p className="text-xs text-zinc-600 dark:text-zinc-300 line-clamp-1 mt-0.5">
-                              {tape.subtitle}
-                            </p>
-                            <p className="text-[11px] font-mono text-[var(--text-muted)] mt-1">
-                              12 tracks · {tape.totalDurationLabel?.match(/\d+m/)?.[0] || '52m'}
-                            </p>
+                            <div className="p-2.5">
+                              <h3 className="font-syne font-bold text-sm text-[var(--text-primary)] line-clamp-1">
+                                {tape.title}
+                              </h3>
+                              <p className="text-xs text-zinc-600 dark:text-zinc-300 line-clamp-1 mt-0.5">
+                                {tape.subtitle}
+                              </p>
+                              <p className="text-[11px] font-mono text-[var(--text-muted)] mt-1">
+                                12 tracks · {tape.totalDurationLabel?.match(/\d+m/)?.[0] || '52m'}
+                              </p>
+                            </div>
                           </button>
                         );
                       })}

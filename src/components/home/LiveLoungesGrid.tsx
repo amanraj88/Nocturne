@@ -131,7 +131,7 @@ export const LiveLoungesGrid: React.FC = () => {
         </div>
 
         {/* De-boxed Category Filter Pills */}
-        <div className="flex flex-nowrap items-center gap-1.5 -mx-4 px-4 md:mx-0 md:px-0 w-[calc(100%+2rem)] md:w-auto max-w-none md:max-w-full min-w-0 overflow-x-auto pb-1 pr-4 no-scrollbar touch-pan-x">
+        <div className="flex flex-nowrap items-center gap-1.5 -mx-4 px-4 md:mx-0 md:px-0 w-[calc(100%+2rem)] md:w-auto max-w-none md:max-w-full min-w-0 overflow-x-auto pb-1 pr-6 no-scrollbar touch-pan-x [mask-image:linear-gradient(to_right,black_88%,transparent)] md:[mask-image:none]">
           {CATEGORIES.map((cat) => {
             const isActive = activeCategory === cat;
             return (
@@ -219,16 +219,16 @@ export const LiveLoungesGrid: React.FC = () => {
                     void handleLaunchTape(tape);
                   }
                 }}
-                className="w-[172px] shrink-0 snap-start text-left rounded-2xl bg-[var(--bg-panel)] border border-[#E7E3ED] dark:border-white/10 p-2.5 active:scale-[0.97] transition-transform disabled:opacity-60 shadow-xs"
+                className="w-[172px] shrink-0 snap-start text-left rounded-2xl bg-[var(--bg-panel)] border border-[#E7E3ED] dark:border-white/10 overflow-hidden active:scale-[0.97] transition-transform disabled:opacity-60 shadow-xs"
               >
-                <div className="relative aspect-square w-full rounded-xl overflow-hidden bg-[#181624]">
+                <div className="relative aspect-square w-full overflow-hidden bg-[#181624]">
                   <img
                     src={cover}
                     alt={tape.title}
                     className="w-full h-full object-cover scale-[1.2]"
                   />
-                  <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/55 via-transparent to-black/15" />
-                  <span className="absolute top-2 left-2 px-2 py-0.5 rounded-full text-[10px] font-medium bg-black/60 backdrop-blur-md text-white border border-white/10">
+                  <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/75 via-black/15 to-transparent" />
+                  <span className="absolute top-2 left-2 px-2 py-0.5 rounded-full text-[10px] font-medium bg-black/55 backdrop-blur-md text-white border border-white/10">
                     {tape.mood}
                   </span>
                   {isLoadingThis && (
@@ -237,15 +237,17 @@ export const LiveLoungesGrid: React.FC = () => {
                     </div>
                   )}
                 </div>
-                <h3 className="font-syne font-bold text-sm text-[var(--text-primary)] truncate mt-2.5">
-                  {tape.title}
-                </h3>
-                <p className="text-xs text-zinc-600 dark:text-zinc-300 truncate mt-0.5">
-                  {tape.subtitle}
-                </p>
-                <p className="text-[11px] font-mono text-[var(--text-muted)] mt-1">
-                  12 tracks · {tape.totalDurationLabel?.match(/\d+m/)?.[0] || '52m'}
-                </p>
+                <div className="p-2.5">
+                  <h3 className="font-syne font-bold text-sm text-[var(--text-primary)] truncate">
+                    {tape.title}
+                  </h3>
+                  <p className="text-xs text-zinc-600 dark:text-zinc-300 truncate mt-0.5">
+                    {tape.subtitle}
+                  </p>
+                  <p className="text-[11px] font-mono text-[var(--text-muted)] mt-1">
+                    12 tracks · {tape.totalDurationLabel?.match(/\d+m/)?.[0] || '52m'}
+                  </p>
+                </div>
               </button>
             );
           })}
