@@ -3,7 +3,12 @@ import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
 import { parseIso8601Duration, formatTime, parseYouTubeVideoId } from '../src/lib/utils.ts';
 import { detectPlaylistUrl } from '../src/lib/playlistParser.ts';
-import { deriveQueuePlaylistState, saveQueueToPlaylists } from '../src/lib/savedPlaylists.ts';
+import {
+  deriveQueuePlaylistState,
+  saveQueueToPlaylists,
+  isTrackLikedInPlaylists,
+  toggleTrackInLikedSongsPlaylist,
+} from '../src/lib/savedPlaylists.ts';
 import {
   computeNextSequentialPosition,
   reconcileIncomingQueueSnapshot,
@@ -1031,4 +1036,58 @@ test('PLAYLIST URL EDGE CASES: handles tracking params, locale paths, Shorts, an
     'youtube'
   );
   assert.equal(parseYouTubeVideoId('https://www.youtube.com/shorts/dQw4w9WgXcQ'), 'dQw4w9WgXcQ');
+});
+
+test('LIKED SONGS PLAYLIST: toggles liked state, persists Liked Songs playlist without duplicates, and updates VinylStage', () => {
+  const trackA = {
+    id: 'tr-a',
+    sourceType: 'youtube',
+    youtubeId: 'dQw4w9WgXcQ',
+    title: 'Never Gonna Give You Up',
+    artist: 'Rick Astley',
+    albumArt: 'https://i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg',
+    durationSeconds: 213,
+  };
+  const trackB = {
+    id: 'tr-b',
+    sourceType: 'youtube',
+    youtubeId: 'A7ZxRs45tTg',
+    title: 'Midnight Song',
+    artist: 'Artist B',
+    albumArt: 'https://i.ytimg.com/vi/A7ZxRs45tTg/hqdefault.jpg',
+    durationSeconds: 195,
+  };
+
+  // 1. Like Track A -> creates "Liked Songs"
+  const first = toggleTrackInLikedSongsPlaylist([], trackA);
+  assert.equal(first.liked, true);
+  assert.equal(first.playlists.length, 1);
+  assert.equal(first.playlists[0].name, 'Liked Songs');
+  assert.equal(first.playlists[0].trackCount, 1);
+  assert.equal(isTrackLikedInPlaylists(first.playlists, trackA), true);
+  assert.equal(isTrackLikedInPlaylists(first.playlists, trackB), false);
+
+  // 2. Like Track B -> prepends Track B to top without duplicating Liked Songs
+  const second = toggleTrackInLikedSongsPlaylist(first.playlists, trackB);
+  assert.equal(second.liked, true);
+  assert.equal(second.playlists.length, 1);
+  assert.equal(second.playlists[0].tracks.map((t) => t.youtubeId).join(','), 'A7ZxRs45tTg,dQw4w9WgXcQ');
+
+  // 3. Unlike Track A -> removes Track A while keeping Track B
+  const third = toggleTrackInLikedSongsPlaylist(second.playlists, trackA);
+  assert.equal(third.liked, false);
+  assert.equal(isTrackLikedInPlaylists(third.playlists, trackA), false);
+  assert.equal(isTrackLikedInPlaylists(third.playlists, trackB), true);
+
+  // 4. Unlike Track B -> removes empty Liked Songs entry cleanly
+  const fourth = toggleTrackInLikedSongsPlaylist(third.playlists, trackB);
+  assert.equal(fourth.liked, false);
+  assert.equal(fourth.playlists.length, 0);
+
+  const vinyl = readFileSync('src/components/lounge/VinylStage.tsx', 'utf8');
+  assert.match(vinyl, /toggleLikeCurrentTrack/);
+  assert.match(vinyl, /isCurrentTrackLiked/);
+  assert.match(vinyl, /Saved to Liked Songs/);
+  assert.match(vinyl, /Removed from Liked Songs/);
+  assert.match(vinyl, /fill-\[#E11D48\]/);
 });
