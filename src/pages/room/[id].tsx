@@ -85,6 +85,7 @@ export default function RoomPage() {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [mobileTab, setMobileTab] = useState<'queue' | 'chat' | 'people'>('chat');
   const [hasUnreadChat, setHasUnreadChat] = useState(false);
+  const [isLookupTimedOut, setIsLookupTimedOut] = useState(false);
   const prevChatCountRef = useRef<number>(chatMessages.length);
   const [isRainOn, setIsRainOn] = useState(false);
   const rainControllerRef = useRef<ReturnType<typeof createRainAmbienceController> | null>(null);
@@ -168,9 +169,24 @@ export default function RoomPage() {
 
   useEffect(() => {
     if (router.isReady && typeof id === 'string') {
+      setIsLookupTimedOut(false);
       void resolveAndSetRoom(id);
     }
   }, [router.isReady, id, resolveAndSetRoom]);
+
+  useEffect(() => {
+    if (roomLoadState === 'ready' && currentRoom?.id) {
+      setIsLookupTimedOut(false);
+      return;
+    }
+    if (roomLoadState !== 'loading' && isMounted && currentRoom?.id) {
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      setIsLookupTimedOut(true);
+    }, 6000);
+    return () => window.clearTimeout(timer);
+  }, [roomLoadState, isMounted, currentRoom?.id, id]);
 
   // Close participant popover on outside click
   useEffect(() => {
@@ -409,7 +425,7 @@ export default function RoomPage() {
             className="w-full max-w-md border border-[var(--border-subtle)] bg-[var(--bg-panel)] p-8 text-center rounded-2xl shadow-xl transition-colors"
             aria-live="polite"
           >
-            {roomLoadState === 'loading' ? (
+            {roomLoadState === 'loading' && !isLookupTimedOut ? (
               <div role="status">
                 <span className="w-3 h-3 rounded-full bg-[#8B5CF6] inline-block animate-ping mb-3" />
                 <p className="text-xs font-mono font-semibold text-[#8B5CF6] uppercase tracking-wider">
@@ -421,6 +437,36 @@ export default function RoomPage() {
                 <p className="mt-2 text-sm text-[var(--text-muted)]">
                   Checking room coordinates and reconnecting to live broadcast...
                 </p>
+              </div>
+            ) : isLookupTimedOut ? (
+              <div role="alert">
+                <p className="text-xs font-mono font-semibold text-[#F43F5E] uppercase tracking-wider">
+                  Connection timed out
+                </p>
+                <h1 className="mt-2 font-syne text-2xl font-bold text-[var(--text-primary)]">
+                  Couldn&apos;t reach this lounge
+                </h1>
+                <p className="mt-2 text-sm text-[var(--text-muted)]">
+                  The room lookup took too long. Check your connection and try again.
+                </p>
+                <div className="mt-6 flex flex-wrap justify-center gap-3">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsLookupTimedOut(false);
+                      if (typeof id === 'string') void resolveAndSetRoom(id);
+                    }}
+                    className="btn-nocturne-primary rounded-xl px-5 py-2.5 text-sm font-semibold"
+                  >
+                    Retry Connection
+                  </button>
+                  <Link
+                    href="/rooms"
+                    className="btn-nocturne-glass rounded-xl px-5 py-2.5 text-sm font-medium"
+                  >
+                    Back to Rooms
+                  </Link>
+                </div>
               </div>
             ) : roomLoadState === 'ended' ? (
               <div>
@@ -1146,7 +1192,7 @@ export default function RoomPage() {
           {/* ============================================================== */}
           <main className="flex-1 min-h-0 w-full max-w-[1600px] mx-auto flex flex-col lg:flex-row overflow-hidden lg:h-[calc(100dvh-52px)]">
             {/* Top / Left Zone — Vinyl Stage + Playback Deck */}
-            <section className="w-full lg:flex-1 shrink-0 lg:shrink min-w-0 flex flex-col justify-between relative overflow-hidden bg-[var(--bg-canvas)]">
+            <section className="w-full lg:flex-1 shrink-0 lg:shrink min-w-0 flex flex-col justify-start lg:justify-between relative overflow-hidden bg-[var(--bg-canvas)]">
               <VinylStage
                 activeMood={activeMood}
                 onMoodChange={setActiveMood}
@@ -1169,10 +1215,10 @@ export default function RoomPage() {
                     <button
                       type="button"
                       onClick={() => setMobileTab('queue')}
-                      className={`h-8 rounded-lg text-xs font-medium flex items-center justify-center gap-1.5 active:scale-95 transition-all ${
+                      className={`h-8 rounded-lg text-xs font-medium flex items-center justify-center gap-1.5 border transition-colors duration-150 [-webkit-tap-highlight-color:transparent] select-none outline-none focus:outline-none focus-visible:outline-none ${
                         mobileTab === 'queue'
-                          ? 'bg-[var(--bg-panel)] text-[var(--text-primary)] font-semibold border border-[var(--border-subtle)] shadow-sm'
-                          : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                          ? 'bg-[var(--bg-panel)] text-[var(--text-primary)] font-semibold border-[var(--border-subtle)] shadow-sm'
+                          : 'border-transparent text-[var(--text-muted)] hover:text-[var(--text-primary)]'
                       }`}
                     >
                       <ListMusic className="w-3.5 h-3.5 text-[#FB7185] shrink-0" />
@@ -1181,10 +1227,10 @@ export default function RoomPage() {
                     <button
                       type="button"
                       onClick={() => setMobileTab('chat')}
-                      className={`h-8 rounded-lg text-xs font-medium flex items-center justify-center gap-1.5 active:scale-95 transition-all relative ${
+                      className={`h-8 rounded-lg text-xs font-medium flex items-center justify-center gap-1.5 border transition-colors duration-150 [-webkit-tap-highlight-color:transparent] select-none outline-none focus:outline-none focus-visible:outline-none relative ${
                         mobileTab === 'chat'
-                          ? 'bg-[var(--bg-panel)] text-[var(--text-primary)] font-semibold border border-[var(--border-subtle)] shadow-sm'
-                          : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                          ? 'bg-[var(--bg-panel)] text-[var(--text-primary)] font-semibold border-[var(--border-subtle)] shadow-sm'
+                          : 'border-transparent text-[var(--text-muted)] hover:text-[var(--text-primary)]'
                       }`}
                     >
                       <MessageSquare className="w-3.5 h-3.5 text-[#8B5CF6] shrink-0" />
@@ -1199,10 +1245,10 @@ export default function RoomPage() {
                     <button
                       type="button"
                       onClick={() => setMobileTab('people')}
-                      className={`h-8 rounded-lg text-xs font-medium flex items-center justify-center gap-1.5 active:scale-95 transition-all ${
+                      className={`h-8 rounded-lg text-xs font-medium flex items-center justify-center gap-1.5 border transition-colors duration-150 [-webkit-tap-highlight-color:transparent] select-none outline-none focus:outline-none focus-visible:outline-none ${
                         mobileTab === 'people'
-                          ? 'bg-[var(--bg-panel)] text-[var(--text-primary)] font-semibold border border-[var(--border-subtle)] shadow-sm'
-                          : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                          ? 'bg-[var(--bg-panel)] text-[var(--text-primary)] font-semibold border-[var(--border-subtle)] shadow-sm'
+                          : 'border-transparent text-[var(--text-muted)] hover:text-[var(--text-primary)]'
                       }`}
                     >
                       <Users className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
