@@ -38,6 +38,7 @@ import {
   MessageSquare,
   MessageSquareOff,
   RotateCcw,
+  Disc,
 } from 'lucide-react';
 
 const FS_CHAT_OVERLAY_KEY = 'nocturne_fs_chat_overlay_v1';
@@ -49,6 +50,7 @@ export interface VinylStageProps {
   onToggleFocusChat?: () => void;
   isRainOn?: boolean;
   onToggleRain?: () => void;
+  isCompactMobile?: boolean;
 }
 
 export const VinylStage: React.FC<VinylStageProps> = ({
@@ -58,6 +60,7 @@ export const VinylStage: React.FC<VinylStageProps> = ({
   onToggleFocusChat,
   isRainOn: externalRainOn,
   onToggleRain: externalToggleRain,
+  isCompactMobile = false,
 }) => {
   const {
     currentRoom,
@@ -1274,12 +1277,7 @@ export const VinylStage: React.FC<VinylStageProps> = ({
             {resolvedMood && (
               <span className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-mono font-medium tracking-wide shrink-0 ${resolvedMood.badgeClass}`}>
                 <Sparkles className="w-3 h-3" />
-                {resolvedMood.badgeText}
-              </span>
-            )}
-            {resolvedMood && (
-              <span className="hidden md:inline text-[11px] text-[var(--text-muted)] italic truncate">
-                {resolvedMood.caption}
+                {resolvedMood.id}
               </span>
             )}
           </div>
@@ -1383,12 +1381,59 @@ export const VinylStage: React.FC<VinylStageProps> = ({
         </div>
       )}
 
+      {/* Mobile Keyboard-Aware Compact Now Playing Bar (< lg ONLY when chat keyboard is open) */}
+      {isCompactMobile && !isFullscreen && (
+        <div className="lg:hidden h-14 px-3 border-b border-[var(--border-subtle)] bg-[var(--bg-panel)]/95 flex items-center justify-between gap-2.5 shrink-0 z-30">
+          <div className="flex items-center gap-2.5 min-w-0 flex-1">
+            <div className="w-10 h-10 rounded-lg overflow-hidden bg-[#181324] border border-white/10 shrink-0 flex items-center justify-center">
+              {trackArtworkUrl ? (
+                <img src={trackArtworkUrl} alt={displayTitle} className="w-full h-full object-cover" />
+              ) : (
+                <Disc className="w-4 h-4 text-[#FB7185]" />
+              )}
+            </div>
+            <div className="min-w-0 flex-1">
+              <p className="text-xs font-semibold text-[var(--text-primary)] truncate leading-tight">
+                {displayTitle}
+              </p>
+              <p className="text-[11px] text-[var(--text-muted)] truncate mt-0.5">
+                {displaySubtitle}
+              </p>
+            </div>
+          </div>
+          <div className="flex items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => {
+                if (isHost) togglePlay();
+              }}
+              disabled={!isHost || !currentTrack}
+              className="w-9 h-9 rounded-full bg-[#F43F5E] hover:bg-[#E11D48] text-white flex items-center justify-center active:scale-95 transition-transform disabled:opacity-45 shrink-0"
+              aria-label={isPlaying ? 'Pause' : 'Play'}
+            >
+              {isPlaying ? <Pause className="w-4 h-4 fill-current" /> : <Play className="w-4 h-4 fill-current translate-x-0.5" />}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                if (isHost) skipTrack(true);
+              }}
+              disabled={!isHost || !currentTrack}
+              className="w-8 h-8 rounded-lg flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-primary)] active:scale-95 transition-transform disabled:opacity-40 shrink-0"
+              aria-label="Skip Track"
+            >
+              <SkipForward className="w-4 h-4 fill-current" />
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* ================================================================== */}
       {/* CENTER STAGE: Frameless Artwork-First Vinyl Stage / Video Display   */}
       {/* ================================================================== */}
       <div className={`flex-1 min-h-0 w-full flex items-center justify-center relative overflow-hidden select-none ${
         isFullscreen ? 'p-0' : isVideoVisible ? 'px-4 py-2' : 'p-4'
-      }`}>
+      } ${isCompactMobile && !isFullscreen ? 'max-lg:flex-none max-lg:h-0 max-lg:p-0 max-lg:overflow-visible' : ''}`}>
         {/* Mood-Tailored Full Stage Atmosphere Tint + Optional Sad Rain Bokeh */}
         {!isFullscreen && resolvedMood && (
           <div
@@ -1427,7 +1472,7 @@ export const VinylStage: React.FC<VinylStageProps> = ({
             isVideoVisible
               ? 'w-full aspect-video min-h-[205px] opacity-100 flex items-center justify-center' + (isFullscreen ? ' h-full !aspect-auto !max-w-none' : ' max-w-[min(100%,calc((100vh-250px)*16/9))] xl:max-w-[min(100%,calc((100vh-240px)*16/9))] rounded-xl border border-[var(--border-subtle)] shadow-2xl')
               : 'fixed -left-[9999px] top-0 w-[240px] h-[240px] min-h-[205px] opacity-0 pointer-events-none'
-          }`}
+          } ${isCompactMobile && !isFullscreen ? 'max-lg:fixed max-lg:-left-[9999px] max-lg:top-0 max-lg:w-[240px] max-lg:h-[240px] max-lg:opacity-0 max-lg:pointer-events-none' : ''}`}
         >
           <div id="nocturne-yt-player" className={`min-h-[205px] ${
             isFullscreen && isVideoVisible
@@ -1440,7 +1485,7 @@ export const VinylStage: React.FC<VinylStageProps> = ({
 
         {/* Artwork Mode Assembly: Vinyl Sleeve + Peeking Grooved Disc */}
         {viewMode === 'artwork' && (
-          <div className="w-full flex items-center justify-center relative z-10">
+          <div className={`w-full flex items-center justify-center relative z-10 ${isCompactMobile && !isFullscreen ? 'max-lg:hidden' : ''}`}>
           <div className="relative flex items-center justify-center mx-auto translate-x-0 sm:-translate-x-[35px] lg:-translate-x-[45px]">
             {/* Peeking Grooved Vinyl Disc (spins smoothly when isPlaying) */}
             <div
@@ -1656,7 +1701,7 @@ export const VinylStage: React.FC<VinylStageProps> = ({
                   ? 'opacity-100 translate-y-0 pointer-events-auto'
                   : 'opacity-0 translate-y-2 pointer-events-none'
               }`
-            : 'relative z-30 max-w-[840px] border-t border-[var(--border-subtle)] px-3 sm:px-6 py-2 sm:py-3 gap-1 sm:gap-2 bg-[var(--bg-canvas)]/95'
+            : `relative z-30 max-w-[840px] border-t border-[var(--border-subtle)] px-3 sm:px-6 py-2 sm:py-3 gap-1 sm:gap-2 bg-[var(--bg-canvas)]/95 ${isCompactMobile ? 'max-lg:hidden' : ''}`
         }`}
       >
         {/* Tier 1 (44px): Track Identity & Mode Switcher */}

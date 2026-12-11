@@ -5552,13 +5552,14 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     const mediaSession = navigator.mediaSession;
     const track = currentTrack;
     const room = currentRoom;
-    const hostAllowed = Boolean(
-      room?.host?.id &&
-      (room.host.id === (authUidRef.current || clientId) ||
-        room.host.name === clientName ||
-        (room.listenerPass &&
-          listenerPass !== 'NCT-0000-0000' &&
-          room.listenerPass === listenerPass))
+    const controlAllowed = Boolean(
+      canControlPlayback ||
+      (room?.host?.id &&
+        (room.host.id === (authUidRef.current || clientId) ||
+          room.host.name === clientName ||
+          (room.listenerPass &&
+            listenerPass !== 'NCT-0000-0000' &&
+            room.listenerPass === listenerPass)))
     );
 
     if (!room?.id || !track) {
@@ -5576,7 +5577,7 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     try {
       const thumbHq = track.youtubeId
         ? `https://i.ytimg.com/vi/${track.youtubeId}/hqdefault.jpg`
-        : track.albumArt || '';
+        : track.albumArt || '/artwork/noc-01.svg';
       const thumbMq = track.youtubeId
         ? `https://i.ytimg.com/vi/${track.youtubeId}/mqdefault.jpg`
         : thumbHq;
@@ -5585,7 +5586,7 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         mediaSession.metadata = new MediaMetadata({
           title: track.title || 'NOCTURNE Track',
           artist: track.artist || 'NOCTURNE Selection',
-          album: room.title || 'NOCTURNE Lounge',
+          album: 'NOCTURNE',
           artwork: thumbHq
             ? [
                 { src: thumbMq, sizes: '320x180', type: 'image/jpeg' },
@@ -5604,7 +5605,7 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     };
 
     safeSetHandler('play', () => {
-      if (hostAllowed) {
+      if (controlAllowed) {
         if (!isPlayingRef.current) togglePlay(true);
       } else {
         try { ytPlayerRef.current?.playVideo?.(); } catch {}
@@ -5613,7 +5614,7 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     });
 
     safeSetHandler('pause', () => {
-      if (hostAllowed) {
+      if (controlAllowed) {
         if (isPlayingRef.current) togglePlay(true);
       } else {
         try { ytPlayerRef.current?.pauseVideo?.(); } catch {}
@@ -5621,8 +5622,8 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       }
     });
 
-    safeSetHandler('previoustrack', hostAllowed ? () => previousTrack(true) : null);
-    safeSetHandler('nexttrack', hostAllowed ? () => skipTrack(true) : null);
+    safeSetHandler('previoustrack', controlAllowed ? () => previousTrack(true) : null);
+    safeSetHandler('nexttrack', controlAllowed ? () => skipTrack(true) : null);
 
     return () => {
       safeSetHandler('play', null);

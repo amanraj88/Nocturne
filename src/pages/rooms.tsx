@@ -8,6 +8,7 @@ import { formatRoomTitle } from '@/lib/utils';
 import { Search, RefreshCw, AlertCircle, Bookmark, Plus, Link as LinkIcon, Check, Trash2, Loader2, Disc } from 'lucide-react';
 import { Footer } from '@/components/layout/Footer';
 import { RoomDirectoryCard } from '@/components/rooms/RoomDirectoryCard';
+import { NocturneCoverFallback } from '@/components/rooms/NocturneCoverFallback';
 
 const MOOD_FILTERS: Array<'All' | TapeMood> = [
   'All',
@@ -463,9 +464,7 @@ export default function RoomsPage() {
                             {cover ? (
                               <img src={cover} alt={entry.title} className="w-full h-full object-cover scale-[1.25]" />
                             ) : (
-                              <div className="w-full h-full flex items-center justify-center bg-[#0E0E13]">
-                                <Disc className="w-6 h-6 text-[#8B5CF6]" />
-                              </div>
+                              <NocturneCoverFallback mood={entry.mood || entry.vibeTag} iconClassName="w-6 h-6 text-rose-200/85" />
                             )}
                             <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-black/15" />
                           </div>
@@ -635,9 +634,7 @@ export default function RoomsPage() {
                               {cover ? (
                                 <img src={cover} alt={room.title} className="w-full h-full object-cover scale-[1.25]" />
                               ) : (
-                                <div className="w-full h-full flex items-center justify-center bg-[#0E0E13]">
-                                  <Disc className="w-6 h-6 text-[#8B5CF6]" />
-                                </div>
+                                <NocturneCoverFallback mood={room.vibeTag} iconClassName="w-6 h-6 text-rose-200/85" />
                               )}
                               <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-black/15" />
                             </div>
