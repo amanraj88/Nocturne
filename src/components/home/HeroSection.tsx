@@ -94,26 +94,26 @@ export const HeroSection: React.FC = () => {
   };
 
   return (
-    <section className="max-w-[1280px] mx-auto px-4 sm:px-6 pt-8 pb-10 sm:pb-12">
-      <div className="flex flex-col lg:flex-row items-stretch gap-8 lg:gap-10">
+    <section className="max-w-[1280px] mx-auto px-4 sm:px-6 pt-4 pb-6 md:pt-8 md:pb-12">
+      <div className="flex flex-col lg:flex-row items-stretch gap-6 lg:gap-10">
         {/* ============================================================== */}
         {/* Left Zone (lg:w-[58%] flex flex-col justify-center)            */}
         {/* ============================================================== */}
         <div className="lg:w-[58%] flex flex-col justify-center">
-          <h1 className="font-syne font-bold text-[28px] sm:text-[42px] lg:text-[44px] tracking-[-0.025em] text-[var(--text-primary)] leading-[1.12]">
+          <h1 className="font-syne font-bold text-[26px] sm:text-[42px] lg:text-[44px] tracking-[-0.025em] text-[var(--text-primary)] leading-[1.12]">
             Listen to YouTube together, in real time.
           </h1>
-          <p className="mt-3 text-sm sm:text-base text-zinc-600 dark:text-zinc-300 max-w-xl leading-relaxed">
+          <p className="mt-2.5 md:mt-3 text-[13px] sm:text-base text-zinc-600 dark:text-zinc-300 max-w-xl leading-relaxed">
             Start a room, paste any YouTube link or playlist into the queue, and everyone hears the exact same second.
           </p>
 
           {/* Action Row: Stack full-width on mobile (< sm), inline on desktop */}
-          <div className="mt-6 flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+          <div className="mt-4 md:mt-6 flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 sm:gap-3">
             {/* Primary Rose-Glass Button */}
             <button
               type="button"
               onClick={() => setIsCreateRoomOpen(true)}
-              className="btn-nocturne-primary h-11 px-6 w-full sm:w-auto rounded-xl font-semibold text-sm inline-flex items-center justify-center transition-all shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F43F5E]/60"
+              className="btn-nocturne-primary min-h-[48px] md:min-h-0 md:h-11 px-6 w-full sm:w-auto rounded-xl font-semibold text-sm inline-flex items-center justify-center active:scale-[0.98] transition-all shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F43F5E]/60"
             >
               <span>Start a Room</span>
             </button>
@@ -121,7 +121,7 @@ export const HeroSection: React.FC = () => {
             {/* Recessed Inline Join Capsule */}
             <form
               onSubmit={handleJoinSubmit}
-              className="h-11 max-sm:h-12 w-full max-sm:w-full sm:flex-1 sm:max-w-md rounded-xl bg-white dark:bg-white/[0.04] border border-[#E7E3ED] dark:border-white/10 shadow-xs transition-all duration-200 focus-within:border-[#F43F5E]/55 focus-within:ring-2 focus-within:ring-[#F43F5E]/20 p-1.5 max-sm:p-1.5 pl-3 flex items-center gap-2"
+              className="h-12 md:h-11 w-full sm:flex-1 sm:max-w-md rounded-xl bg-white dark:bg-white/[0.04] border border-[#E7E3ED] dark:border-white/10 shadow-xs transition-all duration-200 focus-within:border-[#F43F5E]/55 focus-within:ring-2 focus-within:ring-[#F43F5E]/20 p-1.5 pl-3 flex items-center gap-2"
             >
               <input
                 type="text"
@@ -154,6 +154,99 @@ export const HeroSection: React.FC = () => {
               </Link>
             </div>
           )}
+
+          {/* Compact Mobile Spotlight Banner (< lg) */}
+          <div className="lg:hidden mt-5">
+            {isMounted && spotlightRoom ? (() => {
+              const room = spotlightRoom;
+              const coverUrl = getLiveRoomCover(room);
+              const isCurrentActive = Boolean(
+                currentRoom?.id && (currentRoom.id === room.id || currentRoom.slug === room.slug)
+              );
+              return (
+                <div
+                  onClick={() => void router.push(`/room/${room.slug}`)}
+                  role="button"
+                  tabIndex={0}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      void router.push(`/room/${room.slug}`);
+                    }
+                  }}
+                  className="rounded-2xl bg-[var(--bg-panel)] border border-[#E7E3ED] dark:border-white/10 shadow-sm p-3 flex items-center gap-3 active:scale-[0.99] transition-transform cursor-pointer"
+                >
+                  <div className="relative w-14 h-14 rounded-xl overflow-hidden bg-[#181624] border border-black/10 dark:border-white/10 shrink-0">
+                    {coverUrl ? (
+                      <img src={coverUrl} alt={formatRoomTitle(room.title, room.slug, room.id)} className="w-full h-full object-cover scale-[1.25]" />
+                    ) : (
+                      <div className="w-full h-full flex items-center justify-center bg-[#0E0E13]">
+                        <Disc className="w-6 h-6 text-[#8B5CF6]" />
+                      </div>
+                    )}
+                    <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-black/15" />
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center gap-1.5 text-[10px] font-mono text-[#10B981]">
+                      <span className="w-1.5 h-1.5 rounded-full bg-[#10B981] animate-pulse shrink-0" />
+                      <span>{room.listenerCount > 0 ? `LIVE · ${room.listenerCount}` : 'LIVE ROOM'}</span>
+                    </div>
+                    <h3 className="font-syne font-bold text-sm text-[var(--text-primary)] truncate mt-0.5">
+                      {formatRoomTitle(room.title, room.slug, room.id)}
+                    </h3>
+                    <p className="text-[11px] font-mono text-zinc-600 dark:text-zinc-300/85 truncate">
+                      {room.vibeTag || 'Open session'}
+                    </p>
+                  </div>
+                  <span className={`${isCurrentActive ? 'btn-nocturne-glass border-emerald-500/40' : 'btn-nocturne-primary'} h-9 px-3.5 rounded-xl text-xs font-semibold inline-flex items-center justify-center shrink-0`}>
+                    {isCurrentActive ? 'Return' : 'Tune In'}
+                  </span>
+                </div>
+              );
+            })() : (
+              <div
+                onClick={handleLaunchTape}
+                role="button"
+                tabIndex={0}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    void handleLaunchTape();
+                  }
+                }}
+                className="rounded-2xl bg-[var(--bg-panel)] border border-[#E7E3ED] dark:border-white/10 shadow-sm p-3 flex items-center gap-3 active:scale-[0.99] transition-transform cursor-pointer"
+              >
+                <div className="relative w-14 h-14 rounded-xl overflow-hidden bg-[#181624] border border-black/10 dark:border-white/10 shrink-0">
+                  <img
+                    src={defaultTape.tracks[0]?.thumbnailUrl || 'https://i.ytimg.com/vi/A7ZxRs45tTg/hqdefault.jpg'}
+                    alt={defaultTape.title}
+                    className="w-full h-full object-cover scale-[1.25]"
+                  />
+                  <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-black/15" />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center gap-1.5 text-[10px] font-mono text-[#8B5CF6]">
+                    <Disc className="w-3 h-3 shrink-0" />
+                    <span>STARTER MIX · {defaultTape.mood}</span>
+                  </div>
+                  <h3 className="font-syne font-bold text-sm text-[var(--text-primary)] truncate mt-0.5">
+                    {defaultTape.title}
+                  </h3>
+                  <p className="text-[11px] font-mono text-zinc-600 dark:text-zinc-300/85 truncate">
+                    12 tracks · {defaultTape.totalDurationLabel?.match(/\d+m/)?.[0] || '55m'}
+                  </p>
+                </div>
+                <span className="btn-nocturne-primary h-9 px-3.5 rounded-xl text-xs font-semibold inline-flex items-center justify-center gap-1.5 shrink-0">
+                  {isLaunching ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : 'Tune In'}
+                </span>
+              </div>
+            )}
+            {launchError && (
+              <p role="alert" className="mt-2 text-xs text-rose-400 text-center">
+                {launchError}
+              </p>
+            )}
+          </div>
         </div>
 
         {/* ============================================================== */}

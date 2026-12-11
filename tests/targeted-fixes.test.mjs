@@ -399,7 +399,7 @@ test('BACKGROUND PLAYBACK, FULLSCREEN CHAT OVERLAY, & INSTAGRAM TYPING INDICATOR
   assert.match(lounge, /MediaMetadata/);
   assert.match(lounge, /setActionHandler/);
   assert.match(miniPlayer, /MiniPlayerBar/);
-  assert.match(miniPlayer, /fixed bottom-3 inset-x-3 sm:left-auto sm:right-5 sm:w-96/);
+  assert.match(miniPlayer, /fixed (?:bottom-3|bottom-\[76px\] md:bottom-4) inset-x-3 sm:left-auto sm:right-5 sm:w-96/);
   assert.match(miniPlayer, /nocturne-mini-yt-player/);
   assert.match(vinylStage, /code === 101 \|\| code === 150 \|\| code === 100/);
   assert.match(vinylStage, /lastAutoSkippedTrackKeyRef/);
