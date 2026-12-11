@@ -275,13 +275,22 @@ html.light .border-\[\#242138\],
 }
 
 /* Inputs & Form controls in Light Mode */
-html.light input,
-[data-theme='light'] input,
-html.light textarea,
-[data-theme='light'] textarea {
+html.light input:not([class*='bg-transparent']),
+[data-theme='light'] input:not([class*='bg-transparent']),
+html.light textarea:not([class*='bg-transparent']),
+[data-theme='light'] textarea:not([class*='bg-transparent']) {
   color: #12101F !important;
   background-color: #FFFFFF !important;
   border-color: #EDEAF5 !important;
+}
+
+html.light input[class*='bg-transparent'],
+[data-theme='light'] input[class*='bg-transparent'],
+html.light textarea[class*='bg-transparent'],
+[data-theme='light'] textarea[class*='bg-transparent'] {
+  color: #111115 !important;
+  background-color: transparent !important;
+  border-color: transparent !important;
 }
 
 html.light input::placeholder,
