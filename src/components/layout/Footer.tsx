@@ -3,7 +3,7 @@ import Link from 'next/link';
 
 export const Footer: React.FC = () => {
   return (
-    <footer className="w-full border-t border-[#EDEAF5] dark:border-[#2D2945] bg-white dark:bg-[#0F0E17] py-6 max-sm:pb-8 px-4 sm:px-6 mt-12 text-xs transition-colors">
+    <footer className="hidden md:block w-full border-t border-[#EDEAF5] dark:border-[#2D2945] bg-white dark:bg-[#0F0E17] py-6 max-sm:pb-8 px-4 sm:px-6 mt-12 text-xs transition-colors">
       <div className="max-w-[1280px] mx-auto flex flex-col sm:flex-row items-center justify-between gap-4">
         <div className="flex items-center gap-2.5">
           <span className="font-syne font-bold text-[#12101F] dark:text-white tracking-wider">NOCTURNE</span>

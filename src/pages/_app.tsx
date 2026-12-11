@@ -20,10 +20,10 @@ export default function App({ Component, pageProps }: AppProps) {
         <meta name="viewport" content="width=device-width, initial-scale=1" />
       </Head>
       <div
-        className="font-sans flex min-h-[100dvh] flex-col bg-[var(--bg-canvas)] text-[var(--text-primary)] selection:bg-[#FF5C8A] selection:text-white w-full max-w-full overflow-x-hidden transition-colors duration-200"
+        className="font-sans flex min-h-[100dvh] flex-col bg-[var(--bg-canvas)] text-[var(--text-primary)] selection:bg-[#FF5C8A] selection:text-white w-full max-w-full overflow-x-clip transition-colors duration-200"
       >
         <Header />
-        <main className="flex-1 w-full max-w-full overflow-x-hidden">
+        <main className="flex-1 w-full max-w-full overflow-x-clip">
           <Component {...pageProps} />
         </main>
         <MiniPlayer />

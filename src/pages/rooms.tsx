@@ -83,12 +83,13 @@ export default function RoomsPage() {
   };
 
   useEffect(() => {
+    if (!router.isReady) return;
     if (router.query.tab === 'my' || router.query.tab === 'my-rooms') {
       setActiveTab('my');
-    } else if (router.query.tab === 'discover') {
+    } else {
       setActiveTab('discover');
     }
-  }, [router.query.tab]);
+  }, [router.isReady, router.query.tab]);
 
   const fetchRooms = async () => {
     setLoading(true);
@@ -204,10 +205,10 @@ export default function RoomsPage() {
         />
       </Head>
 
-      <div className="w-full min-h-[100dvh] pb-24 md:pb-0 flex flex-col justify-between">
+      <div className="w-full min-h-[100dvh] pb-[calc(5.25rem+env(safe-area-inset-bottom))] md:pb-0 flex flex-col justify-between">
         <main className="flex-1">
           {/* Directory Header Stage */}
-          <section className="border-b border-[var(--border-subtle)] bg-[var(--bg-canvas)]/95 backdrop-blur-md transform-gpu py-5 sm:py-9 transition-colors">
+          <section className="border-b border-[var(--border-subtle)] bg-[var(--bg-canvas)] md:bg-[var(--bg-canvas)]/95 md:backdrop-blur-md py-4 sm:py-9 transition-colors">
             <div className="max-w-[1280px] mx-auto px-4 sm:px-6">
               <div className="flex items-center justify-between gap-3">
                 <div>
@@ -290,8 +291,8 @@ export default function RoomsPage() {
                 </div>
               </div>
 
-              {/* Row 2: Mood/Vibe Filter Chips (single-line horizontal scroll with right-edge fade on mobile) */}
-              <div className="mt-3 flex flex-nowrap items-center gap-2 -mx-4 px-4 w-[calc(100%+2rem)] md:mx-0 md:px-0 md:w-full max-w-none md:max-w-full min-w-0 overflow-x-auto overscroll-x-contain pb-1 pr-6 no-scrollbar touch-pan-x [mask-image:linear-gradient(to_right,black_88%,transparent)] md:[mask-image:none]">
+              {/* Row 2: Mood/Vibe Filter Chips (single-line horizontal scroll on mobile) */}
+              <div className="mt-3 flex flex-nowrap items-center gap-2 -mx-4 px-4 w-[calc(100%+2rem)] md:mx-0 md:px-0 md:w-full max-w-none md:max-w-full min-w-0 overflow-x-auto overscroll-x-contain pb-1 pr-6 no-scrollbar touch-pan-x">
                 {MOOD_FILTERS.map((mood) => {
                   const isActive = activeMood === mood;
                   return (
@@ -314,7 +315,7 @@ export default function RoomsPage() {
           </section>
 
           {/* Directory Content Section */}
-          <div className="max-w-[1280px] mx-auto px-4 sm:px-6 py-7">
+          <div className="max-w-[1280px] mx-auto px-4 sm:px-6 pt-5 pb-4 md:py-7">
             <div className="flex items-center justify-between pb-3 border-b border-[var(--border-subtle)] mb-6">
               <div className="text-xs text-zinc-600 dark:text-zinc-300 flex items-center gap-1.5 font-mono">
                 {activeTab === 'my' ? (
@@ -694,7 +695,7 @@ export default function RoomsPage() {
                                 className="w-full h-full object-cover scale-[1.2]"
                               />
                               <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/75 via-black/15 to-transparent" />
-                              <span className="absolute top-2 right-2 px-2 py-0.5 rounded-full text-[10px] font-medium bg-black/55 backdrop-blur-md text-white border border-white/10">
+                              <span className="absolute top-2 right-2 px-2 py-0.5 rounded-full text-[10px] font-medium bg-black/75 text-white border border-white/10">
                                 {tape.mood}
                               </span>
                               {isLoadingThis && (
