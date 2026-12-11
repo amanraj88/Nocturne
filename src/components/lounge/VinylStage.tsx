@@ -92,6 +92,8 @@ export const VinylStage: React.FC<VinylStageProps> = ({
     syncYouTubePlaybackState,
     setYouTubePlaybackBlocked,
     triggerReaction,
+    isCurrentTrackLiked,
+    toggleLikeCurrentTrack,
     chatMessages,
   } = useLounge();
 
@@ -105,8 +107,9 @@ export const VinylStage: React.FC<VinylStageProps> = ({
   // View mode: default to 'artwork'
   const [viewMode, setViewMode] = useState<'video' | 'artwork'>('artwork');
   const isVideoVisible = Boolean(currentTrack?.youtubeId && viewMode === 'video');
-  const [isLiked, setIsLiked] = useState(false);
   const [likeBurst, setLikeBurst] = useState(false);
+  const [likeToast, setLikeToast] = useState<string | null>(null);
+  const likeToastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [controlsVisible, setControlsVisible] = useState(true);
   const [ytErrorNotice, setYtErrorNotice] = useState<string | null>(null);
@@ -1582,6 +1585,18 @@ export const VinylStage: React.FC<VinylStageProps> = ({
           </div>
         )}
 
+        {/* Like Song Toast Confirmation */}
+        {likeToast && (
+          <div
+            role="status"
+            aria-live="polite"
+            className="absolute bottom-4 left-1/2 -translate-x-1/2 z-40 px-3.5 py-1.5 rounded-full dark:bg-[#13131A]/95 bg-white/95 border border-black/10 dark:border-white/15 shadow-xl text-xs font-medium text-[var(--text-primary)] inline-flex items-center gap-1.5 pointer-events-none animate-in fade-in slide-in-from-bottom-2 duration-150"
+          >
+            <Heart className={`w-3.5 h-3.5 ${isCurrentTrackLiked ? 'text-[#E11D48] fill-[#E11D48]' : 'text-[var(--text-muted)]'}`} />
+            <span>{likeToast}</span>
+          </div>
+        )}
+
         {/* Fullscreen Boxless Translucent Chat Overlay + 1-Tap Mute Toggle */}
         {isFullscreen && (
           <>
@@ -1691,24 +1706,31 @@ export const VinylStage: React.FC<VinylStageProps> = ({
               </button>
             </div>
 
-            {/* Heart Reaction Button (Hidden when Idle) */}
+            {/* Heart / Like Song Button (Hidden when Idle) */}
             {currentTrack && (
               <button
                 type="button"
                 onClick={() => {
-                  setIsLiked(!isLiked);
-                  setLikeBurst(true);
-                  setTimeout(() => setLikeBurst(false), 900);
-                  triggerReaction('❤️');
+                  const nowLiked = toggleLikeCurrentTrack();
+                  if (nowLiked) {
+                    setLikeBurst(true);
+                    setTimeout(() => setLikeBurst(false), 900);
+                    triggerReaction('❤️');
+                  }
+                  setLikeToast(nowLiked ? 'Saved to Liked Songs' : 'Removed from Liked Songs');
+                  if (likeToastTimerRef.current) clearTimeout(likeToastTimerRef.current);
+                  likeToastTimerRef.current = setTimeout(() => setLikeToast(null), 2200);
                 }}
-                className={`w-9 h-9 sm:w-8 sm:h-8 rounded-lg border border-[var(--border-subtle)] flex items-center justify-center transition-all ${
-                  isLiked
-                    ? 'bg-rose-500/15 border-rose-500/30 text-[#F43F5E]'
-                    : 'bg-[var(--bg-recessed)] text-[var(--text-muted)] hover:text-[#F43F5E] hover:border-rose-500/30'
+                aria-pressed={isCurrentTrackLiked}
+                aria-label={isCurrentTrackLiked ? 'Remove from Liked Songs' : 'Save to Liked Songs'}
+                className={`w-9 h-9 sm:w-8 sm:h-8 rounded-lg border border-[var(--border-subtle)] flex items-center justify-center active:scale-90 transition-all ${
+                  isCurrentTrackLiked
+                    ? 'bg-rose-500/15 border-rose-500/35 text-[#E11D48]'
+                    : 'bg-[var(--bg-recessed)] text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-white hover:border-rose-500/30'
                 }`}
-                title="React Heart"
+                title={isCurrentTrackLiked ? 'Remove from Liked Songs' : 'Save to Liked Songs'}
               >
-                <Heart className={`w-4 h-4 ${isLiked ? 'fill-current' : ''}`} />
+                <Heart className={`w-4 h-4 ${isCurrentTrackLiked ? 'text-[#E11D48] fill-[#E11D48]' : ''}`} />
               </button>
             )}
 

@@ -1,6 +1,8 @@
 import type { Track } from '@/types';
 
 export const SAVED_PLAYLISTS_STORAGE_KEY = 'nocturne_saved_playlists_v1';
+export const LIKED_SONGS_PLAYLIST_ID = 'pl-liked-songs';
+export const LIKED_SONGS_PLAYLIST_NAME = 'Liked Songs';
 
 export type SavedPlaylistSourceProvider = 'spotify' | 'youtube' | 'mixed' | 'room';
 export type QueuePlaylistStatus = 'empty' | 'synced' | 'modified' | 'unsaved';
@@ -98,11 +100,101 @@ function writePlaylistStorage(entries: SavedPlaylistEntry[]): SavedPlaylistEntry
   if (typeof window !== 'undefined') {
     try {
       window.localStorage.setItem(SAVED_PLAYLISTS_STORAGE_KEY, JSON.stringify(sorted));
+      window.dispatchEvent(new CustomEvent('nocturne:saved-playlists-changed'));
     } catch {
       // ignore storage quota errors
     }
   }
   return sorted;
+}
+
+export function getLikedTrackKey(track?: Partial<Track> | null): string {
+  if (!track) return '';
+  return String(
+    track.youtubeId || (track as any).videoId || track.audioUrl || track.storagePath || track.id || ''
+  ).trim();
+}
+
+function isLikedSongsPlaylist(entry: Partial<SavedPlaylistEntry>): boolean {
+  return (
+    entry.id === LIKED_SONGS_PLAYLIST_ID ||
+    String(entry.name || '').trim().toLowerCase() === LIKED_SONGS_PLAYLIST_NAME.toLowerCase()
+  );
+}
+
+export function isTrackLikedInPlaylists(
+  playlists: SavedPlaylistEntry[],
+  track?: Partial<Track> | null
+): boolean {
+  const key = getLikedTrackKey(track);
+  if (!key || !Array.isArray(playlists)) return false;
+  const likedPl = playlists.find(isLikedSongsPlaylist);
+  if (!likedPl || !Array.isArray(likedPl.tracks)) return false;
+  return likedPl.tracks.some((t) => getLikedTrackKey(t) === key);
+}
+
+export function toggleTrackInLikedSongsPlaylist(
+  existingPlaylists: SavedPlaylistEntry[],
+  track: Partial<Track>
+): { playlists: SavedPlaylistEntry[]; liked: boolean } {
+  const key = getLikedTrackKey(track);
+  if (!key) {
+    return { playlists: existingPlaylists, liked: false };
+  }
+
+  const baseList = Array.isArray(existingPlaylists) && existingPlaylists.length > 0
+    ? existingPlaylists
+    : readPlaylistStorage();
+  const existingLiked = baseList.find(isLikedSongsPlaylist);
+  const others = baseList.filter((p) => !isLikedSongsPlaylist(p));
+  const nowIso = new Date().toISOString();
+
+  if (existingLiked) {
+    const alreadyInList = existingLiked.tracks.some((t) => getLikedTrackKey(t) === key);
+    if (alreadyInList) {
+      const remainingTracks = existingLiked.tracks.filter((t) => getLikedTrackKey(t) !== key);
+      if (remainingTracks.length === 0) {
+        return {
+          playlists: writePlaylistStorage(others),
+          liked: false,
+        };
+      }
+      const updatedEntry = normalizePlaylistEntry({
+        ...existingLiked,
+        id: existingLiked.id || LIKED_SONGS_PLAYLIST_ID,
+        name: existingLiked.name || LIKED_SONGS_PLAYLIST_NAME,
+        tracks: remainingTracks,
+        trackCount: remainingTracks.length,
+        fingerprint: computeQueueFingerprint(remainingTracks),
+        coverArt: remainingTracks[0]?.albumArt || existingLiked.coverArt,
+        updatedAt: nowIso,
+      });
+      return {
+        playlists: writePlaylistStorage([updatedEntry, ...others]),
+        liked: false,
+      };
+    }
+  }
+
+  const sanitized = sanitizePlaylistTrack(track, 0);
+  const prevTracks = existingLiked?.tracks || [];
+  const nextTracks = [sanitized, ...prevTracks.filter((t) => getLikedTrackKey(t) !== key)].slice(0, 250);
+  const nextEntry = normalizePlaylistEntry({
+    id: existingLiked?.id || LIKED_SONGS_PLAYLIST_ID,
+    name: existingLiked?.name || LIKED_SONGS_PLAYLIST_NAME,
+    sourceProvider: 'mixed',
+    tracks: nextTracks,
+    trackCount: nextTracks.length,
+    fingerprint: computeQueueFingerprint(nextTracks),
+    coverArt: sanitized.albumArt || existingLiked?.coverArt || '/artwork/noc-01.svg',
+    createdAt: existingLiked?.createdAt || nowIso,
+    updatedAt: nowIso,
+  });
+
+  return {
+    playlists: writePlaylistStorage([nextEntry, ...others]),
+    liked: true,
+  };
 }
 
 export function loadSavedPlaylists(): SavedPlaylistEntry[] {

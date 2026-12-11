@@ -25,6 +25,8 @@ import {
   mergeSavedPlaylists,
   deriveQueuePlaylistState,
   saveQueueToPlaylists,
+  isTrackLikedInPlaylists,
+  toggleTrackInLikedSongsPlaylist,
 } from '@/lib/savedPlaylists';
 import {
   InFlightSeek,
@@ -143,6 +145,8 @@ interface LoungeContextType {
   saveCurrentQueueAsPlaylist: (name?: string, sourceProvider?: SavedPlaylistSourceProvider) => SavedPlaylistEntry | null;
   deleteSavedPlaylist: (id: string) => void;
   loadSavedPlaylistIntoQueue: (id: string) => Promise<number>;
+  isCurrentTrackLiked: boolean;
+  toggleLikeCurrentTrack: () => boolean;
   // Lightweight Realtime Typing Indicator
   typingUsers: Array<{ clientId: string; name: string }>;
   notifyTyping: (isTyping?: boolean) => void;
@@ -6070,6 +6074,22 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     [refreshSavedRooms]
   );
 
+  const isCurrentTrackLiked = useMemo(
+    () => isTrackLikedInPlaylists(savedPlaylists, currentTrack),
+    [savedPlaylists, currentTrack]
+  );
+
+  const toggleLikeCurrentTrack = useCallback((): boolean => {
+    const active = currentTrackRef.current;
+    if (!active) return false;
+    const existing = loadSavedPlaylists();
+    const baseList = existing.length > 0 ? existing : savedPlaylistsRef.current;
+    const { playlists: next, liked } = toggleTrackInLikedSongsPlaylist(baseList, active);
+    setSavedPlaylists(next);
+    savedPlaylistsRef.current = next;
+    return liked;
+  }, []);
+
   return (
     <LoungeContext.Provider
       value={{
@@ -6170,6 +6190,8 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         saveCurrentQueueAsPlaylist,
         deleteSavedPlaylist,
         loadSavedPlaylistIntoQueue,
+        isCurrentTrackLiked,
+        toggleLikeCurrentTrack,
         typingUsers,
         notifyTyping,
       }}
