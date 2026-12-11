@@ -17,10 +17,10 @@ html.dark,
   --bg-recessed: #0B0B0F;
   --bg-elevated: #181820;
   --bg-thumb: #1E1B2E;
-  --border-subtle: rgba(255, 255, 255, 0.07);
-  --border-strong: rgba(255, 255, 255, 0.12);
+  --border-subtle: rgba(255, 255, 255, 0.1);
+  --border-strong: rgba(255, 255, 255, 0.16);
   --text-primary: #F4F4F6;
-  --text-muted: #9CA3AF;
+  --text-muted: #A1A1AA;
   --accent-coral: #F43F5E;
   --accent-coral-hover: #E11D48;
   --accent-violet: #8B5CF6;
@@ -73,29 +73,29 @@ html.light,
   color-scheme: light;
 
   /* Stitch MCP Hardware Design System Tokens (Light Spec) */
-  --bg-canvas: #F6F5F8;
+  --bg-canvas: #F5F3F8;
   --bg-panel: #FFFFFF;
-  --bg-recessed: #ECEAF2;
+  --bg-recessed: #ECE9F2;
   --bg-elevated: #F0EEF6;
   --bg-thumb: #FFFFFF;
-  --border-subtle: #E4E4EB;
-  --border-strong: #D1D1DB;
+  --border-subtle: #E7E3ED;
+  --border-strong: #D5CFDF;
   --text-primary: #111115;
-  --text-muted: #646470;
+  --text-muted: #575366;
   --accent-coral: #F43F5E;
   --accent-coral-hover: #E11D48;
   --accent-violet: #7C3AED;
   --accent-emerald: #10B981;
 
   /* Light Theme Surfaces & Backgrounds */
-  --color-deep-ink: #F6F5F8;
+  --color-deep-ink: #F5F3F8;
   --color-carbon: #FFFFFF;
-  --color-graphite: #E4E4EB;
-  --color-graphite-subtle: #ECEAF2;
+  --color-graphite: #E7E3ED;
+  --color-graphite-subtle: #ECE9F2;
 
   /* Light Theme Typographic Ink */
   --color-warm-bone: #111115;
-  --color-ash: #646470;
+  --color-ash: #575366;
   --color-ash-dim: #8A879E;
 
   /* Direction B Brand Accents */
@@ -557,19 +557,19 @@ html.light .btn-nocturne-featured,
 html.light .btn-nocturne-featured:focus-visible,
 [data-theme='light'] .btn-nocturne-featured,
 [data-theme='light'] .btn-nocturne-featured:focus-visible {
-  background: linear-gradient(180deg, #27272A 0%, #18181B 100%);
-  border: 1px solid rgba(0, 0, 0, 0.24);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 6px 18px rgba(0, 0, 0, 0.18);
-  color: #FFFFFF !important;
+  background: linear-gradient(180deg, #FFFFFF 0%, #F4F1F8 100%);
+  border: 1px solid #D5CFDF;
+  box-shadow: inset 0 1px 0 #FFFFFF, 0 4px 12px rgba(17, 17, 21, 0.08);
+  color: #111115 !important;
 }
 
 html.light .btn-nocturne-featured:hover,
 html.light .btn-nocturne-featured:active,
 [data-theme='light'] .btn-nocturne-featured:hover,
 [data-theme='light'] .btn-nocturne-featured:active {
-  background: linear-gradient(180deg, #F43F5E 0%, #BE123C 100%);
+  background: linear-gradient(180deg, #FB7185 0%, #F43F5E 38%, #BE123C 100%);
   border-color: rgba(244, 63, 94, 0.65);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.32), 0 8px 22px rgba(244, 63, 94, 0.32);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.32), 0 8px 22px rgba(244, 63, 94, 0.3);
   color: #FFFFFF !important;
 }
 

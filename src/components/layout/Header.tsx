@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { useLounge } from '@/context/LoungeContext';
-import { Sun, Moon, KeyRound, Copy, Check, RefreshCw, X } from 'lucide-react';
+import { Sun, Moon, KeyRound, Copy, Check, RefreshCw, X, ChevronDown } from 'lucide-react';
 
 export const Header: React.FC = () => {
   const router = useRouter();
@@ -139,7 +139,7 @@ export const Header: React.FC = () => {
             <Link
               href="/"
               aria-current={isHomeActive ? 'page' : undefined}
-              className={`px-1.5 sm:px-3.5 py-1 text-[11px] sm:text-xs md:text-[13px] font-medium font-inter rounded-lg transition-colors shrink-0 ${
+              className={`px-1.5 sm:px-3.5 py-1 text-[11px] sm:text-xs md:text-[13px] font-medium font-inter rounded-lg transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F43F5E]/60 ${
                 isHomeActive
                   ? 'bg-black/[0.06] dark:bg-white/[0.08] text-[var(--text-primary)] font-semibold'
                   : 'text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-black/[0.03] dark:hover:bg-white/[0.04]'
@@ -150,7 +150,7 @@ export const Header: React.FC = () => {
             <Link
               href="/rooms"
               aria-current={isRoomsActive ? 'page' : undefined}
-              className={`px-1.5 sm:px-3.5 py-1 text-[11px] sm:text-xs md:text-[13px] font-medium font-inter rounded-lg transition-colors shrink-0 ${
+              className={`px-1.5 sm:px-3.5 py-1 text-[11px] sm:text-xs md:text-[13px] font-medium font-inter rounded-lg transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F43F5E]/60 ${
                 isRoomsActive
                   ? 'bg-black/[0.06] dark:bg-white/[0.08] text-[var(--text-primary)] font-semibold'
                   : 'text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-black/[0.03] dark:hover:bg-white/[0.04]'
@@ -171,8 +171,9 @@ export const Header: React.FC = () => {
               onClick={() => setIsPassOpen((open) => !open)}
               aria-expanded={isPassOpen}
               aria-haspopup="dialog"
-              className="btn-nocturne-glass inline-flex h-8 md:h-[34px] px-2 sm:px-3 rounded-full text-[11px] sm:text-xs font-medium items-center gap-1.5 max-w-full min-w-0"
-              title="Listener Pass · Instant device memory & cross-device sync"
+              aria-label="Edit display name"
+              className="btn-nocturne-glass inline-flex h-8 md:h-[34px] px-2.5 sm:px-3 rounded-xl text-[11px] sm:text-xs font-medium items-center gap-1.5 max-w-full min-w-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F43F5E]/60"
+              title="Edit display name"
             >
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0" />
               <span className="max-w-[70px] sm:max-w-[150px] truncate">
@@ -184,6 +185,7 @@ export const Header: React.FC = () => {
                   </>
                 )}
               </span>
+              <ChevronDown className={`w-3 h-3 opacity-60 shrink-0 transition-transform ${isPassOpen ? 'rotate-180' : ''}`} />
             </button>
 
             {isPassOpen && (
@@ -321,9 +323,9 @@ export const Header: React.FC = () => {
           <button
             type="button"
             onClick={toggleTheme}
-            className="w-8 h-8 md:w-[34px] md:h-[34px] bg-black/[0.04] hover:bg-black/[0.08] dark:bg-white/[0.05] dark:hover:bg-white/[0.1] border border-black/10 dark:border-white/10 rounded-lg flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors shrink-0"
-            aria-label={isMounted ? `Switch to ${theme === 'dark' ? 'light' : 'dark'} mode` : 'Toggle theme'}
-            title={isMounted ? `Switch to ${theme === 'dark' ? 'light' : 'dark'} mode` : 'Toggle theme'}
+            className="w-8 h-8 md:w-[34px] md:h-[34px] bg-black/[0.04] hover:bg-black/[0.08] dark:bg-white/[0.05] dark:hover:bg-white/[0.1] border border-[#E7E3ED] dark:border-white/10 rounded-xl flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F43F5E]/60"
+            aria-label="Switch theme"
+            title={isMounted ? `Switch theme (${theme === 'dark' ? 'Dark' : 'Light'})` : 'Switch theme'}
           >
             {isMounted && theme === 'light' ? (
               <Moon className="w-3.5 h-3.5 md:w-4 md:h-4 text-[#7C3AED] transition-transform hover:-rotate-12" />
@@ -337,7 +339,7 @@ export const Header: React.FC = () => {
             <button
               type="button"
               onClick={() => setIsCreateRoomOpen(true)}
-              className="hidden sm:inline-flex h-[32px] md:h-[34px] px-3.5 btn-nocturne-glass font-inter font-medium text-[12px] md:text-[13px] rounded-full items-center justify-center transition-all shrink-0"
+              className="hidden sm:inline-flex h-[32px] md:h-[34px] px-3.5 btn-nocturne-primary font-inter font-medium text-[12px] md:text-[13px] rounded-xl items-center justify-center transition-all shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F43F5E]/60"
             >
               <span>Start a Room</span>
             </button>

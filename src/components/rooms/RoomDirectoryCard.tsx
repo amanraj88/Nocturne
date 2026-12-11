@@ -53,7 +53,7 @@ export const RoomDirectoryCard: React.FC<RoomDirectoryCardProps> = ({
           handleCardSelect();
         }
       }}
-      className="group cursor-pointer w-full max-w-full min-w-0 overflow-hidden box-border rounded-xl bg-white dark:bg-[#13131A] border border-black/[0.08] dark:border-white/[0.08] hover:border-black/15 dark:hover:border-white/20 shadow-[inset_0_1px_0_rgba(255,255,255,0.6),0_4px_16px_rgba(0,0,0,0.05)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_8px_24px_rgba(0,0,0,0.35)] hover:shadow-lg p-5 flex flex-col justify-between transition-all"
+      className="group cursor-pointer w-full max-w-full min-w-0 overflow-hidden box-border rounded-xl bg-[var(--bg-panel)] border border-[#E7E3ED] dark:border-white/10 hover:border-[#D5CFDF] dark:hover:border-white/20 shadow-[inset_0_1px_0_rgba(255,255,255,0.7),0_4px_16px_rgba(17,17,21,0.05)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_8px_24px_rgba(0,0,0,0.35)] hover:shadow-lg p-5 flex flex-col justify-between transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F43F5E]/60"
     >
       <div>
         {/* Status & Category Header */}
@@ -121,6 +121,7 @@ export const RoomDirectoryCard: React.FC<RoomDirectoryCardProps> = ({
                   <circle cx="50" cy="50" r="4" fill="#0E0E13" />
                 </svg>
               </div>
+              <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-black/15" />
             </div>
           </div>
 
@@ -128,11 +129,11 @@ export const RoomDirectoryCard: React.FC<RoomDirectoryCardProps> = ({
             <h3 className="font-syne font-bold text-base text-[var(--text-primary)] truncate">
               {title}
             </h3>
-            <p className="text-xs text-zinc-600 dark:text-[#9B96A9] mt-1 line-clamp-2 leading-relaxed">
+            <p className="text-xs text-zinc-600 dark:text-zinc-300 mt-1 line-clamp-2 leading-relaxed">
               {subtitle}
             </p>
             {eyebrowText ? (
-              <p className="text-xs text-zinc-500 dark:text-[#9B96A9]/80 mt-1.5 truncate font-mono">
+              <p className="text-xs text-zinc-600 dark:text-zinc-300/85 mt-1.5 line-clamp-1 font-mono">
                 {eyebrowText}
               </p>
             ) : null}
@@ -140,9 +141,9 @@ export const RoomDirectoryCard: React.FC<RoomDirectoryCardProps> = ({
         </div>
       </div>
 
-      {/* Aligned Footer: Track/Listener Metadata + Actions + Smoked-Glass Pill CTA */}
+      {/* Aligned Footer: Track/Listener Metadata + Actions + Action CTA */}
       <div className="mt-5 flex items-center justify-between gap-2 min-w-0">
-        <div className="text-xs text-zinc-600 dark:text-[#9B96A9] flex items-center gap-1.5 min-w-0 truncate font-mono">
+        <div className="text-xs text-zinc-600 dark:text-zinc-300 flex items-center gap-1.5 min-w-0 truncate font-mono">
           {isLive && <Users className="w-3.5 h-3.5 shrink-0" />}
           <span className="truncate">{footerMeta}</span>
         </div>
@@ -155,7 +156,7 @@ export const RoomDirectoryCard: React.FC<RoomDirectoryCardProps> = ({
               onSelect();
             }}
             disabled={disabled}
-            className={`${ctaClassName} rounded-full px-4 py-1.5 text-xs font-medium inline-flex items-center justify-center gap-1.5 transition-all disabled:opacity-50 shrink-0 ${
+            className={`${ctaClassName} rounded-xl px-4 py-1.5 text-xs font-medium inline-flex items-center justify-center gap-1.5 transition-all disabled:opacity-50 shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F43F5E]/60 ${
               isCurrentActive ? 'border-emerald-500/40 text-emerald-600 dark:text-emerald-300' : ''
             }`}
           >

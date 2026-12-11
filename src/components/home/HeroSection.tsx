@@ -94,7 +94,7 @@ export const HeroSection: React.FC = () => {
   };
 
   return (
-    <section className="max-w-[1280px] mx-auto px-4 sm:px-6 pt-6 pb-6">
+    <section className="max-w-[1280px] mx-auto px-4 sm:px-6 pt-8 pb-10 sm:pb-12">
       <div className="flex flex-col lg:flex-row items-stretch gap-8 lg:gap-10">
         {/* ============================================================== */}
         {/* Left Zone (lg:w-[58%] flex flex-col justify-center)            */}
@@ -103,17 +103,17 @@ export const HeroSection: React.FC = () => {
           <h1 className="font-syne font-bold text-[28px] sm:text-[42px] lg:text-[44px] tracking-[-0.025em] text-[var(--text-primary)] leading-[1.12]">
             Listen to YouTube together, in real time.
           </h1>
-          <p className="mt-3 text-sm sm:text-base text-[var(--text-muted)] max-w-xl leading-relaxed">
+          <p className="mt-3 text-sm sm:text-base text-zinc-600 dark:text-zinc-300 max-w-xl leading-relaxed">
             Start a room, paste any YouTube link or playlist into the queue, and everyone hears the exact same second.
           </p>
 
           {/* Action Row: Stack full-width on mobile (< sm), inline on desktop */}
-          <div className="mt-5 flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+          <div className="mt-6 flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
             {/* Primary Rose-Glass Button */}
             <button
               type="button"
               onClick={() => setIsCreateRoomOpen(true)}
-              className="btn-nocturne-primary h-11 px-6 w-full sm:w-auto rounded-lg font-medium text-sm inline-flex items-center justify-center transition-all shrink-0"
+              className="btn-nocturne-primary h-11 px-6 w-full sm:w-auto rounded-xl font-semibold text-sm inline-flex items-center justify-center transition-all shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F43F5E]/60"
             >
               <span>Start a Room</span>
             </button>
@@ -121,7 +121,7 @@ export const HeroSection: React.FC = () => {
             {/* Recessed Inline Join Capsule */}
             <form
               onSubmit={handleJoinSubmit}
-              className="h-11 max-sm:h-12 w-full max-sm:w-full sm:flex-1 sm:max-w-md rounded-lg bg-[var(--bg-recessed)] border border-[var(--border-subtle)] transition-all duration-200 focus-within:border-[#F43F5E]/55 focus-within:bg-black/[0.03] dark:focus-within:bg-white/[0.05] focus-within:shadow-[0_0_0_3px_rgba(244,63,94,0.14),0_8px_24px_rgba(0,0,0,0.4)] p-1.5 max-sm:p-1.5 pl-3 flex items-center gap-2"
+              className="h-11 max-sm:h-12 w-full max-sm:w-full sm:flex-1 sm:max-w-md rounded-xl bg-[var(--bg-recessed)] border border-[#E7E3ED] dark:border-white/10 transition-all duration-200 focus-within:border-[#F43F5E]/55 focus-within:bg-black/[0.03] dark:focus-within:bg-white/[0.05] focus-within:shadow-[0_0_0_3px_rgba(244,63,94,0.14),0_8px_24px_rgba(0,0,0,0.4)] p-1.5 max-sm:p-1.5 pl-3 flex items-center gap-2"
             >
               <input
                 type="text"
@@ -132,7 +132,7 @@ export const HeroSection: React.FC = () => {
               />
               <button
                 type="submit"
-                className={`btn-nocturne-glass h-8 px-4 rounded-full text-xs font-medium shrink-0 transition-all ${
+                className={`btn-nocturne-glass h-8 px-4 rounded-xl text-xs font-medium shrink-0 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F43F5E]/60 ${
                   joinInput.trim() ? '!border-[#F43F5E]/50' : ''
                 }`}
               >
@@ -160,7 +160,7 @@ export const HeroSection: React.FC = () => {
         {/* Right Zone (lg:w-[42%]) — Featured Session Spotlight Card     */}
         {/* ============================================================== */}
         <div className="hidden lg:flex lg:w-[42%] items-center">
-          <div className="group w-full rounded-xl bg-white dark:bg-[#13131A] border border-black/[0.08] dark:border-white/[0.08] shadow-[inset_0_1px_0_rgba(255,255,255,0.6),0_4px_16px_rgba(0,0,0,0.05)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_12px_32px_rgba(0,0,0,0.4)] p-5 transition-all">
+          <div className="group w-full rounded-xl bg-[var(--bg-panel)] border border-[#E7E3ED] dark:border-white/10 shadow-[inset_0_1px_0_rgba(255,255,255,0.7),0_4px_16px_rgba(17,17,21,0.05)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_12px_32px_rgba(0,0,0,0.4)] p-5 transition-all">
             {isMounted && spotlightRoom ? (() => {
               const room = spotlightRoom;
               const coverUrl = getLiveRoomCover(room);
@@ -219,6 +219,7 @@ export const HeroSection: React.FC = () => {
                             <circle cx="50" cy="50" r="4" fill="#0E0E13" />
                           </svg>
                         </div>
+                        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-black/15" />
                       </div>
                     </div>
 
@@ -226,10 +227,10 @@ export const HeroSection: React.FC = () => {
                       <h3 className="font-syne font-bold text-lg text-[var(--text-primary)] truncate leading-snug">
                         {formatRoomTitle(room.title, room.slug, room.id)}
                       </h3>
-                      <p className="text-xs text-zinc-600 dark:text-[#9B96A9] mt-1 truncate">
+                      <p className="text-xs text-zinc-600 dark:text-zinc-300 mt-1 truncate">
                         Hosted by {room.host?.name || 'Curator'}
                       </p>
-                      <p className="text-xs font-mono text-zinc-500 dark:text-[#9B96A9]/80 mt-1.5">
+                      <p className="text-xs font-mono text-zinc-600 dark:text-zinc-300/85 mt-1.5">
                         {room.listenerCount > 0 ? `${room.listenerCount} active listeners` : 'Open session'}
                       </p>
                     </div>
@@ -237,7 +238,11 @@ export const HeroSection: React.FC = () => {
 
                   <Link
                     href={`/room/${room.slug}`}
-                    className="btn-nocturne-featured w-full h-10 rounded-full transition-all font-medium text-xs sm:text-sm flex items-center justify-center gap-1.5"
+                    className={`${
+                      currentRoom?.id && (currentRoom.id === room.id || currentRoom.slug === room.slug)
+                        ? 'btn-nocturne-glass border-emerald-500/40'
+                        : 'btn-nocturne-primary'
+                    } w-full h-10 rounded-xl transition-all font-medium text-xs sm:text-sm flex items-center justify-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F43F5E]/60`}
                   >
                     {currentRoom?.id && (currentRoom.id === room.id || currentRoom.slug === room.slug) ? (
                       <>
@@ -284,6 +289,7 @@ export const HeroSection: React.FC = () => {
                         }}
                         className="w-full h-full object-cover scale-[1.35]"
                       />
+                      <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-black/15" />
                     </div>
                   </div>
 
@@ -291,17 +297,17 @@ export const HeroSection: React.FC = () => {
                     <h3 className="font-syne font-bold text-lg text-[var(--text-primary)] truncate leading-snug">
                       {defaultTape.title}
                     </h3>
-                    <p className="text-xs text-zinc-600 dark:text-[#9B96A9] mt-1 truncate">
+                    <p className="text-xs text-zinc-600 dark:text-zinc-300 mt-1 line-clamp-2">
                       {defaultTape.subtitle}
                     </p>
-                    <p className="text-xs font-mono text-zinc-500 dark:text-[#9B96A9]/80 mt-1.5">
+                    <p className="text-xs font-mono text-zinc-600 dark:text-zinc-300/85 mt-1.5">
                       12 tracks · {defaultTape.totalDurationLabel?.match(/\d+m/)?.[0] || '55m'} ({defaultTape.tracks.length} in vault)
                     </p>
                   </div>
                 </div>
 
                 {/* Quiet editorial track preview */}
-                <p className="text-xs text-zinc-600 dark:text-[#9B96A9] truncate leading-relaxed">
+                <p className="text-xs text-zinc-600 dark:text-zinc-300/90 line-clamp-1 leading-relaxed">
                   {defaultTape.tracks.slice(0, 3).map((t) => `${t.title} (${t.artist})`).join('  /  ')}
                 </p>
 
@@ -309,7 +315,7 @@ export const HeroSection: React.FC = () => {
                   type="button"
                   onClick={handleLaunchTape}
                   disabled={isLaunching}
-                  className="btn-nocturne-featured w-full h-10 rounded-full transition-all font-medium text-xs sm:text-sm flex items-center justify-center gap-2 disabled:opacity-50"
+                  className="btn-nocturne-primary w-full h-10 rounded-xl transition-all font-medium text-xs sm:text-sm flex items-center justify-center gap-2 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F43F5E]/60"
                 >
                   {isLaunching ? (
                     <>

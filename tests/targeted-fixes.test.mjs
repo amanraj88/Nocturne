@@ -94,7 +94,7 @@ test('BUG 4: /rooms route renders a complete functional discovery page', () => {
   // Must not be an empty redirect
   assert.match(roomsCode, /export default function RoomsPage/);
   assert.match(roomsCode, /Listening Lounges/);
-  assert.match(roomsCode, /CATEGORIES/);
+  assert.match(roomsCode, /CATEGORIES|MOOD_FILTERS/);
   assert.match(roomsCode, /filteredRooms/);
   assert.match(roomsCode, /setIsCreateRoomOpen/);
 });
@@ -169,7 +169,8 @@ test('DESIGN SYSTEM: 3-tier smoked-glass button system & unified / and /rooms di
   assert.match(css, /color:\s*#F4F2F7 !important/);
 
   assert.match(roomsPage, /btn-nocturne-glass/);
-  assert.match(roomsPage, /All Rooms/);
+  assert.match(roomsPage, /Discover/);
+  assert.match(roomsPage, /MOOD_FILTERS/);
   assert.doesNotMatch(roomsPage, /All Lounges/);
   assert.doesNotMatch(roomsPage, /Open Room/);
   assert.match(cardCode, /STARTER MIX/);
@@ -250,7 +251,7 @@ test('PERSISTENT PUBLIC/PRIVATE ROOMS: schema migration, visibility toggle, publ
   assert.match(roomPage, /Save Room/);
   assert.match(roomPage, /Toggle Room Visibility/);
   assert.match(header, /Listener Pass/);
-  assert.match(roomsPage, /'My Rooms'/);
+  assert.match(roomsPage, /My Rooms/);
   assert.match(roomsPage, /PUBLIC/);
   assert.match(roomsPage, /PRIVATE/);
   assert.match(roomsPage, /!r\.isPrivate && r\.isPublic !== false/);

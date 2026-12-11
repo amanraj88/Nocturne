@@ -130,10 +130,10 @@ export const LiveLoungesGrid: React.FC = () => {
                 key={cat}
                 type="button"
                 onClick={() => setActiveCategory(cat)}
-                className={`h-8 px-3.5 rounded-full text-xs font-medium whitespace-nowrap shrink-0 transition-colors ${
+                className={`px-3.5 py-1.5 rounded-full text-xs font-medium whitespace-nowrap shrink-0 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F43F5E]/60 ${
                   isActive
-                    ? 'bg-black/[0.08] dark:bg-white/[0.1] text-[var(--text-primary)] font-semibold'
-                    : 'bg-transparent text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-black/[0.04] dark:hover:bg-white/[0.05]'
+                    ? 'bg-zinc-900 text-white dark:bg-white dark:text-zinc-900 border border-transparent font-semibold'
+                    : 'bg-transparent border border-zinc-200 dark:border-white/10 text-zinc-600 dark:text-zinc-300 hover:text-[var(--text-primary)] hover:bg-black/[0.04] dark:hover:bg-white/[0.06]'
                 }`}
               >
                 {cat}
@@ -179,7 +179,7 @@ export const LiveLoungesGrid: React.FC = () => {
               ctaLabel="Tune In →"
               activeSessionRole={isCurrentActive ? (isHost ? 'host' : 'listener') : null}
               onSelect={() => void router.push(`/room/${room.slug}`)}
-              ctaClassName="btn-nocturne-glass"
+              ctaClassName="btn-nocturne-primary"
             />
           );
         })}
