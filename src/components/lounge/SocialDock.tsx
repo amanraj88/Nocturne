@@ -32,11 +32,7 @@ const getUserAvatarColor = (name: string): string => {
   return gradients[Math.abs(hash) % gradients.length];
 };
 
-export interface SocialDockProps {
-  onInputFocusChange?: (focused: boolean) => void;
-}
-
-export const SocialDock: React.FC<SocialDockProps> = ({ onInputFocusChange }) => {
+export const SocialDock: React.FC = () => {
   const {
     currentRoom,
     chatMessages,
@@ -462,8 +458,6 @@ export const SocialDock: React.FC<SocialDockProps> = ({ onInputFocusChange }) =>
                   notifyTyping(false);
                 }
               }}
-              onFocus={() => onInputFocusChange?.(true)}
-              onBlur={() => onInputFocusChange?.(false)}
               placeholder="Message room..."
               className="flex-1 bg-transparent border-0 p-0 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:ring-0 focus:outline-none outline-none min-w-0"
             />
