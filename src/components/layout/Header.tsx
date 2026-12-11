@@ -131,10 +131,10 @@ export const Header: React.FC = () => {
             NOCTURNE
           </Link>
 
-          {/* Clean Pill Navigation [ Home | Rooms ] */}
+          {/* Clean Pill Navigation [ Home | Rooms ] (hidden on mobile; handled by MobileBottomNav) */}
           <nav
             aria-label="Main Navigation"
-            className="flex items-center gap-0.5 sm:gap-2 shrink-0"
+            className="hidden md:flex items-center gap-2 shrink-0"
           >
             <Link
               href="/"
@@ -334,12 +334,12 @@ export const Header: React.FC = () => {
             )}
           </button>
 
-          {/* Subtle Secondary Start a Room Button (avoid duplicate above-the-fold CTA on '/') */}
+          {/* Subtle Secondary Start a Room Button (avoid duplicate above-the-fold CTA on '/', hidden on mobile) */}
           {(!isHomeActive || isScrolled) && (
             <button
               type="button"
               onClick={() => setIsCreateRoomOpen(true)}
-              className="hidden sm:inline-flex h-[32px] md:h-[34px] px-3.5 btn-nocturne-primary font-inter font-medium text-[12px] md:text-[13px] rounded-xl items-center justify-center transition-all shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F43F5E]/60"
+              className="hidden md:inline-flex h-[34px] px-3.5 btn-nocturne-primary font-inter font-medium text-[13px] rounded-xl items-center justify-center transition-all shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F43F5E]/60"
             >
               <span>Start a Room</span>
             </button>

@@ -10,7 +10,7 @@ export default function Home() {
       <Head>
         <title>NOCTURNE — Listen to YouTube together</title>
       </Head>
-      <div className="flex flex-col min-h-full">
+      <div className="flex flex-col min-h-full pb-24 md:pb-0">
         <HeroSection />
         <LiveLoungesGrid />
         <Footer />

@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/router';
+import { Loader2, ArrowRight } from 'lucide-react';
 import { useLounge } from '@/context/LoungeContext';
 import { Room } from '@/types';
 import { STARTER_TAPES, StarterTape, TapeMood } from '@/data/starterTapes';
@@ -112,17 +114,24 @@ export const LiveLoungesGrid: React.FC = () => {
   };
 
   return (
-    <section id="explore" className="w-full max-w-[1280px] max-w-full min-w-0 mx-auto px-4 sm:px-6 py-6">
+    <section id="explore" className="w-full max-w-[1280px] max-w-full min-w-0 mx-auto px-4 sm:px-6 py-4 md:py-6">
       {/* Header & Filter Chips Row */}
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-3 border-b border-[var(--border-subtle)] w-full max-w-full min-w-0">
-        <div>
-          <h2 className="font-syne font-bold text-xl text-[var(--text-primary)]">
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-3 md:gap-4 pb-3 border-b border-[var(--border-subtle)] w-full max-w-full min-w-0">
+        <div className="flex items-center justify-between gap-3">
+          <h2 className="font-syne font-bold text-lg md:text-xl text-[var(--text-primary)]">
             Rooms
           </h2>
+          <Link
+            href="/rooms"
+            className="md:hidden text-xs font-medium text-[#F43F5E] inline-flex items-center gap-1 shrink-0 active:scale-95 transition-transform"
+          >
+            <span>See all</span>
+            <ArrowRight className="w-3.5 h-3.5" />
+          </Link>
         </div>
 
         {/* De-boxed Category Filter Pills */}
-        <div className="flex flex-nowrap items-center gap-1.5 w-full max-w-full min-w-0 overflow-x-auto pb-1 pr-4 no-scrollbar [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none] touch-pan-x">
+        <div className="flex flex-nowrap items-center gap-1.5 -mx-4 px-4 md:mx-0 md:px-0 w-[calc(100%+2rem)] md:w-auto max-w-none md:max-w-full min-w-0 overflow-x-auto pb-1 pr-4 no-scrollbar touch-pan-x">
           {CATEGORIES.map((cat) => {
             const isActive = activeCategory === cat;
             return (
@@ -159,8 +168,92 @@ export const LiveLoungesGrid: React.FC = () => {
         </div>
       )}
 
-      {/* 3-Column Responsive Card Grid */}
-      <div className="mt-5 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 w-full max-w-full min-w-0">
+      {/* Mobile Horizontal Carousels (< md) */}
+      <div className="md:hidden mt-4 space-y-5">
+        {filteredLiveRooms.length > 0 && (
+          <div>
+            <p className="text-[11px] font-mono uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-2">
+              Live Now
+            </p>
+            <div className="flex overflow-x-auto gap-2.5 -mx-4 px-4 pb-1 no-scrollbar touch-pan-x">
+              {filteredLiveRooms.map((room) => (
+                <button
+                  key={room.id}
+                  type="button"
+                  onClick={() => void router.push(`/room/${room.slug}`)}
+                  className="shrink-0 rounded-full bg-[var(--bg-panel)] border border-[#E7E3ED] dark:border-white/10 px-3.5 py-2 inline-flex items-center gap-2 text-xs font-medium text-[var(--text-primary)] active:scale-95 transition-transform shadow-xs"
+                >
+                  <span className="w-2 h-2 rounded-full bg-[#10B981] animate-pulse shrink-0" />
+                  <span className="max-w-[140px] truncate font-semibold">
+                    {formatRoomTitle(room.title, room.slug, room.id)}
+                  </span>
+                  <span className="text-[11px] font-mono text-zinc-500 dark:text-zinc-400">
+                    {room.listenerCount}
+                  </span>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
+        <div className="flex overflow-x-auto snap-x snap-mandatory gap-3.5 -mx-4 px-4 pb-2 no-scrollbar touch-pan-x">
+          {visibleTapes.map((tape) => {
+            const isCurrentTapeActive = Boolean(
+              currentRoom?.id &&
+                (currentRoom.slug === tape.id ||
+                  currentRoom.title?.trim().toLowerCase() === tape.title.trim().toLowerCase())
+            );
+            const isLoadingThis = launchingTapeId === tape.id;
+            const cover =
+              tape.tracks[0]?.thumbnailUrl || 'https://i.ytimg.com/vi/A7ZxRs45tTg/hqdefault.jpg';
+
+            return (
+              <button
+                key={tape.id}
+                type="button"
+                disabled={Boolean(launchingTapeId)}
+                onClick={() => {
+                  if (isCurrentTapeActive && currentRoom?.slug) {
+                    void router.push(`/room/${currentRoom.slug}`);
+                  } else {
+                    void handleLaunchTape(tape);
+                  }
+                }}
+                className="w-[172px] shrink-0 snap-start text-left rounded-2xl bg-[var(--bg-panel)] border border-[#E7E3ED] dark:border-white/10 p-2.5 active:scale-[0.97] transition-transform disabled:opacity-60 shadow-xs"
+              >
+                <div className="relative aspect-square w-full rounded-xl overflow-hidden bg-[#181624]">
+                  <img
+                    src={cover}
+                    alt={tape.title}
+                    className="w-full h-full object-cover scale-[1.2]"
+                  />
+                  <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/55 via-transparent to-black/15" />
+                  <span className="absolute top-2 left-2 px-2 py-0.5 rounded-full text-[10px] font-medium bg-black/60 backdrop-blur-md text-white border border-white/10">
+                    {tape.mood}
+                  </span>
+                  {isLoadingThis && (
+                    <div className="absolute inset-0 bg-black/50 flex items-center justify-center">
+                      <Loader2 className="w-5 h-5 text-white animate-spin" />
+                    </div>
+                  )}
+                </div>
+                <h3 className="font-syne font-bold text-sm text-[var(--text-primary)] truncate mt-2.5">
+                  {tape.title}
+                </h3>
+                <p className="text-xs text-zinc-600 dark:text-zinc-300 truncate mt-0.5">
+                  {tape.subtitle}
+                </p>
+                <p className="text-[11px] font-mono text-[var(--text-muted)] mt-1">
+                  12 tracks · {tape.totalDurationLabel?.match(/\d+m/)?.[0] || '52m'}
+                </p>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Desktop 3-Column Responsive Card Grid (md+) */}
+      <div className="hidden md:grid mt-5 grid-cols-2 lg:grid-cols-3 gap-5 w-full max-w-full min-w-0">
         {filteredLiveRooms.map((room) => {
           const isCurrentActive = Boolean(
             currentRoom?.id && (currentRoom.id === room.id || currentRoom.slug === room.slug)

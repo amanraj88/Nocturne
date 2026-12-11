@@ -5,7 +5,7 @@ import { useLounge } from '@/context/LoungeContext';
 import { Room } from '@/types';
 import { STARTER_TAPES, StarterTape, TapeMood } from '@/data/starterTapes';
 import { formatRoomTitle } from '@/lib/utils';
-import { Search, RefreshCw, AlertCircle, Bookmark, Plus, Link as LinkIcon, Check, Trash2 } from 'lucide-react';
+import { Search, RefreshCw, AlertCircle, Bookmark, Plus, Link as LinkIcon, Check, Trash2, Loader2, Disc } from 'lucide-react';
 import { Footer } from '@/components/layout/Footer';
 import { RoomDirectoryCard } from '@/components/rooms/RoomDirectoryCard';
 
@@ -83,7 +83,7 @@ export default function RoomsPage() {
   };
 
   useEffect(() => {
-    if (router.query.tab === 'my') {
+    if (router.query.tab === 'my' || router.query.tab === 'my-rooms') {
       setActiveTab('my');
     } else if (router.query.tab === 'discover') {
       setActiveTab('discover');
@@ -204,10 +204,10 @@ export default function RoomsPage() {
         />
       </Head>
 
-      <div className="w-full min-h-screen flex flex-col justify-between">
+      <div className="w-full min-h-[100dvh] pb-24 md:pb-0 flex flex-col justify-between">
         <main className="flex-1">
           {/* Directory Header Stage */}
-          <section className="border-b border-[var(--border-subtle)] bg-[var(--bg-canvas)] py-7 sm:py-9 transition-colors">
+          <section className="border-b border-[var(--border-subtle)] bg-[var(--bg-canvas)]/95 backdrop-blur-xl py-5 sm:py-9 transition-colors">
             <div className="max-w-[1280px] mx-auto px-4 sm:px-6">
               <div>
                 <h1 className="font-syne font-bold text-2xl sm:text-4xl text-[var(--text-primary)] tracking-[-0.025em]">
@@ -279,8 +279,8 @@ export default function RoomsPage() {
                 </div>
               </div>
 
-              {/* Row 2: Mood/Vibe Filter Chips */}
-              <div className="mt-3 flex flex-nowrap items-center gap-2 w-full max-w-full min-w-0 overflow-x-auto pb-1 pr-4 no-scrollbar [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none] touch-pan-x">
+              {/* Row 2: Mood/Vibe Filter Chips (single-line horizontal scroll on mobile) */}
+              <div className="mt-3 flex flex-nowrap items-center gap-2 -mx-4 px-4 w-[calc(100%+2rem)] md:mx-0 md:px-0 md:w-full max-w-none md:max-w-full min-w-0 overflow-x-auto pb-1 pr-4 no-scrollbar touch-pan-x">
                 {MOOD_FILTERS.map((mood) => {
                   const isActive = activeMood === mood;
                   return (
@@ -417,8 +417,91 @@ export default function RoomsPage() {
                   </button>
                 </div>
               ) : (
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 w-full max-w-full min-w-0">
-                  {filteredSavedRooms.map((entry) => {
+                <>
+                  {/* Mobile Compact Saved Room Rows (< md) */}
+                  <div className="md:hidden space-y-2.5">
+                    {filteredSavedRooms.map((entry) => {
+                      const liveMatch = rooms.find((r) => r.slug === entry.slug || r.id === entry.id);
+                      const isMinimizedHere = Boolean(
+                        currentRoom?.id && (currentRoom.id === entry.id || currentRoom.slug === entry.slug)
+                      );
+                      const cover = entry.coverUrl || (liveMatch ? getLiveRoomCover(liveMatch) : null);
+                      const isCopiedThis = copiedSlug === entry.slug;
+                      return (
+                        <div
+                          key={entry.slug}
+                          role="button"
+                          tabIndex={0}
+                          onClick={() =>
+                            void router.push(
+                              `/room/${entry.slug}${entry.mood ? `?mood=${encodeURIComponent(entry.mood)}` : ''}`
+                            )
+                          }
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter' || e.key === ' ') {
+                              e.preventDefault();
+                              void router.push(
+                                `/room/${entry.slug}${entry.mood ? `?mood=${encodeURIComponent(entry.mood)}` : ''}`
+                              );
+                            }
+                          }}
+                          className="rounded-2xl bg-[var(--bg-panel)] border border-[#E7E3ED] dark:border-white/10 p-3 flex items-center gap-3 active:scale-[0.99] transition-transform cursor-pointer"
+                        >
+                          <div className="relative w-14 h-14 rounded-xl overflow-hidden bg-[#181624] border border-black/10 dark:border-white/10 shrink-0">
+                            {cover ? (
+                              <img src={cover} alt={entry.title} className="w-full h-full object-cover scale-[1.25]" />
+                            ) : (
+                              <div className="w-full h-full flex items-center justify-center bg-[#0E0E13]">
+                                <Disc className="w-6 h-6 text-[#8B5CF6]" />
+                              </div>
+                            )}
+                            <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-black/15" />
+                          </div>
+                          <div className="flex-1 min-w-0">
+                            <div className="flex items-center gap-1.5 text-[10px] font-mono text-[var(--text-muted)]">
+                              {(liveMatch || isMinimizedHere) && (
+                                <span className="w-1.5 h-1.5 rounded-full bg-[#10B981] animate-pulse shrink-0" />
+                              )}
+                              <span>{entry.isPublic ? 'PUBLIC' : 'PRIVATE'}</span>
+                              <span>·</span>
+                              <span>{entry.trackCount} {entry.trackCount === 1 ? 'track' : 'tracks'}</span>
+                            </div>
+                            <h3 className="font-syne font-bold text-sm text-[var(--text-primary)] truncate mt-0.5">
+                              {formatRoomTitle(entry.title, entry.slug, entry.id)}
+                            </h3>
+                          </div>
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                void handleCopySavedRoomLink(entry.slug);
+                              }}
+                              className="btn-nocturne-glass h-8 w-8 rounded-xl inline-flex items-center justify-center text-[var(--text-muted)]"
+                              aria-label={`Copy Link for ${entry.title}`}
+                            >
+                              {isCopiedThis ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <LinkIcon className="w-3.5 h-3.5" />}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                unsaveRoom(entry.id || entry.slug);
+                              }}
+                              className="btn-nocturne-glass h-8 w-8 rounded-xl inline-flex items-center justify-center text-[var(--text-muted)] hover:text-rose-400"
+                              aria-label={`Remove ${entry.title}`}
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+
+                  {/* Desktop My Rooms Grid (md+) */}
+                  <div className="hidden md:grid grid-cols-2 lg:grid-cols-3 gap-5 w-full max-w-full min-w-0">
+                    {filteredSavedRooms.map((entry) => {
                     const liveMatch = rooms.find((r) => r.slug === entry.slug || r.id === entry.id);
                     const isMinimizedHere = Boolean(
                       currentRoom?.id && (currentRoom.id === entry.id || currentRoom.slug === entry.slug)
@@ -506,12 +589,127 @@ export default function RoomsPage() {
                       />
                     );
                   })}
-                </div>
+                  </div>
+                </>
               )
             )}
 
             {!loading && !error && activeTab !== 'my' && (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 w-full max-w-full min-w-0">
+              <>
+                {/* Mobile High-Density Live Rows + 2-Column Square Starter Grid (< md) */}
+                <div className="md:hidden space-y-5">
+                  {filteredRooms.length > 0 && (
+                    <div className="space-y-2.5">
+                      {filteredRooms.map((room) => {
+                        const isMinimizedHere = Boolean(
+                          currentRoom?.id && (currentRoom.id === room.id || currentRoom.slug === room.slug)
+                        );
+                        const cover = getLiveRoomCover(room);
+                        return (
+                          <div
+                            key={room.id}
+                            role="button"
+                            tabIndex={0}
+                            onClick={() => void router.push(`/room/${room.slug}`)}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter' || e.key === ' ') {
+                                e.preventDefault();
+                                void router.push(`/room/${room.slug}`);
+                              }
+                            }}
+                            className="rounded-2xl bg-[var(--bg-panel)] border border-[#E7E3ED] dark:border-white/10 p-3 flex items-center gap-3 active:scale-[0.99] transition-transform cursor-pointer"
+                          >
+                            <div className="relative w-14 h-14 rounded-xl overflow-hidden bg-[#181624] border border-black/10 dark:border-white/10 shrink-0">
+                              {cover ? (
+                                <img src={cover} alt={room.title} className="w-full h-full object-cover scale-[1.25]" />
+                              ) : (
+                                <div className="w-full h-full flex items-center justify-center bg-[#0E0E13]">
+                                  <Disc className="w-6 h-6 text-[#8B5CF6]" />
+                                </div>
+                              )}
+                              <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-black/15" />
+                            </div>
+                            <div className="flex-1 min-w-0">
+                              <div className="flex items-center gap-1.5 text-[10px] font-mono text-[#10B981]">
+                                <span className="w-1.5 h-1.5 rounded-full bg-[#10B981] animate-pulse shrink-0" />
+                                <span>{room.listenerCount > 0 ? `LIVE · ${room.listenerCount} listening` : 'LIVE ROOM'}</span>
+                              </div>
+                              <h3 className="font-syne font-bold text-sm text-[var(--text-primary)] truncate mt-0.5">
+                                {formatRoomTitle(room.title, room.slug, room.id)}
+                              </h3>
+                              <p className="text-xs text-zinc-600 dark:text-zinc-300 truncate">
+                                Hosted by {room.host?.name || 'Curator'}
+                              </p>
+                            </div>
+                            <span className={`${isMinimizedHere ? 'btn-nocturne-glass border-emerald-500/40' : 'btn-nocturne-primary'} h-8 px-3 rounded-xl text-xs font-medium inline-flex items-center justify-center shrink-0`}>
+                              {isMinimizedHere ? 'Return' : 'Tune In'}
+                            </span>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+
+                  {filteredTapes.length > 0 && (
+                    <div className="grid grid-cols-2 gap-3">
+                      {filteredTapes.map((tape) => {
+                        const isMinimizedHere = Boolean(
+                          currentRoom?.id &&
+                            (currentRoom.slug === tape.id ||
+                              currentRoom.title?.trim().toLowerCase() === tape.title.trim().toLowerCase())
+                        );
+                        const isLoadingThis = launchingTapeId === tape.id;
+                        const cover =
+                          tape.tracks[0]?.thumbnailUrl || 'https://i.ytimg.com/vi/A7ZxRs45tTg/hqdefault.jpg';
+
+                        return (
+                          <button
+                            key={tape.id}
+                            type="button"
+                            disabled={Boolean(launchingTapeId)}
+                            onClick={() => {
+                              if (isMinimizedHere && currentRoom?.slug) {
+                                void router.push(`/room/${currentRoom.slug}`);
+                              } else {
+                                void handleLaunchTape(tape);
+                              }
+                            }}
+                            className="text-left rounded-2xl bg-[var(--bg-panel)] border border-[#E7E3ED] dark:border-white/10 p-2.5 active:scale-[0.97] transition-transform disabled:opacity-60 shadow-xs"
+                          >
+                            <div className="relative aspect-square w-full rounded-xl overflow-hidden bg-[#181624]">
+                              <img
+                                src={cover}
+                                alt={tape.title}
+                                className="w-full h-full object-cover scale-[1.2]"
+                              />
+                              <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/55 via-transparent to-black/15" />
+                              <span className="absolute top-2 right-2 px-2 py-0.5 rounded-full text-[10px] font-medium bg-black/60 backdrop-blur-md text-white border border-white/10">
+                                {tape.mood}
+                              </span>
+                              {isLoadingThis && (
+                                <div className="absolute inset-0 bg-black/50 flex items-center justify-center">
+                                  <Loader2 className="w-5 h-5 text-white animate-spin" />
+                                </div>
+                              )}
+                            </div>
+                            <h3 className="font-syne font-bold text-sm text-[var(--text-primary)] line-clamp-1 mt-2">
+                              {tape.title}
+                            </h3>
+                            <p className="text-xs text-zinc-600 dark:text-zinc-300 line-clamp-1 mt-0.5">
+                              {tape.subtitle}
+                            </p>
+                            <p className="text-[11px] font-mono text-[var(--text-muted)] mt-1">
+                              12 tracks · {tape.totalDurationLabel?.match(/\d+m/)?.[0] || '52m'}
+                            </p>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+
+                {/* Desktop 3-Column Directory Grid (md+) */}
+                <div className="hidden md:grid grid-cols-2 lg:grid-cols-3 gap-5 w-full max-w-full min-w-0">
                 {filteredRooms.map((room) => {
                   const isMinimizedHere = Boolean(
                     currentRoom?.id && (currentRoom.id === room.id || currentRoom.slug === room.slug)
@@ -566,7 +764,8 @@ export default function RoomsPage() {
                     />
                   );
                 })}
-              </div>
+                </div>
+              </>
             )}
           </div>
         </main>
