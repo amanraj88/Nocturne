@@ -433,7 +433,7 @@ export const VinylStage: React.FC<VinylStageProps> = ({
 
       setIsAutoplayMutedFallback(true);
       setShowTapToUnmute(true);
-    }, 900);
+    }, 2500);
 
     autoplayUnblockedPromptTimerRef.current = setTimeout(() => {
       const player = ytPlayerInstanceRef.current;
@@ -442,7 +442,7 @@ export const VinylStage: React.FC<VinylStageProps> = ({
       if (liveState === -1 || liveState === 2 || liveState === 5) {
         setShowTapToUnmute(true);
       }
-    }, 1400);
+    }, 2800);
 
     return () => {
       if (autoplayMuteFallbackTimerRef.current) {
@@ -775,6 +775,12 @@ export const VinylStage: React.FC<VinylStageProps> = ({
                 setYouTubePlaybackBlockedRef.current(false);
                 const player = event.target || ytPlayerInstanceRef.current;
                 try {
+                  if (typeof player?.isMuted === 'function' && !player.isMuted()) {
+                    setIsAutoplayMutedFallback(false);
+                    setShowTapToUnmute(false);
+                  }
+                } catch {}
+                try {
                   player?.setPlaybackRate?.(playbackRateRef.current);
                   const liveQuality = player?.getPlaybackQuality?.();
                   if (liveQuality) {
@@ -882,10 +888,8 @@ export const VinylStage: React.FC<VinylStageProps> = ({
                   }
                 }
               } else if (state === window.YT.PlayerState.PAUSED) {
-                const currentTime = event.target.getCurrentTime?.() || 0;
-                if (isPlayingRef.current && currentTime <= 0.5) {
-                  setYouTubePlaybackBlockedRef.current(true);
-                }
+                // Do not flash "Autoplay blocked" on transient PAUSED events during track cue/load;
+                // the 2500ms autoplay watchdog handles genuine stalls.
                 syncYouTubePlaybackStateRef.current(false);
               } else if (state === window.YT.PlayerState.ENDED) {
                 let targetVideoId = '';

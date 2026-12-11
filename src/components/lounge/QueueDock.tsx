@@ -1132,33 +1132,32 @@ export const QueueDock: React.FC<{ embeddedMobileTab?: boolean }> = ({ embeddedM
         return;
       }
 
-      let title = 'YouTube Track';
-      let artist = 'YouTube Broadcast';
-      let thumbnail = videoId ? `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg` : '';
-      let durationSeconds = 0;
-
-      if (res.ok && info && info.valid !== false) {
-        title = info.title || title;
-        artist = info.artist || artist;
-        thumbnail = info.thumbnail || thumbnail;
-        durationSeconds = info.durationSeconds || 0;
-      } else if (res.status === 400 || (info && info.valid === false && res.status !== 503)) {
-        setInputError(info?.error || 'Could not resolve YouTube video info.');
+      if (isPlaylistUrl && (!info || !info.isPlaylist)) {
+        setInputError(info?.error || 'Could not load playlist tracks. Paste a valid YouTube playlist or video URL.');
         setIsAddingUrl(false);
         return;
       }
 
-      if (!info) {
-        info = { durationSeconds: 0 };
+      if (!res.ok || !info || info.valid === false) {
+        setInputError(info?.error || 'Could not resolve YouTube video info. Check the URL or search by name.');
+        setIsAddingUrl(false);
+        return;
+      }
+
+      const resolvedVideoId = (info.videoId || videoId || '').trim();
+      if (!resolvedVideoId) {
+        setInputError('Could not find a valid YouTube video ID.');
+        setIsAddingUrl(false);
+        return;
       }
 
       const didAdd = await addTrackToQueue({
-        title: title || 'YouTube Track',
-        artist: artist || 'YouTube Broadcast',
-        youtubeId: (info && info.videoId) || videoId || '',
+        title: info.title || 'YouTube Track',
+        artist: info.artist || 'YouTube Broadcast',
+        youtubeId: resolvedVideoId,
         durationSeconds: info.durationSeconds || 0,
         artworkId: currentRoom?.artworkId || 'noc-01',
-        albumArt: thumbnail || `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`,
+        albumArt: info.thumbnail || `https://i.ytimg.com/vi/${resolvedVideoId}/hqdefault.jpg`,
         sourceType: 'youtube',
       });
 
@@ -1328,7 +1327,7 @@ export const QueueDock: React.FC<{ embeddedMobileTab?: boolean }> = ({ embeddedM
               )}
               <button
                 type="submit"
-                disabled={isAddingUrl || isSearching || Boolean(importProgress?.active) || !youtubeInputUrl.trim()}
+                disabled={isAddingUrl || isSearching || isFetchingPlaylist || Boolean(importProgress?.active) || !youtubeInputUrl.trim()}
                 className="h-7 px-3 rounded-md bg-[#8B5CF6] hover:bg-[#7C3AED] disabled:opacity-40 text-white text-xs font-medium shrink-0 flex items-center gap-1 transition-colors"
                 title="Add YouTube URL"
               >
