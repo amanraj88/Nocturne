@@ -734,14 +734,14 @@ a,
 
 /* Mobile Floating Bottom Dock Surface (Dark Obsidian Default + Light Ceramic) */
 .nocturne-bottom-dock {
-  background-color: rgba(11, 11, 16, 0.95);
+  background-color: #0B0B10;
   border-top: 1px solid rgba(255, 255, 255, 0.08);
   box-shadow: 0 -10px 36px rgba(0, 0, 0, 0.55);
 }
 
 html.light .nocturne-bottom-dock,
 [data-theme='light'] .nocturne-bottom-dock {
-  background-color: rgba(255, 255, 255, 0.95);
+  background-color: #FFFFFF;
   border-top: 1px solid #E7E3ED;
   box-shadow: 0 -8px 30px rgba(17, 17, 21, 0.08);
 }

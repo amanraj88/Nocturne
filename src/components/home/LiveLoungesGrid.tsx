@@ -114,7 +114,7 @@ export const LiveLoungesGrid: React.FC = () => {
   };
 
   return (
-    <section id="explore" className="w-full max-w-[1280px] max-w-full min-w-0 mx-auto px-4 sm:px-6 py-4 md:py-6">
+    <section id="explore" className="w-full max-w-[1280px] max-w-full min-w-0 mx-auto px-4 sm:px-6 pt-3 pb-4 md:py-6">
       {/* Header & Filter Chips Row */}
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-3 md:gap-4 pb-3 border-b border-[var(--border-subtle)] w-full max-w-full min-w-0">
         <div className="flex items-center justify-between gap-3">
@@ -131,7 +131,7 @@ export const LiveLoungesGrid: React.FC = () => {
         </div>
 
         {/* De-boxed Category Filter Pills */}
-        <div className="flex flex-nowrap items-center gap-1.5 -mx-4 px-4 md:mx-0 md:px-0 w-[calc(100%+2rem)] md:w-auto max-w-none md:max-w-full min-w-0 overflow-x-auto overscroll-x-contain pb-1 pr-6 no-scrollbar touch-pan-x [mask-image:linear-gradient(to_right,black_88%,transparent)] md:[mask-image:none]">
+        <div className="flex flex-nowrap items-center gap-1.5 -mx-4 px-4 md:mx-0 md:px-0 w-[calc(100%+2rem)] md:w-auto max-w-none md:max-w-full min-w-0 overflow-x-auto overscroll-x-contain pb-1 pr-6 no-scrollbar touch-pan-x">
           {CATEGORIES.map((cat) => {
             const isActive = activeCategory === cat;
             return (
@@ -228,7 +228,7 @@ export const LiveLoungesGrid: React.FC = () => {
                     className="w-full h-full object-cover scale-[1.2]"
                   />
                   <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/75 via-black/15 to-transparent" />
-                  <span className="absolute top-2 left-2 px-2 py-0.5 rounded-full text-[10px] font-medium bg-black/55 backdrop-blur-md text-white border border-white/10">
+                  <span className="absolute top-2 left-2 px-2 py-0.5 rounded-full text-[10px] font-medium bg-black/75 text-white border border-white/10">
                     {tape.mood}
                   </span>
                   {isLoadingThis && (
