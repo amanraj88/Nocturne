@@ -95,6 +95,25 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
       // The visitor-scoped client applies the room RLS policies to every read.
       // Fetch related records in parallel (+ server clock to cancel DB-vs-client clock skew)
+      // Purge expired (>15m) chat messages and resolve caller's first_joined_at visibility cutoff
+      const nowMs = Date.now();
+      const fifteenMinutesAgoMs = nowMs - 15 * 60 * 1000;
+      let callerId: string | null = null;
+      let firstJoinedAtMs: number = nowMs;
+
+      if (bearerToken && typeof client.auth?.getUser === 'function') {
+        try {
+          const { data: userRes } = await client.auth.getUser();
+          callerId = userRes?.user?.id || null;
+        } catch {}
+      }
+
+      if (typeof (client as any).rpc === 'function') {
+        try {
+          await (client as any).rpc('purge_expired_chat_messages', { p_room_id: dbRoom.id });
+        } catch {}
+      }
+
       const [tracksRes, playbackRes, chatRes, pgNowRes] = await Promise.all([
         client.from('tracks').select('*').eq('room_id', dbRoom.id).order('position', { ascending: true }),
         client.from('room_playback').select('*').eq('room_id', dbRoom.id).maybeSingle(),
@@ -139,7 +158,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         const cutoffIso = new Date(Date.now() - 75 * 1000).toISOString();
         const { data: memberRows, count } = await client
           .from('room_memberships')
-          .select('user_id, display_name, role, joined_at, last_seen', { count: 'exact' })
+          .select('user_id, display_name, role, joined_at, first_joined_at, last_seen', { count: 'exact' })
           .eq('room_id', dbRoom.id)
           .eq('is_active', true)
           .gte('last_seen', cutoffIso)
@@ -186,7 +205,34 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
           playback.lastUpdatedTimestamp = Date.now() - elapsedMs;
         }
       }
-      const chatMessages = (chatRes.data || []).slice().reverse().map(mapDbChatToChat);
+      if (callerId && callerId === dbRoom.host_id) {
+        const roomCreatedMs = dbRoom.created_at ? new Date(dbRoom.created_at).getTime() : fifteenMinutesAgoMs;
+        firstJoinedAtMs = Math.max(fifteenMinutesAgoMs, Number.isFinite(roomCreatedMs) ? roomCreatedMs : fifteenMinutesAgoMs);
+      } else if (callerId) {
+        try {
+          const { data: selfMembership } = await client
+            .from('room_memberships')
+            .select('first_joined_at, joined_at')
+            .eq('room_id', dbRoom.id)
+            .eq('user_id', callerId)
+            .maybeSingle();
+          const rawFirst = selfMembership?.first_joined_at || selfMembership?.joined_at;
+          if (rawFirst) {
+            const parsed = new Date(rawFirst).getTime();
+            if (Number.isFinite(parsed)) {
+              firstJoinedAtMs = parsed;
+            }
+          }
+        } catch {}
+      }
+
+      const chatCutoffMs = Math.max(fifteenMinutesAgoMs, firstJoinedAtMs);
+      const chatMessages = (chatRes.data || [])
+        .filter((row: any) => {
+          const createdMs = row?.created_at ? new Date(row.created_at).getTime() : NaN;
+          return Number.isFinite(createdMs) ? createdMs >= chatCutoffMs : true;
+        })
+        .slice().reverse().map(mapDbChatToChat);
 
       return res.status(200).json({
         room,
@@ -194,6 +240,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         playback,
         participants,
         chatMessages,
+        firstJoinedAt: new Date(firstJoinedAtMs).toISOString(),
         wasDormant,
       });
     } catch (err: any) {
