@@ -201,6 +201,11 @@ export const SocialDock: React.FC = () => {
           keyboardBottom > 80 ? 'max-lg:pb-[120px]' : ''
         }`}
       >
+        <div className="flex justify-center pt-0.5 pb-1">
+          <span className="text-[10px] font-mono text-[var(--text-muted)]/75 tracking-wide">
+            Messages auto-delete after 15m
+          </span>
+        </div>
         {sortedMessages.length === 0 ? (
           <div className="h-full flex flex-col items-center justify-center py-10 px-4 text-center">
             <MessageSquare className="w-8 h-8 text-[var(--text-muted)]/50 mx-auto mb-2" />

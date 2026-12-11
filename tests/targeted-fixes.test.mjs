@@ -1137,3 +1137,29 @@ test('HOST LEAVE: no stale host in People, no auto-pause broadcast, & clean host
   assert.match(migration, /CREATE OR REPLACE FUNCTION public\.leave_room_membership/);
   assert.match(migration, /CREATE OR REPLACE FUNCTION public\.claim_abandoned_host/);
 });
+
+test('EPHEMERAL CHAT: 15-minute auto-deletion, first_joined_at visibility gate, & live pruning', () => {
+  const migration = readFileSync('supabase/migrations/20261216_ephemeral_chat_15m.sql', 'utf8');
+  const stateApi = readFileSync('src/pages/api/rooms/[id]/state.ts', 'utf8');
+  const lounge = readFileSync('src/context/LoungeContext.tsx', 'utf8');
+  const socialDock = readFileSync('src/components/lounge/SocialDock.tsx', 'utf8');
+
+  // 1. DB migration adds first_joined_at, purge_expired_chat_messages, and enforces RLS gate
+  assert.match(migration, /ADD COLUMN IF NOT EXISTS first_joined_at timestamptz/);
+  assert.match(migration, /purge_expired_chat_messages/);
+  assert.match(migration, /INTERVAL '15 minutes'/);
+  assert.match(migration, /created_at >= rm\.first_joined_at/);
+
+  // 2. State API purges expired messages, resolves firstJoinedAt, and filters chatMessages
+  assert.match(stateApi, /purge_expired_chat_messages/);
+  assert.match(stateApi, /first_joined_at/);
+  assert.match(stateApi, /firstJoinedAt:/);
+
+  // 3. LoungeContext enforces 15m TTL + firstJoinedAt cutoff + 15s pruning timer
+  assert.match(lounge, /currentUserFirstJoinedAtRef/);
+  assert.match(lounge, /CHAT_TTL_MS = 15 \* 60 \* 1000/);
+  assert.match(lounge, /15_000/);
+
+  // 4. SocialDock displays subtle ephemeral notice
+  assert.match(socialDock, /Messages auto-delete after 15m/);
+});

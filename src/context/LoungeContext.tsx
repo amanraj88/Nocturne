@@ -611,6 +611,7 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   const promotedRolesRef = useRef<Map<string, 'cohost' | 'admin'>>(new Map());
   const suppressPlaybackBroadcastRef = useRef<boolean>(false);
   const hostAbsenceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const currentUserFirstJoinedAtRef = useRef<number | null>(null);
   const pendingDeltaTargetRef = useRef<{ target: number; expiresAt: number } | null>(null);
   const deltaDebounceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const playbackSyncChainRef = useRef<Promise<void>>(Promise.resolve());
@@ -679,11 +680,22 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       }
     }
 
-    const withOrder = Array.from(byId.values()).map((msg, idx) => {
-      const raw = msg.createdAt || msg.timestamp;
-      const parsed = raw ? new Date(raw).getTime() : NaN;
-      return { msg, idx, ts: Number.isFinite(parsed) ? parsed : idx };
-    });
+    const nowMs = Date.now();
+    const CHAT_TTL_MS = 15 * 60 * 1000;
+    const firstJoinedCutoff = currentUserFirstJoinedAtRef.current;
+
+    const withOrder = Array.from(byId.values())
+      .map((msg, idx) => {
+        const raw = msg.createdAt || msg.timestamp;
+        const parsed = raw ? new Date(raw).getTime() : NaN;
+        const ts = Number.isFinite(parsed) ? parsed : nowMs;
+        return { msg, idx, ts };
+      })
+      .filter((entry) => {
+        if (nowMs - entry.ts > CHAT_TTL_MS) return false;
+        if (firstJoinedCutoff !== null && entry.ts < firstJoinedCutoff - 2000) return false;
+        return true;
+      });
     withOrder.sort((a, b) => (a.ts !== b.ts ? a.ts - b.ts : a.idx - b.idx));
 
     // Deduplicate identical system notices (e.g. "Aman is now a Listener" from DB + local) within 15s
@@ -4719,6 +4731,7 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       if (!isAlreadyActive) {
         cleanupPreviousRoomBeforeSwitch(slugOrId);
         promotedRolesRef.current.clear();
+        currentUserFirstJoinedAtRef.current = null;
         if (deltaDebounceTimerRef.current) {
           clearTimeout(deltaDebounceTimerRef.current);
           deltaDebounceTimerRef.current = null;
@@ -4907,6 +4920,14 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
           }
           return next;
         });
+        if (typeof data.firstJoinedAt === 'string') {
+          const parsedFirst = new Date(data.firstJoinedAt).getTime();
+          if (Number.isFinite(parsedFirst)) {
+            currentUserFirstJoinedAtRef.current = parsedFirst;
+          }
+        } else if (currentUserFirstJoinedAtRef.current === null) {
+          currentUserFirstJoinedAtRef.current = Date.now();
+        }
         setChatMessages((prev) =>
           mergeAndSortChatMessages(
             Array.isArray(data.chatMessages) ? data.chatMessages : [],
@@ -5093,6 +5114,7 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
     setCurrentRoom(newRoom);
     currentRoomRef.current = newRoom;
+    currentUserFirstJoinedAtRef.current = Date.now();
     setLinkedPlaylistId(null);
     linkedPlaylistIdRef.current = null;
     setRoomLoadState('ready');
@@ -5834,6 +5856,7 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     }
     pendingDeltaTargetRef.current = null;
     setChatMessages([]);
+    currentUserFirstJoinedAtRef.current = null;
     setRoomLoadState('ready');
     clearLastVisitedRoom();
 
@@ -5846,6 +5869,18 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       } catch (e) {}
     }
   }, []);
+
+  // Prune expired (>15m) ephemeral chat messages every 15s in real time
+  useEffect(() => {
+    if (!currentRoom.id) return;
+    const timer = setInterval(() => {
+      setChatMessages((prev) => {
+        const pruned = mergeAndSortChatMessages(prev, []);
+        return pruned.length === prev.length ? prev : pruned;
+      });
+    }, 15_000);
+    return () => clearInterval(timer);
+  }, [currentRoom.id, mergeAndSortChatMessages]);
 
   // Global Media Keyboard Controls (Space, Left/Right, Up/Down, M)
   useEffect(() => {
