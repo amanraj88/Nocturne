@@ -1401,7 +1401,7 @@ export const VinylStage: React.FC<VinylStageProps> = ({
         {!isFullscreen && trackArtworkUrl && (
           <div
             aria-hidden="true"
-            className="md:hidden absolute inset-0 bg-cover bg-center blur-3xl scale-125 opacity-15 dark:opacity-25 pointer-events-none transition-all duration-700 -z-0"
+            className="md:hidden absolute inset-0 bg-cover bg-center blur-2xl scale-125 transform-gpu will-change-transform opacity-15 dark:opacity-25 pointer-events-none transition-all duration-700 -z-0"
             style={{ backgroundImage: `url('${trackArtworkUrl}')` }}
           />
         )}
