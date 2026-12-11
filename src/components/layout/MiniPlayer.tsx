@@ -285,7 +285,7 @@ export const MiniPlayerBar: React.FC = () => {
             onClick={() => void leaveRoom()}
             className="w-7 h-7 rounded-full flex items-center justify-center text-[var(--text-muted)] hover:text-rose-400 hover:bg-rose-500/10 transition-colors shrink-0"
             title="Leave session"
-            aria-label="Leave lounge session"
+            aria-label="Leave room session"
           >
             <X className="w-3.5 h-3.5" />
           </button>
