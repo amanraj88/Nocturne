@@ -1215,7 +1215,7 @@ export const VinylStage: React.FC<VinylStageProps> = ({
   return (
     <div
       ref={stageRootRef}
-      className={`flex-1 w-full h-full flex flex-col justify-between relative overflow-hidden ${
+      className={`flex-1 w-full h-full flex flex-col justify-start lg:justify-between relative overflow-hidden ${
         isFullscreen
           ? `!fixed inset-0 !w-screen !h-screen bg-black z-[9999]${!controlsVisible ? ' cursor-none' : ''}`
           : 'bg-[var(--bg-canvas)]'
@@ -1382,7 +1382,11 @@ export const VinylStage: React.FC<VinylStageProps> = ({
       {/* CENTER STAGE: Frameless Artwork-First Vinyl Stage / Video Display   */}
       {/* ================================================================== */}
       <div className={`flex-1 min-h-0 w-full flex items-center justify-center relative overflow-hidden select-none ${
-        isFullscreen ? 'p-0' : isVideoVisible ? 'px-4 py-2' : 'p-4'
+        isFullscreen
+          ? 'p-0'
+          : isVideoVisible
+          ? 'px-4 py-2 max-lg:flex-none max-lg:h-[220px] sm:max-lg:h-[260px]'
+          : 'p-4 max-lg:flex-none max-lg:h-[220px] sm:max-lg:h-[260px]'
       }`}>
         {/* Mood-Tailored Full Stage Atmosphere Tint + Optional Sad Rain Bokeh */}
         {!isFullscreen && resolvedMood && (

@@ -4626,6 +4626,7 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         objectUrlsRef.current.clear();
       }
 
+      const timeoutId = setTimeout(() => controller.abort(), 8000);
       try {
         const requestHeaders: Record<string, string> = {};
         if (listenerPassRef.current && listenerPassRef.current !== 'NCT-0000-0000') {
@@ -4813,6 +4814,7 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
           setRoomLoadState('error');
         }
       } finally {
+        clearTimeout(timeoutId);
         if (requestId === roomLoadRequestRef.current) roomLoadAbortRef.current = null;
       }
     },
