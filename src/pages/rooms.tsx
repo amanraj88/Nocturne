@@ -207,7 +207,7 @@ export default function RoomsPage() {
       <div className="w-full min-h-[100dvh] pb-24 md:pb-0 flex flex-col justify-between">
         <main className="flex-1">
           {/* Directory Header Stage */}
-          <section className="border-b border-[var(--border-subtle)] bg-[var(--bg-canvas)]/95 backdrop-blur-xl py-5 sm:py-9 transition-colors">
+          <section className="border-b border-[var(--border-subtle)] bg-[var(--bg-canvas)]/95 backdrop-blur-md transform-gpu py-5 sm:py-9 transition-colors">
             <div className="max-w-[1280px] mx-auto px-4 sm:px-6">
               <div className="flex items-center justify-between gap-3">
                 <div>
@@ -291,7 +291,7 @@ export default function RoomsPage() {
               </div>
 
               {/* Row 2: Mood/Vibe Filter Chips (single-line horizontal scroll with right-edge fade on mobile) */}
-              <div className="mt-3 flex flex-nowrap items-center gap-2 -mx-4 px-4 w-[calc(100%+2rem)] md:mx-0 md:px-0 md:w-full max-w-none md:max-w-full min-w-0 overflow-x-auto pb-1 pr-6 no-scrollbar touch-pan-x [mask-image:linear-gradient(to_right,black_88%,transparent)] md:[mask-image:none]">
+              <div className="mt-3 flex flex-nowrap items-center gap-2 -mx-4 px-4 w-[calc(100%+2rem)] md:mx-0 md:px-0 md:w-full max-w-none md:max-w-full min-w-0 overflow-x-auto overscroll-x-contain pb-1 pr-6 no-scrollbar touch-pan-x [mask-image:linear-gradient(to_right,black_88%,transparent)] md:[mask-image:none]">
                 {MOOD_FILTERS.map((mood) => {
                   const isActive = activeMood === mood;
                   return (

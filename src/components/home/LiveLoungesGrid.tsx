@@ -131,7 +131,7 @@ export const LiveLoungesGrid: React.FC = () => {
         </div>
 
         {/* De-boxed Category Filter Pills */}
-        <div className="flex flex-nowrap items-center gap-1.5 -mx-4 px-4 md:mx-0 md:px-0 w-[calc(100%+2rem)] md:w-auto max-w-none md:max-w-full min-w-0 overflow-x-auto pb-1 pr-6 no-scrollbar touch-pan-x [mask-image:linear-gradient(to_right,black_88%,transparent)] md:[mask-image:none]">
+        <div className="flex flex-nowrap items-center gap-1.5 -mx-4 px-4 md:mx-0 md:px-0 w-[calc(100%+2rem)] md:w-auto max-w-none md:max-w-full min-w-0 overflow-x-auto overscroll-x-contain pb-1 pr-6 no-scrollbar touch-pan-x [mask-image:linear-gradient(to_right,black_88%,transparent)] md:[mask-image:none]">
           {CATEGORIES.map((cat) => {
             const isActive = activeCategory === cat;
             return (
@@ -175,7 +175,7 @@ export const LiveLoungesGrid: React.FC = () => {
             <p className="text-[11px] font-mono uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-2">
               Live Now
             </p>
-            <div className="flex overflow-x-auto gap-2.5 -mx-4 px-4 pb-1 no-scrollbar touch-pan-x">
+            <div className="flex overflow-x-auto overscroll-x-contain gap-2.5 -mx-4 px-4 pb-1 no-scrollbar touch-pan-x">
               {filteredLiveRooms.map((room) => (
                 <button
                   key={room.id}
@@ -196,7 +196,7 @@ export const LiveLoungesGrid: React.FC = () => {
           </div>
         )}
 
-        <div className="flex overflow-x-auto snap-x snap-mandatory gap-3.5 -mx-4 px-4 pb-2 no-scrollbar touch-pan-x">
+        <div className="flex overflow-x-auto overscroll-x-contain snap-x snap-proximity gap-3.5 -mx-4 px-4 pb-2 no-scrollbar touch-pan-x">
           {visibleTapes.map((tape) => {
             const isCurrentTapeActive = Boolean(
               currentRoom?.id &&

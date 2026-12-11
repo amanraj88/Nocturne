@@ -20,7 +20,7 @@ export const MobileBottomNav: React.FC = () => {
   return (
     <nav
       aria-label="Mobile Navigation"
-      className="nocturne-bottom-dock fixed bottom-0 inset-x-0 z-40 md:hidden backdrop-blur-2xl pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-1.5 px-3 transition-colors duration-200"
+      className="nocturne-bottom-dock fixed bottom-0 inset-x-0 z-40 md:hidden backdrop-blur-md transform-gpu will-change-transform pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-1.5 px-3 transition-colors duration-200"
     >
       <div className="max-w-md mx-auto grid grid-cols-3 items-center gap-1">
         <Link
