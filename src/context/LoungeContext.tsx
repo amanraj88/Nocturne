@@ -4826,7 +4826,7 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   };
 
   const createRoom = async (data: Partial<Room>): Promise<Room> => {
-    const rawTitle = data.title?.trim() || 'Untitled Lounge';
+    const rawTitle = data.title?.trim() || 'Untitled Room';
     const slug =
       rawTitle
         .toLowerCase()

@@ -98,7 +98,7 @@ export default function RoomsPage() {
     try {
       const res = await fetch('/api/rooms');
       if (!res.ok) {
-        throw new Error('Failed to load active listening lounges.');
+        throw new Error('Failed to load active listening rooms.');
       }
       const data = await res.json();
       if (Array.isArray(data.rooms)) {
@@ -418,7 +418,7 @@ export default function RoomsPage() {
                     No Saved Rooms Yet
                   </h3>
                   <p className="text-xs text-zinc-600 dark:text-[#9B96A9] max-w-md leading-relaxed">
-                    Create a Public or Private room, or click <strong className="text-[var(--text-primary)]">Save Room</strong> inside any lounge to keep your playlists ready to relaunch anytime.
+                    Create a Public or Private room, or click <strong className="text-[var(--text-primary)]">Save Room</strong> inside any room to keep your playlists ready to relaunch anytime.
                   </p>
                   <button
                     type="button"
@@ -730,7 +730,7 @@ export default function RoomsPage() {
                       key={room.id}
                       title={formatRoomTitle(room.title, room.slug, room.id)}
                       subtitle={`Hosted by ${room.host?.name || 'Curator'}`}
-                      eyebrowText={room.description || 'Real-time synchronized lounge'}
+                      eyebrowText={room.description || 'Real-time synchronized room'}
                       isLive
                       listenerCount={room.listenerCount}
                       categoryLabel={`COMMUNITY · ${room.vibeTag || 'Live Room'}`}

@@ -265,7 +265,7 @@ export const LiveLoungesGrid: React.FC = () => {
               key={room.id}
               title={formatRoomTitle(room.title, room.slug, room.id)}
               subtitle={`Hosted by ${room.host?.name || 'Curator'}`}
-              eyebrowText={room.description || 'Real-time synchronized lounge'}
+              eyebrowText={room.description || 'Real-time synchronized room'}
               isLive
               listenerCount={room.listenerCount}
               categoryLabel={`COMMUNITY · ${room.vibeTag || 'Live Room'}`}

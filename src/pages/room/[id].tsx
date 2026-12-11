@@ -406,7 +406,7 @@ export default function RoomPage() {
           name="description"
           content={
             roomLoadState === 'ready'
-              ? `Collaborative listening lounge: ${currentRoom.title}. ${currentRoom.description}`
+              ? `Collaborative listening room: ${currentRoom.title}. ${currentRoom.description}`
               : 'NOCTURNE shared listening room.'
           }
         />
@@ -429,13 +429,13 @@ export default function RoomPage() {
               <div role="status">
                 <span className="w-3 h-3 rounded-full bg-[#8B5CF6] inline-block animate-ping mb-3" />
                 <p className="text-xs font-mono font-semibold text-[#8B5CF6] uppercase tracking-wider">
-                  NOCTURNE Lounge
+                  NOCTURNE
                 </p>
                 <h1 className="mt-2 font-syne text-2xl font-bold text-[var(--text-primary)]">
-                  Finding the lounge
+                  Finding the room
                 </h1>
                 <p className="mt-2 text-sm text-[var(--text-muted)]">
-                  Checking room coordinates and reconnecting to live broadcast...
+                  Checking room coordinates and connecting to live broadcast...
                 </p>
               </div>
             ) : isLookupTimedOut ? (
@@ -444,7 +444,7 @@ export default function RoomPage() {
                   Connection timed out
                 </p>
                 <h1 className="mt-2 font-syne text-2xl font-bold text-[var(--text-primary)]">
-                  Couldn&apos;t reach this lounge
+                  Couldn&apos;t reach this room
                 </h1>
                 <p className="mt-2 text-sm text-[var(--text-muted)]">
                   The room lookup took too long. Check your connection and try again.
@@ -474,7 +474,7 @@ export default function RoomPage() {
                   Session ended
                 </p>
                 <h1 className="mt-3 font-syne text-2xl font-bold text-[var(--text-primary)]">
-                  This lounge has been closed
+                  This room has been closed
                 </h1>
                 <p className="mt-2 text-sm text-[var(--text-muted)]">
                   The host has wrapped up this listening session.
@@ -483,7 +483,7 @@ export default function RoomPage() {
                   href="/rooms"
                   className="mt-6 inline-flex rounded-lg bg-[#8B5CF6] hover:bg-[#7C3AED] px-6 py-2.5 text-sm font-semibold text-white shadow-lg shadow-purple-500/25 transition-all"
                 >
-                  Browse other lounges
+                  Browse other rooms
                 </Link>
               </div>
             ) : roomLoadState === 'not-found' ? (

@@ -15,7 +15,7 @@ export default function App({ Component, pageProps }: AppProps) {
         <title>NOCTURNE — Listen to YouTube together</title>
         <meta
           name="description"
-          content="Independent electronic music culture-inspired social listening lounge."
+          content="Independent electronic music culture-inspired social listening room."
         />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
       </Head>
