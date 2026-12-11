@@ -830,9 +830,18 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         }
       }
 
-      // 3. Permissions check: in host-curated mode, only the designated host may broadcast playback events
+      // 3. Permissions check: in host-curated mode, allow the host or promoted co-host/admin to broadcast playback events
       const room = currentRoomRef.current;
-      if (room && (room.mode as string) === 'host-curated' && (!room.host?.id || payload.senderId !== room.host.id)) {
+      const senderIsHostOrAdmin = Boolean(
+        (room?.host?.id && payload.senderId === room.host.id) ||
+          (payload.senderId && promotedRolesRef.current.has(payload.senderId)) ||
+          membersRef.current.some(
+            (m) =>
+              m.id === payload.senderId &&
+              (m.role === 'host' || m.role === 'cohost' || m.role === 'admin')
+          )
+      );
+      if (room && (room.mode as string) === 'host-curated' && !senderIsHostOrAdmin) {
         console.warn('[NOCTURNE Realtime] Ignored unauthorized non-host playback broadcast in curated mode');
         return;
       }
@@ -3413,6 +3422,11 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
     const isBrowserLocal = Boolean(trackPartial.isLocalFile || trackPartial.audioUrl?.startsWith('blob:'));
 
+    if (inferredSource === 'youtube' && !trackPartial.youtubeId?.trim()) {
+      setAudioError('Please select a YouTube search result or paste a valid YouTube URL.');
+      return false;
+    }
+
     if (isSupabaseConfigured() && !isBrowserLocal) {
       const activeUserId = authUidRef.current;
       const { data: { session } } = await supabase.auth.getSession();
@@ -4559,6 +4573,41 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     }, 2500);
   };
 
+  const cleanupPreviousRoomBeforeSwitch = useCallback((nextSlugOrId?: string) => {
+    const prevRoom = currentRoomRef.current;
+    if (!prevRoom?.id) return;
+    if (
+      nextSlugOrId &&
+      (prevRoom.id === nextSlugOrId ||
+        prevRoom.slug === nextSlugOrId ||
+        prevRoom.id === `room-${nextSlugOrId}`)
+    ) {
+      return;
+    }
+
+    const activeChannel = realtimeChannelRef.current;
+    if (activeChannel) {
+      realtimeChannelRef.current = null;
+      try {
+        Promise.resolve(activeChannel.untrack()).catch(() => {});
+      } catch {}
+      try {
+        Promise.resolve(supabase.removeChannel(activeChannel)).catch(() => {});
+      } catch {}
+    }
+
+    if (authUidRef.current && isSupabaseConfigured()) {
+      try {
+        Promise.resolve(
+          supabase.rpc('leave_room_membership', {
+            p_room_id: prevRoom.id,
+            p_user_id: authUidRef.current,
+          })
+        ).catch(() => {});
+      } catch {}
+    }
+  }, []);
+
   const resolveAndSetRoom = useCallback(
     async (slugOrId: string) => {
       if (!slugOrId) return;
@@ -4578,6 +4627,7 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
       // Only wipe room state if navigating to a completely different room
       if (!isAlreadyActive) {
+        cleanupPreviousRoomBeforeSwitch(slugOrId);
         promotedRolesRef.current.clear();
         if (deltaDebounceTimerRef.current) {
           clearTimeout(deltaDebounceTimerRef.current);
@@ -4932,6 +4982,7 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       throw new Error(errorMessage);
     }
     const newRoom = result.room as Room;
+    cleanupPreviousRoomBeforeSwitch(newRoom.id);
 
     // Rooms start Unsaved by default (opt-in saving only when user clicks Save Room).
     setRooms((prev) => {

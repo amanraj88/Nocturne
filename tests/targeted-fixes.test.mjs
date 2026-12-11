@@ -451,11 +451,11 @@ test('ADMIN/CO-HOST PROMOTION, BOTTOM-RIGHT FS OVERLAY, & MOBILE MID-STREAM AUTO
   // 2. Fullscreen boxless chat overlay anchored in tight bottom-right corner
   assert.match(vinylStage, /absolute bottom-3 right-3 sm:bottom-4 sm:right-4 max-w-\[78vw\] sm:max-w-xs flex flex-col items-end text-right z-40/);
 
-  // 3. Mobile mid-stream join onReady alignment & 900ms mute+playVideo fallback with Tap to Unmute
+  // 3. Mobile mid-stream join onReady alignment & 2500ms mute+playVideo fallback with Tap to Unmute
   assert.match(vinylStage, /getExpectedPlaybackTimeRef\.current\(\)/);
   assert.match(vinylStage, /isAutoplayMutedFallback/);
-  assert.match(vinylStage, /900\);/);
-  assert.match(vinylStage, /1400\);/);
+  assert.match(vinylStage, /2500\);/);
+  assert.match(vinylStage, /2800\);/);
   assert.match(vinylStage, /Tap to Unmute/);
 });
 
@@ -1090,4 +1090,31 @@ test('LIKED SONGS PLAYLIST: toggles liked state, persists Liked Songs playlist w
   assert.match(vinyl, /Saved to Liked Songs/);
   assert.match(vinyl, /Removed from Liked Songs/);
   assert.match(vinyl, /fill-\[#E11D48\]/);
+});
+
+test('QA AUDIT: ghost presence cleanup, phantom +Add guard, admin playback sync, & autoplay transition debounce', () => {
+  const lounge = readFileSync('src/context/LoungeContext.tsx', 'utf8');
+  const queueDock = readFileSync('src/components/lounge/QueueDock.tsx', 'utf8');
+  const vinylStage = readFileSync('src/components/lounge/VinylStage.tsx', 'utf8');
+  const migration = readFileSync('supabase/migrations/20261214_admin_playback_and_room_presence.sql', 'utf8');
+
+  // 1. Ghost presence & stale rooms cleanup on room switch + 0-listener DB expiration
+  assert.match(lounge, /const cleanupPreviousRoomBeforeSwitch = useCallback/);
+  assert.match(lounge, /cleanupPreviousRoomBeforeSwitch\(slugOrId\)/);
+  assert.match(lounge, /cleanupPreviousRoomBeforeSwitch\(newRoom\.id\)/);
+  assert.match(migration, /COALESCE\(m\.active_count, 0\) > 0/);
+  assert.match(migration, /INTERVAL '45 seconds'/);
+
+  // 2. Phantom +Add guard against invalid/unresolvable tracks
+  assert.match(queueDock, /if \(!res\.ok \|\| !info \|\| info\.valid === false\)/);
+  assert.match(queueDock, /isAddingUrl \|\| isSearching \|\| isFetchingPlaylist/);
+  assert.match(lounge, /if \(inferredSource === 'youtube' && !trackPartial\.youtubeId\?\.trim\(\)\)/);
+
+  // 3. Promoted Admin playback sync in host-curated mode (client + RPC + Realtime RLS)
+  assert.match(lounge, /const senderIsHostOrAdmin = Boolean/);
+  assert.match(migration, /rm\.role IN \('host', 'cohost', 'admin'\)/);
+
+  // 4. Autoplay transition debounce (no false flash on transient PAUSED during cue/load)
+  assert.doesNotMatch(vinylStage, /setYouTubePlaybackBlockedRef\.current\(true\)/);
+  assert.match(vinylStage, /2500\);/);
 });
