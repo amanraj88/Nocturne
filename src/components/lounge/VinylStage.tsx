@@ -1438,7 +1438,7 @@ export const VinylStage: React.FC<VinylStageProps> = ({
         {/* Artwork Mode Assembly: Vinyl Sleeve + Peeking Grooved Disc */}
         {viewMode === 'artwork' && (
           <div className="w-full flex items-center justify-center relative z-10">
-          <div className="relative flex items-center justify-center mx-auto -translate-x-[22px] sm:-translate-x-[35px] lg:-translate-x-[45px]">
+          <div className="relative flex items-center justify-center mx-auto translate-x-0 sm:-translate-x-[35px] lg:-translate-x-[45px]">
             {/* Peeking Grooved Vinyl Disc (spins smoothly when isPlaying) */}
             <div
               className={`absolute w-[140px] h-[140px] sm:w-[240px] sm:h-[240px] lg:w-[340px] lg:h-[340px] rounded-full vinyl-grooves border border-black/15 dark:border-white/15 flex items-center justify-center translate-x-[45px] sm:translate-x-[70px] lg:translate-x-[90px] shadow-[0_14px_38px_rgba(0,0,0,0.65)] z-0 transition-transform duration-500 ${

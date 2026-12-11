@@ -1483,7 +1483,7 @@ export const QueueDock: React.FC<{ embeddedMobileTab?: boolean }> = ({ embeddedM
         </div>
 
         {/* Full Embedded Queue List */}
-        <div className="flex-1 overflow-y-auto divide-y divide-[var(--border-subtle)]/50 p-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))]">
+        <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain divide-y divide-[var(--border-subtle)]/50 p-2 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
           {renderQueueControlBar(true)}
           {upcomingQueue.length === 0 ? (
             <div className="p-8 text-xs font-mono text-[var(--text-muted)] text-center leading-relaxed">
