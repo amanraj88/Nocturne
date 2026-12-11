@@ -85,6 +85,8 @@ export default function RoomPage() {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [mobileTab, setMobileTab] = useState<'queue' | 'chat' | 'people'>('chat');
   const [hasUnreadChat, setHasUnreadChat] = useState(false);
+  const [isChatInputFocused, setIsChatInputFocused] = useState(false);
+  const [isKeyboardOpen, setIsKeyboardOpen] = useState(false);
   const prevChatCountRef = useRef<number>(chatMessages.length);
   const [isRainOn, setIsRainOn] = useState(false);
   const rainControllerRef = useRef<ReturnType<typeof createRainAmbienceController> | null>(null);
@@ -111,6 +113,26 @@ export default function RoomPage() {
     }
     prevChatCountRef.current = chatMessages.length;
   }, [chatMessages.length, mobileTab]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.visualViewport) return;
+    const vv = window.visualViewport;
+    let baselineHeight = Math.max(window.innerHeight, vv.height);
+    const onResize = () => {
+      if (window.innerWidth >= 1024) {
+        setIsKeyboardOpen(false);
+        return;
+      }
+      if (vv.height > baselineHeight) baselineHeight = vv.height;
+      setIsKeyboardOpen(baselineHeight - vv.height > 140);
+    };
+    vv.addEventListener('resize', onResize);
+    return () => vv.removeEventListener('resize', onResize);
+  }, []);
+
+  const isMobileKeyboardCompact = Boolean(
+    mobileTab === 'chat' && (isChatInputFocused || isKeyboardOpen)
+  );
 
   useEffect(() => {
     return () => {
@@ -484,6 +506,13 @@ export default function RoomPage() {
                 {currentRoom.title}
               </h1>
 
+              {/* Compact Single-Word Mood Pill */}
+              {resolvedMobileMood && (
+                <span className="hidden min-[380px]:inline-flex items-center px-2 py-0.5 rounded-full bg-white/[0.06] border border-[var(--border-subtle)] text-[10px] font-mono text-[var(--text-muted)] shrink-0">
+                  {resolvedMobileMood}
+                </span>
+              )}
+
               {/* Live Indicator Capsule */}
               <span className="inline-flex items-center gap-1 sm:gap-1.5 px-1.5 sm:px-2 py-0.5 rounded-md bg-emerald-500/10 text-emerald-400 text-[10px] sm:text-xs font-mono shrink-0">
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
@@ -516,6 +545,11 @@ export default function RoomPage() {
                         {getInitials(p.name)}
                       </span>
                     ))}
+                    {allParticipants.length > 3 && (
+                      <span className="inline-block w-[22px] h-[22px] sm:w-[26px] sm:h-[26px] rounded-full ring-2 ring-[var(--bg-canvas)] bg-[var(--bg-recessed)] border border-[var(--border-subtle)] text-[9px] font-mono font-semibold text-[var(--text-muted)] flex items-center justify-center shrink-0">
+                        +{allParticipants.length - 3}
+                      </span>
+                    )}
                   </div>
                   <span className="text-[11px] sm:text-xs font-mono text-[var(--text-muted)] hover:text-[var(--text-primary)] ml-1.5 sm:ml-2 transition-colors">
                     {allParticipants.length} <span className="hidden sm:inline">listening </span>▾
@@ -1122,6 +1156,7 @@ export default function RoomPage() {
                 onToggleFocusChat={() => setIsFocusChatHidden((h) => !h)}
                 isRainOn={isRainOn}
                 onToggleRain={handleToggleRainAmbience}
+                isCompactMobile={isMobileKeyboardCompact}
               />
             </section>
 
@@ -1289,7 +1324,7 @@ export default function RoomPage() {
                         </button>
                       </div>
                     ) : (
-                      <SocialDock />
+                      <SocialDock onInputFocusChange={setIsChatInputFocused} />
                     )}
                   </div>
                 </section>

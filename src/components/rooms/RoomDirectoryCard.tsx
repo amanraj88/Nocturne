@@ -1,5 +1,6 @@
 import React from 'react';
 import { Loader2, Users } from 'lucide-react';
+import { NocturneCoverFallback } from '@/components/rooms/NocturneCoverFallback';
 
 interface RoomDirectoryCardProps {
   title: string;
@@ -111,15 +112,9 @@ export const RoomDirectoryCard: React.FC<RoomDirectoryCardProps> = ({
               ) : null}
               <div
                 style={{ display: coverUrl ? 'none' : 'flex' }}
-                className="w-full h-full bg-[#0E0E13] items-center justify-center"
+                className="w-full h-full items-center justify-center"
               >
-                <svg viewBox="0 0 100 100" className="w-full h-full p-1">
-                  <circle cx="50" cy="50" r="48" fill="#0E0E13" stroke="#2D2945" strokeWidth="2" />
-                  <circle cx="50" cy="50" r="38" fill="none" stroke="#1A1829" strokeWidth="1" />
-                  <circle cx="50" cy="50" r="28" fill="none" stroke="#1A1829" strokeWidth="1" />
-                  <circle cx="50" cy="50" r="18" fill="#181624" stroke="#8B5CF6" strokeWidth="1.5" />
-                  <circle cx="50" cy="50" r="4" fill="#0E0E13" />
-                </svg>
+                <NocturneCoverFallback mood={categoryLabel} iconClassName="w-8 h-8 text-rose-200/85" />
               </div>
               <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-black/15" />
             </div>
