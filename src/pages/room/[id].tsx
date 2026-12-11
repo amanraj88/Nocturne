@@ -30,6 +30,7 @@ import {
   EyeOff,
   LogOut,
   Power,
+  Share2,
 } from 'lucide-react';
 
 export default function RoomPage() {
@@ -81,7 +82,9 @@ export default function RoomPage() {
   const [activeMood, setActiveMood] = useState<MoodAtmosphereId | null>(null);
   const [isFocusChatHidden, setIsFocusChatHidden] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-  const [mobileTab, setMobileTab] = useState<'chat' | 'queue'>('chat');
+  const [mobileTab, setMobileTab] = useState<'queue' | 'chat' | 'people'>('chat');
+  const [hasUnreadChat, setHasUnreadChat] = useState(false);
+  const prevChatCountRef = useRef<number>(chatMessages.length);
   const [isRainOn, setIsRainOn] = useState(false);
   const rainControllerRef = useRef<ReturnType<typeof createRainAmbienceController> | null>(null);
   const popoverRef = useRef<HTMLDivElement | null>(null);
@@ -95,6 +98,18 @@ export default function RoomPage() {
       setIsRainOn(false);
     }
   }, [resolvedMobileMood, isRainOn]);
+
+  useEffect(() => {
+    if (mobileTab === 'chat') {
+      setHasUnreadChat(false);
+      prevChatCountRef.current = chatMessages.length;
+      return;
+    }
+    if (chatMessages.length > prevChatCountRef.current) {
+      setHasUnreadChat(true);
+    }
+    prevChatCountRef.current = chatMessages.length;
+  }, [chatMessages.length, mobileTab]);
 
   useEffect(() => {
     return () => {
@@ -230,6 +245,25 @@ export default function RoomPage() {
       setIsCopied(true);
       setTimeout(() => setIsCopied(false), 2000);
     }
+  };
+
+  const handleNativeShare = async () => {
+    if (typeof window === 'undefined') return;
+    const shareUrl = `${window.location.origin}/room/${currentRoom.slug || id}`;
+    const roomTitle = currentRoom.title || 'NOCTURNE Listening Room';
+    if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+      try {
+        await navigator.share({
+          title: roomTitle,
+          text: `Join "${roomTitle}" on NOCTURNE`,
+          url: shareUrl,
+        });
+        return;
+      } catch (err: any) {
+        if (err?.name === 'AbortError') return;
+      }
+    }
+    await handleCopyInvite();
   };
 
   const handleSaveName = (e: React.FormEvent) => {
@@ -712,11 +746,26 @@ export default function RoomPage() {
                 </span>
               )}
 
+              {/* Mobile One-Tap Share Button (< md) */}
+              <button
+                type="button"
+                onClick={() => void handleNativeShare()}
+                className="flex md:hidden btn-nocturne-glass min-h-[44px] min-w-[44px] w-10 h-10 rounded-xl items-center justify-center active:scale-95 transition-transform shrink-0"
+                title="Share Room Link"
+                aria-label="Share Room Link"
+              >
+                {isCopied ? (
+                  <Check className="w-4 h-4 text-emerald-400" />
+                ) : (
+                  <Share2 className="w-4 h-4" />
+                )}
+              </button>
+
               {/* Mobile "⋯" Room Options Trigger (< md) */}
               <button
                 type="button"
                 onClick={() => setIsMobileMenuOpen(true)}
-                className="flex md:hidden btn-nocturne-glass w-8 h-8 rounded-lg items-center justify-center shrink-0"
+                className="flex md:hidden btn-nocturne-glass min-h-[44px] min-w-[44px] w-10 h-10 rounded-xl items-center justify-center active:scale-95 transition-transform shrink-0"
                 title="Room Options"
                 aria-label="Room Options"
               >
@@ -1050,38 +1099,56 @@ export default function RoomPage() {
               />
             </section>
 
-            {/* Bottom Mobile/Tablet Zone (< lg): Spacious 2-Tab Chat / Queue Switcher */}
+            {/* Bottom Mobile/Tablet Zone (< lg): Segmented 3-Tab Sheet (Queue | Chat | People) */}
             {(() => {
               const currentIdx = queue.findIndex((t) => t.id === currentTrack?.id);
               const upcomingCount = currentIdx >= 0 ? queue.slice(currentIdx + 1).length : queue.length;
 
               return (
                 <section className="lg:hidden flex-1 min-h-0 flex flex-col bg-[var(--bg-panel)] border-t border-[var(--border-subtle)] overflow-hidden">
-                  {/* 2-Tab Bar: Chat | Queue (N) */}
-                  <div className="h-10 px-2.5 border-b border-[var(--border-subtle)] grid grid-cols-2 gap-1.5 items-center bg-[var(--bg-recessed)]/60 shrink-0">
-                    <button
-                      type="button"
-                      onClick={() => setMobileTab('chat')}
-                      className={`h-7 rounded-lg text-xs font-medium flex items-center justify-center gap-1.5 transition-all ${
-                        mobileTab === 'chat'
-                          ? 'bg-[var(--bg-panel)] text-[var(--text-primary)] font-semibold border border-[var(--border-subtle)] shadow-sm'
-                          : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
-                      }`}
-                    >
-                      <MessageSquare className="w-3.5 h-3.5 text-[#8B5CF6]" />
-                      <span>Chat</span>
-                    </button>
+                  {/* 3-Tab Bar: Queue (N) | Chat (unread dot) | People (N) */}
+                  <div className="h-11 px-2.5 border-b border-[var(--border-subtle)] grid grid-cols-3 gap-1.5 items-center bg-[var(--bg-recessed)]/60 shrink-0">
                     <button
                       type="button"
                       onClick={() => setMobileTab('queue')}
-                      className={`h-7 rounded-lg text-xs font-medium flex items-center justify-center gap-1.5 transition-all ${
+                      className={`h-8 rounded-lg text-xs font-medium flex items-center justify-center gap-1.5 active:scale-95 transition-all ${
                         mobileTab === 'queue'
                           ? 'bg-[var(--bg-panel)] text-[var(--text-primary)] font-semibold border border-[var(--border-subtle)] shadow-sm'
                           : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
                       }`}
                     >
-                      <ListMusic className="w-3.5 h-3.5 text-[#FB7185]" />
-                      <span>Queue ({upcomingCount})</span>
+                      <ListMusic className="w-3.5 h-3.5 text-[#FB7185] shrink-0" />
+                      <span className="truncate">Queue ({upcomingCount})</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setMobileTab('chat')}
+                      className={`h-8 rounded-lg text-xs font-medium flex items-center justify-center gap-1.5 active:scale-95 transition-all relative ${
+                        mobileTab === 'chat'
+                          ? 'bg-[var(--bg-panel)] text-[var(--text-primary)] font-semibold border border-[var(--border-subtle)] shadow-sm'
+                          : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                      }`}
+                    >
+                      <MessageSquare className="w-3.5 h-3.5 text-[#8B5CF6] shrink-0" />
+                      <span>Chat</span>
+                      {hasUnreadChat && mobileTab !== 'chat' && (
+                        <span
+                          aria-label="Unread messages"
+                          className="w-2 h-2 rounded-full bg-[#F43F5E] animate-pulse shrink-0"
+                        />
+                      )}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setMobileTab('people')}
+                      className={`h-8 rounded-lg text-xs font-medium flex items-center justify-center gap-1.5 active:scale-95 transition-all ${
+                        mobileTab === 'people'
+                          ? 'bg-[var(--bg-panel)] text-[var(--text-primary)] font-semibold border border-[var(--border-subtle)] shadow-sm'
+                          : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                      }`}
+                    >
+                      <Users className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                      <span className="truncate">People ({allParticipants.length})</span>
                     </button>
                   </div>
 
@@ -1089,6 +1156,98 @@ export default function RoomPage() {
                   <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
                     {mobileTab === 'queue' ? (
                       <QueueDock embeddedMobileTab />
+                    ) : mobileTab === 'people' ? (
+                      <div className="flex-1 min-h-0 flex flex-col justify-between overflow-hidden bg-[var(--bg-panel)]">
+                        <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-3 space-y-2">
+                          {allParticipants.map((p) => {
+                            const isSelf =
+                              (Boolean(authUid) && p.id === authUid) ||
+                              p.id === clientId ||
+                              (Boolean(clientName) && p.name === clientName);
+                            const userIsHost = p.role === 'host' || p.id === currentRoom.host?.id;
+                            const userIsAdmin = !userIsHost && (p.role === 'cohost' || p.role === 'admin');
+
+                            return (
+                              <div
+                                key={p.id}
+                                className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-[var(--bg-recessed)]/70 border border-[var(--border-subtle)]"
+                              >
+                                <div className="flex items-center gap-2.5 min-w-0">
+                                  <div className="relative shrink-0">
+                                    <span className="w-8 h-8 rounded-full bg-[#181324] border border-white/10 text-[11px] font-mono font-semibold flex items-center justify-center text-zinc-200">
+                                      {getInitials(p.name)}
+                                    </span>
+                                    <span className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-emerald-400 ring-2 ring-[var(--bg-panel)]" />
+                                  </div>
+                                  <div className="min-w-0">
+                                    <div className="flex items-center gap-1.5">
+                                      <span className="text-xs font-semibold text-[var(--text-primary)] truncate">
+                                        {p.name}
+                                      </span>
+                                      {isSelf && (
+                                        <span className="text-[10px] font-mono text-[var(--text-muted)]">
+                                          (You)
+                                        </span>
+                                      )}
+                                    </div>
+                                    <div className="flex items-center gap-1.5 mt-0.5">
+                                      {userIsHost ? (
+                                        <span className="px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-400 font-mono text-[9px] font-semibold">
+                                          HOST
+                                        </span>
+                                      ) : userIsAdmin ? (
+                                        <span className="px-1.5 py-0.5 rounded bg-[#8B5CF6]/20 text-[#A78BFA] font-mono text-[9px] font-semibold">
+                                          ADMIN
+                                        </span>
+                                      ) : (
+                                        <span className="text-[10px] font-mono text-emerald-400">
+                                          Listening
+                                        </span>
+                                      )}
+                                    </div>
+                                  </div>
+                                </div>
+
+                                <div className="flex items-center gap-1.5 shrink-0">
+                                  {isHost && !userIsHost && !isSelf && (
+                                    <button
+                                      type="button"
+                                      onClick={() => handlePromoteAdmin(p.id, p.name, userIsAdmin)}
+                                      disabled={Boolean(promotingId)}
+                                      className="btn-nocturne-glass h-8 px-2.5 rounded-lg text-[11px] font-medium active:scale-95 transition-transform disabled:opacity-50"
+                                    >
+                                      {promotingId === p.id ? 'Saving...' : userIsAdmin ? 'Demote' : 'Make Admin'}
+                                    </button>
+                                  )}
+                                  {isSelf && (
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        setNewNameInput(clientName);
+                                        setIsEditingName(true);
+                                        setIsAvatarPopoverOpen(true);
+                                      }}
+                                      className="text-[11px] font-mono text-[#8B5CF6] hover:underline px-2 py-1"
+                                    >
+                                      Edit name
+                                    </button>
+                                  )}
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+                        <div className="shrink-0 p-3 border-t border-[var(--border-subtle)] bg-[var(--bg-panel)] pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+                          <button
+                            type="button"
+                            onClick={() => void handleNativeShare()}
+                            className="btn-nocturne-primary min-h-[44px] w-full rounded-xl text-xs font-semibold inline-flex items-center justify-center gap-2 active:scale-[0.98] transition-transform"
+                          >
+                            <Share2 className="w-4 h-4" />
+                            <span>{isCopied ? 'Invite Link Copied!' : 'Invite Friends'}</span>
+                          </button>
+                        </div>
+                      </div>
                     ) : isFocusChatHidden ? (
                       <div className="flex-1 flex flex-col items-center justify-center p-6 text-center bg-[var(--bg-panel)]">
                         <p className="text-xs font-mono text-emerald-400 uppercase tracking-wider">DND · Focus Mode</p>
