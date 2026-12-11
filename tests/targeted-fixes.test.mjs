@@ -1118,3 +1118,22 @@ test('QA AUDIT: ghost presence cleanup, phantom +Add guard, admin playback sync,
   assert.doesNotMatch(vinylStage, /setYouTubePlaybackBlockedRef\.current\(true\)/);
   assert.match(vinylStage, /2500\);/);
 });
+
+test('HOST LEAVE: no stale host in People, no auto-pause broadcast, & clean host transfer', () => {
+  const roomPage = readFileSync('src/pages/room/[id].tsx', 'utf8');
+  const lounge = readFileSync('src/context/LoungeContext.tsx', 'utf8');
+  const migration = readFileSync('supabase/migrations/20261215_transfer_host_on_leave.sql', 'utf8');
+
+  // 1. room/[id].tsx no longer re-injects departed currentRoom.host into allParticipants
+  assert.doesNotMatch(roomPage, /list\.unshift\(currentRoom\.host\)/);
+
+  // 2. Leaving/switching suppresses PAUSE playback broadcasts before pausing local players
+  assert.match(lounge, /suppressPlaybackBroadcastRef/);
+  assert.match(lounge, /if \(suppressPlaybackBroadcastRef\.current\) return;/);
+
+  // 3. Departed host triggers 5s grace-period host transfer & DB RPCs transfer host cleanly
+  assert.match(lounge, /hostAbsenceTimerRef/);
+  assert.match(lounge, /claim_abandoned_host/);
+  assert.match(migration, /CREATE OR REPLACE FUNCTION public\.leave_room_membership/);
+  assert.match(migration, /CREATE OR REPLACE FUNCTION public\.claim_abandoned_host/);
+});
