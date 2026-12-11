@@ -85,10 +85,6 @@ export default function RoomPage() {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [mobileTab, setMobileTab] = useState<'queue' | 'chat' | 'people'>('chat');
   const [hasUnreadChat, setHasUnreadChat] = useState(false);
-  const [mobileViewportStyle, setMobileViewportStyle] = useState<{
-    height: string;
-    top: string;
-  } | null>(null);
   const prevChatCountRef = useRef<number>(chatMessages.length);
   const [isRainOn, setIsRainOn] = useState(false);
   const rainControllerRef = useRef<ReturnType<typeof createRainAmbienceController> | null>(null);
@@ -118,42 +114,21 @@ export default function RoomPage() {
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
-    const syncViewport = () => {
-      if (window.innerWidth >= 1024) {
-        setMobileViewportStyle(null);
-        return;
-      }
-      const vv = window.visualViewport;
-      if (vv) {
-        setMobileViewportStyle({
-          height: `${Math.round(vv.height)}px`,
-          top: `${Math.round(vv.offsetTop)}px`,
-        });
-      } else {
-        setMobileViewportStyle({
-          height: '100dvh',
-          top: '0px',
-        });
-      }
-      if (window.scrollY !== 0) {
+    const lockDocumentScroll = () => {
+      if (window.innerWidth < 1024 && window.scrollY !== 0) {
         window.scrollTo(0, 0);
       }
     };
 
-    syncViewport();
     const vv = window.visualViewport;
-    vv?.addEventListener('resize', syncViewport);
-    vv?.addEventListener('scroll', syncViewport);
-    window.addEventListener('resize', syncViewport);
-    window.addEventListener('focusin', syncViewport);
-    window.addEventListener('focusout', syncViewport);
+    vv?.addEventListener('resize', lockDocumentScroll);
+    vv?.addEventListener('scroll', lockDocumentScroll);
+    window.addEventListener('focusin', lockDocumentScroll);
 
     return () => {
-      vv?.removeEventListener('resize', syncViewport);
-      vv?.removeEventListener('scroll', syncViewport);
-      window.removeEventListener('resize', syncViewport);
-      window.removeEventListener('focusin', syncViewport);
-      window.removeEventListener('focusout', syncViewport);
+      vv?.removeEventListener('resize', lockDocumentScroll);
+      vv?.removeEventListener('scroll', lockDocumentScroll);
+      window.removeEventListener('focusin', lockDocumentScroll);
     };
   }, []);
 
@@ -508,18 +483,7 @@ export default function RoomPage() {
           </section>
         </main>
       ) : (
-        <div
-          style={
-            mobileViewportStyle
-              ? {
-                  height: mobileViewportStyle.height,
-                  maxHeight: mobileViewportStyle.height,
-                  top: mobileViewportStyle.top,
-                }
-              : undefined
-          }
-          className="flex flex-col w-full max-w-full h-[100dvh] max-h-[100dvh] overflow-hidden overscroll-none max-lg:fixed max-lg:inset-x-0 max-lg:top-0 max-lg:z-30 lg:h-[100dvh] lg:max-h-[100dvh] lg:overflow-hidden bg-[var(--bg-canvas)] text-[var(--text-primary)] select-none"
-        >
+        <div className="flex flex-col w-full max-w-full h-[100dvh] max-h-[100dvh] overflow-hidden overscroll-none max-lg:fixed max-lg:inset-0 max-lg:z-30 lg:static lg:h-[100dvh] lg:max-h-[100dvh] lg:overflow-hidden bg-[var(--bg-canvas)] text-[var(--text-primary)] select-none">
           {/* ============================================================== */}
           {/* 1. DEDICATED ROOM TOP BAR (48px mobile / 52px desktop)         */}
           {/* ============================================================== */}

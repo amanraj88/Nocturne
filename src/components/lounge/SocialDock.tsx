@@ -49,10 +49,33 @@ export const SocialDock: React.FC = () => {
   const [editNameInput, setEditNameInput] = useState('');
   const [isEmojiPickerOpen, setIsEmojiPickerOpen] = useState(false);
   const [activeEmojiCategory, setActiveEmojiCategory] = useState<EmojiCategory>('Vibes');
+  const [keyboardBottom, setKeyboardBottom] = useState(0);
   const chatContainerRef = useRef<HTMLDivElement | null>(null);
   const chatInputRef = useRef<HTMLInputElement | null>(null);
   const emojiPickerRef = useRef<HTMLDivElement | null>(null);
   const typingIdleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.visualViewport) return;
+    const vv = window.visualViewport;
+    const updateKeyboardOffset = () => {
+      if (window.innerWidth >= 1024) {
+        setKeyboardBottom(0);
+        return;
+      }
+      const nextOffset = Math.max(0, Math.round(window.innerHeight - (vv.height + vv.offsetTop)));
+      setKeyboardBottom(nextOffset > 80 ? nextOffset : 0);
+    };
+    updateKeyboardOffset();
+    vv.addEventListener('resize', updateKeyboardOffset);
+    vv.addEventListener('scroll', updateKeyboardOffset);
+    window.addEventListener('resize', updateKeyboardOffset);
+    return () => {
+      vv.removeEventListener('resize', updateKeyboardOffset);
+      vv.removeEventListener('scroll', updateKeyboardOffset);
+      window.removeEventListener('resize', updateKeyboardOffset);
+    };
+  }, []);
 
   useEffect(() => {
     return () => {
@@ -118,7 +141,7 @@ export const SocialDock: React.FC = () => {
 
   useEffect(() => {
     scrollToBottom();
-  }, [chatMessages.length]);
+  }, [chatMessages.length, keyboardBottom]);
 
   const handleSend = (e: React.FormEvent) => {
     e.preventDefault();
@@ -174,7 +197,9 @@ export const SocialDock: React.FC = () => {
       {/* ================================================================== */}
       <div
         ref={chatContainerRef}
-        className="flex-1 min-h-0 w-full max-w-full overflow-y-auto overflow-x-hidden overscroll-contain px-3 py-2 space-y-3 custom-scrollbar"
+        className={`flex-1 min-h-0 w-full max-w-full overflow-y-auto overflow-x-hidden overscroll-contain px-3 py-2 space-y-3 custom-scrollbar ${
+          keyboardBottom > 80 ? 'max-lg:pb-[120px]' : ''
+        }`}
       >
         {sortedMessages.length === 0 ? (
           <div className="h-full flex flex-col items-center justify-center py-10 px-4 text-center">
@@ -335,7 +360,14 @@ export const SocialDock: React.FC = () => {
       {/* ================================================================== */}
       {/* 2. PINNED BOTTOM CHAT COMPOSER                                     */}
       {/* ================================================================== */}
-      <div className="shrink-0 p-3 pb-[max(0.5rem,env(safe-area-inset-bottom))] border-t border-black/10 dark:border-white/10 bg-white/95 dark:bg-[#0D0D12]/95 backdrop-blur-md">
+      <div
+        style={keyboardBottom > 80 ? { bottom: `${keyboardBottom}px` } : undefined}
+        className={`shrink-0 p-3 pb-[max(0.5rem,env(safe-area-inset-bottom))] border-t border-black/10 dark:border-white/10 bg-white/95 dark:bg-[#0D0D12]/95 md:backdrop-blur-md ${
+          keyboardBottom > 80
+            ? 'max-lg:fixed max-lg:inset-x-0 max-lg:z-50 max-lg:pb-2.5 nocturne-bottom-dock max-lg:shadow-2xl'
+            : ''
+        }`}
+      >
         {/* Identity Helper Line with Inline Rename */}
         <div className="mb-1.5 flex items-center justify-between text-[11px] text-[var(--text-muted)]">
           {isEditingName ? (
@@ -457,6 +489,9 @@ export const SocialDock: React.FC = () => {
                   }
                   notifyTyping(false);
                 }
+              }}
+              onFocus={() => {
+                requestAnimationFrame(() => scrollToBottom());
               }}
               placeholder="Message room..."
               className="flex-1 bg-transparent border-0 p-0 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:ring-0 focus:outline-none outline-none min-w-0"
