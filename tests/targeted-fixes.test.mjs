@@ -786,8 +786,9 @@ test('UNIFIED ROOM LIFECYCLE, OPT-IN SAVING, REUSABLE PLAYLISTS, MINIMIZED BADGE
   assert.match(roomPage, /Leave Room/);
   assert.match(roomPage, /End Room/);
   assert.match(roomPage, /if \(queuePlaylistStatus === 'synced' \|\| queuePlaylistStatus === 'empty'\)/);
-  assert.match(roomPage, /Save as Playlist &amp; End/);
-  assert.match(roomPage, /End Without Updating/);
+  assert.match(roomPage, /End this room\?/);
+  assert.match(roomPage, /Everyone in the room will be disconnected\./);
+  assert.match(roomPage, /Save queue as playlist/);
   assert.match(roomPage, /Public · Listed in Lobby when live/);
   assert.match(roomPage, /Private · Link-only access/);
   assert.match(endApi, /is_active:\s*false/);

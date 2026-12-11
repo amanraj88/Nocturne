@@ -68,6 +68,7 @@ export default function RoomPage() {
   const [isLeaving, setIsLeaving] = useState(false);
   const [isLeaveMenuOpen, setIsLeaveMenuOpen] = useState(false);
   const [isEndModalOpen, setIsEndModalOpen] = useState(false);
+  const [saveQueueOnEnd, setSaveQueueOnEnd] = useState(true);
   const [endPlaylistNameDraft, setEndPlaylistNameDraft] = useState('');
   const [isEndingSession, setIsEndingSession] = useState(false);
   const [isCopied, setIsCopied] = useState(false);
@@ -462,7 +463,7 @@ export default function RoomPage() {
           </section>
         </main>
       ) : (
-        <div className="flex flex-col w-full max-w-full h-[100dvh] max-h-[100dvh] overflow-hidden lg:h-[100dvh] lg:max-h-[100dvh] lg:overflow-hidden bg-[var(--bg-canvas)] text-[var(--text-primary)] select-none">
+        <div className="flex flex-col w-full max-w-full h-[100dvh] max-h-[100dvh] overflow-hidden overscroll-none lg:h-[100dvh] lg:max-h-[100dvh] lg:overflow-hidden bg-[var(--bg-canvas)] text-[var(--text-primary)] select-none">
           {/* ============================================================== */}
           {/* 1. DEDICATED ROOM TOP BAR (48px mobile / 52px desktop)         */}
           {/* ============================================================== */}
@@ -1007,14 +1008,10 @@ export default function RoomPage() {
                 <div className="flex items-start justify-between gap-3">
                   <div>
                     <h2 className="font-syne text-lg font-bold text-[var(--text-primary)]">
-                      {queuePlaylistStatus === 'modified'
-                        ? `Update "${linkedPlaylist?.name || 'Playlist'}" before ending?`
-                        : 'Save queue before ending?'}
+                      End this room?
                     </h2>
                     <p className="text-xs text-[var(--text-muted)] mt-1 leading-relaxed">
-                      {queuePlaylistStatus === 'modified'
-                        ? `Your queue (${queue.length} ${queue.length === 1 ? 'track' : 'tracks'}) changed since "${linkedPlaylist?.name || 'Playlist'}" was saved.`
-                        : `Save these ${queue.length} ${queue.length === 1 ? 'track' : 'tracks'} as a reusable playlist before closing the session.`}
+                      Everyone in the room will be disconnected.
                     </p>
                   </div>
                   <button
@@ -1027,55 +1024,84 @@ export default function RoomPage() {
                   </button>
                 </div>
 
-                {queuePlaylistStatus === 'unsaved' && (
-                  <div>
-                    <label className="block text-[11px] font-mono text-[var(--text-muted)] mb-1">
-                      Playlist Name
+                {queue.length > 0 && (
+                  <div className="space-y-2.5">
+                    <label className="rounded-xl border border-[#E7E3ED] dark:border-white/10 bg-[var(--bg-recessed)]/70 p-3.5 flex items-center justify-between gap-3 cursor-pointer hover:border-black/15 dark:hover:border-white/20 transition-colors">
+                      <div className="min-w-0">
+                        <div className="text-xs font-semibold text-[var(--text-primary)]">
+                          Save queue as playlist
+                        </div>
+                        <div className="text-[11px] text-[var(--text-muted)] mt-0.5 truncate">
+                          {queuePlaylistStatus === 'modified'
+                            ? `Update "${linkedPlaylist?.name || 'Playlist'}" (${queue.length} ${queue.length === 1 ? 'track' : 'tracks'})`
+                            : `Keep these ${queue.length} ${queue.length === 1 ? 'track' : 'tracks'} in My Rooms`}
+                        </div>
+                      </div>
+                      <input
+                        type="checkbox"
+                        checked={saveQueueOnEnd}
+                        onChange={(e) => setSaveQueueOnEnd(e.target.checked)}
+                        className="sr-only peer"
+                      />
+                      <span
+                        aria-hidden="true"
+                        className={`w-10 h-6 rounded-full p-0.5 transition-colors shrink-0 flex items-center ${
+                          saveQueueOnEnd
+                            ? 'bg-[#F43F5E] justify-end'
+                            : 'bg-zinc-300 dark:bg-white/15 justify-start'
+                        }`}
+                      >
+                        <span className="w-5 h-5 rounded-full bg-white shadow-sm transition-transform" />
+                      </span>
                     </label>
-                    <input
-                      type="text"
-                      value={endPlaylistNameDraft}
-                      onChange={(e) => setEndPlaylistNameDraft(e.target.value)}
-                      maxLength={80}
-                      placeholder="Playlist name..."
-                      className="w-full h-9 px-3 rounded-xl bg-[var(--bg-recessed)] border border-[var(--border-subtle)] focus:border-[#F43F5E]/55 focus:outline-none text-xs text-[var(--text-primary)]"
-                    />
+
+                    {saveQueueOnEnd && queuePlaylistStatus === 'unsaved' && (
+                      <div>
+                        <label className="block text-[11px] font-mono text-[var(--text-muted)] mb-1">
+                          Playlist Name
+                        </label>
+                        <input
+                          type="text"
+                          value={endPlaylistNameDraft}
+                          onChange={(e) => setEndPlaylistNameDraft(e.target.value)}
+                          maxLength={80}
+                          placeholder="Playlist name..."
+                          className="w-full h-9 px-3 rounded-xl bg-[var(--bg-recessed)] border border-[var(--border-subtle)] focus:border-[#F43F5E]/55 focus:outline-none text-xs text-[var(--text-primary)]"
+                        />
+                      </div>
+                    )}
                   </div>
                 )}
 
-                <div className="flex flex-wrap items-center justify-end gap-2 pt-1">
+                <div className="grid grid-cols-2 gap-2.5 pt-1">
                   <button
                     type="button"
                     onClick={() => setIsEndModalOpen(false)}
-                    className="btn-nocturne-glass h-9 px-3.5 rounded-xl text-xs font-medium"
+                    className="h-10 rounded-xl bg-black/[0.05] hover:bg-black/[0.09] dark:bg-white/[0.06] dark:hover:bg-white/10 text-zinc-700 dark:text-zinc-200 border border-black/10 dark:border-white/10 text-xs font-medium transition-colors"
                   >
                     Cancel
                   </button>
                   <button
                     type="button"
                     disabled={isEndingSession}
-                    onClick={() => void executeEndRoom('none')}
-                    className="btn-nocturne-glass h-9 px-3.5 rounded-xl text-xs font-medium text-rose-400 border-rose-500/30 hover:bg-rose-500/15 disabled:opacity-50"
-                  >
-                    {queuePlaylistStatus === 'modified' ? 'End Without Updating' : 'End Without Saving'}
-                  </button>
-                  <button
-                    type="button"
-                    disabled={isEndingSession}
                     onClick={() =>
-                      void executeEndRoom(queuePlaylistStatus === 'modified' ? 'update' : 'save')
+                      void executeEndRoom(
+                        queue.length > 0 && saveQueueOnEnd
+                          ? queuePlaylistStatus === 'modified'
+                            ? 'update'
+                            : 'save'
+                          : 'none'
+                      )
                     }
-                    className="btn-nocturne-primary h-9 px-4 rounded-xl text-xs font-semibold disabled:opacity-50 inline-flex items-center gap-1.5"
+                    className="h-10 rounded-xl bg-[#E11D48] hover:bg-[#BE123C] text-white text-xs font-semibold disabled:opacity-50 inline-flex items-center justify-center gap-1.5 transition-colors"
                   >
                     {isEndingSession ? (
                       <>
                         <Loader2 className="w-3.5 h-3.5 animate-spin" />
                         <span>Ending…</span>
                       </>
-                    ) : queuePlaylistStatus === 'modified' ? (
-                      <span>Update &ldquo;{linkedPlaylist?.name || 'Playlist'}&rdquo; &amp; End</span>
                     ) : (
-                      <span>Save as Playlist &amp; End</span>
+                      <span>End Room</span>
                     )}
                   </button>
                 </div>

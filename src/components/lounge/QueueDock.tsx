@@ -1283,7 +1283,7 @@ export const QueueDock: React.FC<{ embeddedMobileTab?: boolean }> = ({ embeddedM
 
   if (embeddedMobileTab) {
     return (
-      <div className="flex-1 min-h-0 flex flex-col w-full bg-[var(--bg-panel)] overflow-hidden">
+      <div className="h-full flex-1 min-h-0 flex flex-col w-full bg-[var(--bg-panel)] overflow-hidden">
         {/* Pinned Search / URL Composer + Saved Playlists Trigger */}
         <div ref={mobileSearchContainerRef} className="relative p-3 border-b border-[var(--border-subtle)] bg-[var(--bg-recessed)]/50 shrink-0">
           <div className="flex items-center gap-1.5 w-full">
