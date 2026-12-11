@@ -265,7 +265,7 @@ export default function RoomsPage() {
                     onChange={(e) => setSearchQuery(e.target.value)}
                     placeholder="Search rooms, artists, or vibes..."
                     aria-label="Search rooms, artists, or vibes"
-                    className="w-full h-9 pl-9 pr-12 bg-[var(--bg-recessed)] border border-[#E7E3ED] dark:border-white/10 rounded-xl text-xs sm:text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[#F43F5E]/55 transition-colors"
+                    className="w-full h-9 pl-9 pr-12 bg-white dark:bg-white/[0.04] border border-[#E7E3ED] dark:border-white/10 rounded-xl text-xs sm:text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[#F43F5E]/55 focus:ring-2 focus:ring-[#F43F5E]/20 transition-colors"
                   />
                   {searchQuery && (
                     <button

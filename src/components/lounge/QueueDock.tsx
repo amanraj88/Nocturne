@@ -1307,7 +1307,7 @@ export const QueueDock: React.FC<{ embeddedMobileTab?: boolean }> = ({ embeddedM
                   }
                 }}
                 placeholder="Search YouTube or paste URL..."
-                className="flex-1 bg-transparent border-0 p-0 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:ring-0 focus:outline-none min-w-0"
+                className="flex-1 bg-transparent border-0 shadow-none ring-0 p-0 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:ring-0 focus:outline-none focus:border-0 min-w-0"
                 aria-label="Add YouTube URL"
               />
               {youtubeInputUrl && (
