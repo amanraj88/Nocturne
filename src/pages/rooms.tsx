@@ -9,9 +9,8 @@ import { Search, RefreshCw, AlertCircle, Bookmark, Plus, Link as LinkIcon, Check
 import { Footer } from '@/components/layout/Footer';
 import { RoomDirectoryCard } from '@/components/rooms/RoomDirectoryCard';
 
-const CATEGORIES: Array<'All Rooms' | 'My Rooms' | TapeMood> = [
-  'All Rooms',
-  'My Rooms',
+const MOOD_FILTERS: Array<'All' | TapeMood> = [
+  'All',
   'Romantic',
   'Sad',
   'Party',
@@ -63,7 +62,8 @@ export default function RoomsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
-  const [activeCategory, setActiveCategory] = useState<'All Rooms' | 'My Rooms' | TapeMood>('All Rooms');
+  const [activeTab, setActiveTab] = useState<'discover' | 'my'>('discover');
+  const [activeMood, setActiveMood] = useState<'All' | TapeMood>('All');
   const [launchingTapeId, setLaunchingTapeId] = useState<string | null>(null);
   const [launchError, setLaunchError] = useState<string | null>(null);
   const [copiedSlug, setCopiedSlug] = useState<string | null>(null);
@@ -84,7 +84,9 @@ export default function RoomsPage() {
 
   useEffect(() => {
     if (router.query.tab === 'my') {
-      setActiveCategory('My Rooms');
+      setActiveTab('my');
+    } else if (router.query.tab === 'discover') {
+      setActiveTab('discover');
     }
   }, [router.query.tab]);
 
@@ -116,6 +118,14 @@ export default function RoomsPage() {
   const activeUserRooms = rooms.filter((r) => !r.isFeatured && r.id && !r.isPrivate && r.isPublic !== false);
 
   const filteredSavedRooms = savedRooms.filter((entry) => {
+    if (activeMood !== 'All') {
+      const cat = activeMood.toLowerCase();
+      const matchesMood =
+        (entry.mood || '').toLowerCase() === cat ||
+        (entry.vibeTag || '').toLowerCase().includes(cat) ||
+        entry.title.toLowerCase().includes(cat);
+      if (!matchesMood) return false;
+    }
     if (!searchQuery.trim()) return true;
     const q = searchQuery.toLowerCase().trim();
     return (
@@ -126,9 +136,9 @@ export default function RoomsPage() {
   });
 
   const filteredRooms = activeUserRooms.filter((room) => {
-    if (activeCategory === 'My Rooms') return false;
-    if (activeCategory !== 'All Rooms') {
-      const cat = activeCategory.toLowerCase();
+    if (activeTab === 'my') return false;
+    if (activeMood !== 'All') {
+      const cat = activeMood.toLowerCase();
       const matchesCategory =
         room.vibeTag?.toLowerCase().includes(cat) ||
         room.title?.toLowerCase().includes(cat) ||
@@ -147,13 +157,13 @@ export default function RoomsPage() {
   });
 
   const filteredTapes = STARTER_TAPES.filter((tape) => {
-    if (activeCategory === 'My Rooms') return false;
+    if (activeTab === 'my') return false;
     const isAlreadyLive = activeUserRooms.some(
       (r) => r.title?.trim().toLowerCase() === tape.title.trim().toLowerCase()
     );
     if (isAlreadyLive) return false;
 
-    if (activeCategory !== 'All Rooms' && tape.mood !== activeCategory) {
+    if (activeMood !== 'All' && tape.mood !== activeMood) {
       return false;
     }
 
@@ -199,67 +209,95 @@ export default function RoomsPage() {
           {/* Directory Header Stage */}
           <section className="border-b border-[var(--border-subtle)] bg-[var(--bg-canvas)] py-7 sm:py-9 transition-colors">
             <div className="max-w-[1280px] mx-auto px-4 sm:px-6">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <div>
-                  <h1 className="font-syne font-bold text-2xl sm:text-4xl text-[var(--text-primary)] tracking-[-0.025em]">
-                    Rooms
-                    <span className="sr-only">Listening Lounges</span>
-                  </h1>
-                  <p className="mt-1.5 text-xs sm:text-sm text-[var(--text-muted)] max-w-xl">
-                    Join live communal music sessions or launch one of six curated starter rooms.
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setIsCreateRoomOpen(true)}
-                  className="btn-nocturne-primary h-10 px-5 rounded-lg font-medium text-xs sm:text-sm inline-flex items-center justify-center shrink-0 transition-all self-start sm:self-auto"
-                >
-                  Start a Room
-                </button>
+              <div>
+                <h1 className="font-syne font-bold text-2xl sm:text-4xl text-[var(--text-primary)] tracking-[-0.025em]">
+                  Rooms
+                  <span className="sr-only">Listening Lounges</span>
+                </h1>
+                <p className="mt-1.5 text-xs sm:text-sm text-zinc-600 dark:text-zinc-300 max-w-xl">
+                  Join live communal music sessions or launch one of six curated starter rooms.
+                </p>
               </div>
 
-              {/* Search & De-Boxed Filter Row */}
-              <div className="mt-5 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 w-full max-w-full min-w-0">
-                <div className="relative w-full sm:w-72 shrink-0">
+              {/* Row 1: Ownership Tabs (Discover | My Rooms) + Search Input */}
+              <div className="mt-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 w-full max-w-full min-w-0">
+                <div
+                  role="tablist"
+                  aria-label="Room directory views"
+                  className="inline-flex items-center p-1 rounded-xl bg-[var(--bg-recessed)] border border-[#E7E3ED] dark:border-white/10 self-start shrink-0"
+                >
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={activeTab === 'discover'}
+                    onClick={() => setActiveTab('discover')}
+                    className={`px-3.5 py-1.5 rounded-lg text-xs font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F43F5E]/60 ${
+                      activeTab === 'discover'
+                        ? 'bg-[var(--bg-panel)] text-[var(--text-primary)] font-semibold shadow-sm'
+                        : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                    }`}
+                  >
+                    Discover
+                  </button>
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={activeTab === 'my'}
+                    onClick={() => setActiveTab('my')}
+                    className={`px-3.5 py-1.5 rounded-lg text-xs font-medium inline-flex items-center gap-1.5 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F43F5E]/60 ${
+                      activeTab === 'my'
+                        ? 'bg-[var(--bg-panel)] text-[var(--text-primary)] font-semibold shadow-sm'
+                        : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                    }`}
+                  >
+                    <span>My Rooms</span>
+                    <span className="px-1.5 py-0.5 rounded-full text-[10px] font-mono bg-black/[0.06] dark:bg-white/10 text-[var(--text-primary)]">
+                      {savedRooms.length}
+                    </span>
+                  </button>
+                </div>
+
+                <div className="relative w-full sm:w-80 shrink-0">
                   <Search className="w-4 h-4 text-[var(--text-muted)] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                   <input
                     type="text"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     placeholder="Search rooms, artists, or vibes..."
-                    className="w-full h-9 pl-9 pr-12 bg-[var(--bg-recessed)] border border-[var(--border-subtle)] rounded-lg text-xs sm:text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[#8B5CF6]/50 transition-colors"
+                    aria-label="Search rooms, artists, or vibes"
+                    className="w-full h-9 pl-9 pr-12 bg-[var(--bg-recessed)] border border-[#E7E3ED] dark:border-white/10 rounded-xl text-xs sm:text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[#F43F5E]/55 transition-colors"
                   />
                   {searchQuery && (
                     <button
                       type="button"
                       onClick={() => setSearchQuery('')}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-[var(--text-muted)] hover:text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F43F5E]/60 rounded"
                     >
                       Clear
                     </button>
                   )}
                 </div>
+              </div>
 
-                {/* Unified De-Boxed Category Pills */}
-                <div className="flex flex-nowrap items-center gap-1.5 w-full sm:w-auto max-w-full min-w-0 overflow-x-auto pb-1 pr-4 no-scrollbar [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none] touch-pan-x">
-                  {CATEGORIES.map((cat) => {
-                    const isActive = activeCategory === cat;
-                    return (
-                      <button
-                        key={cat}
-                        type="button"
-                        onClick={() => setActiveCategory(cat)}
-                        className={`h-8 px-3.5 rounded-full text-xs font-medium whitespace-nowrap shrink-0 transition-colors ${
-                          isActive
-                            ? 'bg-black/[0.08] dark:bg-white/[0.1] text-[var(--text-primary)] font-semibold'
-                            : 'bg-transparent text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-black/[0.04] dark:hover:bg-white/[0.05]'
-                        }`}
-                      >
-                        {cat}
-                      </button>
-                    );
-                  })}
-                </div>
+              {/* Row 2: Mood/Vibe Filter Chips */}
+              <div className="mt-3 flex flex-nowrap items-center gap-2 w-full max-w-full min-w-0 overflow-x-auto pb-1 pr-4 no-scrollbar [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none] touch-pan-x">
+                {MOOD_FILTERS.map((mood) => {
+                  const isActive = activeMood === mood;
+                  return (
+                    <button
+                      key={mood}
+                      type="button"
+                      onClick={() => setActiveMood(mood)}
+                      className={`px-3.5 py-1.5 rounded-full text-xs font-medium whitespace-nowrap shrink-0 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F43F5E]/60 ${
+                        isActive
+                          ? 'bg-zinc-900 text-white dark:bg-white dark:text-zinc-900 border border-transparent font-semibold'
+                          : 'bg-transparent border border-zinc-200 dark:border-white/10 text-zinc-600 dark:text-zinc-300 hover:text-[var(--text-primary)] hover:bg-black/[0.04] dark:hover:bg-white/[0.06]'
+                      }`}
+                    >
+                      {mood}
+                    </button>
+                  );
+                })}
               </div>
             </div>
           </section>
@@ -267,13 +305,32 @@ export default function RoomsPage() {
           {/* Directory Content Section */}
           <div className="max-w-[1280px] mx-auto px-4 sm:px-6 py-7">
             <div className="flex items-center justify-between pb-3 border-b border-[var(--border-subtle)] mb-6">
-              <div className="text-xs text-zinc-600 dark:text-[#9B96A9] flex items-center gap-1.5 font-mono">
-                <span className="font-semibold text-[var(--text-primary)]">
-                  {activeCategory === 'My Rooms'
-                    ? filteredSavedRooms.length
-                    : filteredRooms.length + filteredTapes.length}
-                </span>
-                <span>{activeCategory === 'My Rooms' ? 'saved rooms' : 'sessions available'}</span>
+              <div className="text-xs text-zinc-600 dark:text-zinc-300 flex items-center gap-1.5 font-mono">
+                {activeTab === 'my' ? (
+                  <>
+                    <span className="font-semibold text-[var(--text-primary)]">
+                      {filteredSavedRooms.length}
+                    </span>
+                    <span>saved {filteredSavedRooms.length === 1 ? 'room' : 'rooms'}</span>
+                  </>
+                ) : (
+                  <>
+                    <span className="inline-flex items-center gap-1.5">
+                      <span
+                        className={`w-1.5 h-1.5 rounded-full ${
+                          filteredRooms.length > 0 ? 'bg-[#10B981] animate-pulse' : 'bg-zinc-400 dark:bg-zinc-600'
+                        }`}
+                      />
+                      <span className="font-semibold text-[var(--text-primary)]">{filteredRooms.length}</span>
+                      <span>{filteredRooms.length === 1 ? 'live room' : 'live rooms'}</span>
+                    </span>
+                    <span aria-hidden="true">·</span>
+                    <span>
+                      <strong className="font-semibold text-[var(--text-primary)]">{filteredTapes.length}</strong>{' '}
+                      {filteredTapes.length === 1 ? 'starter mix' : 'starter mixes'}
+                    </span>
+                  </>
+                )}
               </div>
 
               <button
@@ -283,8 +340,9 @@ export default function RoomsPage() {
                   void refreshSavedRooms();
                 }}
                 disabled={loading}
-                className="btn-nocturne-glass h-8 px-3 rounded-full inline-flex items-center gap-1.5 text-xs font-medium transition-all"
+                className="h-8 px-3 rounded-lg inline-flex items-center gap-1.5 text-xs font-medium text-zinc-600 dark:text-zinc-300 hover:text-[var(--text-primary)] hover:bg-black/[0.04] dark:hover:bg-white/[0.06] border border-transparent hover:border-zinc-200 dark:hover:border-white/10 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F43F5E]/60"
                 title="Refresh directory"
+                aria-label="Refresh directory"
               >
                 <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
                 <span>Refresh</span>
@@ -337,7 +395,7 @@ export default function RoomsPage() {
               </div>
             )}
 
-            {!loading && !error && activeCategory === 'My Rooms' && (
+            {!loading && !error && activeTab === 'my' && (
               filteredSavedRooms.length === 0 ? (
                 <div className="p-10 rounded-xl bg-white dark:bg-[#13131A] border border-black/[0.08] dark:border-white/[0.08] text-center flex flex-col items-center gap-3">
                   <div className="w-10 h-10 rounded-full bg-[#8B5CF6]/15 flex items-center justify-center text-[#8B5CF6]">
@@ -352,7 +410,7 @@ export default function RoomsPage() {
                   <button
                     type="button"
                     onClick={() => setIsCreateRoomOpen(true)}
-                    className="btn-nocturne-glass mt-1 h-9 px-4 rounded-full text-xs font-medium inline-flex items-center gap-1.5"
+                    className="btn-nocturne-primary mt-1 h-9 px-4 rounded-xl text-xs font-medium inline-flex items-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F43F5E]/60"
                   >
                     <Plus className="w-3.5 h-3.5" />
                     <span>Start a Room</span>
@@ -414,7 +472,7 @@ export default function RoomsPage() {
                                 e.stopPropagation();
                                 void handleCopySavedRoomLink(entry.slug);
                               }}
-                              className="btn-nocturne-glass h-7 w-7 rounded-full inline-flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-primary)] shrink-0"
+                              className="btn-nocturne-glass h-7 w-7 rounded-xl inline-flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-primary)] shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F43F5E]/60"
                               title="Copy Room Link"
                               aria-label={`Copy Link for ${entry.title}`}
                             >
@@ -430,7 +488,7 @@ export default function RoomsPage() {
                                 e.stopPropagation();
                                 unsaveRoom(entry.id || entry.slug);
                               }}
-                              className="btn-nocturne-glass h-7 px-2.5 rounded-full text-[11px] font-medium text-[var(--text-muted)] hover:text-rose-300 inline-flex items-center gap-1 shrink-0"
+                              className="btn-nocturne-glass h-7 px-2.5 rounded-xl text-[11px] font-medium text-[var(--text-muted)] hover:text-rose-400 inline-flex items-center gap-1 shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F43F5E]/60"
                               title="Remove from My Rooms"
                               aria-label={`Remove ${entry.title}`}
                             >
@@ -444,7 +502,7 @@ export default function RoomsPage() {
                             `/room/${entry.slug}${entry.mood ? `?mood=${encodeURIComponent(entry.mood)}` : ''}`
                           )
                         }
-                        ctaClassName="btn-nocturne-glass"
+                        ctaClassName={liveMatch ? 'btn-nocturne-primary' : 'btn-nocturne-glass'}
                       />
                     );
                   })}
@@ -452,7 +510,7 @@ export default function RoomsPage() {
               )
             )}
 
-            {!loading && !error && activeCategory !== 'My Rooms' && (
+            {!loading && !error && activeTab !== 'my' && (
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 w-full max-w-full min-w-0">
                 {filteredRooms.map((room) => {
                   const isMinimizedHere = Boolean(
@@ -472,7 +530,7 @@ export default function RoomsPage() {
                       ctaLabel="Tune In →"
                       activeSessionRole={isMinimizedHere ? (isHost ? 'host' : 'listener') : null}
                       onSelect={() => void router.push(`/room/${room.slug}`)}
-                      ctaClassName="btn-nocturne-glass"
+                      ctaClassName="btn-nocturne-primary"
                     />
                   );
                 })}
