@@ -1169,3 +1169,21 @@ test('CHAT PILLS: normal user messages containing "added" render as user bubbles
   assert.doesNotMatch(socialDock, /msg\.text\.includes\(['"]added['"]\)/);
   assert.match(socialDock, /msg\.isSystem === true \|\|/);
 });
+
+test('EXPRESSIVE EMOJI: high-detail Apple CDN sprites with native fallback & 10 room reactions', () => {
+  const emojiComp = readFileSync('src/components/ui/ExpressiveEmoji.tsx', 'utf8');
+  const vinylStage = readFileSync('src/components/lounge/VinylStage.tsx', 'utf8');
+  const socialDock = readFileSync('src/components/lounge/SocialDock.tsx', 'utf8');
+
+  assert.match(emojiComp, /emoji-datasource-apple@15\.1\.2\/img\/apple\/64/);
+  assert.match(emojiComp, /onError=\{?\(\) => setHasError\(true\)/);
+  assert.match(emojiComp, /drop-shadow-\[0_2px_6px_rgba\(0,0,0,0\.35\)\]/);
+  for (const label of ['Love', 'Fire', 'Laugh', 'Adore', 'Emotional', 'Mind Blown', 'Applause', 'Vibing', '100', 'Dead']) {
+    assert.match(emojiComp, new RegExp(label));
+  }
+
+  assert.match(vinylStage, /EXPRESSIVE_REACTIONS/);
+  assert.match(vinylStage, /<ExpressiveEmoji emoji=\{burst\.emoji\} size=\{32\} \/>/);
+  assert.match(socialDock, /w-10 h-10/);
+  assert.match(socialDock, /<ExpressiveEmoji emoji=\{emoji\} label=\{matched\?\.label\} size=\{24\} \/>/);
+});
