@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useLounge } from '@/context/LoungeContext';
 import { ArtworkRenderer } from '@/components/artwork';
+import { ExpressiveEmoji, EXPRESSIVE_REACTIONS } from '@/components/ui/ExpressiveEmoji';
 import { formatTime } from '@/lib/utils';
 import {
   InFlightSeek,
@@ -1303,16 +1304,17 @@ export const VinylStage: React.FC<VinylStageProps> = ({
 
             {/* Party Mood: Quick-React Stage Emoji Bar */}
             {resolvedMood?.id === 'Party' && (
-              <div className="inline-flex items-center gap-1 bg-[var(--bg-recessed)] border border-[var(--border-subtle)] rounded-full px-1.5 py-0.5">
-                {['🔥', '💃', '🪩', '🙌'].map((emoji) => (
+              <div className="inline-flex items-center gap-1 overflow-x-auto no-scrollbar max-w-full bg-[var(--bg-recessed)] border border-[var(--border-subtle)] rounded-full px-2 py-0.5">
+                {EXPRESSIVE_REACTIONS.map(({ emoji, label }) => (
                   <button
                     key={emoji}
                     type="button"
                     onClick={() => handlePartyReaction(emoji)}
-                    className="w-6 h-6 rounded-full hover:bg-white/10 flex items-center justify-center text-xs transition-transform active:scale-125"
-                    title={`React ${emoji}`}
+                    className="w-7 h-7 rounded-full hover:bg-white/10 flex items-center justify-center shrink-0 transition-transform active:scale-125"
+                    title={label}
+                    aria-label={`React ${label}`}
                   >
-                    {emoji}
+                    <ExpressiveEmoji emoji={emoji} label={label} size={22} />
                   </button>
                 ))}
               </div>
@@ -1573,9 +1575,9 @@ export const VinylStage: React.FC<VinylStageProps> = ({
               <span
                 key={burst.id}
                 style={{ transform: `translateY(${-Math.abs(burst.offset) % 36}px)` }}
-                className="text-2xl sm:text-3xl animate-bounce drop-shadow-lg"
+                className="inline-flex items-center justify-center animate-bounce drop-shadow-lg"
               >
-                {burst.emoji}
+                <ExpressiveEmoji emoji={burst.emoji} size={32} />
               </span>
             ))}
           </div>
@@ -1584,7 +1586,7 @@ export const VinylStage: React.FC<VinylStageProps> = ({
         {/* Floating Heart Burst Effect */}
         {likeBurst && (
           <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-30 pointer-events-none animate-ping">
-            <span className="text-4xl text-[#F43F5E]">❤️</span>
+            <ExpressiveEmoji emoji="❤️" label="Love" size={40} />
           </div>
         )}
 

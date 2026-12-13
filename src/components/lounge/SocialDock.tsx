@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { useLounge } from '@/context/LoungeContext';
 import { formatLocalTime } from '@/lib/utils';
+import { ExpressiveEmoji, EXPRESSIVE_REACTIONS } from '@/components/ui/ExpressiveEmoji';
 import {
   Send,
   Smile,
@@ -10,9 +11,9 @@ import {
 } from 'lucide-react';
 
 const EMOJI_CATEGORIES = {
-  Vibes: ['🔥', '❤️', '🎶', '✨', '💃', '🪩', '🙌', '🫶', '🥀', '💔', '🎧', '🌙'],
-  Faces: ['😂', '🥹', '😭', '😍', '🫠', '😎', '🥳', '🥺', '😌', '😴', '🤍', '🤝'],
-  Gestures: ['👏', '💯', '✌️', '🫰', '🫡', '🙏', '💪', '👀'],
+  Vibes: [...EXPRESSIVE_REACTIONS.map((r) => r.emoji), '✨', '🎶'],
+  Faces: ['😂', '🥹', '😭', '😍', '🤯', '🫠', '😎', '🥳', '🥺', '💀', '🤍', '🤝'],
+  Gestures: ['👏', '💯', '✌️', '🫰', '🫡', '🙏', '💪', '👀', '🙌', '🫶'],
 } as const;
 
 type EmojiCategory = keyof typeof EMOJI_CATEGORIES;
@@ -452,19 +453,23 @@ export const SocialDock: React.FC = () => {
               </div>
 
               {/* Emoji Grid */}
-              <div className="grid grid-cols-6 gap-1">
-                {EMOJI_CATEGORIES[activeEmojiCategory].map((emoji) => (
-                  <button
-                    key={emoji}
-                    type="button"
-                    onClick={() => handleInsertEmoji(emoji)}
-                    className="h-8 w-full rounded-lg hover:bg-black/[0.06] dark:hover:bg-white/[0.09] flex items-center justify-center text-base transition-transform active:scale-90"
-                    title={`Insert ${emoji}`}
-                    aria-label={`Insert emoji ${emoji}`}
-                  >
-                    {emoji}
-                  </button>
-                ))}
+              <div className="grid grid-cols-5 gap-1.5">
+                {EMOJI_CATEGORIES[activeEmojiCategory].map((emoji) => {
+                  const matched = EXPRESSIVE_REACTIONS.find((r) => r.emoji === emoji);
+                  const label = matched ? `${matched.label} (${emoji})` : `Insert ${emoji}`;
+                  return (
+                    <button
+                      key={emoji}
+                      type="button"
+                      onClick={() => handleInsertEmoji(emoji)}
+                      className="w-10 h-10 mx-auto rounded-lg hover:bg-black/[0.06] dark:hover:bg-white/[0.09] flex items-center justify-center transition-transform active:scale-90"
+                      title={label}
+                      aria-label={label}
+                    >
+                      <ExpressiveEmoji emoji={emoji} label={matched?.label} size={24} />
+                    </button>
+                  );
+                })}
               </div>
             </div>
           )}
