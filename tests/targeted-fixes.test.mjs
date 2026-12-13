@@ -729,7 +729,7 @@ test('CHUNKED PROGRESSIVE PLAYLIST IMPORT (SPOTIFY PLAYLIST/ALBUM/TRACK, YOUTUBE
   assert.match(queueDock, /Stop/);
   assert.match(queueDock, /AbortController/);
   assert.doesNotMatch(queueDock, /isMobileDrawerOpen/);
-  assert.match(socialDock, /imported \\d\+ tracks/);
+  assert.match(socialDock, /msg\.isSystem === true/);
   assert.match(queueMigration, /v_total >= 250/);
 });
 
@@ -1162,4 +1162,10 @@ test('EPHEMERAL CHAT: 15-minute auto-deletion, first_joined_at visibility gate, 
 
   // 4. SocialDock displays subtle ephemeral notice
   assert.match(socialDock, /Messages auto-delete after 15m/);
+});
+
+test('CHAT PILLS: normal user messages containing "added" render as user bubbles, not system pills', () => {
+  const socialDock = readFileSync('src/components/lounge/SocialDock.tsx', 'utf8');
+  assert.doesNotMatch(socialDock, /msg\.text\.includes\(['"]added['"]\)/);
+  assert.match(socialDock, /msg\.isSystem === true \|\|/);
 });
