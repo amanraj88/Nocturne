@@ -3,6 +3,7 @@ import { useLounge } from '@/context/LoungeContext';
 import { ArtworkRenderer } from '@/components/artwork';
 import { ExpressiveEmoji, EXPRESSIVE_REACTIONS } from '@/components/ui/ExpressiveEmoji';
 import { formatTime } from '@/lib/utils';
+import { playClick } from '@/utils/studioSfx';
 import {
   InFlightSeek,
   computeAccumulatedSeekTarget,
@@ -36,6 +37,7 @@ import {
   EyeOff,
   Eye,
   Sparkles,
+  Sticker,
   MessageSquare,
   MessageSquareOff,
   RotateCcw,
@@ -93,6 +95,10 @@ export const VinylStage: React.FC<VinylStageProps> = ({
     syncYouTubePlaybackState,
     setYouTubePlaybackBlocked,
     triggerReaction,
+    activeVibePill,
+    sleeveStickers,
+    sendSleeveSticker,
+    clearSleeveStickers,
     isCurrentTrackLiked,
     toggleLikeCurrentTrack,
     chatMessages,
@@ -138,6 +144,19 @@ export const VinylStage: React.FC<VinylStageProps> = ({
   const [pomodoroSecondsLeft, setPomodoroSecondsLeft] = useState(25 * 60);
   const [isPomodoroRunning, setIsPomodoroRunning] = useState(false);
   const [stageReactionBursts, setStageReactionBursts] = useState<Array<{ id: string; emoji: string; offset: number }>>([]);
+  const [hoverScrubPercent, setHoverScrubPercent] = useState<number | null>(null);
+  const [isStickerMenuOpen, setIsStickerMenuOpen] = useState(false);
+  const [vinylScrubDelta, setVinylScrubDelta] = useState<number | null>(null);
+  const vinylDiscRef = useRef<HTMLDivElement | null>(null);
+  const vinylAngleRef = useRef<number>(0);
+  const vinylVelocityRef = useRef<number>(0);
+  const vinylDragRef = useRef<{ active: boolean; startX: number; baseAngle: number; baseSec: number; deltaSec: number }>({
+    active: false,
+    startX: 0,
+    baseAngle: 0,
+    baseSec: 0,
+    deltaSec: 0,
+  });
 
   const effectiveMoodId = activeMood !== undefined ? activeMood : localMoodOverride;
   const resolvedMood = effectiveMoodId
@@ -557,6 +576,98 @@ export const VinylStage: React.FC<VinylStageProps> = ({
     window.addEventListener('pointermove', handlePointerMove);
     window.addEventListener('pointerup', finishScrub);
     window.addEventListener('pointercancel', finishScrub);
+  };
+
+  // Smooth turntable spin-up & coast-down rotational inertia in Artwork mode
+  useEffect(() => {
+    if (viewMode !== 'artwork' || typeof window === 'undefined') return;
+    const prefersReducedMotion =
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (prefersReducedMotion) return;
+
+    let rafId = 0;
+    let lastTs = performance.now();
+
+    const step = (now: number) => {
+      const dt = Math.min(0.05, Math.max(0.001, (now - lastTs) / 1000));
+      lastTs = now;
+
+      if (!vinylDragRef.current.active) {
+        const targetVelocity = isPlayingRef.current ? 20 : 0;
+        const smoothing = isPlayingRef.current ? 0.08 : 0.075;
+        vinylVelocityRef.current += (targetVelocity - vinylVelocityRef.current) * smoothing;
+        if (Math.abs(vinylVelocityRef.current) > 0.04) {
+          vinylAngleRef.current = (vinylAngleRef.current + vinylVelocityRef.current * dt) % 360;
+        }
+        if (vinylDiscRef.current) {
+          vinylDiscRef.current.style.transform = `rotate(${vinylAngleRef.current.toFixed(2)}deg)`;
+        }
+      }
+      rafId = window.requestAnimationFrame(step);
+    };
+
+    rafId = window.requestAnimationFrame(step);
+    return () => {
+      if (rafId) window.cancelAnimationFrame(rafId);
+    };
+  }, [viewMode]);
+
+  const handleVinylPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!currentTrack || viewMode !== 'artwork') return;
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId);
+    } catch {}
+    const baseSec = getExpectedPlaybackTimeRef.current() || progressSecondsRef.current || 0;
+    vinylDragRef.current = {
+      active: true,
+      startX: e.clientX,
+      baseAngle: vinylAngleRef.current,
+      baseSec,
+      deltaSec: 0,
+    };
+    if (isHost) {
+      setVinylScrubDelta(0);
+    }
+  };
+
+  const handleVinylPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!vinylDragRef.current.active) return;
+    const dx = e.clientX - vinylDragRef.current.startX;
+    if (isHost) {
+      const clampedDelta = Math.max(-15, Math.min(15, Math.round((dx / 120) * 15)));
+      vinylDragRef.current.deltaSec = clampedDelta;
+      setVinylScrubDelta(clampedDelta);
+      vinylAngleRef.current = vinylDragRef.current.baseAngle + dx * 0.6;
+    } else {
+      const wobble = Math.max(-14, Math.min(14, dx * 0.25));
+      vinylAngleRef.current = vinylDragRef.current.baseAngle + wobble;
+    }
+    if (vinylDiscRef.current) {
+      vinylDiscRef.current.style.transform = `rotate(${vinylAngleRef.current.toFixed(2)}deg)`;
+    }
+  };
+
+  const handleVinylPointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!vinylDragRef.current.active) return;
+    try {
+      e.currentTarget.releasePointerCapture(e.pointerId);
+    } catch {}
+    const { baseSec, deltaSec, baseAngle } = vinylDragRef.current;
+    vinylDragRef.current.active = false;
+    setVinylScrubDelta(null);
+
+    if (isHost && Math.abs(deltaSec) >= 1) {
+      const maxDur = durationSeconds > 0 ? durationSeconds : baseSec + 30;
+      const targetSec = Math.max(0, Math.min(maxDur, Math.round(baseSec + deltaSec)));
+      playClick();
+      seekToRef.current(targetSec, true);
+    } else if (!isHost) {
+      vinylAngleRef.current = baseAngle;
+      if (vinylDiscRef.current) {
+        vinylDiscRef.current.style.transform = `rotate(${baseAngle.toFixed(2)}deg)`;
+      }
+    }
   };
 
   // Fallback click seek for synthetic/accessible clicks without pointerdown/up pair
@@ -1420,6 +1531,19 @@ export const VinylStage: React.FC<VinylStageProps> = ({
             <div className="absolute inset-0 bg-gradient-to-b from-white/75 via-white/65 to-white/85 dark:from-black/45 dark:via-black/30 dark:to-black/70" />
           </div>
         )}
+        {/* Live Vibe Presence Pill (Top-Left, non-stacking, fades out after 2.8s) */}
+        {!isFullscreen && activeVibePill && (
+          <div
+            aria-live="polite"
+            className="nocturne-segment-pill pointer-events-none absolute top-3 left-3 z-30 max-w-[220px] px-2.5 py-1 rounded-full text-[11px] flex items-center gap-1.5 shadow-md animate-in fade-in duration-150"
+          >
+            <ExpressiveEmoji emoji={activeVibePill.emoji} size={14} className="shrink-0" />
+            <span className="truncate font-medium text-[var(--text-primary)]">
+              {activeVibePill.userName} · {activeVibePill.label}
+            </span>
+          </div>
+        )}
+
         {/* Mood-Tailored Full Stage Atmosphere Tint + Optional Sad Rain Bokeh */}
         {!isFullscreen && resolvedMood && (
           <div
@@ -1461,28 +1585,44 @@ export const VinylStage: React.FC<VinylStageProps> = ({
           <div className="absolute inset-0 z-20 pointer-events-auto bg-transparent" />
         </div>
 
-        {/* Artwork Mode Assembly: Vinyl Sleeve + Peeking Grooved Disc */}
+        {/* Artwork Mode Assembly: Vinyl Sleeve + Turntable Spin Inertia + Interactive Vinyl Scrubbing */}
         {viewMode === 'artwork' && (
           <div className="w-full flex items-center justify-center relative z-10">
           <div className="relative flex items-center justify-center mx-auto translate-x-0 sm:-translate-x-[35px] lg:-translate-x-[45px]">
-            {/* Peeking Grooved Vinyl Disc (spins smoothly when isPlaying) */}
+            {/* Scrubbing Delta Floating Badge (Host/Admin Drag Scrubbing) */}
+            {isHost && vinylScrubDelta !== null && (
+              <div className="nocturne-segment-pill nocturne-segment-tab-active pointer-events-none absolute -top-9 left-1/2 -translate-x-1/2 z-30 px-2.5 py-1 rounded-full text-[11px] font-mono tabular-nums shadow-md">
+                {vinylScrubDelta > 0 ? `+${vinylScrubDelta}s` : `${vinylScrubDelta}s`}
+              </div>
+            )}
+
+            {/* Peeking Grooved Vinyl Disc Wrapper (keeps responsive X offset decoupled from spin transform) */}
             <div
-              className={`absolute w-[140px] h-[140px] sm:w-[240px] sm:h-[240px] lg:w-[340px] lg:h-[340px] rounded-full vinyl-grooves border border-black/15 dark:border-white/15 flex items-center justify-center translate-x-[45px] sm:translate-x-[70px] lg:translate-x-[90px] shadow-[0_14px_38px_rgba(0,0,0,0.65)] z-0 transition-transform duration-500 ${
-                resolvedMood?.accentRimClass || ''
-              } ${resolvedMood?.id === 'Party' && isPlaying ? 'nocturne-beat-pulse' : ''}`}
-              style={{
-                animation: isPlaying ? 'spin 18s linear infinite' : 'none',
-              }}
+              onPointerDown={handleVinylPointerDown}
+              onPointerMove={handleVinylPointerMove}
+              onPointerUp={handleVinylPointerUp}
+              onPointerCancel={handleVinylPointerUp}
+              title={isHost ? 'Drag disc to scrub ±15s' : 'Vinyl turntable'}
+              className={`touch-none absolute w-[140px] h-[140px] sm:w-[240px] sm:h-[240px] lg:w-[340px] lg:h-[340px] translate-x-[45px] sm:translate-x-[70px] lg:translate-x-[90px] z-0 ${
+                isHost && currentTrack ? 'cursor-grab active:cursor-grabbing' : 'cursor-pointer'
+              }`}
             >
-              {/* Center Spindle Paper Label */}
-              <div className="w-14 h-14 sm:w-20 sm:h-20 lg:w-28 lg:h-28 rounded-full bg-[#181324] ring-1 ring-black/10 dark:ring-white/15 flex flex-col items-center justify-center relative shadow-inner">
-                <span className="text-[7px] sm:text-[8px] lg:text-[9px] font-syne font-bold tracking-wider text-rose-400 uppercase">
-                  NOCTURNE
-                </span>
-                <span className="text-[5.5px] sm:text-[6.5px] lg:text-[7.5px] font-mono tracking-widest text-zinc-400 mt-0.5">
-                  NOC-01 · 33 RPM
-                </span>
-                <span className="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-zinc-200 dark:bg-zinc-900 ring-1 ring-black/20 dark:ring-white/25 mt-0.5 sm:mt-1" />
+              <div
+                ref={vinylDiscRef}
+                className={`w-full h-full rounded-full vinyl-grooves border border-black/15 dark:border-white/15 flex items-center justify-center shadow-[0_14px_38px_rgba(0,0,0,0.65)] will-change-transform ${
+                  resolvedMood?.accentRimClass || ''
+                } ${resolvedMood?.id === 'Party' && isPlaying ? 'nocturne-beat-pulse' : ''}`}
+              >
+                {/* Center Spindle Paper Label */}
+                <div className="w-14 h-14 sm:w-20 sm:h-20 lg:w-28 lg:h-28 rounded-full bg-[#181324] ring-1 ring-black/10 dark:ring-white/15 flex flex-col items-center justify-center relative shadow-inner">
+                  <span className="text-[7px] sm:text-[8px] lg:text-[9px] font-syne font-bold tracking-wider text-rose-400 uppercase">
+                    NOCTURNE
+                  </span>
+                  <span className="text-[5.5px] sm:text-[6.5px] lg:text-[7.5px] font-mono tracking-widest text-zinc-400 mt-0.5">
+                    NOC-01 · 33 RPM
+                  </span>
+                  <span className="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-zinc-200 dark:bg-zinc-900 ring-1 ring-black/20 dark:ring-white/25 mt-0.5 sm:mt-1" />
+                </div>
               </div>
             </div>
 
@@ -1516,6 +1656,32 @@ export const VinylStage: React.FC<VinylStageProps> = ({
                   </div>
                 </div>
               )}
+              {/* Collectible Vinyl Sleeve Stickers (max 3 pinned at fixed corners) */}
+              {sleeveStickers.slice(-3).map((sticker, idx) => {
+                const posClass =
+                  idx === 0
+                    ? 'bottom-2 left-2 -rotate-3'
+                    : idx === 1
+                    ? 'top-2 right-2 rotate-3'
+                    : 'bottom-2 right-2 -rotate-2';
+                const badgeConfig =
+                  sticker.badgeId === 'certified'
+                    ? { text: '★ CERTIFIED', cls: 'bg-amber-500/90 text-zinc-950 border-amber-200/70' }
+                    : sticker.badgeId === 'latenight'
+                    ? { text: '🌙 LATE NIGHT', cls: 'bg-indigo-950/90 text-indigo-100 border-indigo-300/40' }
+                    : sticker.badgeId === 'repeat'
+                    ? { text: '🔁 ON REPEAT', cls: 'bg-emerald-950/90 text-emerald-100 border-emerald-400/40' }
+                    : { text: '🔥 NO SKIPS', cls: 'bg-rose-950/90 text-rose-100 border-rose-400/45' };
+                return (
+                  <span
+                    key={sticker.id}
+                    title={`Stamped by ${sticker.userName}`}
+                    className={`pointer-events-none absolute z-20 ${posClass} px-2 py-0.5 rounded-md border text-[9px] sm:text-[10px] font-mono font-bold tracking-wider shadow-lg backdrop-blur-md animate-in zoom-in-90 fade-in duration-150 ${badgeConfig.cls}`}
+                  >
+                    {badgeConfig.text}
+                  </span>
+                );
+              })}
               {/* Subtle Ambient Lighting Gloss */}
               <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent pointer-events-none" />
             </div>
@@ -1708,7 +1874,10 @@ export const VinylStage: React.FC<VinylStageProps> = ({
               />
               <button
                 type="button"
-                onClick={() => setViewMode('video')}
+                onClick={() => {
+                  playClick();
+                  setViewMode('video');
+                }}
                 className={`relative z-10 px-2.5 py-1 rounded-lg font-medium flex items-center justify-center gap-1.5 transition-colors duration-150 active:scale-[0.97] min-h-[36px] sm:min-h-0 ${
                   viewMode === 'video'
                     ? 'nocturne-segment-tab-active'
@@ -1721,7 +1890,10 @@ export const VinylStage: React.FC<VinylStageProps> = ({
               </button>
               <button
                 type="button"
-                onClick={() => setViewMode('artwork')}
+                onClick={() => {
+                  playClick();
+                  setViewMode('artwork');
+                }}
                 className={`relative z-10 px-2.5 py-1 rounded-lg font-medium flex items-center justify-center gap-1.5 transition-colors duration-150 active:scale-[0.97] min-h-[36px] sm:min-h-0 ${
                   viewMode === 'artwork'
                     ? 'nocturne-segment-tab-active'
@@ -1734,6 +1906,65 @@ export const VinylStage: React.FC<VinylStageProps> = ({
                 <span className="hidden sm:inline">Artwork</span>
               </button>
             </div>
+
+            {/* Collectible Vinyl Sleeve Stamp Trigger (Artwork mode only) */}
+            {!isFullscreen && viewMode === 'artwork' && (
+              <div className="relative">
+                <button
+                  type="button"
+                  onClick={() => {
+                    playClick();
+                    setIsStickerMenuOpen((o) => !o);
+                  }}
+                  aria-expanded={isStickerMenuOpen}
+                  aria-label="Stamp artwork sleeve"
+                  title="Stamp sleeve sticker"
+                  className="btn-nocturne-ghost w-9 h-9 sm:w-8 sm:h-8 rounded-lg flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-primary)] border border-[var(--border-subtle)]"
+                >
+                  <Sticker className="w-4 h-4" />
+                </button>
+                {isStickerMenuOpen && (
+                  <div
+                    role="dialog"
+                    aria-label="Sleeve Stickers"
+                    className="nocturne-segment-pill absolute bottom-full right-0 mb-2 w-44 rounded-xl backdrop-blur-xl p-1.5 z-50 shadow-2xl space-y-1 bg-[var(--bg-panel)]"
+                  >
+                    {(
+                      [
+                        { id: 'certified', label: '★ CERTIFIED' },
+                        { id: 'latenight', label: '🌙 LATE NIGHT' },
+                        { id: 'repeat', label: '🔁 ON REPEAT' },
+                        { id: 'noskips', label: '🔥 NO SKIPS' },
+                      ] as const
+                    ).map((st) => (
+                      <button
+                        key={st.id}
+                        type="button"
+                        onClick={() => {
+                          sendSleeveSticker(st.id);
+                          setIsStickerMenuOpen(false);
+                        }}
+                        className="btn-nocturne-ghost w-full px-2.5 py-1.5 rounded-lg text-left text-[11px] font-mono font-semibold text-[var(--text-primary)]"
+                      >
+                        {st.label}
+                      </button>
+                    ))}
+                    {isHost && sleeveStickers.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          clearSleeveStickers();
+                          setIsStickerMenuOpen(false);
+                        }}
+                        className="btn-nocturne-ghost w-full px-2.5 py-1 rounded-lg text-left text-[10px] font-mono text-rose-400 border-t border-[var(--border-subtle)] mt-1 pt-1.5"
+                      >
+                        Clear stickers
+                      </button>
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
 
             {/* Heart / Like Song Button (Hidden when Idle) */}
             {currentTrack && (
@@ -1783,14 +2014,40 @@ export const VinylStage: React.FC<VinylStageProps> = ({
             {formatTime(displayedProgressSeconds)}
           </span>
 
-          {/* Straight Horizontal Timeline Scrubber */}
+          {/* Straight Horizontal Timeline Scrubber with Floating Timestamp Preview */}
           <div
             ref={scrubberTrackRef}
             onPointerDown={handleScrubPointerDown}
+            onPointerMove={(e) => {
+              if (durationSeconds <= 0) return;
+              const rect = e.currentTarget.getBoundingClientRect();
+              if (rect.width <= 0) return;
+              const pct = Math.max(0, Math.min(100, ((e.clientX - rect.left) / rect.width) * 100));
+              setHoverScrubPercent(pct);
+            }}
+            onPointerLeave={() => setHoverScrubPercent(null)}
             onClick={handleWaveformSeek}
             className={`flex-1 relative h-6 flex items-center group touch-none ${isHost && currentTrack ? 'cursor-pointer' : 'cursor-default'}`}
             title={isHost ? 'Seek playback' : 'Host controls playback position'}
           >
+            {(scrubPreviewSeconds !== null || hoverScrubPercent !== null) && durationSeconds > 0 && (() => {
+              const previewPct =
+                scrubPreviewSeconds !== null
+                  ? Math.max(0, Math.min(100, (scrubPreviewSeconds / durationSeconds) * 100))
+                  : (hoverScrubPercent ?? 0);
+              const previewSec =
+                scrubPreviewSeconds !== null
+                  ? scrubPreviewSeconds
+                  : Math.round((previewPct / 100) * durationSeconds);
+              return (
+                <div
+                  style={{ left: `${previewPct}%` }}
+                  className="nocturne-segment-pill nocturne-segment-tab-active pointer-events-none absolute bottom-full mb-1.5 -translate-x-1/2 px-2 py-0.5 rounded-md text-[10px] font-mono tabular-nums shadow-md z-30"
+                >
+                  {formatTime(previewSec)}
+                </div>
+              );
+            })()}
             <div className="w-full h-1.5 rounded-full bg-[var(--border-subtle)] relative overflow-hidden">
               <div
                 className="h-full rounded-full bg-gradient-to-r from-[#8B5CF6] via-[#EC4899] to-[#F43F5E] transition-[width] duration-150 ease-linear"
@@ -1848,6 +2105,7 @@ export const VinylStage: React.FC<VinylStageProps> = ({
               onClick={(e) => {
                 e.stopPropagation();
                 if (isHost) {
+                  playClick();
                   togglePlay();
                 }
               }}

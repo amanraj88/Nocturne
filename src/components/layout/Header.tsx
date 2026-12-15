@@ -2,7 +2,8 @@ import React, { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { useLounge } from '@/context/LoungeContext';
-import { Sun, Moon, KeyRound, Copy, Check, RefreshCw, X, ChevronDown } from 'lucide-react';
+import { Sun, Moon, KeyRound, Copy, Check, RefreshCw, X, ChevronDown, Volume2, VolumeX } from 'lucide-react';
+import { isSfxEnabled, setSfxEnabled, subscribeSfxPreference, playClick } from '@/utils/studioSfx';
 
 export const Header: React.FC = () => {
   const router = useRouter();
@@ -18,6 +19,7 @@ export const Header: React.FC = () => {
   } = useLounge();
 
   const [isMounted, setIsMounted] = useState(false);
+  const [sfxEnabled, setSfxEnabledState] = useState(true);
   const [isScrolled, setIsScrolled] = useState(false);
   const [isPassOpen, setIsPassOpen] = useState(false);
   const [displayNameDraft, setDisplayNameDraft] = useState('');
@@ -33,10 +35,15 @@ export const Header: React.FC = () => {
 
   useEffect(() => {
     setIsMounted(true);
+    setSfxEnabledState(isSfxEnabled());
+    const unsubSfx = subscribeSfxPreference(() => setSfxEnabledState(isSfxEnabled()));
     const onScroll = () => setIsScrolled(window.scrollY > 180);
     onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
+    return () => {
+      unsubSfx();
+      window.removeEventListener('scroll', onScroll);
+    };
   }, []);
 
   useEffect(() => {
@@ -318,6 +325,26 @@ export const Header: React.FC = () => {
               </div>
             )}
           </div>
+
+          {/* Subtle Studio SFX Mute Toggle */}
+          <button
+            type="button"
+            onClick={() => {
+              const next = !sfxEnabled;
+              setSfxEnabled(next);
+              setSfxEnabledState(next);
+              if (next) playClick();
+            }}
+            className="btn-nocturne-ghost w-8 h-8 md:w-[34px] md:h-[34px] rounded-xl flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-primary)] shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F43F5E]/60"
+            aria-label={isMounted && !sfxEnabled ? 'Enable studio SFX' : 'Mute studio SFX'}
+            title={isMounted && !sfxEnabled ? 'Enable studio SFX' : 'Mute studio SFX'}
+          >
+            {isMounted && !sfxEnabled ? (
+              <VolumeX className="w-3.5 h-3.5 md:w-4 md:h-4 opacity-70" />
+            ) : (
+              <Volume2 className="w-3.5 h-3.5 md:w-4 md:h-4" />
+            )}
+          </button>
 
           {/* Theme Toggle Button */}
           <button

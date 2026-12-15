@@ -1,5 +1,7 @@
 import React, { createContext, useContext, useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { Room, Track, UserProfile, ChatMessage, ReactionBurst, GraphicsQuality, TrackSourceType } from '@/types';
+import { EXPRESSIVE_REACTIONS } from '@/components/ui/ExpressiveEmoji';
+import { playPop } from '@/utils/studioSfx';
 import { FEATURED_ROOMS, INITIAL_TRACKS } from '@/lib/mockData';
 import { initAnonymousAuth, isSupabaseConfigured, supabase } from '@/lib/supabase';
 import { validateAudioBuffer } from '@/lib/audioValidation';
@@ -110,7 +112,11 @@ interface LoungeContextType {
   removeTrack: (trackId: string) => void;
   sendChatMessage: (text: string, options?: { replaceId?: string }) => Promise<boolean>;
   retryChatMessage: (messageId: string) => Promise<boolean>;
-  triggerReaction: (emoji: string) => void;
+  triggerReaction: (emoji: string, label?: string) => void;
+  activeVibePill: { id: string; emoji: string; userName: string; label: string } | null;
+  sleeveStickers: Array<{ id: string; badgeId: 'certified' | 'latenight' | 'repeat' | 'noskips'; userName: string }>;
+  sendSleeveSticker: (badgeId: 'certified' | 'latenight' | 'repeat' | 'noskips') => void;
+  clearSleeveStickers: () => void;
   switchRoom: (roomId: string) => void;
   createRoom: (data: Partial<Room>) => Promise<Room>;
   launchStarterTape: (tape: StarterTape) => Promise<Room>;
@@ -486,6 +492,9 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   const [members, setMembers] = useState<UserProfile[]>([]);
   const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
   const [reactions, setReactions] = useState<ReactionBurst[]>([]);
+  const [activeVibePill, setActiveVibePill] = useState<{ id: string; emoji: string; userName: string; label: string } | null>(null);
+  const [sleeveStickers, setSleeveStickers] = useState<Array<{ id: string; badgeId: 'certified' | 'latenight' | 'repeat' | 'noskips'; userName: string }>>([]);
+  const vibePillTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [isCreateRoomOpen, setIsCreateRoomOpen] = useState(false);
 
@@ -1773,6 +1782,22 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
             if (isCancelled || !payload?.reaction) return;
             if (payload.senderId === effectiveUid) return;
             setReactions((prev) => [...prev.slice(-15), payload.reaction]);
+            playPop();
+            const r = payload.reaction;
+            const matched = EXPRESSIVE_REACTIONS.find((item) => item.emoji === r.emoji);
+            showVibePill(r.emoji, r.userName || 'Listener', payload.label || matched?.label || 'Reacted');
+          })
+          .on('broadcast', { event: 'sleeve_sticker' }, ({ payload }) => {
+            if (isCancelled || !payload) return;
+            if (payload.senderId === effectiveUid) return;
+            if (payload.action === 'clear') {
+              setSleeveStickers([]);
+            } else if (payload.sticker?.id && payload.sticker?.badgeId) {
+              setSleeveStickers((prev) => {
+                const filtered = prev.filter((s) => s.id !== payload.sticker.id);
+                return [...filtered.slice(-2), payload.sticker];
+              });
+            }
           })
           .on('broadcast', { event: 'chat_message' }, ({ payload }) => {
             if (isCancelled || typeof payload?.senderId !== 'string' || !payload?.message?.id) return;
@@ -4640,10 +4665,26 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     return sendChatMessage(rawText, { replaceId: messageId });
   };
 
-  const triggerReaction = (emoji: string) => {
+  const showVibePill = useCallback((emoji: string, userName: string, label: string) => {
+    if (vibePillTimerRef.current) {
+      clearTimeout(vibePillTimerRef.current);
+      vibePillTimerRef.current = null;
+    }
+    const id = `vp-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+    setActiveVibePill({ id, emoji, userName, label });
+    vibePillTimerRef.current = setTimeout(() => {
+      vibePillTimerRef.current = null;
+      setActiveVibePill((curr) => (curr?.id === id ? null : curr));
+    }, 2800);
+  }, []);
+
+  const triggerReaction = (emoji: string, customLabel?: string) => {
     const isSupabase = isSupabaseConfigured();
     const activeUserId = isSupabase ? authUidRef.current : (authUidRef.current || clientId);
     if (isSupabase && !activeUserId) return;
+
+    const matched = EXPRESSIVE_REACTIONS.find((item) => item.emoji === emoji);
+    const label = customLabel || matched?.label || 'Reacted';
 
     const burst: ReactionBurst = {
       id: `r-${Date.now()}-${Math.random()}`,
@@ -4652,13 +4693,15 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       x: Math.floor(Math.random() * 80) + 10,
     };
     setReactions((prev) => [...prev.slice(-15), burst]);
+    playPop();
+    showVibePill(emoji, clientName, label);
 
     if (isSupabase && realtimeChannelRef.current) {
       realtimeChannelRef.current
         .send({
           type: 'broadcast',
           event: 'reaction',
-          payload: { reaction: burst, eventId: burst.id, senderId: activeUserId },
+          payload: { reaction: burst, label, eventId: burst.id, senderId: activeUserId },
         })
         .catch(() => {});
     } else {
@@ -4668,6 +4711,42 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     setTimeout(() => {
       setReactions((prev) => prev.filter((r) => r.id !== burst.id));
     }, 2500);
+  };
+
+  const sendSleeveSticker = (badgeId: 'certified' | 'latenight' | 'repeat' | 'noskips') => {
+    const isSupabase = isSupabaseConfigured();
+    const activeUserId = isSupabase ? authUidRef.current : (authUidRef.current || clientId);
+    const sticker = {
+      id: `st-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      badgeId,
+      userName: clientName || 'Listener',
+    };
+    setSleeveStickers((prev) => [...prev.slice(-2), sticker]);
+    playPop();
+    if (isSupabase && realtimeChannelRef.current && activeUserId) {
+      realtimeChannelRef.current
+        .send({
+          type: 'broadcast',
+          event: 'sleeve_sticker',
+          payload: { action: 'add', sticker, senderId: activeUserId },
+        })
+        .catch(() => {});
+    }
+  };
+
+  const clearSleeveStickers = () => {
+    setSleeveStickers([]);
+    const isSupabase = isSupabaseConfigured();
+    const activeUserId = isSupabase ? authUidRef.current : (authUidRef.current || clientId);
+    if (isSupabase && realtimeChannelRef.current && activeUserId) {
+      realtimeChannelRef.current
+        .send({
+          type: 'broadcast',
+          event: 'sleeve_sticker',
+          payload: { action: 'clear', senderId: activeUserId },
+        })
+        .catch(() => {});
+    }
   };
 
   const cleanupPreviousRoomBeforeSwitch = useCallback((nextSlugOrId?: string) => {
@@ -4755,6 +4834,8 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         setMembers([]);
         setChatMessages([]);
         setReactions([]);
+        setActiveVibePill(null);
+        setSleeveStickers([]);
         setAudioError(null);
         setAudioPlaybackBlocked(false);
         setYouTubePlaybackBlocked(false);
@@ -5856,6 +5937,8 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     }
     pendingDeltaTargetRef.current = null;
     setChatMessages([]);
+    setActiveVibePill(null);
+    setSleeveStickers([]);
     currentUserFirstJoinedAtRef.current = null;
     setRoomLoadState('ready');
     clearLastVisitedRoom();
@@ -6346,6 +6429,10 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         sendChatMessage,
         retryChatMessage,
         triggerReaction,
+        activeVibePill,
+        sleeveStickers,
+        sendSleeveSticker,
+        clearSleeveStickers,
         switchRoom,
         createRoom,
         launchStarterTape,
