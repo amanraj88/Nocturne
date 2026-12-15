@@ -3,7 +3,6 @@ import { useLounge } from '@/context/LoungeContext';
 import { ArtworkRenderer } from '@/components/artwork';
 import { ExpressiveEmoji, EXPRESSIVE_REACTIONS } from '@/components/ui/ExpressiveEmoji';
 import { formatTime } from '@/lib/utils';
-import { playClick } from '@/utils/studioSfx';
 import {
   InFlightSeek,
   computeAccumulatedSeekTarget,
@@ -660,7 +659,6 @@ export const VinylStage: React.FC<VinylStageProps> = ({
     if (isHost && Math.abs(deltaSec) >= 1) {
       const maxDur = durationSeconds > 0 ? durationSeconds : baseSec + 30;
       const targetSec = Math.max(0, Math.min(maxDur, Math.round(baseSec + deltaSec)));
-      playClick();
       seekToRef.current(targetSec, true);
     } else if (!isHost) {
       vinylAngleRef.current = baseAngle;
@@ -1875,7 +1873,6 @@ export const VinylStage: React.FC<VinylStageProps> = ({
               <button
                 type="button"
                 onClick={() => {
-                  playClick();
                   setViewMode('video');
                 }}
                 className={`relative z-10 px-2.5 py-1 rounded-lg font-medium flex items-center justify-center gap-1.5 transition-colors duration-150 active:scale-[0.97] min-h-[36px] sm:min-h-0 ${
@@ -1891,7 +1888,6 @@ export const VinylStage: React.FC<VinylStageProps> = ({
               <button
                 type="button"
                 onClick={() => {
-                  playClick();
                   setViewMode('artwork');
                 }}
                 className={`relative z-10 px-2.5 py-1 rounded-lg font-medium flex items-center justify-center gap-1.5 transition-colors duration-150 active:scale-[0.97] min-h-[36px] sm:min-h-0 ${
@@ -1913,7 +1909,6 @@ export const VinylStage: React.FC<VinylStageProps> = ({
                 <button
                   type="button"
                   onClick={() => {
-                    playClick();
                     setIsStickerMenuOpen((o) => !o);
                   }}
                   aria-expanded={isStickerMenuOpen}
@@ -2105,7 +2100,6 @@ export const VinylStage: React.FC<VinylStageProps> = ({
               onClick={(e) => {
                 e.stopPropagation();
                 if (isHost) {
-                  playClick();
                   togglePlay();
                 }
               }}

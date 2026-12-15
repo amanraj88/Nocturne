@@ -1,7 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useLounge } from '@/context/LoungeContext';
 import { formatTime, parseYouTubeVideoId } from '@/lib/utils';
-import { playClick } from '@/utils/studioSfx';
 import { detectPlaylistUrl, type ExternalMediaKind } from '@/lib/playlistParser';
 import { sampleFreshRoomQueue } from '@/data/starterTapes';
 import { resolveMoodAtmosphere } from '@/lib/moodAtmospheres';
@@ -1054,7 +1053,6 @@ export const QueueDock: React.FC<{ embeddedMobileTab?: boolean }> = ({ embeddedM
     e.preventDefault();
     const url = youtubeInputUrl.trim();
     if (!url || isAddingUrl) return;
-    playClick();
 
     // Handle Spotify (playlist / album / track) & YouTube / YT Music playlists via 2-step progressive importer
     const detected = detectPlaylistUrl(url);

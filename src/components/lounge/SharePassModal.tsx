@@ -1,6 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { X, Copy, Check, Share2, Users, Disc } from 'lucide-react';
-import { playClick } from '@/utils/studioSfx';
 import { NocturneCoverFallback } from '@/components/rooms/NocturneCoverFallback';
 
 interface SharePassModalProps {
@@ -51,7 +50,6 @@ export const SharePassModal: React.FC<SharePassModalProps> = ({
       : `https://nocturne.fm/room/${roomSlug}`;
 
   const handleCopyLink = async () => {
-    playClick();
     try {
       await navigator.clipboard?.writeText(shareUrl);
     } catch {}
@@ -60,7 +58,6 @@ export const SharePassModal: React.FC<SharePassModalProps> = ({
   };
 
   const handleCopyCode = async () => {
-    playClick();
     try {
       await navigator.clipboard?.writeText(roomSlug);
     } catch {}
@@ -69,7 +66,6 @@ export const SharePassModal: React.FC<SharePassModalProps> = ({
   };
 
   const handleNativeShare = async () => {
-    playClick();
     if (!canNativeShare) return;
     try {
       await navigator.share({

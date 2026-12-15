@@ -93,6 +93,7 @@ export default function RoomPage() {
   const rainControllerRef = useRef<ReturnType<typeof createRainAmbienceController> | null>(null);
   const popoverRef = useRef<HTMLDivElement | null>(null);
   const leaveMenuRef = useRef<HTMLDivElement | null>(null);
+  const userOverrodeMoodRef = useRef<boolean>(false);
 
   const resolvedMobileMood = activeMood || resolveMoodAtmosphere(currentRoom?.vibeTag || currentRoom?.slug || currentRoom?.title)?.id || null;
 
@@ -157,13 +158,28 @@ export default function RoomPage() {
   };
 
   useEffect(() => {
+    userOverrodeMoodRef.current = false;
+    setActiveMood(null);
+  }, [id]);
+
+  useEffect(() => {
+    if (!router.isReady || userOverrodeMoodRef.current) return;
     const qMood = typeof router.query.mood === 'string' ? router.query.mood : null;
-    const fromRoom = currentRoom?.vibeTag || currentRoom?.slug || currentRoom?.title;
-    const resolved = resolveMoodAtmosphere(qMood || fromRoom);
-    if (resolved) {
-      setActiveMood((prev) => prev ?? resolved.id);
+    if (qMood) {
+      const fromQuery = resolveMoodAtmosphere(qMood);
+      if (fromQuery) {
+        setActiveMood(fromQuery.id);
+        return;
+      }
     }
-  }, [router.query.mood, currentRoom?.vibeTag, currentRoom?.slug, currentRoom?.title]);
+    const fromRoom = currentRoom?.vibeTag || currentRoom?.slug || currentRoom?.title;
+    if (fromRoom) {
+      const resolved = resolveMoodAtmosphere(fromRoom);
+      if (resolved) {
+        setActiveMood(resolved.id);
+      }
+    }
+  }, [router.isReady, router.query.mood, currentRoom?.id, currentRoom?.vibeTag, currentRoom?.slug, currentRoom?.title]);
 
   useEffect(() => {
     setIsMounted(true);
@@ -740,36 +756,16 @@ export default function RoomPage() {
                 )}
               </div>
 
-              {/* Monospace Recessed Invite Ticket for Desktop & Tablet (>= md) */}
-              <div className="hidden md:flex items-center bg-[var(--bg-recessed)] border border-[var(--border-subtle)] rounded-lg px-2.5 py-1 text-xs font-mono text-[var(--text-muted)] gap-2 shadow-inner">
-                <span className="flex items-center gap-1 text-[var(--text-muted)]">
-                  <LinkIcon className="w-3 h-3 text-[var(--text-muted)]" />
-                  nocturne.fm/{currentRoom.slug || id}
-                </span>
-                <span className="text-[var(--border-subtle)]">|</span>
-                <button
-                  type="button"
-                  onClick={handleCopyInvite}
-                  className={`font-medium transition-colors ${
-                    isCopied
-                      ? 'text-emerald-400 font-semibold'
-                      : 'text-[var(--text-primary)] hover:text-white'
-                  }`}
-                  title="Copy Invite Link"
-                >
-                  {isCopied ? '✓ Copied!' : 'Copy'}
-                </button>
-                <span className="text-[var(--border-subtle)]">|</span>
-                <button
-                  type="button"
-                  onClick={() => setIsSharePassOpen(true)}
-                  className="btn-nocturne-ghost inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[var(--text-primary)] font-medium"
-                  title="Open NOCTURNE Listening Pass"
-                >
-                  <Share2 className="w-3 h-3" />
-                  <span>Pass</span>
-                </button>
-              </div>
+              {/* Single Consolidated Listening Pass Button (Desktop & Tablet >= md) */}
+              <button
+                type="button"
+                onClick={() => setIsSharePassOpen(true)}
+                className="hidden md:inline-flex btn-nocturne-glass h-8 px-3 rounded-lg text-xs font-medium items-center gap-1.5 shrink-0"
+                title="Open NOCTURNE Listening Pass"
+              >
+                <Share2 className="w-3.5 h-3.5" />
+                <span>Pass</span>
+              </button>
 
               {/* Compact Icon-Only Bookmark Toggle (>= md inline) */}
               {currentRoom?.slug && (
@@ -833,13 +829,13 @@ export default function RoomPage() {
                 </span>
               )}
 
-              {/* Mobile One-Tap Share Pass Trigger (< md) */}
+              {/* Mobile One-Tap Pass Button (< md) */}
               <button
                 type="button"
                 onClick={() => setIsSharePassOpen(true)}
                 className="flex md:hidden btn-nocturne-glass min-h-[44px] min-w-[44px] w-10 h-10 rounded-xl items-center justify-center active:scale-95 transition-transform shrink-0"
-                title="Share Room Pass"
-                aria-label="Share Room Link"
+                title="Open Listening Pass"
+                aria-label="Open Listening Pass"
               >
                 {isCopied ? (
                   <Check className="w-4 h-4 text-emerald-400" />
@@ -1203,7 +1199,10 @@ export default function RoomPage() {
             <section className="w-full lg:flex-1 shrink-0 lg:shrink min-w-0 flex flex-col justify-start lg:justify-between relative overflow-hidden bg-[var(--bg-canvas)]">
               <VinylStage
                 activeMood={activeMood}
-                onMoodChange={setActiveMood}
+                onMoodChange={(mood) => {
+                  userOverrodeMoodRef.current = true;
+                  setActiveMood(mood);
+                }}
                 isFocusChatHidden={isFocusChatHidden}
                 onToggleFocusChat={() => setIsFocusChatHidden((h) => !h)}
                 isRainOn={isRainOn}

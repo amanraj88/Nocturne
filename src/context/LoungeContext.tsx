@@ -1,7 +1,6 @@
 import React, { createContext, useContext, useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { Room, Track, UserProfile, ChatMessage, ReactionBurst, GraphicsQuality, TrackSourceType } from '@/types';
 import { EXPRESSIVE_REACTIONS } from '@/components/ui/ExpressiveEmoji';
-import { playPop } from '@/utils/studioSfx';
 import { FEATURED_ROOMS, INITIAL_TRACKS } from '@/lib/mockData';
 import { initAnonymousAuth, isSupabaseConfigured, supabase } from '@/lib/supabase';
 import { validateAudioBuffer } from '@/lib/audioValidation';
@@ -110,7 +109,7 @@ interface LoungeContextType {
   setPlaylistImporting: (importing: boolean) => void;
   emitPlaylistImportNotice: (importedCount: number, playlistName: string) => Promise<void>;
   removeTrack: (trackId: string) => void;
-  sendChatMessage: (text: string, options?: { replaceId?: string }) => Promise<boolean>;
+  sendChatMessage: (text: string, options?: { replaceId?: string; isSystem?: boolean }) => Promise<boolean>;
   retryChatMessage: (messageId: string) => Promise<boolean>;
   triggerReaction: (emoji: string, label?: string) => void;
   activeVibePill: { id: string; emoji: string; userName: string; label: string } | null;
@@ -1782,7 +1781,6 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
             if (isCancelled || !payload?.reaction) return;
             if (payload.senderId === effectiveUid) return;
             setReactions((prev) => [...prev.slice(-15), payload.reaction]);
-            playPop();
             const r = payload.reaction;
             const matched = EXPRESSIVE_REACTIONS.find((item) => item.emoji === r.emoji);
             showVibePill(r.emoji, r.userName || 'Listener', payload.label || matched?.label || 'Reacted');
@@ -3622,7 +3620,7 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       const updatedQueue = [...queueRef.current, newTrack];
       queueRef.current = updatedQueue;
       setQueue(updatedQueue);
-      sendChatMessage(`Queued ${inferredSource === 'youtube' ? 'YouTube stream' : 'track'}: "${newTrack.title}"`);
+      sendChatMessage(`Queued ${inferredSource === 'youtube' ? 'YouTube stream' : 'track'}: "${newTrack.title}"`, { isSystem: true });
 
       // If queue was empty, finished, or nothing playing, immediately play the new track
       if (!currentTrackRef.current || queueRef.current.length === 1 || wasQueueFinished) {
@@ -3681,7 +3679,7 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       // Browser-local audio stays in this tab and is never sent to room chat or APIs.
       return true;
     }
-    sendChatMessage(`Queued ${inferredSource === 'youtube' ? 'YouTube stream' : 'track'}: "${newTrack.title}"`);
+    sendChatMessage(`Queued ${inferredSource === 'youtube' ? 'YouTube stream' : 'track'}: "${newTrack.title}"`, { isSystem: true });
     dispatchServerAction({ type: 'QUEUE_ADD', track: newTrack });
     return true;
   };
@@ -4475,7 +4473,7 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     }
   };
 
-  const sendChatMessage = async (text: string, options?: { replaceId?: string }): Promise<boolean> => {
+  const sendChatMessage = async (text: string, options?: { replaceId?: string; isSystem?: boolean }): Promise<boolean> => {
     const trimmedText = text.trim();
     if (!trimmedText) return false;
 
@@ -4527,6 +4525,7 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         text: trimmedText,
         timestamp: nowIso,
         createdAt: nowIso,
+        isSystem: Boolean(options?.isSystem),
       };
 
       // STRICT PERSISTENCE: Write to PostgreSQL before treating as sent (retry once if session/membership expired)
@@ -4645,6 +4644,7 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         text: trimmedText,
         timestamp: nowIso,
         createdAt: nowIso,
+        isSystem: Boolean(options?.isSystem),
       };
       setChatMessages((prev) =>
         mergeAndSortChatMessages(
@@ -4693,7 +4693,6 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       x: Math.floor(Math.random() * 80) + 10,
     };
     setReactions((prev) => [...prev.slice(-15), burst]);
-    playPop();
     showVibePill(emoji, clientName, label);
 
     if (isSupabase && realtimeChannelRef.current) {
@@ -4722,7 +4721,6 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       userName: clientName || 'Listener',
     };
     setSleeveStickers((prev) => [...prev.slice(-2), sticker]);
-    playPop();
     if (isSupabase && realtimeChannelRef.current && activeUserId) {
       realtimeChannelRef.current
         .send({
