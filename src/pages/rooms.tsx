@@ -55,6 +55,9 @@ export default function RoomsPage() {
     savedRooms,
     refreshSavedRooms,
     unsaveRoom,
+    savedPlaylists,
+    deleteSavedPlaylist,
+    launchSavedPlaylistRoom,
     currentRoom,
     isHost,
     authUid,
@@ -67,6 +70,7 @@ export default function RoomsPage() {
   const [activeTab, setActiveTab] = useState<'discover' | 'my'>('discover');
   const [activeMood, setActiveMood] = useState<'All' | TapeMood>('All');
   const [launchingTapeId, setLaunchingTapeId] = useState<string | null>(null);
+  const [launchingPlaylistId, setLaunchingPlaylistId] = useState<string | null>(null);
   const [launchError, setLaunchError] = useState<string | null>(null);
   const [copiedSlug, setCopiedSlug] = useState<string | null>(null);
 
@@ -82,6 +86,103 @@ export default function RoomsPage() {
     setTimeout(() => {
       setCopiedSlug((prev) => (prev === slug ? null : prev));
     }, 2000);
+  };
+
+  const handleLaunchSavedSetlist = async (playlistId: string) => {
+    if (launchingPlaylistId || launchingTapeId) return;
+    setLaunchError(null);
+    setLaunchingPlaylistId(playlistId);
+    try {
+      const room = await launchSavedPlaylistRoom(playlistId);
+      if (room?.slug) {
+        void router.push(`/room/${room.slug}`);
+      } else {
+        setLaunchError('Could not launch this saved setlist.');
+      }
+    } catch (err: any) {
+      setLaunchError(err?.message || 'Could not launch this saved setlist.');
+    } finally {
+      setLaunchingPlaylistId(null);
+    }
+  };
+
+  const normalizedSearch = searchQuery.trim().toLowerCase();
+  const visibleSavedSetlists = (savedPlaylists || []).filter((pl) => {
+    if (!pl.tracks || pl.tracks.length === 0) return false;
+    if (!normalizedSearch) return true;
+    return pl.name.toLowerCase().includes(normalizedSearch);
+  });
+
+  const renderSavedSetlistsSection = () => {
+    if (visibleSavedSetlists.length === 0) return null;
+    return (
+      <section className="mb-8">
+        <div className="flex items-center justify-between gap-2 mb-3">
+          <h2 className="font-syne font-bold text-sm sm:text-base text-[var(--text-primary)] flex items-center gap-2">
+            <Bookmark className="w-4 h-4 text-[#F43F5E]" />
+            <span>My Saved Setlists</span>
+          </h2>
+          <span className="text-[11px] font-mono text-[var(--text-muted)]">
+            {visibleSavedSetlists.length} {visibleSavedSetlists.length === 1 ? 'setlist' : 'setlists'}
+          </span>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+          {visibleSavedSetlists.map((pl) => {
+            const isLaunchingThis = launchingPlaylistId === pl.id;
+            return (
+              <div
+                key={pl.id}
+                className="rounded-2xl bg-[var(--bg-panel)] border border-[#E7E3ED] dark:border-white/10 p-4 flex items-center justify-between gap-3 shadow-xs"
+              >
+                <div className="flex items-center gap-3 min-w-0 flex-1">
+                  <img
+                    src={pl.coverArt || '/artwork/noc-01.svg'}
+                    alt={pl.name}
+                    className="w-12 h-12 rounded-xl object-cover shrink-0 border border-black/10 dark:border-white/10 bg-[#181624]"
+                  />
+                  <div className="min-w-0 flex-1">
+                    <h3 className="font-syne font-bold text-sm text-[var(--text-primary)] truncate">
+                      {pl.name}
+                    </h3>
+                    <p className="text-[11px] font-mono text-[var(--text-muted)] truncate mt-0.5">
+                      {pl.trackCount} {pl.trackCount === 1 ? 'track' : 'tracks'} · {pl.sourceProvider}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => void handleLaunchSavedSetlist(pl.id)}
+                    disabled={Boolean(launchingPlaylistId) || Boolean(launchingTapeId)}
+                    className="btn-nocturne-primary h-8 px-3 rounded-xl text-[11px] font-semibold inline-flex items-center gap-1 disabled:opacity-55 shrink-0"
+                  >
+                    {isLaunchingThis ? (
+                      <>
+                        <Loader2 className="w-3 h-3 animate-spin" />
+                        <span>Starting</span>
+                      </>
+                    ) : (
+                      <span>Launch Room →</span>
+                    )}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => deleteSavedPlaylist(pl.id)}
+                    className="btn-nocturne-ghost h-8 w-8 rounded-xl inline-flex items-center justify-center text-[var(--text-muted)] hover:text-rose-400 shrink-0"
+                    title="Delete setlist"
+                    aria-label={`Delete ${pl.name}`}
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </section>
+    );
   };
 
   useEffect(() => {
@@ -410,7 +511,9 @@ export default function RoomsPage() {
             )}
 
             {!loading && !error && activeTab === 'my' && (
-              filteredSavedRooms.length === 0 ? (
+              <>
+                {renderSavedSetlistsSection()}
+                {filteredSavedRooms.length === 0 ? (
                 <div className="p-10 rounded-xl bg-white dark:bg-[#13131A] border border-black/[0.08] dark:border-white/[0.08] text-center flex flex-col items-center gap-3">
                   <div className="w-10 h-10 rounded-full bg-[#8B5CF6]/15 flex items-center justify-center text-[#8B5CF6]">
                     <Bookmark className="w-5 h-5" />
@@ -603,7 +706,8 @@ export default function RoomsPage() {
                   })}
                   </div>
                 </>
-              )
+              )}
+              </>
             )}
 
             {!loading && !error && activeTab !== 'my' && (
@@ -776,6 +880,7 @@ export default function RoomsPage() {
                   );
                 })}
                 </div>
+                <div className="mt-8">{renderSavedSetlistsSection()}</div>
               </>
             )}
           </div>
