@@ -4,6 +4,7 @@ import { useRouter } from 'next/router';
 import { useLounge } from '@/context/LoungeContext';
 import { Room } from '@/types';
 import { STARTER_TAPES, StarterTape, TapeMood } from '@/data/starterTapes';
+import { VinylSlipcover } from '@/components/ui/VinylSlipcover';
 import { formatRoomTitle } from '@/lib/utils';
 import { Search, RefreshCw, AlertCircle, Bookmark, Plus, Link as LinkIcon, Check, Trash2, Loader2, Disc } from 'lucide-react';
 import { Footer } from '@/components/layout/Footer';
@@ -224,7 +225,7 @@ export default function RoomsPage() {
                 <button
                   type="button"
                   onClick={() => setIsCreateRoomOpen(true)}
-                  className="md:hidden btn-nocturne-glass h-8 px-3 rounded-xl text-xs font-medium inline-flex items-center gap-1 shrink-0 active:scale-95 transition-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F43F5E]/60"
+                  className="md:hidden btn-nocturne-glass h-8 px-3 rounded-xl text-xs font-medium inline-flex items-center gap-1 shrink-0 shadow-[inset_0_1px_0_rgba(255,255,255,0.28)] active:scale-[0.96] transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F43F5E]/60"
                   aria-label="Start a Room"
                 >
                   <Plus className="w-3.5 h-3.5 text-[#F43F5E]" />
@@ -683,23 +684,21 @@ export default function RoomsPage() {
                                 void handleLaunchTape(tape);
                               }
                             }}
-                            className="text-left rounded-2xl bg-[var(--bg-panel)] border border-[#E7E3ED] dark:border-white/10 overflow-hidden active:scale-[0.97] transition-transform disabled:opacity-60 shadow-xs"
+                            className="group text-left rounded-2xl bg-[var(--bg-panel)] border border-[#E7E3ED] dark:border-white/10 hover:border-[#D5CFDF] dark:hover:border-white/20 overflow-hidden hover:-translate-y-0.5 active:scale-[0.97] transition-all duration-200 disabled:opacity-60 shadow-xs"
                           >
-                            <div className="relative aspect-square w-full overflow-hidden bg-[#181624]">
-                              <img
-                                src={cover}
-                                alt={tape.title}
-                                className="w-full h-full object-cover scale-[1.2]"
-                              />
-                              <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/75 via-black/15 to-transparent" />
-                              <span className="absolute top-2 right-2 px-2 py-0.5 rounded-full text-[10px] font-medium bg-black/75 text-white border border-white/10">
+                            <div className="relative px-3 pt-2.5 pb-2 bg-black/[0.03] dark:bg-white/[0.025] border-b border-black/[0.05] dark:border-white/[0.06] flex flex-col items-start gap-2">
+                              <span className="px-2 py-0.5 rounded-full text-[10px] font-medium bg-black/[0.06] dark:bg-white/[0.08] text-zinc-700 dark:text-zinc-200 border border-black/[0.08] dark:border-white/10">
                                 {tape.mood}
                               </span>
-                              {isLoadingThis && (
-                                <div className="absolute inset-0 bg-black/50 flex items-center justify-center">
-                                  <Loader2 className="w-5 h-5 text-white animate-spin" />
-                                </div>
-                              )}
+                              <div className="w-full flex items-center justify-center py-0.5 pr-1">
+                                <VinylSlipcover
+                                  coverUrl={cover}
+                                  title={tape.title}
+                                  mood={tape.mood}
+                                  sizeClass="w-20 h-20"
+                                  isLoading={isLoadingThis}
+                                />
+                              </div>
                             </div>
                             <div className="p-2.5">
                               <h3 className="font-syne font-bold text-sm text-[var(--text-primary)] line-clamp-1">

@@ -1,6 +1,6 @@
 import React from 'react';
 import { Loader2, Users } from 'lucide-react';
-import { NocturneCoverFallback } from '@/components/rooms/NocturneCoverFallback';
+import { VinylSlipcover } from '@/components/ui/VinylSlipcover';
 
 interface RoomDirectoryCardProps {
   title: string;
@@ -54,7 +54,7 @@ export const RoomDirectoryCard: React.FC<RoomDirectoryCardProps> = ({
           handleCardSelect();
         }
       }}
-      className="group cursor-pointer w-full max-w-full min-w-0 overflow-hidden box-border rounded-xl bg-[var(--bg-panel)] border border-[#E7E3ED] dark:border-white/10 hover:border-[#D5CFDF] dark:hover:border-white/20 shadow-[inset_0_1px_0_rgba(255,255,255,0.7),0_4px_16px_rgba(17,17,21,0.05)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_8px_24px_rgba(0,0,0,0.35)] hover:shadow-lg p-5 flex flex-col justify-between transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F43F5E]/60"
+      className="group cursor-pointer w-full max-w-full min-w-0 overflow-hidden box-border rounded-xl bg-[var(--bg-panel)] border border-[#E7E3ED] dark:border-white/10 hover:border-[#D5CFDF] dark:hover:border-white/20 shadow-[inset_0_1px_0_rgba(255,255,255,0.7),0_4px_16px_rgba(17,17,21,0.05)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_8px_24px_rgba(0,0,0,0.35)] hover:shadow-lg hover:-translate-y-0.5 active:scale-[0.99] p-5 flex flex-col justify-between transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F43F5E]/60"
     >
       <div>
         {/* Status & Category Header */}
@@ -88,37 +88,9 @@ export const RoomDirectoryCard: React.FC<RoomDirectoryCardProps> = ({
           </span>
         </div>
 
-        {/* 96x96 Artwork + Interactive Peeking Vinyl Disc */}
-        <div className="mt-4 flex items-center gap-4 min-w-0 w-full overflow-visible">
-          <div className="relative w-24 h-24 shrink-0 mr-1">
-            <div className="absolute -right-2.5 top-1/2 -translate-y-1/2 w-20 h-20 rounded-full vinyl-grooves border border-black/20 dark:border-white/20 flex items-center justify-center shadow-[0_12px_28px_rgba(0,0,0,0.6)] group-hover:translate-x-2.5 group-hover:rotate-12 transition-transform duration-300">
-              <div className="w-6 h-6 rounded-full ring-1 ring-black/15 dark:ring-white/20 bg-[#181624] flex items-center justify-center">
-                <div className="w-1.5 h-1.5 rounded-full bg-zinc-200 dark:bg-zinc-900 ring-1 ring-black/25 dark:ring-white/30" />
-              </div>
-            </div>
-            <div className="relative w-24 h-24 rounded-xl overflow-hidden bg-[#181624] border border-black/10 dark:border-white/10 shadow-[0_10px_24px_rgba(0,0,0,0.4)]">
-              {coverUrl ? (
-                <img
-                  src={coverUrl}
-                  alt={title}
-                  onError={(e) => {
-                    e.currentTarget.style.display = 'none';
-                    if (e.currentTarget.nextElementSibling) {
-                      (e.currentTarget.nextElementSibling as HTMLElement).style.display = 'flex';
-                    }
-                  }}
-                  className="w-full h-full object-cover scale-[1.35]"
-                />
-              ) : null}
-              <div
-                style={{ display: coverUrl ? 'none' : 'flex' }}
-                className="w-full h-full items-center justify-center"
-              >
-                <NocturneCoverFallback mood={categoryLabel} iconClassName="w-8 h-8 text-rose-200/85" />
-              </div>
-              <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-black/15" />
-            </div>
-          </div>
+        {/* 96x96 Tactile Vinyl Slipcover + Peeking Grooved Disc */}
+        <div className="mt-4 flex items-center gap-3 min-w-0 w-full pr-1">
+          <VinylSlipcover coverUrl={coverUrl} title={title} mood={categoryLabel} sizeClass="w-24 h-24" />
 
           <div className="flex-1 min-w-0 overflow-hidden">
             <h3 className="font-syne font-bold text-base text-[var(--text-primary)] truncate">
@@ -151,7 +123,7 @@ export const RoomDirectoryCard: React.FC<RoomDirectoryCardProps> = ({
               onSelect();
             }}
             disabled={disabled}
-            className={`${ctaClassName} rounded-xl px-4 py-1.5 text-xs font-medium inline-flex items-center justify-center gap-1.5 transition-all disabled:opacity-50 shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F43F5E]/60 ${
+            className={`${ctaClassName} rounded-xl px-4 py-1.5 text-xs font-medium inline-flex items-center justify-center gap-1.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.28)] active:scale-[0.96] transition-all duration-150 disabled:opacity-50 shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F43F5E]/60 ${
               isCurrentActive ? 'border-emerald-500/40 text-emerald-600 dark:text-emerald-300' : ''
             }`}
           >

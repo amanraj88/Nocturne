@@ -179,7 +179,7 @@ test('DESIGN SYSTEM: 3-tier smoked-glass button system & unified / and /rooms di
   assert.doesNotMatch(roomsPage, /All Lounges/);
   assert.doesNotMatch(roomsPage, /Open Room/);
   assert.match(cardCode, /STARTER MIX/);
-  assert.match(cardCode, /w-24 h-24 rounded-xl/);
+  assert.match(cardCode, /sizeClass="w-24 h-24"/);
 });
 
 test('MOOD VAULTS & ATMOSPHERES: 6 vaults have >=20 tracks, sampleFreshRoomQueue returns 12 distinct tracks (~40-65m), and all 5 mood atmospheres resolve', async () => {
@@ -1186,4 +1186,28 @@ test('EXPRESSIVE EMOJI: high-detail Apple CDN sprites with native fallback & 10 
   assert.match(vinylStage, /<ExpressiveEmoji emoji=\{burst\.emoji\} size=\{32\} \/>/);
   assert.match(socialDock, /w-10 h-10/);
   assert.match(socialDock, /<ExpressiveEmoji emoji=\{emoji\} label=\{matched\?\.label\} size=\{24\} \/>/);
+});
+
+test('TACTILE MICRO-CRAFT: ambient aura, vinyl slipcover cards, sliding tab pills, & live 3-bar equalizer', () => {
+  const css = readFileSync('src/styles/globals.css', 'utf8');
+  const slipcover = readFileSync('src/components/ui/VinylSlipcover.tsx', 'utf8');
+  const vinylStage = readFileSync('src/components/lounge/VinylStage.tsx', 'utf8');
+  const roomPage = readFileSync('src/pages/room/[id].tsx', 'utf8');
+  const queueDock = readFileSync('src/components/lounge/QueueDock.tsx', 'utf8');
+  const socialDock = readFileSync('src/components/lounge/SocialDock.tsx', 'utf8');
+
+  assert.match(css, /@keyframes eqBounce/);
+  assert.match(css, /nocturne-eq-bar/);
+  assert.match(css, /prefers-reduced-motion:\s*reduce/);
+
+  assert.match(slipcover, /group-hover:translate-x-2\.5 group-hover:rotate-45 group-active:translate-x-2/);
+  assert.match(slipcover, /before:inset-y-0 before:left-1\.5/);
+
+  assert.match(vinylStage, /from-white\/75 via-white\/65 to-white\/85 dark:from-black\/45 dark:via-black\/30 dark:to-black\/70/);
+  assert.match(vinylStage, /viewMode === 'artwork' \? 'translate-x-full' : 'translate-x-0'/);
+  assert.match(vinylStage, /h-\[44px\] flex flex-nowrap items-center/);
+
+  assert.match(roomPage, /translate-x-\[200%\]/);
+  assert.match(queueDock, /nocturne-eq-bar/);
+  assert.match(socialDock, /0_4px_12px_rgba\(244,63,94,0\.35\)/);
 });
