@@ -1241,7 +1241,7 @@ export const VinylStage: React.FC<VinylStageProps> = ({
                 setYouTubePlaybackBlocked(false);
               }
             }}
-            className="px-2.5 py-1 bg-[#F43F5E] hover:bg-[#E11D48] text-white font-medium rounded-md text-[11px] transition-colors"
+            className="btn-nocturne-primary px-2.5 py-1 font-medium rounded-md text-[11px]"
           >
             Tap to Sync &amp; Listen
           </button>
@@ -1262,7 +1262,7 @@ export const VinylStage: React.FC<VinylStageProps> = ({
             <button
               type="button"
               onClick={() => skipTrack(true)}
-              className="shrink-0 px-3.5 py-1.5 md:px-2.5 md:py-1 bg-[#F43F5E] hover:bg-[#E11D48] text-white font-semibold md:font-medium rounded-full md:rounded-md text-xs md:text-[11px] transition-colors"
+              className="btn-nocturne-primary shrink-0 px-3.5 py-1.5 md:px-2.5 md:py-1 font-semibold md:font-medium rounded-full md:rounded-md text-xs md:text-[11px]"
             >
               Skip Track
             </button>
@@ -1698,11 +1698,11 @@ export const VinylStage: React.FC<VinylStageProps> = ({
           </div>
 
           <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
-            {/* Contextual Segmented Control [ 🎬 Video | 🖼 Cover / Artwork ] with sliding pill */}
-            <div className="relative grid grid-cols-2 bg-[var(--bg-recessed)] border border-black/10 dark:border-white/10 p-0.5 rounded-xl text-xs">
+            {/* Contextual Segmented Control [ 🎬 Video | 🖼 Cover / Artwork ] with theme-safe sliding pill */}
+            <div className="relative grid grid-cols-2 bg-[var(--bg-recessed)] border border-[var(--border-subtle)] p-0.5 rounded-xl text-xs">
               <span
                 aria-hidden="true"
-                className={`pointer-events-none absolute top-0.5 bottom-0.5 left-0.5 w-[calc(50%-2px)] rounded-lg bg-white dark:bg-white/12 shadow-sm border border-black/[0.08] dark:border-white/15 transform-gpu transition-transform duration-200 ease-out ${
+                className={`nocturne-segment-pill pointer-events-none absolute top-0.5 bottom-0.5 left-0.5 z-0 w-[calc(50%-2px)] rounded-lg transform-gpu transition-transform duration-200 ease-out ${
                   viewMode === 'artwork' ? 'translate-x-full' : 'translate-x-0'
                 }`}
               />
@@ -1711,8 +1711,8 @@ export const VinylStage: React.FC<VinylStageProps> = ({
                 onClick={() => setViewMode('video')}
                 className={`relative z-10 px-2.5 py-1 rounded-lg font-medium flex items-center justify-center gap-1.5 transition-colors duration-150 active:scale-[0.97] min-h-[36px] sm:min-h-0 ${
                   viewMode === 'video'
-                    ? 'text-zinc-900 dark:text-white font-semibold'
-                    : 'text-[var(--text-muted)] hover:text-[var(--text-primary)] dark:hover:bg-white/[0.07] hover:bg-black/[0.05]'
+                    ? 'nocturne-segment-tab-active'
+                    : 'btn-nocturne-ghost text-[var(--text-muted)] hover:text-[var(--text-primary)]'
                 }`}
                 title="Video View"
               >
@@ -1724,8 +1724,8 @@ export const VinylStage: React.FC<VinylStageProps> = ({
                 onClick={() => setViewMode('artwork')}
                 className={`relative z-10 px-2.5 py-1 rounded-lg font-medium flex items-center justify-center gap-1.5 transition-colors duration-150 active:scale-[0.97] min-h-[36px] sm:min-h-0 ${
                   viewMode === 'artwork'
-                    ? 'text-zinc-900 dark:text-white font-semibold'
-                    : 'text-[var(--text-muted)] hover:text-[var(--text-primary)] dark:hover:bg-white/[0.07] hover:bg-black/[0.05]'
+                    ? 'nocturne-segment-tab-active'
+                    : 'btn-nocturne-ghost text-[var(--text-muted)] hover:text-[var(--text-primary)]'
                 }`}
                 title="Cover View"
               >
@@ -1825,7 +1825,7 @@ export const VinylStage: React.FC<VinylStageProps> = ({
                 }
               }}
               disabled={!isHost || !currentTrack}
-              className="min-h-[44px] min-w-[40px] sm:min-h-0 sm:min-w-0 w-9 h-10 sm:w-8 sm:h-8 rounded-lg border border-transparent dark:hover:border-white/25 hover:border-black/20 dark:hover:bg-white/[0.07] hover:bg-black/[0.05] flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-primary)] active:scale-[0.97] disabled:opacity-40 disabled:hover:text-[var(--text-muted)] transition-all duration-150"
+              className="btn-nocturne-ghost min-h-[44px] min-w-[40px] sm:min-h-0 sm:min-w-0 w-9 h-10 sm:w-8 sm:h-8 rounded-lg flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-primary)] disabled:opacity-40 disabled:hover:text-[var(--text-muted)]"
               title={isHost ? 'Previous / Restart Track' : 'Host controls playback'}
             >
               <SkipBack className="w-4 h-4 fill-current" />
@@ -1836,7 +1836,7 @@ export const VinylStage: React.FC<VinylStageProps> = ({
               type="button"
               onClick={() => handleDeltaSeek(-10)}
               disabled={!isHost || !currentTrack}
-              className="min-h-[44px] sm:min-h-0 px-2 sm:px-1.5 h-10 sm:h-8 rounded-lg border border-transparent dark:hover:border-white/25 hover:border-black/20 flex items-center justify-center text-[11px] font-mono font-semibold text-[var(--text-muted)] hover:text-[var(--text-primary)] dark:hover:bg-white/[0.07] hover:bg-black/[0.05] active:scale-[0.97] disabled:opacity-40 transition-all duration-150"
+              className="btn-nocturne-ghost min-h-[44px] sm:min-h-0 px-2 sm:px-1.5 h-10 sm:h-8 rounded-lg flex items-center justify-center text-[11px] font-mono font-semibold text-[var(--text-muted)] hover:text-[var(--text-primary)] disabled:opacity-40"
               title={isHost ? 'Seek back 10s (Left Arrow)' : 'Host controls playback'}
             >
               -10s
@@ -1852,7 +1852,7 @@ export const VinylStage: React.FC<VinylStageProps> = ({
                 }
               }}
               disabled={!isHost || !currentTrack}
-              className="relative z-10 w-[44px] h-[44px] sm:w-[42px] sm:h-[42px] rounded-full bg-[#F43F5E] hover:bg-[#E11D48] text-white flex items-center justify-center shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_6px_18px_rgba(244,63,94,0.32)] hover:-translate-y-0.5 active:scale-[0.96] transition-all duration-150 disabled:opacity-50 shrink-0 cursor-pointer disabled:cursor-not-allowed"
+              className="btn-nocturne-primary relative z-10 w-[44px] h-[44px] sm:w-[42px] sm:h-[42px] rounded-full flex items-center justify-center disabled:opacity-50 shrink-0 cursor-pointer disabled:cursor-not-allowed"
               title={isHost ? (isPlaying ? 'Pause' : 'Play') : 'Host controls playback'}
             >
               {isPlaying ? (
@@ -1867,7 +1867,7 @@ export const VinylStage: React.FC<VinylStageProps> = ({
               type="button"
               onClick={() => handleDeltaSeek(10)}
               disabled={!isHost || !currentTrack}
-              className="min-h-[44px] sm:min-h-0 px-2 sm:px-1.5 h-10 sm:h-8 rounded-lg border border-transparent dark:hover:border-white/25 hover:border-black/20 flex items-center justify-center text-[11px] font-mono font-semibold text-[var(--text-muted)] hover:text-[var(--text-primary)] dark:hover:bg-white/[0.07] hover:bg-black/[0.05] active:scale-[0.97] disabled:opacity-40 transition-all duration-150"
+              className="btn-nocturne-ghost min-h-[44px] sm:min-h-0 px-2 sm:px-1.5 h-10 sm:h-8 rounded-lg flex items-center justify-center text-[11px] font-mono font-semibold text-[var(--text-muted)] hover:text-[var(--text-primary)] disabled:opacity-40"
               title={isHost ? 'Seek forward 10s (Right Arrow)' : 'Host controls playback'}
             >
               +10s
@@ -1882,7 +1882,7 @@ export const VinylStage: React.FC<VinylStageProps> = ({
                 }
               }}
               disabled={!isHost || !currentTrack}
-              className="min-h-[44px] min-w-[40px] sm:min-h-0 sm:min-w-0 w-9 h-10 sm:w-8 sm:h-8 rounded-lg border border-transparent dark:hover:border-white/25 hover:border-black/20 dark:hover:bg-white/[0.07] hover:bg-black/[0.05] flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-primary)] active:scale-[0.97] disabled:opacity-40 disabled:hover:text-[var(--text-muted)] transition-all duration-150"
+              className="btn-nocturne-ghost min-h-[44px] min-w-[40px] sm:min-h-0 sm:min-w-0 w-9 h-10 sm:w-8 sm:h-8 rounded-lg flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-primary)] disabled:opacity-40 disabled:hover:text-[var(--text-muted)]"
               title={isHost ? 'Skip Track' : 'Host controls playback'}
             >
               <SkipForward className="w-4 h-4 fill-current" />

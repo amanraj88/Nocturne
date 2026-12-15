@@ -281,7 +281,7 @@ export const SearchModal: React.FC = () => {
                 <button
                   type="submit"
                   disabled={isFetchingInfo || !pasteInfo || pasteInfo.videoId !== parseYouTubeVideoId(pasteInput)}
-                  className="px-3.5 py-1.5 rounded-lg bg-[#F43F5E] hover:bg-[#e11d48] dark:bg-[#FF5C8A] dark:hover:bg-[#ff477b] text-white text-xs font-semibold shrink-0 transition-transform active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed shadow-md shadow-pink-500/20"
+                  className="btn-nocturne-primary px-3.5 py-1.5 rounded-lg text-xs font-semibold shrink-0 disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   Add to Queue
                 </button>

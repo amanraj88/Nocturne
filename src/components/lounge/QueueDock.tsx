@@ -373,7 +373,7 @@ export const QueueDock: React.FC<{ embeddedMobileTab?: boolean }> = ({ embeddedM
                   <button
                     type="button"
                     onClick={() => deleteSavedPlaylist(pl.id)}
-                    className="p-1.5 rounded-md text-[var(--text-muted)] hover:text-rose-400 hover:bg-rose-500/10 transition-colors shrink-0"
+                    className="btn-nocturne-ghost p-1.5 rounded-md text-[var(--text-muted)] hover:text-rose-500 dark:hover:text-rose-400 shrink-0"
                     title="Delete saved playlist"
                     aria-label={`Delete ${pl.name}`}
                   >
@@ -434,7 +434,7 @@ export const QueueDock: React.FC<{ embeddedMobileTab?: boolean }> = ({ embeddedM
                     void handleQueueToolbarAction(clearUpcomingQueue);
                   }}
                   disabled={isQueueActionBusy}
-                  className="h-7 px-2.5 rounded-full text-[11px] font-semibold inline-flex items-center gap-1 shrink-0 bg-rose-500/20 border border-rose-500/50 text-rose-200 hover:bg-rose-500/30 transition-colors"
+                  className="btn-nocturne-danger h-7 px-2.5 rounded-full text-[11px] font-semibold inline-flex items-center gap-1 shrink-0"
                   aria-label="Confirm clear upcoming queue"
                 >
                   <Check className="w-3 h-3" />
@@ -1193,7 +1193,7 @@ export const QueueDock: React.FC<{ embeddedMobileTab?: boolean }> = ({ embeddedM
             <button
               type="button"
               onClick={handleStopPlaylistImport}
-              className="btn-nocturne-glass h-6 px-2.5 rounded-full text-[11px] font-semibold text-rose-300 border-rose-500/35 shrink-0"
+              className="btn-nocturne-danger h-6 px-2.5 rounded-full text-[11px] font-semibold shrink-0"
             >
               Stop
             </button>
@@ -1329,7 +1329,7 @@ export const QueueDock: React.FC<{ embeddedMobileTab?: boolean }> = ({ embeddedM
               <button
                 type="submit"
                 disabled={isAddingUrl || isSearching || isFetchingPlaylist || Boolean(importProgress?.active) || !youtubeInputUrl.trim()}
-                className="h-7 px-3 rounded-md bg-[#8B5CF6] hover:bg-[#7C3AED] disabled:opacity-40 text-white text-xs font-medium shrink-0 flex items-center gap-1 shadow-[inset_0_1px_0_rgba(255,255,255,0.28)] active:scale-[0.96] transition-all duration-150"
+                className="btn-nocturne-primary h-7 px-3 rounded-md disabled:opacity-40 text-xs font-medium shrink-0 flex items-center gap-1"
                 title="Add YouTube URL"
               >
                 {isAddingUrl ? (
@@ -1573,7 +1573,7 @@ export const QueueDock: React.FC<{ embeddedMobileTab?: boolean }> = ({ embeddedM
             <button
               type="submit"
               disabled={isAddingUrl || isSearching || Boolean(importProgress?.active) || !youtubeInputUrl.trim()}
-              className="h-6 px-2.5 rounded-md bg-[#8B5CF6] hover:bg-[#7C3AED] disabled:opacity-40 text-white text-[11px] font-medium shrink-0 flex items-center gap-1 shadow-[inset_0_1px_0_rgba(255,255,255,0.28)] active:scale-[0.96] transition-all duration-150"
+              className="btn-nocturne-primary h-6 px-2.5 rounded-md disabled:opacity-40 text-[11px] font-medium shrink-0 flex items-center gap-1"
               title="Add YouTube URL"
             >
               {isAddingUrl ? (

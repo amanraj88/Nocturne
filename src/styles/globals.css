@@ -514,31 +514,86 @@ html.light .bg-\[\#FBBF24\]\/10,
 
 
 /* ================================================================
-   3-Tier Machined Smoked-Glass Button System
+   Unified 4-Tier NOCTURNE Studio Button System + Segmented Pill
    ================================================================ */
+.nocturne-segment-pill {
+  background: rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22);
+}
+
+.nocturne-segment-tab-active {
+  color: #FFFFFF !important;
+  font-weight: 600;
+}
+
+html.light .nocturne-segment-pill,
+[data-theme='light'] .nocturne-segment-pill {
+  background: #FFFFFF;
+  border: 1px solid rgba(15, 23, 42, 0.10);
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+}
+
+html.light .nocturne-segment-tab-active,
+[data-theme='light'] .nocturne-segment-tab-active {
+  color: #0F172A !important;
+  font-weight: 600;
+}
+
+/* Tier 1 — Primary Hero & Positive Actions */
 .btn-nocturne-primary,
-.btn-nocturne-primary:hover,
-.btn-nocturne-primary:active,
-.btn-nocturne-primary:focus-visible,
-html.light .btn-nocturne-primary,
-html.light .btn-nocturne-primary:hover,
-html.light .btn-nocturne-primary:active,
-[data-theme='light'] .btn-nocturne-primary,
-[data-theme='light'] .btn-nocturne-primary:hover,
-[data-theme='light'] .btn-nocturne-primary:active {
-  background: linear-gradient(180deg, #FB7185 0%, #F43F5E 38%, #BE123C 100%);
-  border: 1px solid rgba(255, 255, 255, 0.24);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.42), 0 8px 24px -4px rgba(244, 63, 94, 0.42), 0 2px 6px rgba(0, 0, 0, 0.45);
+.btn-nocturne-primary:focus-visible {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(180deg, rgba(244, 63, 94, 0.92) 0%, rgba(190, 18, 60, 0.96) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.32), 0 10px 28px -6px rgba(244, 63, 94, 0.45);
+  color: #FFFFFF !important;
+  transition: transform 150ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 150ms cubic-bezier(0.22, 1, 0.36, 1), filter 150ms ease;
+}
+
+.btn-nocturne-primary:hover:not(:disabled) {
+  transform: translateY(-1px);
+  filter: brightness(1.06);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4), 0 14px 32px -6px rgba(244, 63, 94, 0.58);
   color: #FFFFFF !important;
 }
 
-.btn-nocturne-primary:hover {
-  filter: brightness(1.06);
+.btn-nocturne-primary:active:not(:disabled) {
+  transform: scale(0.96);
+  filter: brightness(0.98);
 }
 
-.btn-nocturne-primary:active {
-  transform: translateY(1px);
-  filter: brightness(0.98);
+html.light .btn-nocturne-primary,
+html.light .btn-nocturne-primary:focus-visible,
+[data-theme='light'] .btn-nocturne-primary,
+[data-theme='light'] .btn-nocturne-primary:focus-visible {
+  background: linear-gradient(180deg, #F43F5E 0%, #BE123C 100%);
+  border: 1px solid rgba(136, 19, 55, 0.25);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 8px 22px -6px rgba(190, 18, 60, 0.42);
+  color: #FFFFFF !important;
+}
+
+html.light .btn-nocturne-primary:hover:not(:disabled),
+[data-theme='light'] .btn-nocturne-primary:hover:not(:disabled) {
+  background: linear-gradient(180deg, #FB7185 0%, #E11D48 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4), 0 12px 26px -6px rgba(190, 18, 60, 0.52);
+  color: #FFFFFF !important;
+}
+
+/* Optional inner sheen sweep reflection on Hero primary CTAs */
+.btn-nocturne-sheen {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  width: 60%;
+  background: linear-gradient(105deg, transparent 20%, rgba(255, 255, 255, 0.28) 50%, transparent 80%);
+  transform: translateX(-160%) skewX(-18deg);
+  transition: transform 600ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.btn-nocturne-primary:hover .btn-nocturne-sheen {
+  transform: translateX(260%) skewX(-18deg);
 }
 
 .btn-nocturne-featured,
@@ -548,6 +603,7 @@ html.light .btn-nocturne-primary:active,
   border: 1px solid rgba(255, 255, 255, 0.18);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 6px 20px rgba(0, 0, 0, 0.45);
   color: #FFFFFF !important;
+  transition: transform 150ms cubic-bezier(0.22, 1, 0.36, 1), background 150ms ease, border-color 150ms ease, box-shadow 150ms ease;
 }
 
 .btn-nocturne-featured:hover,
@@ -559,7 +615,7 @@ html.light .btn-nocturne-primary:active,
 }
 
 .btn-nocturne-featured:active {
-  transform: translateY(1px);
+  transform: scale(0.96);
 }
 
 html.light .btn-nocturne-featured,
@@ -582,49 +638,102 @@ html.light .btn-nocturne-featured:active,
   color: #FFFFFF !important;
 }
 
+/* Tier 2 — Companion Studio Glass Actions */
 .btn-nocturne-glass,
 .btn-nocturne-glass:focus-visible {
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.11) 0%, rgba(255, 255, 255, 0.035) 100%);
-  backdrop-filter: blur(8px);
-  border: 1px solid rgba(255, 255, 255, 0.13);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 3px 10px rgba(0, 0, 0, 0.45);
+  background: rgba(255, 255, 255, 0.06);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
   color: #F4F2F7 !important;
-  transition: transform 150ms ease, background 150ms ease, border-color 150ms ease, box-shadow 150ms ease;
+  transition: transform 150ms cubic-bezier(0.22, 1, 0.36, 1), background 150ms ease, border-color 150ms ease, box-shadow 150ms ease;
 }
 
-.btn-nocturne-glass:hover,
-.btn-nocturne-glass:active,
-.group:hover .btn-nocturne-glass {
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.18) 0%, rgba(255, 255, 255, 0.07) 100%);
-  border-color: rgba(255, 255, 255, 0.24);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.32), 0 6px 16px rgba(0, 0, 0, 0.55);
-  color: #F4F2F7 !important;
+.btn-nocturne-glass:hover:not(:disabled),
+.group:hover .btn-nocturne-glass:not(:disabled) {
+  background: rgba(255, 255, 255, 0.11);
+  border-color: rgba(244, 63, 94, 0.35);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24), 0 6px 16px rgba(0, 0, 0, 0.45);
+  color: #FFFFFF !important;
 }
 
-.btn-nocturne-glass:active {
-  transform: scale(0.97);
+.btn-nocturne-glass:active:not(:disabled) {
+  transform: scale(0.96);
 }
 
 html.light .btn-nocturne-glass,
 html.light .btn-nocturne-glass:focus-visible,
 [data-theme='light'] .btn-nocturne-glass,
 [data-theme='light'] .btn-nocturne-glass:focus-visible {
-  background: linear-gradient(180deg, #FFFFFF 0%, #F4F4F5 100%);
-  border: 1px solid rgba(0, 0, 0, 0.12);
-  box-shadow: inset 0 1px 0 #FFFFFF, 0 2px 6px rgba(0, 0, 0, 0.06);
-  color: #18181B !important;
+  background: rgba(255, 255, 255, 0.85);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(15, 23, 42, 0.12);
+  box-shadow: inset 0 1px 0 #FFFFFF, 0 2px 8px rgba(15, 23, 42, 0.06);
+  color: #0F172A !important;
 }
 
-html.light .btn-nocturne-glass:hover,
-html.light .btn-nocturne-glass:active,
-html.light .group:hover .btn-nocturne-glass,
-[data-theme='light'] .btn-nocturne-glass:hover,
-[data-theme='light'] .btn-nocturne-glass:active,
-[data-theme='light'] .group:hover .btn-nocturne-glass {
-  background: linear-gradient(180deg, #FFFFFF 0%, #E4E4E7 100%);
-  border-color: rgba(0, 0, 0, 0.22);
-  box-shadow: inset 0 1px 0 #FFFFFF, 0 4px 12px rgba(0, 0, 0, 0.1);
-  color: #18181B !important;
+html.light .btn-nocturne-glass:hover:not(:disabled),
+html.light .group:hover .btn-nocturne-glass:not(:disabled),
+[data-theme='light'] .btn-nocturne-glass:hover:not(:disabled),
+[data-theme='light'] .group:hover .btn-nocturne-glass:not(:disabled) {
+  background: #FFFFFF;
+  border-color: rgba(225, 29, 72, 0.30);
+  box-shadow: inset 0 1px 0 #FFFFFF, 0 4px 12px rgba(15, 23, 42, 0.09);
+  color: #0F172A !important;
+}
+
+/* Tier 3 — Smoked Crimson-Ember Danger Confirmations */
+.btn-nocturne-danger,
+.btn-nocturne-danger:focus-visible {
+  background: linear-gradient(180deg, rgba(220, 38, 38, 0.85) 0%, rgba(153, 27, 27, 0.92) 100%);
+  border: 1px solid rgba(248, 113, 113, 0.35);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 8px 20px -6px rgba(185, 28, 28, 0.45);
+  color: #FFFFFF !important;
+  transition: transform 150ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 150ms ease, filter 150ms ease;
+}
+
+.btn-nocturne-danger:hover:not(:disabled) {
+  transform: translateY(-1px);
+  filter: brightness(1.08);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 10px 26px -6px rgba(220, 38, 38, 0.58);
+  color: #FFFFFF !important;
+}
+
+.btn-nocturne-danger:active:not(:disabled) {
+  transform: scale(0.96);
+}
+
+html.light .btn-nocturne-danger,
+html.light .btn-nocturne-danger:focus-visible,
+[data-theme='light'] .btn-nocturne-danger,
+[data-theme='light'] .btn-nocturne-danger:focus-visible {
+  background: linear-gradient(180deg, #DC2626 0%, #991B1B 100%);
+  border: 1px solid rgba(153, 27, 27, 0.32);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.26), 0 6px 18px -6px rgba(185, 28, 28, 0.42);
+  color: #FFFFFF !important;
+}
+
+/* Tier 4 — Compact Utility & Transport Controls */
+.btn-nocturne-ghost,
+.btn-nocturne-ghost:focus-visible {
+  background: transparent;
+  border: 1px solid transparent;
+  transition: transform 150ms cubic-bezier(0.22, 1, 0.36, 1), background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+}
+
+.btn-nocturne-ghost:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.07);
+  border-color: rgba(244, 63, 94, 0.28);
+}
+
+.btn-nocturne-ghost:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+html.light .btn-nocturne-ghost:hover:not(:disabled),
+[data-theme='light'] .btn-nocturne-ghost:hover:not(:disabled) {
+  background: rgba(15, 23, 42, 0.05);
+  border-color: rgba(225, 29, 72, 0.24);
 }
 
 /* ================================================================
