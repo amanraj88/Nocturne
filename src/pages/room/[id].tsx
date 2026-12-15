@@ -477,7 +477,7 @@ export default function RoomPage() {
                 </p>
                 <Link
                   href="/rooms"
-                  className="mt-6 inline-flex rounded-lg bg-[#8B5CF6] hover:bg-[#7C3AED] px-6 py-2.5 text-sm font-semibold text-white shadow-lg shadow-purple-500/25 transition-all"
+                  className="btn-nocturne-primary mt-6 inline-flex rounded-xl px-6 py-2.5 text-sm font-semibold"
                 >
                   Browse other rooms
                 </Link>
@@ -492,7 +492,7 @@ export default function RoomPage() {
                 </p>
                 <Link
                   href="/rooms"
-                  className="mt-6 inline-flex rounded-lg bg-[#8B5CF6] hover:bg-[#7C3AED] px-6 py-2.5 text-sm font-semibold text-white shadow-lg shadow-purple-500/25 transition-all"
+                  className="btn-nocturne-primary mt-6 inline-flex rounded-xl px-6 py-2.5 text-sm font-semibold"
                 >
                   Back to Rooms
                 </Link>
@@ -509,13 +509,13 @@ export default function RoomPage() {
                   <button
                     type="button"
                     onClick={() => typeof id === 'string' && void resolveAndSetRoom(id)}
-                    className="rounded-lg bg-[#8B5CF6] hover:bg-[#7C3AED] px-6 py-2.5 text-sm font-semibold text-white shadow-lg shadow-purple-500/25 transition-all"
+                    className="btn-nocturne-primary rounded-xl px-6 py-2.5 text-sm font-semibold"
                   >
                     Try again
                   </button>
                   <Link
                     href="/rooms"
-                    className="rounded-lg border border-[var(--border-subtle)] px-6 py-2.5 text-sm font-medium text-[var(--text-primary)] hover:border-[#8B5CF6]/50 transition-colors"
+                    className="btn-nocturne-glass rounded-xl px-6 py-2.5 text-sm font-medium"
                   >
                     Back to Rooms
                   </Link>
@@ -669,7 +669,7 @@ export default function RoomPage() {
                                     type="button"
                                     onClick={() => handlePromoteAdmin(p.id, p.name, userIsAdmin)}
                                     disabled={Boolean(promotingId)}
-                                    className="h-6 px-2 rounded text-[10px] font-medium dark:bg-white/[0.07] dark:hover:bg-white/[0.13] dark:border-white/15 dark:hover:border-white/25 dark:text-white bg-black/[0.05] hover:bg-black/[0.09] border border-black/15 text-neutral-900 active:scale-[0.98] transition-all flex items-center gap-1 disabled:opacity-50"
+                                    className="btn-nocturne-glass h-6 px-2 rounded text-[10px] font-medium flex items-center gap-1 disabled:opacity-50"
                                     title={userIsAdmin ? `Demote ${p.name} to listener` : `Grant ${p.name} playback & queue control`}
                                   >
                                     {promotingId === p.id
@@ -721,14 +721,14 @@ export default function RoomPage() {
                         />
                         <button
                           type="submit"
-                          className="px-2 py-1 bg-[#8B5CF6] hover:bg-[#7C3AED] text-white text-xs font-semibold rounded-md"
+                          className="btn-nocturne-primary px-2.5 py-1 text-xs font-semibold rounded-md"
                         >
                           Save
                         </button>
                         <button
                           type="button"
                           onClick={() => setIsEditingName(false)}
-                          className="px-1.5 py-1 text-[var(--text-muted)] hover:text-[var(--text-primary)] text-xs"
+                          className="btn-nocturne-ghost px-2 py-1 text-[var(--text-muted)] hover:text-[var(--text-primary)] text-xs rounded-md"
                         >
                           Cancel
                         </button>
@@ -1151,7 +1151,7 @@ export default function RoomPage() {
                   <button
                     type="button"
                     onClick={() => setIsEndModalOpen(false)}
-                    className="h-10 rounded-xl bg-black/[0.05] hover:bg-black/[0.09] dark:bg-white/[0.06] dark:hover:bg-white/10 text-zinc-700 dark:text-zinc-200 border border-black/10 dark:border-white/10 text-xs font-medium transition-colors"
+                    className="btn-nocturne-glass h-10 rounded-xl text-xs font-medium"
                   >
                     Cancel
                   </button>
@@ -1167,7 +1167,7 @@ export default function RoomPage() {
                           : 'none'
                       )
                     }
-                    className="h-10 rounded-xl bg-[#E11D48] hover:bg-[#BE123C] text-white text-xs font-semibold disabled:opacity-50 inline-flex items-center justify-center gap-1.5 transition-colors"
+                    className="btn-nocturne-danger h-10 rounded-xl text-xs font-semibold disabled:opacity-50 inline-flex items-center justify-center gap-1.5"
                   >
                     {isEndingSession ? (
                       <>
@@ -1206,12 +1206,12 @@ export default function RoomPage() {
 
               return (
                 <section className="lg:hidden flex-1 min-h-0 flex flex-col bg-[var(--bg-panel)] border-t border-[var(--border-subtle)] overflow-hidden">
-                  {/* 3-Tab Bar: Queue (N) | Chat (unread dot) | People (N) with smooth sliding indicator */}
+                  {/* 3-Tab Bar: Queue (N) | Chat (unread dot) | People (N) with theme-safe sliding indicator */}
                   <div className="px-2.5 py-1.5 border-b border-[var(--border-subtle)] bg-[var(--bg-recessed)]/60 shrink-0">
-                    <div className="relative grid grid-cols-3 bg-black/[0.04] dark:bg-white/[0.04] border border-black/10 dark:border-white/10 p-1 rounded-xl items-center">
+                    <div className="relative grid grid-cols-3 bg-[var(--bg-recessed)] border border-[var(--border-subtle)] p-1 rounded-xl items-center">
                       <span
                         aria-hidden="true"
-                        className={`pointer-events-none absolute top-1 bottom-1 left-1 w-[calc((100%-8px)/3)] rounded-lg bg-white dark:bg-white/12 shadow-sm border border-black/[0.08] dark:border-white/15 transform-gpu transition-transform duration-200 ease-out ${
+                        className={`nocturne-segment-pill pointer-events-none absolute top-1 bottom-1 left-1 z-0 w-[calc((100%-8px)/3)] rounded-lg transform-gpu transition-transform duration-200 ease-out ${
                           mobileTab === 'queue'
                             ? 'translate-x-0'
                             : mobileTab === 'chat'
@@ -1224,8 +1224,8 @@ export default function RoomPage() {
                         onClick={() => setMobileTab('queue')}
                         className={`relative z-10 h-8 rounded-lg text-xs font-medium flex items-center justify-center gap-1.5 transition-colors duration-150 active:scale-[0.97] [-webkit-tap-highlight-color:transparent] select-none outline-none focus:outline-none focus-visible:outline-none ${
                           mobileTab === 'queue'
-                            ? 'text-zinc-900 dark:text-white font-semibold'
-                            : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                            ? 'nocturne-segment-tab-active'
+                            : 'btn-nocturne-ghost text-[var(--text-muted)] hover:text-[var(--text-primary)]'
                         }`}
                       >
                         <ListMusic className="w-3.5 h-3.5 text-[#FB7185] shrink-0" />
@@ -1236,8 +1236,8 @@ export default function RoomPage() {
                         onClick={() => setMobileTab('chat')}
                         className={`relative z-10 h-8 rounded-lg text-xs font-medium flex items-center justify-center gap-1.5 transition-colors duration-150 active:scale-[0.97] [-webkit-tap-highlight-color:transparent] select-none outline-none focus:outline-none focus-visible:outline-none ${
                           mobileTab === 'chat'
-                            ? 'text-zinc-900 dark:text-white font-semibold'
-                            : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                            ? 'nocturne-segment-tab-active'
+                            : 'btn-nocturne-ghost text-[var(--text-muted)] hover:text-[var(--text-primary)]'
                         }`}
                       >
                         <MessageSquare className="w-3.5 h-3.5 text-[#8B5CF6] shrink-0" />
@@ -1254,8 +1254,8 @@ export default function RoomPage() {
                         onClick={() => setMobileTab('people')}
                         className={`relative z-10 h-8 rounded-lg text-xs font-medium flex items-center justify-center gap-1.5 transition-colors duration-150 active:scale-[0.97] [-webkit-tap-highlight-color:transparent] select-none outline-none focus:outline-none focus-visible:outline-none ${
                           mobileTab === 'people'
-                            ? 'text-zinc-900 dark:text-white font-semibold'
-                            : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                            ? 'nocturne-segment-tab-active'
+                            : 'btn-nocturne-ghost text-[var(--text-muted)] hover:text-[var(--text-primary)]'
                         }`}
                       >
                         <Users className="w-3.5 h-3.5 text-emerald-400 shrink-0" />

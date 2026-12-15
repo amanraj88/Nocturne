@@ -140,10 +140,10 @@ export const LiveLoungesGrid: React.FC = () => {
                 key={cat}
                 type="button"
                 onClick={() => setActiveCategory(cat)}
-                className={`px-3.5 py-1.5 rounded-full text-xs font-medium whitespace-nowrap shrink-0 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F43F5E]/60 ${
+                className={`px-3.5 py-1.5 rounded-full text-xs font-medium whitespace-nowrap shrink-0 transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F43F5E]/60 ${
                   isActive
-                    ? 'bg-zinc-900 text-white dark:bg-white dark:text-zinc-900 border border-transparent font-semibold'
-                    : 'bg-transparent border border-zinc-200 dark:border-white/10 text-zinc-600 dark:text-zinc-300 hover:text-[var(--text-primary)] hover:bg-black/[0.04] dark:hover:bg-white/[0.06]'
+                    ? 'nocturne-segment-pill nocturne-segment-tab-active'
+                    : 'btn-nocturne-ghost border-[var(--border-subtle)] text-[var(--text-muted)] hover:text-[var(--text-primary)]'
                 }`}
               >
                 {cat}

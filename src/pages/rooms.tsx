@@ -225,10 +225,10 @@ export default function RoomsPage() {
                 <button
                   type="button"
                   onClick={() => setIsCreateRoomOpen(true)}
-                  className="md:hidden btn-nocturne-glass h-8 px-3 rounded-xl text-xs font-medium inline-flex items-center gap-1 shrink-0 shadow-[inset_0_1px_0_rgba(255,255,255,0.28)] active:scale-[0.96] transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F43F5E]/60"
+                  className="md:hidden btn-nocturne-primary h-8 px-3 rounded-xl text-xs font-medium inline-flex items-center gap-1 shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F43F5E]/60"
                   aria-label="Start a Room"
                 >
-                  <Plus className="w-3.5 h-3.5 text-[#F43F5E]" />
+                  <Plus className="w-3.5 h-3.5 text-white" />
                   <span>New</span>
                 </button>
               </div>

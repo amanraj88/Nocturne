@@ -36,14 +36,14 @@ export const VinylSlipcover: React.FC<VinylSlipcoverProps> = ({
   const centerLabelColor = resolveMoodAccentClass(mood);
 
   return (
-    <div className={`relative isolate ${sizeClass} shrink-0 pr-3 box-content`}>
-      {/* Peeking Grooved Vinyl Disc */}
+    <div className={`relative isolate ${sizeClass} shrink-0 mr-5 sm:mr-6`}>
+      {/* Peeking Grooved Vinyl Disc (~22% exposed at rest) */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute right-0 top-1/2 -translate-y-1/2 w-[82%] h-[82%] rounded-full -z-10 bg-[radial-gradient(circle,#18181b_28%,#27272a_30%,#09090b_32%,#18181b_48%,#09090b_50%,#18181b_68%,#09090b_70%)] border border-black/25 dark:border-white/20 shadow-[0_10px_24px_rgba(0,0,0,0.45)] flex items-center justify-center transform-gpu transition-transform duration-300 ease-out group-hover:translate-x-2.5 group-hover:rotate-45 group-active:translate-x-2"
+        className="pointer-events-none absolute -right-5 top-1/2 -translate-y-1/2 w-[84%] h-[84%] rounded-full z-0 bg-[radial-gradient(circle,#18181b_28%,#27272a_30%,#09090b_32%,#18181b_48%,#09090b_50%,#18181b_68%,#09090b_70%)] border border-black/25 dark:border-white/20 shadow-[0_10px_24px_rgba(0,0,0,0.45)] flex items-center justify-center transform-gpu transition-transform duration-300 ease-out group-hover:translate-x-3 group-hover:rotate-45 group-active:translate-x-2"
       >
         <div
-          className={`w-[34%] h-[34%] rounded-full ${centerLabelColor} ring-1 ring-black/20 dark:ring-white/25 flex items-center justify-center shadow-inner`}
+          className={`w-[36%] h-[36%] rounded-full ${centerLabelColor} ring-1 ring-black/20 dark:ring-white/25 flex items-center justify-center shadow-inner`}
         >
           <div className="w-[30%] h-[30%] rounded-full bg-zinc-100 dark:bg-zinc-950 ring-1 ring-black/30 dark:ring-white/30" />
         </div>
@@ -51,7 +51,7 @@ export const VinylSlipcover: React.FC<VinylSlipcoverProps> = ({
 
       {/* Album Sleeve with Spine Crease + Diagonal Sheen */}
       <div
-        className={`relative ${sizeClass} rounded-xl overflow-hidden bg-[#181624] border border-black/10 dark:border-white/15 shadow-md before:content-[''] before:pointer-events-none before:absolute before:inset-y-0 before:left-1.5 before:w-px before:bg-black/15 dark:before:bg-white/25 before:z-10 after:content-[''] after:pointer-events-none after:absolute after:inset-0 after:bg-gradient-to-br after:from-white/20 after:via-transparent after:to-transparent after:z-10`}
+        className={`relative z-10 ${sizeClass} rounded-xl overflow-hidden bg-[#181624] border border-black/10 dark:border-white/15 shadow-md before:content-[''] before:pointer-events-none before:absolute before:inset-y-0 before:left-1.5 before:w-px before:bg-black/15 dark:before:bg-white/25 before:z-10 after:content-[''] after:pointer-events-none after:absolute after:inset-0 after:bg-gradient-to-br after:from-white/20 after:via-transparent after:to-transparent after:z-10`}
       >
         {coverUrl ? (
           <img

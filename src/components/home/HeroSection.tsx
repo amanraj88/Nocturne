@@ -115,9 +115,10 @@ export const HeroSection: React.FC = () => {
             <button
               type="button"
               onClick={() => setIsCreateRoomOpen(true)}
-              className="btn-nocturne-primary min-h-[48px] md:min-h-0 md:h-11 px-6 w-full sm:w-auto rounded-xl font-semibold text-sm inline-flex items-center justify-center active:scale-[0.98] transition-all shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F43F5E]/60"
+              className="btn-nocturne-primary min-h-[48px] md:min-h-0 md:h-11 px-6 w-full sm:w-auto rounded-xl font-semibold text-sm inline-flex items-center justify-center shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F43F5E]/60"
             >
-              <span>Start a Room</span>
+              <span aria-hidden="true" className="btn-nocturne-sheen" />
+              <span className="relative z-10">Start a Room</span>
             </button>
 
             {/* Recessed Inline Join Capsule */}
@@ -198,7 +199,7 @@ export const HeroSection: React.FC = () => {
                       {room.vibeTag || 'Open session'}
                     </p>
                   </div>
-                  <span className="bg-black/[0.06] hover:bg-black/[0.1] border border-black/10 text-[#111115] dark:bg-white/10 dark:hover:bg-white/15 dark:border-white/15 dark:text-white h-9 px-3.5 rounded-xl text-xs font-medium inline-flex items-center justify-center shrink-0 transition-colors">
+                  <span className="btn-nocturne-glass h-9 px-3.5 rounded-xl text-xs font-medium inline-flex items-center justify-center shrink-0">
                     {isCurrentActive ? 'Return' : 'Tune In'}
                   </span>
                 </div>
@@ -389,15 +390,16 @@ export const HeroSection: React.FC = () => {
                   type="button"
                   onClick={handleLaunchTape}
                   disabled={isLaunching}
-                  className="btn-nocturne-primary w-full h-10 rounded-xl transition-all font-medium text-xs sm:text-sm flex items-center justify-center gap-2 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F43F5E]/60"
+                  className="btn-nocturne-primary w-full h-10 rounded-xl font-medium text-xs sm:text-sm flex items-center justify-center gap-2 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F43F5E]/60"
                 >
+                  <span aria-hidden="true" className="btn-nocturne-sheen" />
                   {isLaunching ? (
                     <>
-                      <Loader2 className="w-3.5 h-3.5 animate-spin text-current" />
-                      <span>Creating Room...</span>
+                      <Loader2 className="relative z-10 w-3.5 h-3.5 animate-spin text-current" />
+                      <span className="relative z-10">Creating Room...</span>
                     </>
                   ) : (
-                    <span>Tune In →</span>
+                    <span className="relative z-10">Tune In →</span>
                   )}
                 </button>
                 {launchError && (

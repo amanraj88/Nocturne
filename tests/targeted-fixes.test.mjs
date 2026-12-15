@@ -1200,7 +1200,7 @@ test('TACTILE MICRO-CRAFT: ambient aura, vinyl slipcover cards, sliding tab pill
   assert.match(css, /nocturne-eq-bar/);
   assert.match(css, /prefers-reduced-motion:\s*reduce/);
 
-  assert.match(slipcover, /group-hover:translate-x-2\.5 group-hover:rotate-45 group-active:translate-x-2/);
+  assert.match(slipcover, /group-hover:translate-x-3 group-hover:rotate-45 group-active:translate-x-2/);
   assert.match(slipcover, /before:inset-y-0 before:left-1\.5/);
 
   assert.match(vinylStage, /from-white\/75 via-white\/65 to-white\/85 dark:from-black\/45 dark:via-black\/30 dark:to-black\/70/);
@@ -1209,5 +1209,36 @@ test('TACTILE MICRO-CRAFT: ambient aura, vinyl slipcover cards, sliding tab pill
 
   assert.match(roomPage, /translate-x-\[200%\]/);
   assert.match(queueDock, /nocturne-eq-bar/);
-  assert.match(socialDock, /0_4px_12px_rgba\(244,63,94,0\.35\)/);
+  assert.match(socialDock, /btn-nocturne-primary/);
+});
+
+test('4-TIER BUTTON SYSTEM & THEME-SAFE SEGMENTED PILLS', () => {
+  const css = readFileSync('src/styles/globals.css', 'utf8');
+  const slipcover = readFileSync('src/components/ui/VinylSlipcover.tsx', 'utf8');
+  const vinylStage = readFileSync('src/components/lounge/VinylStage.tsx', 'utf8');
+  const roomPage = readFileSync('src/pages/room/[id].tsx', 'utf8');
+  const queueDock = readFileSync('src/components/lounge/QueueDock.tsx', 'utf8');
+  const hero = readFileSync('src/components/home/HeroSection.tsx', 'utf8');
+
+  assert.match(css, /\.nocturne-segment-pill/);
+  assert.match(css, /\.nocturne-segment-tab-active/);
+  assert.match(css, /\.btn-nocturne-primary/);
+  assert.match(css, /\.btn-nocturne-glass/);
+  assert.match(css, /\.btn-nocturne-danger/);
+  assert.match(css, /\.btn-nocturne-ghost/);
+  assert.match(css, /\.btn-nocturne-sheen/);
+
+  // Theme-safe segment pill behind z-10 labels (no broken dark:bg-white/12)
+  assert.match(vinylStage, /nocturne-segment-pill/);
+  assert.doesNotMatch(vinylStage, /dark:bg-white\/12/);
+  assert.match(roomPage, /nocturne-segment-pill/);
+  assert.doesNotMatch(roomPage, /dark:bg-white\/12/);
+
+  // Visible vinyl disc peeking ~22% at rest
+  assert.match(slipcover, /-right-5/);
+
+  // Unified primary/danger/glass migration across room, queue, and hero
+  assert.match(roomPage, /btn-nocturne-danger/);
+  assert.doesNotMatch(queueDock, /bg-\[#8B5CF6\] hover:bg-\[#7C3AED\]/);
+  assert.match(hero, /btn-nocturne-sheen/);
 });
