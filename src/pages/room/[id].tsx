@@ -48,6 +48,7 @@ export default function RoomPage() {
     members,
     chatMessages,
     currentTrack,
+    isPlaying,
     clientId,
     authUid,
     clientName,
@@ -63,6 +64,7 @@ export default function RoomPage() {
     toggleSaveRoom,
     toggleRoomVisibility,
     saveCurrentQueueAsPlaylist,
+    launchSavedPlaylistRoom,
     linkedPlaylist,
     queuePlaylistStatus,
     lastImportedPlaylistName,
@@ -88,8 +90,12 @@ export default function RoomPage() {
   const [isFocusChatHidden, setIsFocusChatHidden] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isSharePassOpen, setIsSharePassOpen] = useState(false);
-  const [sessionTracks, setSessionTracks] = useState<Track[]>([]);
-  const sessionStartedAtRef = useRef<number>(Date.now());
+  const [playedHistory, setPlayedHistory] = useState<Track[]>([]);
+  const [totalListenedSeconds, setTotalListenedSeconds] = useState(0);
+  const activeTrackTimerRef = useRef<{ key: string; seconds: number; track: Track } | null>(null);
+  const prevTrackedTrackRef = useRef<{ key: string; track: Track; playedSeconds: number } | null>(null);
+  const isPlayingLiveRef = useRef<boolean>(isPlaying);
+  isPlayingLiveRef.current = isPlaying;
   const [recapModalData, setRecapModalData] = useState<{
     open: boolean;
     afterEnd: boolean;
@@ -176,31 +182,67 @@ export default function RoomPage() {
   useEffect(() => {
     userOverrodeMoodRef.current = false;
     setActiveMood(null);
-    setSessionTracks([]);
-    sessionStartedAtRef.current = Date.now();
+    setPlayedHistory([]);
+    setTotalListenedSeconds(0);
+    activeTrackTimerRef.current = null;
+    prevTrackedTrackRef.current = null;
   }, [id]);
 
-  // Capture every track queued or played during the session for Tonight's Setlist Receipt
+  // Track cumulative playback time and record ONLY tracks that actually played (>= 10s or transitioned after playing)
   useEffect(() => {
-    const incoming: Track[] = [];
-    if (currentTrack) incoming.push(currentTrack);
-    if (Array.isArray(queue) && queue.length > 0) incoming.push(...queue);
-    if (incoming.length === 0) return;
+    const currKey = currentTrack ? (currentTrack.youtubeId || currentTrack.id) : '';
+    const prev = prevTrackedTrackRef.current;
+    if (prev && prev.key !== currKey && prev.playedSeconds >= 3) {
+      setPlayedHistory((list) => {
+        const last = list[list.length - 1];
+        if (last && (last.youtubeId || last.id) === prev.key) return list;
+        if (list.some((t) => (t.youtubeId || t.id) === prev.key)) return list;
+        return [...list, prev.track];
+      });
+    }
 
-    setSessionTracks((prev) => {
-      const seen = new Set(prev.map((t) => t.youtubeId || t.id));
-      let changed = false;
-      const next = [...prev];
-      for (const item of incoming) {
-        const key = item.youtubeId || item.id;
-        if (!key || seen.has(key)) continue;
-        seen.add(key);
-        next.push(item);
-        changed = true;
+    if (!currentTrack || !currKey) {
+      activeTrackTimerRef.current = null;
+      prevTrackedTrackRef.current = null;
+      return;
+    }
+
+    if (!activeTrackTimerRef.current || activeTrackTimerRef.current.key !== currKey) {
+      activeTrackTimerRef.current = { key: currKey, seconds: 0, track: currentTrack };
+    } else {
+      activeTrackTimerRef.current.track = currentTrack;
+    }
+    prevTrackedTrackRef.current = {
+      key: currKey,
+      track: currentTrack,
+      playedSeconds: activeTrackTimerRef.current.seconds,
+    };
+  }, [currentTrack]);
+
+  useEffect(() => {
+    if (!currentTrack || !isPlaying) return;
+    const timer = setInterval(() => {
+      if (!isPlayingLiveRef.current) return;
+      setTotalListenedSeconds((s) => s + 1);
+      const curr = activeTrackTimerRef.current;
+      if (!curr) return;
+      curr.seconds += 1;
+      prevTrackedTrackRef.current = {
+        key: curr.key,
+        track: curr.track,
+        playedSeconds: curr.seconds,
+      };
+      if (curr.seconds >= 10) {
+        setPlayedHistory((list) => {
+          const last = list[list.length - 1];
+          if (last && (last.youtubeId || last.id) === curr.key) return list;
+          if (list.some((t) => (t.youtubeId || t.id) === curr.key)) return list;
+          return [...list, curr.track];
+        });
       }
-      return changed ? next : prev;
-    });
-  }, [currentTrack, queue]);
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [currentTrack, isPlaying]);
 
   useEffect(() => {
     if (!router.isReady || userOverrodeMoodRef.current) return;
@@ -382,17 +424,26 @@ export default function RoomPage() {
     }
   };
 
-  const formatSessionDuration = (startedAt: number) => {
-    const mins = Math.max(1, Math.round((Date.now() - startedAt) / 60000));
-    if (mins < 60) return `${mins}m`;
+  const formatListeningDuration = (seconds: number) => {
+    const clean = Math.max(0, Math.floor(seconds));
+    if (clean < 60) return `${clean}s listened`;
+    const mins = Math.floor(clean / 60);
+    const secs = clean % 60;
+    if (mins < 60) {
+      return secs > 0 ? `${mins}m ${secs}s listened` : `${mins}m listened`;
+    }
     const hrs = Math.floor(mins / 60);
-    const rem = mins % 60;
-    return rem > 0 ? `${hrs}h ${rem}m` : `${hrs}h`;
+    const remMins = mins % 60;
+    return remMins > 0 ? `${hrs}h ${remMins}m listened` : `${hrs}h listened`;
   };
 
   const openMidSessionRecap = () => {
-    const tracks = sessionTracks.length > 0 ? sessionTracks : queue;
-    if (tracks.length === 0) return;
+    const tracks =
+      playedHistory.length > 0
+        ? playedHistory
+        : currentTrack
+        ? [currentTrack]
+        : [];
     setIsMobileMenuOpen(false);
     setRecapModalData({
       open: true,
@@ -402,7 +453,7 @@ export default function RoomPage() {
       roomSlug: currentRoom?.slug || (typeof id === 'string' ? id : ''),
       hostName: currentRoom?.host?.name || clientName || 'Host',
       listenerCount: Math.max(1, allParticipants.length),
-      durationLabel: formatSessionDuration(sessionStartedAtRef.current),
+      durationLabel: formatListeningDuration(totalListenedSeconds),
       roomId: currentRoom?.id,
     });
   };
@@ -420,7 +471,12 @@ export default function RoomPage() {
           'Nocturne Session'
       );
     }
-    const capturedTracks = sessionTracks.length > 0 ? sessionTracks : queue;
+    const capturedTracks =
+      playedHistory.length > 0
+        ? playedHistory
+        : currentTrack && (activeTrackTimerRef.current?.seconds || 0) >= 3
+        ? [currentTrack]
+        : [];
     const capturedSnapshot =
       capturedTracks.length > 0
         ? {
@@ -431,7 +487,7 @@ export default function RoomPage() {
             roomSlug: currentRoom?.slug || (typeof id === 'string' ? id : ''),
             hostName: currentRoom?.host?.name || clientName || 'Host',
             listenerCount: Math.max(1, allParticipants.length),
-            durationLabel: formatSessionDuration(sessionStartedAtRef.current),
+            durationLabel: formatListeningDuration(totalListenedSeconds),
             roomId: currentRoom?.id,
           }
         : null;
@@ -842,8 +898,8 @@ export default function RoomPage() {
                 )}
               </div>
 
-              {/* Setlist Recap Receipt Trigger (>= md header when tracks exist) */}
-              {sessionTracks.length > 0 && (
+              {/* Setlist Recap Receipt Trigger (>= md header when track active or played) */}
+              {(playedHistory.length > 0 || Boolean(currentTrack)) && (
                 <button
                   type="button"
                   onClick={openMidSessionRecap}
@@ -1095,7 +1151,7 @@ export default function RoomPage() {
                 </div>
 
                 {/* Mid-Session Setlist Recap (Mobile Menu) */}
-                {sessionTracks.length > 0 && (
+                {(playedHistory.length > 0 || Boolean(currentTrack)) && (
                   <button
                     type="button"
                     onClick={openMidSessionRecap}
@@ -1106,7 +1162,8 @@ export default function RoomPage() {
                       <span>Tonight&apos;s Setlist Receipt</span>
                     </span>
                     <span className="font-mono text-[11px] text-[var(--text-muted)]">
-                      {sessionTracks.length} {sessionTracks.length === 1 ? 'track' : 'tracks'}
+                      {playedHistory.length > 0 ? playedHistory.length : 1}{' '}
+                      {(playedHistory.length > 0 ? playedHistory.length : 1) === 1 ? 'track' : 'tracks'}
                     </span>
                   </button>
                 )}
@@ -1568,15 +1625,24 @@ export default function RoomPage() {
           tracks={recapModalData.tracks}
           canSave={Boolean(authUid || clientId)}
           onSaveSetlist={() =>
-            Boolean(
-              saveCurrentQueueAsPlaylist(
-                recapModalData.roomTitle,
-                undefined,
-                recapModalData.tracks,
-                recapModalData.roomId
-              )
+            saveCurrentQueueAsPlaylist(
+              recapModalData.roomTitle,
+              undefined,
+              recapModalData.tracks,
+              recapModalData.roomId
             )
           }
+          onStartRoomWithSetlist={async (savedEntry) => {
+            const launched = await launchSavedPlaylistRoom(savedEntry);
+            if (launched?.slug) {
+              setRecapModalData(null);
+              void router.push(`/room/${launched.slug}`);
+            }
+          }}
+          onViewInRooms={() => {
+            setRecapModalData(null);
+            void router.push('/rooms?tab=my-rooms');
+          }}
         />
       )}
     </>

@@ -1289,6 +1289,7 @@ test('LAYER 2 CRAFT & POLISH: turntable inertia/scrubbing, vibe pills, sleeve st
 test('SESSION RECEIPT & MOBILE MEDIA SESSION + WAKE RESYNC', () => {
   const receipt = readFileSync('src/components/lounge/SessionRecapModal.tsx', 'utf8');
   const roomPage = readFileSync('src/pages/room/[id].tsx', 'utf8');
+  const roomsPage = readFileSync('src/pages/rooms.tsx', 'utf8');
   const lounge = readFileSync('src/context/LoungeContext.tsx', 'utf8');
   const vinylStage = readFileSync('src/components/lounge/VinylStage.tsx', 'utf8');
   const css = readFileSync('src/styles/globals.css', 'utf8');
@@ -1303,8 +1304,13 @@ test('SESSION RECEIPT & MOBILE MEDIA SESSION + WAKE RESYNC', () => {
   assert.match(css, /#14141B/);
 
   assert.match(roomPage, /SessionRecapModal/);
-  assert.match(roomPage, /sessionTracks/);
+  assert.match(roomPage, /playedHistory/);
+  assert.match(roomPage, /totalListenedSeconds/);
   assert.match(roomPage, /<span>Recap<\/span>/);
+  assert.match(receipt, /Saved to My Setlists/);
+  assert.match(receipt, /Start Room with Setlist →/);
+  assert.match(roomsPage, /My Saved Setlists/);
+  assert.match(lounge, /launchSavedPlaylistRoom/);
 
   assert.match(lounge, /512x512/);
   assert.match(lounge, /seekbackward/);

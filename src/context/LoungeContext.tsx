@@ -155,6 +155,7 @@ interface LoungeContextType {
   ) => SavedPlaylistEntry | null;
   deleteSavedPlaylist: (id: string) => void;
   loadSavedPlaylistIntoQueue: (id: string) => Promise<number>;
+  launchSavedPlaylistRoom: (playlistOrId: string | SavedPlaylistEntry) => Promise<Room | null>;
   isCurrentTrackLiked: boolean;
   toggleLikeCurrentTrack: () => boolean;
   // Lightweight Realtime Typing Indicator
@@ -6291,6 +6292,44 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     []
   );
 
+  const launchSavedPlaylistRoom = useCallback(
+    async (playlistOrId: string | SavedPlaylistEntry): Promise<Room | null> => {
+      const target =
+        typeof playlistOrId === 'string'
+          ? savedPlaylistsRef.current.find((p) => p.id === playlistOrId)
+          : playlistOrId;
+      if (!target || !Array.isArray(target.tracks) || target.tracks.length === 0) return null;
+
+      const newRoom = await createRoom({
+        title: target.name,
+        vibeTag: 'Saved Setlist',
+        description: `Launched from saved setlist (${target.tracks.length} ${target.tracks.length === 1 ? 'track' : 'tracks'})`,
+      });
+
+      setLinkedPlaylistId(target.id);
+      linkedPlaylistIdRef.current = target.id;
+
+      const batch = target.tracks.slice(0, 250).map((t) => ({
+        title: t.title,
+        artist: t.artist,
+        youtubeId: t.youtubeId,
+        durationSeconds: t.durationSeconds,
+        albumArt: t.albumArt,
+        artworkId: t.artworkId,
+        sourceType: t.sourceType || (t.youtubeId ? 'youtube' : 'specimen'),
+      }));
+
+      if (batch.length > 0) {
+        await addTracksBatch(batch.slice(0, 1), { silent: true });
+        if (batch.length > 1) {
+          void addTracksBatch(batch.slice(1), { silent: true });
+        }
+      }
+      return newRoom;
+    },
+    []
+  );
+
   const toggleRoomVisibility = useCallback(
     async (
       roomIdArg?: string,
@@ -6500,6 +6539,7 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         saveCurrentQueueAsPlaylist,
         deleteSavedPlaylist,
         loadSavedPlaylistIntoQueue,
+        launchSavedPlaylistRoom,
         isCurrentTrackLiked,
         toggleLikeCurrentTrack,
         typingUsers,

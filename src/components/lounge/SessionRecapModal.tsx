@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { X, Copy, Check, BookmarkPlus, ArrowRight, Disc, Receipt } from 'lucide-react';
+import { X, Copy, Check, BookmarkPlus, ArrowRight, Disc, Receipt, Loader2 } from 'lucide-react';
 import type { Track } from '@/types';
+import type { SavedPlaylistEntry } from '@/lib/savedPlaylists';
 
 interface SessionRecapModalProps {
   isOpen: boolean;
@@ -12,7 +13,9 @@ interface SessionRecapModalProps {
   sessionDurationLabel: string;
   tracks: Track[];
   canSave?: boolean;
-  onSaveSetlist?: () => boolean;
+  onSaveSetlist?: () => SavedPlaylistEntry | null;
+  onStartRoomWithSetlist?: (savedEntry: SavedPlaylistEntry) => Promise<void>;
+  onViewInRooms?: () => void;
   onDone: () => void;
   doneLabel?: string;
 }
@@ -28,18 +31,24 @@ export const SessionRecapModal: React.FC<SessionRecapModalProps> = ({
   tracks,
   canSave = false,
   onSaveSetlist,
+  onStartRoomWithSetlist,
+  onViewInRooms,
   onDone,
   doneLabel = 'Done',
 }) => {
   const [copied, setCopied] = useState(false);
-  const [saved, setSaved] = useState(false);
+  const [savedEntry, setSavedEntry] = useState<SavedPlaylistEntry | null>(null);
+  const [saveNotice, setSaveNotice] = useState<string | null>(null);
+  const [isLaunchingSetlist, setIsLaunchingSetlist] = useState(false);
   const [tilt, setTilt] = useState({ rx: 0, ry: 0, gx: 50, gy: 50 });
   const cardRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     if (!isOpen) {
       setCopied(false);
-      setSaved(false);
+      setSavedEntry(null);
+      setSaveNotice(null);
+      setIsLaunchingSetlist(false);
       return;
     }
     const onKeyDown = (e: KeyboardEvent) => {
@@ -70,7 +79,7 @@ export const SessionRecapModal: React.FC<SessionRecapModalProps> = ({
     const body = [
       `NOCTURNE · TONIGHT'S SETLIST RECEIPT`,
       `${roomTitle} (Hosted by ${hostName}) · ${formattedDate}`,
-      `${tracks.length} ${tracks.length === 1 ? 'track' : 'tracks'} · ${sessionDurationLabel} · ${listenerCount} ${listenerCount === 1 ? 'listener' : 'listeners'}`,
+      `${tracks.length} ${tracks.length === 1 ? 'track played' : 'tracks played'} · ${sessionDurationLabel} · ${listenerCount} ${listenerCount === 1 ? 'listener' : 'listeners'}`,
       `---`,
       ...lines,
       `---`,
@@ -85,10 +94,27 @@ export const SessionRecapModal: React.FC<SessionRecapModalProps> = ({
   };
 
   const handleSaveSetlist = () => {
-    if (!onSaveSetlist || saved) return;
-    const ok = onSaveSetlist();
-    if (ok) {
-      setSaved(true);
+    if (savedEntry) return;
+    if (!canSave || !onSaveSetlist) {
+      setSaveNotice('Sign in to save setlists to your profile.');
+      return;
+    }
+    const result = onSaveSetlist();
+    if (result) {
+      setSavedEntry(result);
+      setSaveNotice(null);
+    } else {
+      setSaveNotice('Could not save setlist right now.');
+    }
+  };
+
+  const handleLaunchSaved = async () => {
+    if (!savedEntry || !onStartRoomWithSetlist || isLaunchingSetlist) return;
+    setIsLaunchingSetlist(true);
+    try {
+      await onStartRoomWithSetlist(savedEntry);
+    } finally {
+      setIsLaunchingSetlist(false);
     }
   };
 
@@ -164,11 +190,11 @@ export const SessionRecapModal: React.FC<SessionRecapModalProps> = ({
                 Hosted by {hostName} · {formattedDate}
               </p>
               <div className="nocturne-receipt-muted mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[11px]">
-                <span>Duration: {sessionDurationLabel}</span>
+                <span>{tracks.length} {tracks.length === 1 ? 'track played' : 'tracks played'}</span>
+                <span aria-hidden="true">·</span>
+                <span>{sessionDurationLabel}</span>
                 <span aria-hidden="true">·</span>
                 <span>{listenerCount} {listenerCount === 1 ? 'listener' : 'listeners'}</span>
-                <span aria-hidden="true">·</span>
-                <span>{tracks.length} {tracks.length === 1 ? 'track' : 'tracks'}</span>
               </div>
             </div>
 
@@ -176,7 +202,7 @@ export const SessionRecapModal: React.FC<SessionRecapModalProps> = ({
             <div className="nocturne-receipt-divider border-t border-b border-dashed py-3">
               {visibleTracks.length === 0 ? (
                 <p className="nocturne-receipt-muted py-4 text-center font-mono text-xs">
-                  No tracks played in this session yet.
+                  No tracks played yet
                 </p>
               ) : (
                 <ol className="max-h-56 overflow-y-auto pr-1 space-y-2 custom-scrollbar">
@@ -214,26 +240,60 @@ export const SessionRecapModal: React.FC<SessionRecapModalProps> = ({
               )}
             </div>
 
+            {/* Confirmation State After Saving Setlist */}
+            {savedEntry && (
+              <div className="nocturne-segment-pill rounded-xl p-3 space-y-2.5">
+                <div className="flex items-center justify-between gap-2 text-xs">
+                  <span className="inline-flex items-center gap-1.5 font-semibold text-emerald-500 dark:text-emerald-400">
+                    <Check className="w-3.5 h-3.5 shrink-0" />
+                    <span>Saved to My Setlists</span>
+                  </span>
+                  {onViewInRooms && (
+                    <button
+                      type="button"
+                      onClick={onViewInRooms}
+                      className="text-[11px] font-mono underline opacity-80 hover:opacity-100 shrink-0"
+                    >
+                      View in Rooms
+                    </button>
+                  )}
+                </div>
+                {onStartRoomWithSetlist && (
+                  <button
+                    type="button"
+                    onClick={() => void handleLaunchSaved()}
+                    disabled={isLaunchingSetlist}
+                    className="btn-nocturne-primary w-full h-9 px-3.5 rounded-xl text-xs font-semibold inline-flex items-center justify-center gap-1.5 disabled:opacity-60"
+                  >
+                    {isLaunchingSetlist ? (
+                      <>
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                        <span>Starting Room…</span>
+                      </>
+                    ) : (
+                      <span>Start Room with Setlist →</span>
+                    )}
+                  </button>
+                )}
+              </div>
+            )}
+
+            {saveNotice && !savedEntry && (
+              <p className="nocturne-receipt-muted text-[11px] font-mono text-center">
+                {saveNotice}
+              </p>
+            )}
+
             {/* Action Controls */}
             <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
-              {canSave && tracks.length > 0 && onSaveSetlist && (
+              {!savedEntry && tracks.length > 0 && (
                 <button
                   type="button"
                   onClick={handleSaveSetlist}
-                  disabled={saved}
-                  className="btn-nocturne-primary flex-1 h-10 px-3.5 rounded-xl text-xs font-semibold inline-flex items-center justify-center gap-1.5 disabled:opacity-75"
+                  className="btn-nocturne-primary flex-1 h-10 px-3.5 rounded-xl text-xs font-semibold inline-flex items-center justify-center gap-1.5"
                 >
-                  {saved ? (
-                    <>
-                      <Check className="w-3.5 h-3.5" />
-                      <span>Saved ✓</span>
-                    </>
-                  ) : (
-                    <>
-                      <BookmarkPlus className="w-3.5 h-3.5" />
-                      <span>Save Setlist</span>
-                    </>
-                  )}
+                  <BookmarkPlus className="w-3.5 h-3.5" />
+                  <span>Save Setlist</span>
                 </button>
               )}
               <button
@@ -257,7 +317,7 @@ export const SessionRecapModal: React.FC<SessionRecapModalProps> = ({
               <button
                 type="button"
                 onClick={onDone}
-                className={`${canSave && tracks.length > 0 ? 'btn-nocturne-glass' : 'btn-nocturne-primary flex-1'} h-10 px-4 rounded-xl text-xs font-medium inline-flex items-center justify-center gap-1.5 shrink-0`}
+                className="btn-nocturne-glass h-10 px-4 rounded-xl text-xs font-medium inline-flex items-center justify-center gap-1.5 shrink-0"
               >
                 <span>{doneLabel}</span>
                 <ArrowRight className="w-3.5 h-3.5" />
