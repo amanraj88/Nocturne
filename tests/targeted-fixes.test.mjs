@@ -1285,3 +1285,30 @@ test('LAYER 2 CRAFT & POLISH: turntable inertia/scrubbing, vibe pills, sleeve st
   assert.match(css, /\.nocturne-spotlight-card/);
   assert.match(css, /@keyframes nocturneCardEnter/);
 });
+
+test('SESSION RECEIPT & MOBILE MEDIA SESSION + WAKE RESYNC', () => {
+  const receipt = readFileSync('src/components/lounge/SessionRecapModal.tsx', 'utf8');
+  const roomPage = readFileSync('src/pages/room/[id].tsx', 'utf8');
+  const lounge = readFileSync('src/context/LoungeContext.tsx', 'utf8');
+  const vinylStage = readFileSync('src/components/lounge/VinylStage.tsx', 'utf8');
+  const css = readFileSync('src/styles/globals.css', 'utf8');
+
+  assert.match(receipt, /NOCTURNE · SESSION RECEIPT/);
+  assert.match(receipt, /Save Setlist/);
+  assert.match(receipt, /Copy Setlist/);
+  assert.match(receipt, /nocturne-receipt-card/);
+
+  assert.match(css, /\.nocturne-receipt-card/);
+  assert.match(css, /#FAF9F6/);
+  assert.match(css, /#14141B/);
+
+  assert.match(roomPage, /SessionRecapModal/);
+  assert.match(roomPage, /sessionTracks/);
+  assert.match(roomPage, /<span>Recap<\/span>/);
+
+  assert.match(lounge, /512x512/);
+  assert.match(lounge, /seekbackward/);
+  assert.match(lounge, /seekforward/);
+  assert.match(vinylStage, /window\.addEventListener\('online', handleVisibilityChange\)/);
+  assert.match(vinylStage, /Math\.abs\(livePlayerTime - targetSec\) > 1\.8/);
+});

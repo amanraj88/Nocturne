@@ -147,7 +147,12 @@ interface LoungeContextType {
   queuePlaylistStatus: QueuePlaylistStatus;
   queueFingerprint: string;
   lastImportedPlaylistName: string | null;
-  saveCurrentQueueAsPlaylist: (name?: string, sourceProvider?: SavedPlaylistSourceProvider) => SavedPlaylistEntry | null;
+  saveCurrentQueueAsPlaylist: (
+    name?: string,
+    sourceProvider?: SavedPlaylistSourceProvider,
+    overrideTracks?: Track[],
+    overrideRoomId?: string
+  ) => SavedPlaylistEntry | null;
   deleteSavedPlaylist: (id: string) => void;
   loadSavedPlaylistIntoQueue: (id: string) => Promise<number>;
   isCurrentTrackLiked: boolean;
@@ -5814,6 +5819,8 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         mediaSession.metadata = null;
         mediaSession.setActionHandler('play', null);
         mediaSession.setActionHandler('pause', null);
+        mediaSession.setActionHandler('seekbackward', null);
+        mediaSession.setActionHandler('seekforward', null);
         mediaSession.setActionHandler('previoustrack', null);
         mediaSession.setActionHandler('nexttrack', null);
       } catch {}
@@ -5831,12 +5838,15 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       if (typeof MediaMetadata !== 'undefined') {
         mediaSession.metadata = new MediaMetadata({
           title: track.title || 'NOCTURNE Track',
-          artist: track.artist || 'NOCTURNE Selection',
+          artist:
+            track.artist ||
+            (track.addedBy?.name ? `Added by ${track.addedBy.name}` : 'NOCTURNE Selection'),
           album: 'NOCTURNE',
           artwork: thumbHq
             ? [
                 { src: thumbMq, sizes: '320x180', type: 'image/jpeg' },
                 { src: thumbHq, sizes: '480x360', type: 'image/jpeg' },
+                { src: thumbHq, sizes: '512x512', type: 'image/jpeg' },
               ]
             : [],
         });
@@ -5868,12 +5878,34 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       }
     });
 
+    safeSetHandler(
+      'seekbackward',
+      controlAllowed
+        ? (details) => {
+            const offset =
+              typeof details?.seekOffset === 'number' && details.seekOffset > 0 ? details.seekOffset : 10;
+            seekByDelta(-offset);
+          }
+        : null
+    );
+    safeSetHandler(
+      'seekforward',
+      controlAllowed
+        ? (details) => {
+            const offset =
+              typeof details?.seekOffset === 'number' && details.seekOffset > 0 ? details.seekOffset : 10;
+            seekByDelta(offset);
+          }
+        : null
+    );
     safeSetHandler('previoustrack', controlAllowed ? () => previousTrack(true) : null);
     safeSetHandler('nexttrack', controlAllowed ? () => skipTrack(true) : null);
 
     return () => {
       safeSetHandler('play', null);
       safeSetHandler('pause', null);
+      safeSetHandler('seekbackward', null);
+      safeSetHandler('seekforward', null);
       safeSetHandler('previoustrack', null);
       safeSetHandler('nexttrack', null);
     };
@@ -6175,10 +6207,15 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   );
 
   const saveCurrentQueueAsPlaylist = useCallback(
-    (nameArg?: string, sourceProviderArg?: SavedPlaylistSourceProvider): SavedPlaylistEntry | null => {
-      const currentQ = queueRef.current;
+    (
+      nameArg?: string,
+      sourceProviderArg?: SavedPlaylistSourceProvider,
+      overrideTracks?: Track[],
+      overrideRoomId?: string
+    ): SavedPlaylistEntry | null => {
+      const currentQ = overrideTracks && overrideTracks.length > 0 ? overrideTracks : queueRef.current;
       if (!currentQ || currentQ.length === 0) return null;
-      const activeRoomId = currentRoomRef.current?.id || undefined;
+      const activeRoomId = overrideRoomId || currentRoomRef.current?.id || undefined;
       const existing = loadSavedPlaylists();
       const baseList = existing.length > 0 ? existing : savedPlaylistsRef.current;
       const currentLinked = linkedPlaylistIdRef.current
