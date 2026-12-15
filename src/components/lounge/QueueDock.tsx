@@ -63,6 +63,7 @@ export const QueueDock: React.FC<{ embeddedMobileTab?: boolean }> = ({ embeddedM
     currentRoom,
     queue,
     currentTrack,
+    isPlaying,
     removeTrack,
     addTrackToQueue,
     addTracksBatch,
@@ -1328,7 +1329,7 @@ export const QueueDock: React.FC<{ embeddedMobileTab?: boolean }> = ({ embeddedM
               <button
                 type="submit"
                 disabled={isAddingUrl || isSearching || isFetchingPlaylist || Boolean(importProgress?.active) || !youtubeInputUrl.trim()}
-                className="h-7 px-3 rounded-md bg-[#8B5CF6] hover:bg-[#7C3AED] disabled:opacity-40 text-white text-xs font-medium shrink-0 flex items-center gap-1 transition-colors"
+                className="h-7 px-3 rounded-md bg-[#8B5CF6] hover:bg-[#7C3AED] disabled:opacity-40 text-white text-xs font-medium shrink-0 flex items-center gap-1 shadow-[inset_0_1px_0_rgba(255,255,255,0.28)] active:scale-[0.96] transition-all duration-150"
                 title="Add YouTube URL"
               >
                 {isAddingUrl ? (
@@ -1483,6 +1484,28 @@ export const QueueDock: React.FC<{ embeddedMobileTab?: boolean }> = ({ embeddedM
 
         {/* Full Embedded Queue List */}
         <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain divide-y divide-[var(--border-subtle)]/50 p-2 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+          {currentTrack && (
+            <div className="px-3 py-2 mb-1 rounded-lg bg-black/[0.03] dark:bg-white/[0.04] border border-black/10 dark:border-white/10 flex items-center justify-between gap-2.5">
+              <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                <span className="inline-flex items-end gap-[2px] h-3.5 w-5 justify-center shrink-0" aria-hidden="true">
+                  <span className={`nocturne-eq-bar bg-[#F43F5E] ${isPlaying ? 'is-playing' : ''}`} />
+                  <span className={`nocturne-eq-bar bg-[#F43F5E] ${isPlaying ? 'is-playing' : ''}`} />
+                  <span className={`nocturne-eq-bar bg-[#F43F5E] ${isPlaying ? 'is-playing' : ''}`} />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="text-[10px] font-mono uppercase tracking-wider text-[#F43F5E] font-semibold">
+                    {isPlaying ? 'Now Playing' : 'Paused'}
+                  </p>
+                  <p className="text-xs font-medium text-[var(--text-primary)] truncate">
+                    {currentTrack.title}
+                  </p>
+                </div>
+              </div>
+              <span className="text-[11px] font-mono text-[var(--text-muted)] shrink-0">
+                {currentTrack.durationSeconds > 0 ? formatTime(currentTrack.durationSeconds) : 'Live'}
+              </span>
+            </div>
+          )}
           {renderQueueControlBar(true)}
           {upcomingQueue.length === 0 ? (
             <div className="p-8 text-xs font-mono text-[var(--text-muted)] text-center leading-relaxed">
@@ -1550,7 +1573,7 @@ export const QueueDock: React.FC<{ embeddedMobileTab?: boolean }> = ({ embeddedM
             <button
               type="submit"
               disabled={isAddingUrl || isSearching || Boolean(importProgress?.active) || !youtubeInputUrl.trim()}
-              className="h-6 px-2.5 rounded-md bg-[#8B5CF6] hover:bg-[#7C3AED] disabled:opacity-40 text-white text-[11px] font-medium shrink-0 flex items-center gap-1 transition-colors"
+              className="h-6 px-2.5 rounded-md bg-[#8B5CF6] hover:bg-[#7C3AED] disabled:opacity-40 text-white text-[11px] font-medium shrink-0 flex items-center gap-1 shadow-[inset_0_1px_0_rgba(255,255,255,0.28)] active:scale-[0.96] transition-all duration-150"
               title="Add YouTube URL"
             >
               {isAddingUrl ? (
@@ -1720,8 +1743,16 @@ export const QueueDock: React.FC<{ embeddedMobileTab?: boolean }> = ({ embeddedM
         className="h-[44px] px-3.5 flex items-center justify-between gap-2 cursor-pointer hover:bg-[var(--bg-elevated)]/60 transition-colors select-none shrink-0"
         title={isQueueExpanded ? 'Collapse queue' : 'Expand upcoming queue'}
       >
-        <span className="flex items-center gap-1.5 font-mono text-xs text-[var(--text-primary)] shrink-0">
-          <span className="w-1.5 h-1.5 rounded-full bg-[#8B5CF6]" />
+        <span className="flex items-center gap-2 font-mono text-xs text-[var(--text-primary)] shrink-0">
+          {currentTrack ? (
+            <span className="inline-flex items-end gap-[2px] h-3 shrink-0" aria-hidden="true">
+              <span className={`nocturne-eq-bar bg-[#F43F5E] ${isPlaying ? 'is-playing' : ''}`} />
+              <span className={`nocturne-eq-bar bg-[#F43F5E] ${isPlaying ? 'is-playing' : ''}`} />
+              <span className={`nocturne-eq-bar bg-[#F43F5E] ${isPlaying ? 'is-playing' : ''}`} />
+            </span>
+          ) : (
+            <span className="w-1.5 h-1.5 rounded-full bg-[#8B5CF6]" />
+          )}
           <span>
             Up Next · {upcomingQueue.length} {upcomingQueue.length === 1 ? 'track' : 'tracks'}
           </span>

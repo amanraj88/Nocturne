@@ -4,6 +4,7 @@ import { useRouter } from 'next/router';
 import { useLounge } from '@/context/LoungeContext';
 import { Room } from '@/types';
 import { STARTER_TAPES } from '@/data/starterTapes';
+import { VinylSlipcover } from '@/components/ui/VinylSlipcover';
 import { formatRoomTitle } from '@/lib/utils';
 import { Disc, Loader2, ArrowRight } from 'lucide-react';
 import { NocturneCoverFallback } from '@/components/rooms/NocturneCoverFallback';
@@ -347,7 +348,7 @@ export const HeroSection: React.FC = () => {
               );
             })() : (
               /* Starter Tape #1 Spotlight (when 0 active live rooms) */
-              <div className="flex flex-col gap-4">
+              <div className="group flex flex-col gap-4">
                 <div className="flex items-center justify-between">
                   <span className="text-[11px] font-medium text-[#8B5CF6] flex items-center gap-1.5 font-mono">
                     <Disc className="w-3.5 h-3.5 shrink-0" />
@@ -358,26 +359,13 @@ export const HeroSection: React.FC = () => {
                   </span>
                 </div>
 
-                <div className="flex items-center gap-4">
-                  {/* Prominent 96px Vinyl Sleeve Preview */}
-                  <div className="relative w-24 h-24 shrink-0 mr-1">
-                    <div className="absolute -right-2.5 top-1/2 -translate-y-1/2 w-20 h-20 rounded-full vinyl-grooves border border-black/20 dark:border-white/20 flex items-center justify-center shadow-[0_12px_28px_rgba(0,0,0,0.55)] group-hover:translate-x-2.5 group-hover:rotate-12 transition-transform duration-300">
-                      <div className="w-7 h-7 rounded-full ring-1 ring-black/15 dark:ring-white/20 bg-[#181624] flex items-center justify-center">
-                        <div className="w-1.5 h-1.5 rounded-full bg-zinc-200 dark:bg-zinc-900 ring-1 ring-black/25 dark:ring-white/30" />
-                      </div>
-                    </div>
-                    <div className="relative w-24 h-24 rounded-xl overflow-hidden bg-[#181624] border border-black/10 dark:border-white/10 shadow-[0_12px_28px_rgba(0,0,0,0.45)]">
-                      <img
-                        src={defaultTape.tracks[0]?.thumbnailUrl || 'https://i.ytimg.com/vi/A7ZxRs45tTg/hqdefault.jpg'}
-                        alt={defaultTape.title}
-                        onError={(e) => {
-                          e.currentTarget.src = 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=300&auto=format&fit=crop&q=80';
-                        }}
-                        className="w-full h-full object-cover scale-[1.35]"
-                      />
-                      <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-black/15" />
-                    </div>
-                  </div>
+                <div className="flex items-center gap-3 pr-1">
+                  <VinylSlipcover
+                    coverUrl={defaultTape.tracks[0]?.thumbnailUrl || 'https://i.ytimg.com/vi/A7ZxRs45tTg/hqdefault.jpg'}
+                    title={defaultTape.title}
+                    mood={defaultTape.mood}
+                    sizeClass="w-24 h-24"
+                  />
 
                   <div className="flex-1 min-w-0">
                     <h3 className="font-syne font-bold text-lg text-[var(--text-primary)] truncate leading-snug">

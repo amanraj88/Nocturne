@@ -1206,50 +1206,62 @@ export default function RoomPage() {
 
               return (
                 <section className="lg:hidden flex-1 min-h-0 flex flex-col bg-[var(--bg-panel)] border-t border-[var(--border-subtle)] overflow-hidden">
-                  {/* 3-Tab Bar: Queue (N) | Chat (unread dot) | People (N) */}
-                  <div className="h-11 px-2.5 border-b border-[var(--border-subtle)] grid grid-cols-3 gap-1.5 items-center bg-[var(--bg-recessed)]/60 shrink-0">
-                    <button
-                      type="button"
-                      onClick={() => setMobileTab('queue')}
-                      className={`h-8 rounded-lg text-xs font-medium flex items-center justify-center gap-1.5 border transition-colors duration-150 [-webkit-tap-highlight-color:transparent] select-none outline-none focus:outline-none focus-visible:outline-none ${
-                        mobileTab === 'queue'
-                          ? 'bg-[var(--bg-panel)] text-[var(--text-primary)] font-semibold border-[var(--border-subtle)] shadow-sm'
-                          : 'border-transparent text-[var(--text-muted)] hover:text-[var(--text-primary)]'
-                      }`}
-                    >
-                      <ListMusic className="w-3.5 h-3.5 text-[#FB7185] shrink-0" />
-                      <span className="truncate">Queue ({upcomingCount})</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setMobileTab('chat')}
-                      className={`h-8 rounded-lg text-xs font-medium flex items-center justify-center gap-1.5 border transition-colors duration-150 [-webkit-tap-highlight-color:transparent] select-none outline-none focus:outline-none focus-visible:outline-none relative ${
-                        mobileTab === 'chat'
-                          ? 'bg-[var(--bg-panel)] text-[var(--text-primary)] font-semibold border-[var(--border-subtle)] shadow-sm'
-                          : 'border-transparent text-[var(--text-muted)] hover:text-[var(--text-primary)]'
-                      }`}
-                    >
-                      <MessageSquare className="w-3.5 h-3.5 text-[#8B5CF6] shrink-0" />
-                      <span>Chat</span>
-                      {hasUnreadChat && mobileTab !== 'chat' && (
-                        <span
-                          aria-label="Unread messages"
-                          className="w-2 h-2 rounded-full bg-[#F43F5E] animate-pulse shrink-0"
-                        />
-                      )}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setMobileTab('people')}
-                      className={`h-8 rounded-lg text-xs font-medium flex items-center justify-center gap-1.5 border transition-colors duration-150 [-webkit-tap-highlight-color:transparent] select-none outline-none focus:outline-none focus-visible:outline-none ${
-                        mobileTab === 'people'
-                          ? 'bg-[var(--bg-panel)] text-[var(--text-primary)] font-semibold border-[var(--border-subtle)] shadow-sm'
-                          : 'border-transparent text-[var(--text-muted)] hover:text-[var(--text-primary)]'
-                      }`}
-                    >
-                      <Users className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-                      <span className="truncate">People ({allParticipants.length})</span>
-                    </button>
+                  {/* 3-Tab Bar: Queue (N) | Chat (unread dot) | People (N) with smooth sliding indicator */}
+                  <div className="px-2.5 py-1.5 border-b border-[var(--border-subtle)] bg-[var(--bg-recessed)]/60 shrink-0">
+                    <div className="relative grid grid-cols-3 bg-black/[0.04] dark:bg-white/[0.04] border border-black/10 dark:border-white/10 p-1 rounded-xl items-center">
+                      <span
+                        aria-hidden="true"
+                        className={`pointer-events-none absolute top-1 bottom-1 left-1 w-[calc((100%-8px)/3)] rounded-lg bg-white dark:bg-white/12 shadow-sm border border-black/[0.08] dark:border-white/15 transform-gpu transition-transform duration-200 ease-out ${
+                          mobileTab === 'queue'
+                            ? 'translate-x-0'
+                            : mobileTab === 'chat'
+                            ? 'translate-x-full'
+                            : 'translate-x-[200%]'
+                        }`}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setMobileTab('queue')}
+                        className={`relative z-10 h-8 rounded-lg text-xs font-medium flex items-center justify-center gap-1.5 transition-colors duration-150 active:scale-[0.97] [-webkit-tap-highlight-color:transparent] select-none outline-none focus:outline-none focus-visible:outline-none ${
+                          mobileTab === 'queue'
+                            ? 'text-zinc-900 dark:text-white font-semibold'
+                            : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                        }`}
+                      >
+                        <ListMusic className="w-3.5 h-3.5 text-[#FB7185] shrink-0" />
+                        <span className="truncate">Queue ({upcomingCount})</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setMobileTab('chat')}
+                        className={`relative z-10 h-8 rounded-lg text-xs font-medium flex items-center justify-center gap-1.5 transition-colors duration-150 active:scale-[0.97] [-webkit-tap-highlight-color:transparent] select-none outline-none focus:outline-none focus-visible:outline-none ${
+                          mobileTab === 'chat'
+                            ? 'text-zinc-900 dark:text-white font-semibold'
+                            : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                        }`}
+                      >
+                        <MessageSquare className="w-3.5 h-3.5 text-[#8B5CF6] shrink-0" />
+                        <span>Chat</span>
+                        {hasUnreadChat && mobileTab !== 'chat' && (
+                          <span
+                            aria-label="Unread messages"
+                            className="w-2 h-2 rounded-full bg-[#F43F5E] animate-pulse shrink-0"
+                          />
+                        )}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setMobileTab('people')}
+                        className={`relative z-10 h-8 rounded-lg text-xs font-medium flex items-center justify-center gap-1.5 transition-colors duration-150 active:scale-[0.97] [-webkit-tap-highlight-color:transparent] select-none outline-none focus:outline-none focus-visible:outline-none ${
+                          mobileTab === 'people'
+                            ? 'text-zinc-900 dark:text-white font-semibold'
+                            : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                        }`}
+                      >
+                        <Users className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                        <span className="truncate">People ({allParticipants.length})</span>
+                      </button>
+                    </div>
                   </div>
 
                   {/* Active Mobile Tab Content */}

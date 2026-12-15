@@ -1387,17 +1387,43 @@ export const VinylStage: React.FC<VinylStageProps> = ({
       {/* ================================================================== */}
       {/* CENTER STAGE: Frameless Artwork-First Vinyl Stage / Video Display   */}
       {/* ================================================================== */}
-      <div className={`flex-1 min-h-0 w-full flex items-center justify-center relative overflow-hidden select-none ${
+      <div className={`flex-1 min-h-0 w-full flex items-center justify-center relative isolate overflow-hidden select-none ${
         isFullscreen
           ? 'p-0'
           : isVideoVisible
           ? 'px-4 py-2 max-lg:flex-none max-lg:h-[220px] sm:max-lg:h-[260px]'
           : 'p-4 max-lg:flex-none max-lg:h-[220px] sm:max-lg:h-[260px]'
       }`}>
+        {/* Modern Thumbnail Ambient Aura (GPU-composited + theme-aware scrim) */}
+        {!isFullscreen && (
+          <div
+            aria-hidden="true"
+            className="pointer-events-none select-none overflow-hidden absolute inset-0 -z-10"
+          >
+            {trackArtworkUrl ? (
+              <img
+                src={trackArtworkUrl}
+                alt=""
+                aria-hidden="true"
+                className="w-full h-full object-cover scale-125 blur-3xl saturate-150 opacity-20 dark:opacity-25 transform-gpu transition-opacity duration-700"
+              />
+            ) : (
+              <div
+                className="w-full h-full opacity-25 dark:opacity-30 transition-opacity duration-700"
+                style={{
+                  background:
+                    resolvedMood?.backdropGradient ||
+                    'radial-gradient(circle at 50% 40%, rgba(139, 92, 246, 0.25), rgba(244, 63, 94, 0.14), transparent 72%)',
+                }}
+              />
+            )}
+            <div className="absolute inset-0 bg-gradient-to-b from-white/75 via-white/65 to-white/85 dark:from-black/45 dark:via-black/30 dark:to-black/70" />
+          </div>
+        )}
         {/* Mood-Tailored Full Stage Atmosphere Tint + Optional Sad Rain Bokeh */}
         {!isFullscreen && resolvedMood && (
           <div
-            className="absolute inset-0 pointer-events-none transition-all duration-700 -z-0"
+            className="absolute inset-0 pointer-events-none transition-all duration-700 -z-0 opacity-65"
             style={{ background: resolvedMood.backdropGradient }}
           />
         )}
@@ -1405,16 +1431,8 @@ export const VinylStage: React.FC<VinylStageProps> = ({
           <div className="absolute inset-0 nocturne-rain-streaks pointer-events-none -z-0 opacity-70" />
         )}
 
-        {/* Dynamic Ambient Backlight (Full-bleed mobile aura + desktop radial glow) */}
-        {!isFullscreen && trackArtworkUrl && (
-          <div
-            aria-hidden="true"
-            className="md:hidden absolute inset-0 bg-cover bg-center blur-2xl scale-125 transform-gpu will-change-transform opacity-15 dark:opacity-25 pointer-events-none transition-all duration-700 -z-0"
-            style={{ backgroundImage: `url('${trackArtworkUrl}')` }}
-          />
-        )}
         <div
-          className={`absolute w-[360px] h-[360px] sm:w-[440px] sm:h-[440px] rounded-full blur-[80px] opacity-25 dark:opacity-30 pointer-events-none transition-all duration-700 -z-0 ${
+          className={`absolute w-[360px] h-[360px] sm:w-[440px] sm:h-[440px] rounded-full blur-[80px] opacity-20 dark:opacity-25 pointer-events-none transition-all duration-700 -z-0 ${
             isFullscreen ? 'hidden' : ''
           }`}
           style={{
@@ -1680,32 +1698,38 @@ export const VinylStage: React.FC<VinylStageProps> = ({
           </div>
 
           <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
-            {/* Contextual Segmented Control [ 🎬 Video | 🖼 Cover / Artwork ] */}
-            <div className="bg-[var(--bg-recessed)] border border-[var(--border-subtle)] p-0.5 rounded-xl flex items-center text-xs">
+            {/* Contextual Segmented Control [ 🎬 Video | 🖼 Cover / Artwork ] with sliding pill */}
+            <div className="relative grid grid-cols-2 bg-[var(--bg-recessed)] border border-black/10 dark:border-white/10 p-0.5 rounded-xl text-xs">
+              <span
+                aria-hidden="true"
+                className={`pointer-events-none absolute top-0.5 bottom-0.5 left-0.5 w-[calc(50%-2px)] rounded-lg bg-white dark:bg-white/12 shadow-sm border border-black/[0.08] dark:border-white/15 transform-gpu transition-transform duration-200 ease-out ${
+                  viewMode === 'artwork' ? 'translate-x-full' : 'translate-x-0'
+                }`}
+              />
               <button
                 type="button"
                 onClick={() => setViewMode('video')}
-                className={`px-2.5 py-1 rounded-lg font-medium flex items-center gap-1.5 transition-all active:scale-95 min-h-[36px] sm:min-h-0 ${
+                className={`relative z-10 px-2.5 py-1 rounded-lg font-medium flex items-center justify-center gap-1.5 transition-colors duration-150 active:scale-[0.97] min-h-[36px] sm:min-h-0 ${
                   viewMode === 'video'
-                    ? 'bg-[var(--bg-thumb)] border border-[#8B5CF6]/35 text-[var(--text-primary)] shadow-sm'
-                    : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                    ? 'text-zinc-900 dark:text-white font-semibold'
+                    : 'text-[var(--text-muted)] hover:text-[var(--text-primary)] dark:hover:bg-white/[0.07] hover:bg-black/[0.05]'
                 }`}
                 title="Video View"
               >
-                <Tv className="w-3.5 h-3.5 text-[#8B5CF6]" />
+                <Tv className="w-3.5 h-3.5 text-[#8B5CF6] shrink-0" />
                 <span>Video</span>
               </button>
               <button
                 type="button"
                 onClick={() => setViewMode('artwork')}
-                className={`px-2.5 py-1 rounded-lg font-medium flex items-center gap-1.5 transition-all active:scale-95 min-h-[36px] sm:min-h-0 ${
+                className={`relative z-10 px-2.5 py-1 rounded-lg font-medium flex items-center justify-center gap-1.5 transition-colors duration-150 active:scale-[0.97] min-h-[36px] sm:min-h-0 ${
                   viewMode === 'artwork'
-                    ? 'bg-[var(--bg-thumb)] border border-[#8B5CF6]/35 text-[var(--text-primary)] shadow-sm'
-                    : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                    ? 'text-zinc-900 dark:text-white font-semibold'
+                    : 'text-[var(--text-muted)] hover:text-[var(--text-primary)] dark:hover:bg-white/[0.07] hover:bg-black/[0.05]'
                 }`}
                 title="Cover View"
               >
-                <ImageIcon className="w-3.5 h-3.5 text-[#8B5CF6]" />
+                <ImageIcon className="w-3.5 h-3.5 text-[#8B5CF6] shrink-0" />
                 <span className="sm:hidden">Cover</span>
                 <span className="hidden sm:inline">Artwork</span>
               </button>
@@ -1801,7 +1825,7 @@ export const VinylStage: React.FC<VinylStageProps> = ({
                 }
               }}
               disabled={!isHost || !currentTrack}
-              className="min-h-[44px] min-w-[40px] sm:min-h-0 sm:min-w-0 w-9 h-10 sm:w-8 sm:h-8 rounded-lg flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-primary)] active:scale-95 disabled:opacity-40 disabled:hover:text-[var(--text-muted)] transition-all"
+              className="min-h-[44px] min-w-[40px] sm:min-h-0 sm:min-w-0 w-9 h-10 sm:w-8 sm:h-8 rounded-lg border border-transparent dark:hover:border-white/25 hover:border-black/20 dark:hover:bg-white/[0.07] hover:bg-black/[0.05] flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-primary)] active:scale-[0.97] disabled:opacity-40 disabled:hover:text-[var(--text-muted)] transition-all duration-150"
               title={isHost ? 'Previous / Restart Track' : 'Host controls playback'}
             >
               <SkipBack className="w-4 h-4 fill-current" />
@@ -1812,7 +1836,7 @@ export const VinylStage: React.FC<VinylStageProps> = ({
               type="button"
               onClick={() => handleDeltaSeek(-10)}
               disabled={!isHost || !currentTrack}
-              className="min-h-[44px] sm:min-h-0 px-2 sm:px-1.5 h-10 sm:h-8 rounded-lg flex items-center justify-center text-[11px] font-mono font-semibold text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-recessed)] active:scale-95 disabled:opacity-40 transition-all"
+              className="min-h-[44px] sm:min-h-0 px-2 sm:px-1.5 h-10 sm:h-8 rounded-lg border border-transparent dark:hover:border-white/25 hover:border-black/20 flex items-center justify-center text-[11px] font-mono font-semibold text-[var(--text-muted)] hover:text-[var(--text-primary)] dark:hover:bg-white/[0.07] hover:bg-black/[0.05] active:scale-[0.97] disabled:opacity-40 transition-all duration-150"
               title={isHost ? 'Seek back 10s (Left Arrow)' : 'Host controls playback'}
             >
               -10s
@@ -1828,7 +1852,7 @@ export const VinylStage: React.FC<VinylStageProps> = ({
                 }
               }}
               disabled={!isHost || !currentTrack}
-              className="relative z-10 w-[44px] h-[44px] sm:w-[42px] sm:h-[42px] rounded-full bg-[#F43F5E] hover:bg-[#E11D48] text-white flex items-center justify-center transition-all active:scale-95 shadow-none disabled:opacity-50 shrink-0 cursor-pointer disabled:cursor-not-allowed"
+              className="relative z-10 w-[44px] h-[44px] sm:w-[42px] sm:h-[42px] rounded-full bg-[#F43F5E] hover:bg-[#E11D48] text-white flex items-center justify-center shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_6px_18px_rgba(244,63,94,0.32)] hover:-translate-y-0.5 active:scale-[0.96] transition-all duration-150 disabled:opacity-50 shrink-0 cursor-pointer disabled:cursor-not-allowed"
               title={isHost ? (isPlaying ? 'Pause' : 'Play') : 'Host controls playback'}
             >
               {isPlaying ? (
@@ -1843,7 +1867,7 @@ export const VinylStage: React.FC<VinylStageProps> = ({
               type="button"
               onClick={() => handleDeltaSeek(10)}
               disabled={!isHost || !currentTrack}
-              className="min-h-[44px] sm:min-h-0 px-2 sm:px-1.5 h-10 sm:h-8 rounded-lg flex items-center justify-center text-[11px] font-mono font-semibold text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-recessed)] active:scale-95 disabled:opacity-40 transition-all"
+              className="min-h-[44px] sm:min-h-0 px-2 sm:px-1.5 h-10 sm:h-8 rounded-lg border border-transparent dark:hover:border-white/25 hover:border-black/20 flex items-center justify-center text-[11px] font-mono font-semibold text-[var(--text-muted)] hover:text-[var(--text-primary)] dark:hover:bg-white/[0.07] hover:bg-black/[0.05] active:scale-[0.97] disabled:opacity-40 transition-all duration-150"
               title={isHost ? 'Seek forward 10s (Right Arrow)' : 'Host controls playback'}
             >
               +10s
@@ -1858,7 +1882,7 @@ export const VinylStage: React.FC<VinylStageProps> = ({
                 }
               }}
               disabled={!isHost || !currentTrack}
-              className="min-h-[44px] min-w-[40px] sm:min-h-0 sm:min-w-0 w-9 h-10 sm:w-8 sm:h-8 rounded-lg flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-primary)] active:scale-95 disabled:opacity-40 disabled:hover:text-[var(--text-muted)] transition-all"
+              className="min-h-[44px] min-w-[40px] sm:min-h-0 sm:min-w-0 w-9 h-10 sm:w-8 sm:h-8 rounded-lg border border-transparent dark:hover:border-white/25 hover:border-black/20 dark:hover:bg-white/[0.07] hover:bg-black/[0.05] flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-primary)] active:scale-[0.97] disabled:opacity-40 disabled:hover:text-[var(--text-muted)] transition-all duration-150"
               title={isHost ? 'Skip Track' : 'Host controls playback'}
             >
               <SkipForward className="w-4 h-4 fill-current" />

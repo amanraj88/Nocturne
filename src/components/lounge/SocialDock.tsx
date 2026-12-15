@@ -522,7 +522,11 @@ export const SocialDock: React.FC = () => {
             <button
               type="submit"
               disabled={!chatInput.trim()}
-              className="w-7 h-7 rounded-md bg-[#F43F5E] hover:bg-[#E11D48] text-white flex items-center justify-center shrink-0 disabled:opacity-40 transition-colors shadow-none active:translate-y-px"
+              className={`w-7 h-7 rounded-md flex items-center justify-center shrink-0 transition-all duration-150 ${
+                chatInput.trim()
+                  ? 'bg-[#F43F5E] hover:bg-[#E11D48] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_4px_12px_rgba(244,63,94,0.35)] hover:-translate-y-px active:scale-[0.96]'
+                  : 'bg-black/[0.05] dark:bg-white/[0.06] border border-black/10 dark:border-white/10 text-[var(--text-muted)] opacity-50 cursor-not-allowed'
+              }`}
               title="Send Message"
             >
               <Send className="w-3.5 h-3.5" />
