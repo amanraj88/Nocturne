@@ -1288,7 +1288,7 @@ export const VinylStage: React.FC<VinylStageProps> = ({
               targetSec = Math.min(durationSeconds > 0 ? durationSeconds : Infinity, hiddenProgress + elapsedSec);
               seekTo(Math.floor(targetSec), true);
             }
-            if (typeof livePlayerTime === 'number' && Math.abs(livePlayerTime - targetSec) > 3.5) {
+            if (typeof livePlayerTime === 'number' && Math.abs(livePlayerTime - targetSec) > 1.8) {
               const nowMs = Date.now();
               lastProgrammaticSeekAtRef.current = nowMs;
               lastDriftSeekAtRef.current = nowMs;
@@ -1316,7 +1316,11 @@ export const VinylStage: React.FC<VinylStageProps> = ({
     };
 
     document.addEventListener('visibilitychange', handleVisibilityChange);
-    return () => document.removeEventListener('visibilitychange', handleVisibilityChange);
+    window.addEventListener('online', handleVisibilityChange);
+    return () => {
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+      window.removeEventListener('online', handleVisibilityChange);
+    };
   }, [durationSeconds, seekTo]);
 
   const activeArtworkId = currentTrack?.artworkId || currentRoom.artworkId || 'noc-01';

@@ -7,6 +7,8 @@ import { VinylStage } from '@/components/lounge/VinylStage';
 import { QueueDock } from '@/components/lounge/QueueDock';
 import { SocialDock } from '@/components/lounge/SocialDock';
 import { SharePassModal } from '@/components/lounge/SharePassModal';
+import { SessionRecapModal } from '@/components/lounge/SessionRecapModal';
+import type { Track } from '@/types';
 import { MoodAtmosphereId, VALID_MOOD_IDS, createRainAmbienceController, resolveMoodAtmosphere } from '@/lib/moodAtmospheres';
 import {
   ChevronLeft,
@@ -32,6 +34,7 @@ import {
   LogOut,
   Power,
   Share2,
+  Receipt,
 } from 'lucide-react';
 
 export default function RoomPage() {
@@ -85,6 +88,19 @@ export default function RoomPage() {
   const [isFocusChatHidden, setIsFocusChatHidden] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isSharePassOpen, setIsSharePassOpen] = useState(false);
+  const [sessionTracks, setSessionTracks] = useState<Track[]>([]);
+  const sessionStartedAtRef = useRef<number>(Date.now());
+  const [recapModalData, setRecapModalData] = useState<{
+    open: boolean;
+    afterEnd: boolean;
+    tracks: Track[];
+    roomTitle: string;
+    roomSlug: string;
+    hostName: string;
+    listenerCount: number;
+    durationLabel: string;
+    roomId?: string;
+  } | null>(null);
   const [mobileTab, setMobileTab] = useState<'queue' | 'chat' | 'people'>('chat');
   const [hasUnreadChat, setHasUnreadChat] = useState(false);
   const [isLookupTimedOut, setIsLookupTimedOut] = useState(false);
@@ -160,7 +176,31 @@ export default function RoomPage() {
   useEffect(() => {
     userOverrodeMoodRef.current = false;
     setActiveMood(null);
+    setSessionTracks([]);
+    sessionStartedAtRef.current = Date.now();
   }, [id]);
+
+  // Capture every track queued or played during the session for Tonight's Setlist Receipt
+  useEffect(() => {
+    const incoming: Track[] = [];
+    if (currentTrack) incoming.push(currentTrack);
+    if (Array.isArray(queue) && queue.length > 0) incoming.push(...queue);
+    if (incoming.length === 0) return;
+
+    setSessionTracks((prev) => {
+      const seen = new Set(prev.map((t) => t.youtubeId || t.id));
+      let changed = false;
+      const next = [...prev];
+      for (const item of incoming) {
+        const key = item.youtubeId || item.id;
+        if (!key || seen.has(key)) continue;
+        seen.add(key);
+        next.push(item);
+        changed = true;
+      }
+      return changed ? next : prev;
+    });
+  }, [currentTrack, queue]);
 
   useEffect(() => {
     if (!router.isReady || userOverrodeMoodRef.current) return;
@@ -342,6 +382,31 @@ export default function RoomPage() {
     }
   };
 
+  const formatSessionDuration = (startedAt: number) => {
+    const mins = Math.max(1, Math.round((Date.now() - startedAt) / 60000));
+    if (mins < 60) return `${mins}m`;
+    const hrs = Math.floor(mins / 60);
+    const rem = mins % 60;
+    return rem > 0 ? `${hrs}h ${rem}m` : `${hrs}h`;
+  };
+
+  const openMidSessionRecap = () => {
+    const tracks = sessionTracks.length > 0 ? sessionTracks : queue;
+    if (tracks.length === 0) return;
+    setIsMobileMenuOpen(false);
+    setRecapModalData({
+      open: true,
+      afterEnd: false,
+      tracks,
+      roomTitle: currentRoom?.title || 'NOCTURNE Session',
+      roomSlug: currentRoom?.slug || (typeof id === 'string' ? id : ''),
+      hostName: currentRoom?.host?.name || clientName || 'Host',
+      listenerCount: Math.max(1, allParticipants.length),
+      durationLabel: formatSessionDuration(sessionStartedAtRef.current),
+      roomId: currentRoom?.id,
+    });
+  };
+
   const executeEndRoom = async (saveMode: 'none' | 'save' | 'update' = 'none') => {
     if (isEndingSession) return;
     setIsEndingSession(true);
@@ -355,6 +420,22 @@ export default function RoomPage() {
           'Nocturne Session'
       );
     }
+    const capturedTracks = sessionTracks.length > 0 ? sessionTracks : queue;
+    const capturedSnapshot =
+      capturedTracks.length > 0
+        ? {
+            open: true,
+            afterEnd: true,
+            tracks: capturedTracks,
+            roomTitle: currentRoom?.title || 'NOCTURNE Session',
+            roomSlug: currentRoom?.slug || (typeof id === 'string' ? id : ''),
+            hostName: currentRoom?.host?.name || clientName || 'Host',
+            listenerCount: Math.max(1, allParticipants.length),
+            durationLabel: formatSessionDuration(sessionStartedAtRef.current),
+            roomId: currentRoom?.id,
+          }
+        : null;
+
     setIsLeaveMenuOpen(false);
     setIsMobileMenuOpen(false);
     setIsEndModalOpen(false);
@@ -365,7 +446,12 @@ export default function RoomPage() {
       console.warn('[NOCTURNE] End room error:', e);
     } finally {
       setIsEndingSession(false);
-      void router.replace('/rooms');
+      if (capturedSnapshot) {
+        setIsLeaving(false);
+        setRecapModalData(capturedSnapshot);
+      } else {
+        void router.replace('/rooms');
+      }
     }
   };
 
@@ -756,6 +842,19 @@ export default function RoomPage() {
                 )}
               </div>
 
+              {/* Setlist Recap Receipt Trigger (>= md header when tracks exist) */}
+              {sessionTracks.length > 0 && (
+                <button
+                  type="button"
+                  onClick={openMidSessionRecap}
+                  className="hidden md:inline-flex btn-nocturne-ghost h-8 px-2.5 rounded-lg text-xs font-medium items-center gap-1.5 text-[var(--text-muted)] hover:text-[var(--text-primary)] shrink-0"
+                  title="Tonight's Setlist Receipt"
+                >
+                  <Receipt className="w-3.5 h-3.5 text-[#F43F5E]" />
+                  <span>Recap</span>
+                </button>
+              )}
+
               {/* Single Consolidated Listening Pass Button (Desktop & Tablet >= md) */}
               <button
                 type="button"
@@ -994,6 +1093,23 @@ export default function RoomPage() {
                     </button>
                   )}
                 </div>
+
+                {/* Mid-Session Setlist Recap (Mobile Menu) */}
+                {sessionTracks.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={openMidSessionRecap}
+                    className="btn-nocturne-glass w-full h-10 px-3.5 rounded-xl text-xs font-medium flex items-center justify-between"
+                  >
+                    <span className="flex items-center gap-2">
+                      <Receipt className="w-3.5 h-3.5 text-[#F43F5E]" />
+                      <span>Tonight&apos;s Setlist Receipt</span>
+                    </span>
+                    <span className="font-mono text-[11px] text-[var(--text-muted)]">
+                      {sessionTracks.length} {sessionTracks.length === 1 ? 'track' : 'tracks'}
+                    </span>
+                  </button>
+                )}
 
                 {/* Copy Invite Link */}
                 <button
@@ -1429,6 +1545,40 @@ export default function RoomPage() {
         trackTitle={currentTrack?.title}
         trackCoverUrl={currentTrack?.albumArt || currentRoom.artworkUrl || null}
       />
+
+      {recapModalData && (
+        <SessionRecapModal
+          isOpen={recapModalData.open}
+          onClose={() => {
+            const wasAfterEnd = recapModalData.afterEnd;
+            setRecapModalData(null);
+            if (wasAfterEnd) void router.replace('/rooms');
+          }}
+          onDone={() => {
+            const wasAfterEnd = recapModalData.afterEnd;
+            setRecapModalData(null);
+            if (wasAfterEnd) void router.replace('/rooms');
+          }}
+          doneLabel={recapModalData.afterEnd ? 'Back to Rooms' : 'Done'}
+          roomTitle={recapModalData.roomTitle}
+          roomSlug={recapModalData.roomSlug}
+          hostName={recapModalData.hostName}
+          listenerCount={recapModalData.listenerCount}
+          sessionDurationLabel={recapModalData.durationLabel}
+          tracks={recapModalData.tracks}
+          canSave={Boolean(authUid || clientId)}
+          onSaveSetlist={() =>
+            Boolean(
+              saveCurrentQueueAsPlaylist(
+                recapModalData.roomTitle,
+                undefined,
+                recapModalData.tracks,
+                recapModalData.roomId
+              )
+            )
+          }
+        />
+      )}
     </>
   );
 }
