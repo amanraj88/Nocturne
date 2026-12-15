@@ -227,7 +227,8 @@ export const SocialDock: React.FC = () => {
               msg.isSystem === true ||
               (msg as any).type === 'system' ||
               msg.user?.id === 'system' ||
-              (msg as any).senderId === 'system'
+              (msg as any).senderId === 'system' ||
+              /^(Queued (?:YouTube stream|track):|Queued · |Imported \d+ tracks?\b)/i.test(msg.text)
             );
 
             // Understated Inline System / Queue / Presence Activity Row

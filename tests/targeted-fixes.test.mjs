@@ -1243,20 +1243,30 @@ test('4-TIER BUTTON SYSTEM & THEME-SAFE SEGMENTED PILLS', () => {
   assert.match(hero, /btn-nocturne-sheen/);
 });
 
-test('LAYER 2 CRAFT: Web Audio SFX, turntable inertia/scrubbing, vibe pills, sleeve stickers, SharePassModal, grain, & spotlight', () => {
-  const sfx = readFileSync('src/utils/studioSfx.ts', 'utf8');
+test('LAYER 2 CRAFT & POLISH: turntable inertia/scrubbing, vibe pills, sleeve stickers, SharePassModal, grain, spotlight, Pass consolidation, & mood/queue fixes', () => {
   const header = readFileSync('src/components/layout/Header.tsx', 'utf8');
   const shareModal = readFileSync('src/components/lounge/SharePassModal.tsx', 'utf8');
   const vinylStage = readFileSync('src/components/lounge/VinylStage.tsx', 'utf8');
   const lounge = readFileSync('src/context/LoungeContext.tsx', 'utf8');
+  const socialDock = readFileSync('src/components/lounge/SocialDock.tsx', 'utf8');
   const css = readFileSync('src/styles/globals.css', 'utf8');
   const roomPage = readFileSync('src/pages/room/[id].tsx', 'utf8');
 
-  assert.match(sfx, /nocturne_sfx_enabled/);
-  assert.match(sfx, /playClick/);
-  assert.match(sfx, /playPop/);
-  assert.match(header, /Mute studio SFX/);
+  // 1. UI SFX removed cleanly
+  assert.doesNotMatch(header, /studioSfx|Mute studio SFX/);
+  assert.doesNotMatch(vinylStage, /studioSfx|playClick/);
+  assert.doesNotMatch(lounge, /studioSfx|playPop/);
 
+  // 2. Consolidated single Pass button in room header (no duplicate header Copy button)
+  assert.match(roomPage, /<span>Pass<\/span>/);
+  assert.doesNotMatch(roomPage, /title="Copy Invite Link"/);
+
+  // 3. Queued YouTube stream system pill + ?mood= query init
+  assert.match(lounge, /sendChatMessage\(`Queued \$\{inferredSource === 'youtube' \? 'YouTube stream' : 'track'\}: "\$\{newTrack\.title\}"`, \{ isSystem: true \}\)/);
+  assert.match(socialDock, /Queued.*YouTube stream.*track/);
+  assert.match(roomPage, /if \(!router\.isReady \|\| userOverrodeMoodRef\.current\) return;/);
+
+  // 4. Layer 2 craft features intact
   assert.match(vinylStage, /handleVinylPointerDown/);
   assert.match(vinylStage, /vinylVelocityRef/);
   assert.match(vinylStage, /hoverScrubPercent/);
