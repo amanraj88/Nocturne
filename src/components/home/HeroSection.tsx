@@ -254,7 +254,15 @@ export const HeroSection: React.FC = () => {
         {/* Right Zone (lg:w-[42%]) — Featured Session Spotlight Card     */}
         {/* ============================================================== */}
         <div className="hidden lg:flex lg:w-[42%] items-center">
-          <div className="group w-full rounded-xl bg-[var(--bg-panel)] border border-[#E7E3ED] dark:border-white/10 shadow-[inset_0_1px_0_rgba(255,255,255,0.7),0_4px_16px_rgba(17,17,21,0.05)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_12px_32px_rgba(0,0,0,0.4)] p-5 transition-all">
+          <div
+            onPointerMove={(e) => {
+              if (e.pointerType !== 'mouse') return;
+              const rect = e.currentTarget.getBoundingClientRect();
+              e.currentTarget.style.setProperty('--mouse-x', `${Math.round(e.clientX - rect.left)}px`);
+              e.currentTarget.style.setProperty('--mouse-y', `${Math.round(e.clientY - rect.top)}px`);
+            }}
+            className="nocturne-spotlight-card nocturne-card-enter group w-full rounded-xl bg-[var(--bg-panel)] border border-[#E7E3ED] dark:border-white/10 shadow-[inset_0_1px_0_rgba(255,255,255,0.7),0_4px_16px_rgba(17,17,21,0.05)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_12px_32px_rgba(0,0,0,0.4)] p-5 transition-all"
+          >
             {isMounted && spotlightRoom ? (() => {
               const room = spotlightRoom;
               const coverUrl = getLiveRoomCover(room);

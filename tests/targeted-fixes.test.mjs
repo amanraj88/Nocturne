@@ -1242,3 +1242,36 @@ test('4-TIER BUTTON SYSTEM & THEME-SAFE SEGMENTED PILLS', () => {
   assert.doesNotMatch(queueDock, /bg-\[#8B5CF6\] hover:bg-\[#7C3AED\]/);
   assert.match(hero, /btn-nocturne-sheen/);
 });
+
+test('LAYER 2 CRAFT: Web Audio SFX, turntable inertia/scrubbing, vibe pills, sleeve stickers, SharePassModal, grain, & spotlight', () => {
+  const sfx = readFileSync('src/utils/studioSfx.ts', 'utf8');
+  const header = readFileSync('src/components/layout/Header.tsx', 'utf8');
+  const shareModal = readFileSync('src/components/lounge/SharePassModal.tsx', 'utf8');
+  const vinylStage = readFileSync('src/components/lounge/VinylStage.tsx', 'utf8');
+  const lounge = readFileSync('src/context/LoungeContext.tsx', 'utf8');
+  const css = readFileSync('src/styles/globals.css', 'utf8');
+  const roomPage = readFileSync('src/pages/room/[id].tsx', 'utf8');
+
+  assert.match(sfx, /nocturne_sfx_enabled/);
+  assert.match(sfx, /playClick/);
+  assert.match(sfx, /playPop/);
+  assert.match(header, /Mute studio SFX/);
+
+  assert.match(vinylStage, /handleVinylPointerDown/);
+  assert.match(vinylStage, /vinylVelocityRef/);
+  assert.match(vinylStage, /hoverScrubPercent/);
+  assert.match(vinylStage, /★ CERTIFIED/);
+  assert.match(vinylStage, /h-\[44px\] flex flex-nowrap items-center/);
+
+  assert.match(lounge, /activeVibePill/);
+  assert.match(lounge, /sleeveStickers/);
+  assert.match(lounge, /sleeve_sticker/);
+
+  assert.match(shareModal, /NOCTURNE PASS/);
+  assert.match(shareModal, /perspective\(900px\)/);
+  assert.match(roomPage, /SharePassModal/);
+
+  assert.match(css, /\.nocturne-film-grain/);
+  assert.match(css, /\.nocturne-spotlight-card/);
+  assert.match(css, /@keyframes nocturneCardEnter/);
+});

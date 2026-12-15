@@ -6,6 +6,7 @@ import { useLounge } from '@/context/LoungeContext';
 import { VinylStage } from '@/components/lounge/VinylStage';
 import { QueueDock } from '@/components/lounge/QueueDock';
 import { SocialDock } from '@/components/lounge/SocialDock';
+import { SharePassModal } from '@/components/lounge/SharePassModal';
 import { MoodAtmosphereId, VALID_MOOD_IDS, createRainAmbienceController, resolveMoodAtmosphere } from '@/lib/moodAtmospheres';
 import {
   ChevronLeft,
@@ -83,6 +84,7 @@ export default function RoomPage() {
   const [activeMood, setActiveMood] = useState<MoodAtmosphereId | null>(null);
   const [isFocusChatHidden, setIsFocusChatHidden] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [isSharePassOpen, setIsSharePassOpen] = useState(false);
   const [mobileTab, setMobileTab] = useState<'queue' | 'chat' | 'people'>('chat');
   const [hasUnreadChat, setHasUnreadChat] = useState(false);
   const [isLookupTimedOut, setIsLookupTimedOut] = useState(false);
@@ -757,6 +759,16 @@ export default function RoomPage() {
                 >
                   {isCopied ? '✓ Copied!' : 'Copy'}
                 </button>
+                <span className="text-[var(--border-subtle)]">|</span>
+                <button
+                  type="button"
+                  onClick={() => setIsSharePassOpen(true)}
+                  className="btn-nocturne-ghost inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[var(--text-primary)] font-medium"
+                  title="Open NOCTURNE Listening Pass"
+                >
+                  <Share2 className="w-3 h-3" />
+                  <span>Pass</span>
+                </button>
               </div>
 
               {/* Compact Icon-Only Bookmark Toggle (>= md inline) */}
@@ -821,12 +833,12 @@ export default function RoomPage() {
                 </span>
               )}
 
-              {/* Mobile One-Tap Share Button (< md) */}
+              {/* Mobile One-Tap Share Pass Trigger (< md) */}
               <button
                 type="button"
-                onClick={() => void handleNativeShare()}
+                onClick={() => setIsSharePassOpen(true)}
                 className="flex md:hidden btn-nocturne-glass min-h-[44px] min-w-[44px] w-10 h-10 rounded-xl items-center justify-center active:scale-95 transition-transform shrink-0"
-                title="Share Room Link"
+                title="Share Room Pass"
                 aria-label="Share Room Link"
               >
                 {isCopied ? (
@@ -1406,6 +1418,18 @@ export default function RoomPage() {
           </main>
         </div>
       )}
+
+      <SharePassModal
+        isOpen={isSharePassOpen}
+        onClose={() => setIsSharePassOpen(false)}
+        roomTitle={currentRoom.title || 'NOCTURNE Room'}
+        roomSlug={currentRoom.slug || (typeof id === 'string' ? id : '')}
+        hostName={currentRoom.host?.name || 'Host'}
+        listenerCount={allParticipants.length}
+        vibeTag={currentRoom.vibeTag}
+        trackTitle={currentTrack?.title}
+        trackCoverUrl={currentTrack?.albumArt || currentRoom.artworkUrl || null}
+      />
     </>
   );
 }
