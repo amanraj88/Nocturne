@@ -1931,10 +1931,10 @@ export const VinylStage: React.FC<VinylStageProps> = ({
             : 'relative z-30 max-w-[840px] border-t border-[var(--border-subtle)] px-3 sm:px-6 py-2 sm:py-3 gap-1 sm:gap-2 bg-[var(--bg-canvas)]/95'
         }`}
       >
-        {/* Tier 1 (44px): Track Identity & Mode Switcher */}
-        <div className="min-h-[40px] h-10 flex items-center justify-between gap-2 sm:gap-3">
-          <div className="min-w-0 flex-1 overflow-hidden pr-1 sm:pr-2">
-            <h2 className={`font-syne text-[14px] sm:text-[18px] font-bold tracking-[-0.02em] leading-tight truncate min-w-0 flex-1 ${
+        {/* Tier 1: Full-width Track Identity on < sm mobile; single horizontal bar on sm+ */}
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5 sm:gap-3 sm:min-h-[40px] sm:h-10">
+          <div className="min-w-0 w-full sm:flex-1 overflow-hidden sm:pr-2">
+            <h2 className={`font-syne text-[14px] sm:text-[18px] font-bold tracking-[-0.02em] leading-tight truncate min-w-0 w-full ${
               isFullscreen ? 'text-white' : 'text-[var(--text-primary)]'
             }`}>
               {displayTitle}
@@ -1946,7 +1946,7 @@ export const VinylStage: React.FC<VinylStageProps> = ({
             </p>
           </div>
 
-          <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+          <div className="flex items-center justify-between sm:justify-end gap-1.5 sm:gap-2.5 shrink-0 w-full sm:w-auto">
             {/* Contextual Segmented Control [ 🎬 Video | 🖼 Cover / Artwork ] with locked equal-width cells */}
             <div className="relative grid grid-cols-2 bg-[var(--bg-recessed)] border border-[var(--border-subtle)] p-0.5 rounded-xl text-xs shrink-0">
               <span

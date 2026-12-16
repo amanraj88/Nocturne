@@ -675,37 +675,37 @@ export default function RoomPage() {
           {/* ============================================================== */}
           <header className="h-[48px] lg:h-[52px] w-full bg-[var(--bg-canvas)] border-b border-[var(--border-subtle)] px-2.5 sm:px-4 lg:px-6 flex items-center justify-between gap-1.5 sm:gap-3.5 shrink-0 z-30">
             {/* Left Zone: Back Link + Divider + Room Title + Live Capsule */}
-            <div className="flex-1 min-w-0 flex items-center gap-1.5 sm:gap-3">
+            <div className="flex-1 min-w-0 flex items-center gap-1 sm:gap-3">
               <Link
                 href="/rooms"
-                className="min-h-[38px] min-w-[38px] sm:min-h-0 sm:min-w-0 justify-center sm:justify-start text-xs font-mono text-[var(--text-muted)] hover:text-[var(--text-primary)] flex items-center gap-1 transition-colors shrink-0"
+                className="min-h-[38px] min-w-[32px] sm:min-h-0 sm:min-w-0 justify-center sm:justify-start text-xs font-mono text-[var(--text-muted)] hover:text-[var(--text-primary)] flex items-center gap-1 transition-colors shrink-0"
               >
-                <ChevronLeft className="w-3.5 h-3.5" />
+                <ChevronLeft className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
                 <span className="hidden sm:inline">Rooms</span>
               </Link>
 
-              <span className="h-3.5 w-[1px] bg-[var(--border-subtle)] shrink-0" />
+              <span className="hidden sm:inline-block h-3.5 w-[1px] bg-[var(--border-subtle)] shrink-0" />
 
-              <h1 className="font-syne text-xs sm:text-sm lg:text-base font-bold text-[var(--text-primary)] tracking-[-0.02em] truncate min-w-0 sm:max-w-[220px] lg:max-w-[320px]">
+              <h1 className="font-syne text-[13px] sm:text-sm lg:text-base font-bold text-[var(--text-primary)] tracking-[-0.02em] truncate min-w-[84px] flex-1 sm:flex-initial sm:max-w-[220px] lg:max-w-[320px]">
                 {currentRoom.title}
               </h1>
 
-              {/* Compact Single-Word Mood Pill */}
+              {/* Compact Single-Word Mood Pill (Desktop & Tablet sm+; mobile puts Mood inside ⋯ sheet) */}
               {resolvedMobileMood && (
-                <span className="hidden min-[380px]:inline-flex items-center px-2 py-0.5 rounded-full bg-white/[0.06] border border-[var(--border-subtle)] text-[10px] font-mono text-[var(--text-muted)] shrink-0">
+                <span className="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full bg-white/[0.06] border border-[var(--border-subtle)] text-[10px] font-mono text-[var(--text-muted)] shrink-0">
                   {resolvedMobileMood}
                 </span>
               )}
 
-              {/* Live Indicator Capsule */}
-              <span className="inline-flex items-center gap-1 sm:gap-1.5 px-1.5 sm:px-2 py-0.5 rounded-md bg-emerald-500/10 text-emerald-400 text-[10px] sm:text-xs font-mono shrink-0">
+              {/* Live Indicator Capsule (compact pulse dot on < 430px so Room Title stays wide) */}
+              <span className="inline-flex items-center gap-1 sm:gap-1.5 px-1.5 min-[430px]:px-2 py-0.5 rounded-md bg-emerald-500/10 text-emerald-400 text-[10px] sm:text-xs font-mono shrink-0">
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                Live
+                <span className="hidden min-[430px]:inline">Live</span>
               </span>
             </div>
 
             {/* Right Zone: Avatar Stack / Popover + Invite Ticket/Button + Exit Action */}
-            <div className="flex items-center gap-1.5 sm:gap-3 shrink-0 relative" ref={popoverRef}>
+            <div className="flex items-center gap-1 sm:gap-3 shrink-0 relative" ref={popoverRef}>
               {/* Participant Avatar Stack & Popover Trigger (Desktop lg+ only; mobile uses People tab) */}
               <div className="relative hidden lg:flex items-center">
                 <button
@@ -972,7 +972,7 @@ export default function RoomPage() {
               <button
                 type="button"
                 onClick={() => setIsSharePassOpen(true)}
-                className="flex md:hidden btn-nocturne-glass min-h-[44px] min-w-[44px] w-10 h-10 rounded-xl items-center justify-center active:scale-95 transition-transform shrink-0"
+                className="flex md:hidden btn-nocturne-glass min-h-[38px] min-w-[38px] w-[38px] h-[38px] rounded-xl items-center justify-center active:scale-95 transition-transform shrink-0"
                 title="Open Listening Pass"
                 aria-label="Open Listening Pass"
               >
@@ -987,7 +987,7 @@ export default function RoomPage() {
               <button
                 type="button"
                 onClick={() => setIsMobileMenuOpen(true)}
-                className="flex md:hidden btn-nocturne-glass min-h-[44px] min-w-[44px] w-10 h-10 rounded-xl items-center justify-center active:scale-95 transition-transform shrink-0"
+                className="flex md:hidden btn-nocturne-glass min-h-[38px] min-w-[38px] w-[38px] h-[38px] rounded-xl items-center justify-center active:scale-95 transition-transform shrink-0"
                 title="Room Options"
                 aria-label="Room Options"
               >
@@ -1007,7 +1007,7 @@ export default function RoomPage() {
                   }}
                   aria-expanded={isHost ? isLeaveMenuOpen : undefined}
                   aria-haspopup={isHost ? 'menu' : undefined}
-                  className="btn-nocturne-glass min-h-[38px] h-[38px] md:min-h-0 md:h-8 px-3 rounded-lg text-xs font-medium inline-flex items-center gap-1 shrink-0"
+                  className="btn-nocturne-glass min-h-[38px] h-[38px] md:min-h-0 md:h-8 px-2.5 sm:px-3 rounded-lg text-xs font-medium inline-flex items-center gap-1 shrink-0"
                 >
                   <span>Leave</span>
                   {isHost && <ChevronDown className={`w-3 h-3 transition-transform duration-150 ${isLeaveMenuOpen ? 'rotate-180' : ''}`} />}
@@ -1256,7 +1256,7 @@ export default function RoomPage() {
                   <button
                     type="button"
                     onClick={() => setIsEndModalOpen(false)}
-                    className="p-1 rounded-lg text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                    className="min-h-[42px] min-w-[42px] p-1 rounded-lg text-[var(--text-muted)] hover:text-[var(--text-primary)] inline-flex items-center justify-center shrink-0"
                     aria-label="Close modal"
                   >
                     <X className="w-4 h-4" />
@@ -1267,7 +1267,7 @@ export default function RoomPage() {
                   <button
                     type="button"
                     onClick={() => setIsEndModalOpen(false)}
-                    className="btn-nocturne-glass h-10 rounded-xl text-xs font-medium"
+                    className="btn-nocturne-glass min-h-[44px] h-[44px] rounded-xl text-sm sm:text-xs font-medium"
                   >
                     Cancel
                   </button>
@@ -1275,7 +1275,7 @@ export default function RoomPage() {
                     type="button"
                     disabled={isEndingSession}
                     onClick={() => void executeEndRoom()}
-                    className="btn-nocturne-danger h-10 rounded-xl text-xs font-semibold disabled:opacity-50 inline-flex items-center justify-center gap-1.5"
+                    className="btn-nocturne-danger min-h-[44px] h-[44px] rounded-xl text-sm sm:text-xs font-semibold disabled:opacity-50 inline-flex items-center justify-center gap-1.5"
                   >
                     {isEndingSession ? (
                       <>

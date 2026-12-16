@@ -212,7 +212,7 @@ export const Header: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setIsPassOpen(false)}
-                    className="p-1 rounded-md text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors"
+                    className="min-h-[42px] min-w-[42px] sm:min-h-0 sm:min-w-0 p-1.5 rounded-md text-[var(--text-muted)] hover:text-[var(--text-primary)] inline-flex items-center justify-center transition-colors"
                     aria-label="Close Listener Pass"
                   >
                     <X className="w-3.5 h-3.5" />
@@ -248,7 +248,7 @@ export const Header: React.FC = () => {
                       }
                     }}
                     placeholder="Choose a nickname..."
-                    className="w-full h-8 px-2.5 rounded-lg bg-[var(--bg-recessed)] border border-[var(--border-subtle)] focus:border-[#8B5CF6]/60 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none transition-colors"
+                    className="w-full min-h-[42px] sm:min-h-0 h-10 sm:h-8 px-2.5 rounded-lg bg-[var(--bg-recessed)] border border-[var(--border-subtle)] focus:border-[#8B5CF6]/60 text-base sm:text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none transition-colors"
                   />
                 </div>
 
@@ -295,12 +295,12 @@ export const Header: React.FC = () => {
                         if (syncFeedback) setSyncFeedback(null);
                       }}
                       placeholder="Paste NCT-XXXX-XXXX"
-                      className="flex-1 h-8 px-2.5 rounded-lg bg-[var(--bg-recessed)] border border-[var(--border-subtle)] focus:border-[#8B5CF6]/60 text-xs font-mono text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none min-w-0 uppercase"
+                      className="flex-1 min-h-[42px] sm:min-h-0 h-10 sm:h-8 px-2.5 rounded-lg bg-[var(--bg-recessed)] border border-[var(--border-subtle)] focus:border-[#8B5CF6]/60 text-base sm:text-xs font-mono text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none min-w-0 uppercase"
                     />
                     <button
                       type="submit"
                       disabled={isSyncingPass || !linkCodeInput.trim()}
-                      className="btn-nocturne-glass h-8 px-3 rounded-lg text-xs font-medium inline-flex items-center gap-1 shrink-0 disabled:opacity-40"
+                      className="btn-nocturne-glass min-h-[42px] sm:min-h-0 h-10 sm:h-8 px-3 rounded-lg text-xs font-medium inline-flex items-center gap-1 shrink-0 disabled:opacity-40"
                     >
                       <RefreshCw className={`w-3 h-3 ${isSyncingPass ? 'animate-spin' : ''}`} />
                       <span>Sync</span>

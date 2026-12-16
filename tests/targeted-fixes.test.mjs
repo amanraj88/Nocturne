@@ -1515,7 +1515,7 @@ test('SEGMENTED PILL SYMMETRY, RESERVED STICKER SLOT, & ZERO LAYOUT JITTER', () 
   // 2. Equal-width Video | Artwork segments + reserved non-shifting Sticker slot + Tier 1 lock + 44px transport bar
   const modeToggleMatches = vinylStage.match(/w-\[68px\] sm:w-\[90px\]/g) || [];
   assert.equal(modeToggleMatches.length, 2, 'Video and Artwork segments must share equal fixed widths');
-  assert.match(vinylStage, /min-h-\[40px\] h-10 flex items-center justify-between/);
+  assert.match(vinylStage, /sm:min-h-\[40px\] sm:h-10/);
   assert.match(vinylStage, /aria-hidden=\{viewMode !== 'artwork'\}/);
   assert.match(vinylStage, /h-\[44px\]/);
 
@@ -1547,4 +1547,39 @@ test('UNIFIED END-OF-ROOM SETLIST SAVE FLOW: streamlined End Room modal, Played 
   // 3. Consistent Save Setlist tooltip/aria-label in QueueDock
   assert.match(queueDock, /title="Save Setlist"/);
   assert.match(queueDock, /aria-label="Save Setlist"/);
+});
+
+test('DEEP MOBILE UI/UX AUDIT: SessionRecapModal 44px buttons, portal track action sheet, header & title readability', () => {
+  const recapModal = readFileSync('src/components/lounge/SessionRecapModal.tsx', 'utf8');
+  const queueDock = readFileSync('src/components/lounge/QueueDock.tsx', 'utf8');
+  const roomPage = readFileSync('src/pages/room/[id].tsx', 'utf8');
+  const vinylStage = readFileSync('src/components/lounge/VinylStage.tsx', 'utf8');
+  const socialDock = readFileSync('src/components/lounge/SocialDock.tsx', 'utf8');
+  const createModal = readFileSync('src/components/lounge/CreateRoomModal.tsx', 'utf8');
+
+  // 1. SessionRecapModal uniform 44px button heights & gap-2.5 spacing
+  const btnMatches = recapModal.match(/min-h-\[44px\] h-\[44px\] px-4 py-2\.5/g) || [];
+  assert.ok(btnMatches.length >= 5, 'All 5 SessionRecapModal action buttons must use uniform 44px height & padding');
+  assert.match(recapModal, /gap-2\.5/);
+
+  // 2. Portal-rendered mobile track action bottom sheet in QueueDock
+  assert.match(queueDock, /import \{ createPortal \} from 'react-dom'/);
+  assert.match(queueDock, /createPortal\(/);
+  assert.match(queueDock, /z-\[9999\]/);
+  assert.match(queueDock, /Play Now/);
+  assert.match(queueDock, /Move to Next/);
+  assert.match(queueDock, /Remove from Queue/);
+  assert.match(queueDock, /z-\[90\]/);
+
+  // 3. Mobile header room title readability & VinylStage track title full-width row on mobile
+  assert.match(roomPage, /min-w-\[84px\] flex-1/);
+  assert.match(roomPage, /hidden min-\[430px\]:inline/);
+  assert.match(vinylStage, /flex-col sm:flex-row sm:items-center sm:justify-between/);
+  assert.match(vinylStage, /h-\[44px\]/);
+
+  // 4. Mobile >= 16px input font sizing (prevents iOS auto-zoom) & 42-44px modal touch controls
+  assert.match(socialDock, /text-base lg:text-xs/);
+  assert.match(queueDock, /text-base sm:text-xs/);
+  assert.match(createModal, /text-base sm:text-sm/);
+  assert.match(createModal, /min-h-\[44px\]/);
 });
