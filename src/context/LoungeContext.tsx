@@ -101,6 +101,7 @@ interface LoungeContextType {
   shuffleUpcomingQueue: () => Promise<void>;
   playTrackNext: (trackId: string) => Promise<void>;
   moveQueueTrack: (trackId: string, direction: 'up' | 'down') => Promise<void>;
+  reorderUpcomingTrack: (trackId: string, toUpcomingIndex: number) => Promise<void>;
   clearUpcomingQueue: () => Promise<void>;
   setVolume: (v: number) => void;
   toggleMute: () => void;
@@ -4522,6 +4523,24 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     await persistReorderedQueue(list);
   };
 
+  const reorderUpcomingTrack = async (trackId: string, toUpcomingIndex: number) => {
+    if (!hasQueueControlPermission()) return;
+    const list = [...queueRef.current];
+    const activeIdx = resolveCurrentQueueIndex(list);
+    const upcomingStart = activeIdx + 1;
+    const targetIdx = list.findIndex((t) => t.id === trackId);
+    if (targetIdx < upcomingStart || upcomingStart >= list.length) return;
+
+    const upcoming = list.slice(upcomingStart);
+    const currentUpcomingIdx = targetIdx - upcomingStart;
+    const clampedTargetUpcomingIdx = Math.max(0, Math.min(upcoming.length - 1, Math.round(toUpcomingIndex)));
+    if (currentUpcomingIdx === clampedTargetUpcomingIdx) return;
+
+    const [moved] = upcoming.splice(currentUpcomingIdx, 1);
+    upcoming.splice(clampedTargetUpcomingIdx, 0, moved);
+    await persistReorderedQueue([...list.slice(0, upcomingStart), ...upcoming]);
+  };
+
   const clearUpcomingQueue = async () => {
     if (!hasQueueControlPermission()) return;
     const list = [...queueRef.current];
@@ -6699,6 +6718,7 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         shuffleUpcomingQueue,
         playTrackNext,
         moveQueueTrack,
+        reorderUpcomingTrack,
         clearUpcomingQueue,
         setVolume,
         toggleMute,

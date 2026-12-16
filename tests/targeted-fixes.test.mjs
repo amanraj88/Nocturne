@@ -1549,9 +1549,10 @@ test('UNIFIED END-OF-ROOM SETLIST SAVE FLOW: streamlined End Room modal, Played 
   assert.match(queueDock, /aria-label="Save Setlist"/);
 });
 
-test('DEEP MOBILE UI/UX AUDIT: SessionRecapModal 44px buttons, portal track action sheet, header & title readability', () => {
+test('DEEP MOBILE UI/UX AUDIT & MOBILE QUEUE REDESIGN: SessionRecapModal 44px buttons, inline expanding rows, drag reorder, & SlidersHorizontal tools drawer', () => {
   const recapModal = readFileSync('src/components/lounge/SessionRecapModal.tsx', 'utf8');
   const queueDock = readFileSync('src/components/lounge/QueueDock.tsx', 'utf8');
+  const loungeContext = readFileSync('src/context/LoungeContext.tsx', 'utf8');
   const roomPage = readFileSync('src/pages/room/[id].tsx', 'utf8');
   const vinylStage = readFileSync('src/components/lounge/VinylStage.tsx', 'utf8');
   const socialDock = readFileSync('src/components/lounge/SocialDock.tsx', 'utf8');
@@ -1562,13 +1563,20 @@ test('DEEP MOBILE UI/UX AUDIT: SessionRecapModal 44px buttons, portal track acti
   assert.ok(btnMatches.length >= 5, 'All 5 SessionRecapModal action buttons must use uniform 44px height & padding');
   assert.match(recapModal, /gap-2\.5/);
 
-  // 2. Portal-rendered mobile track action bottom sheet in QueueDock
-  assert.match(queueDock, /import \{ createPortal \} from 'react-dom'/);
-  assert.match(queueDock, /createPortal\(/);
-  assert.match(queueDock, /z-\[9999\]/);
+  // 2. Inline expanding track row, SlidersHorizontal queue tools drawer, & physical drag-to-reorder
+  assert.doesNotMatch(queueDock, /createPortal\(/, 'Mobile queue must not use a full-screen portal modal for track actions');
+  assert.match(queueDock, /SlidersHorizontal/);
+  assert.match(queueDock, /aria-label="Toggle queue tools"/);
+  assert.match(queueDock, /GripVertical/);
+  assert.match(queueDock, /touch-none/);
+  assert.match(queueDock, /scale-\[1\.02\] shadow-xl rotate-\[0\.75deg\]/);
+  assert.match(queueDock, /grid-rows-\[1fr\]/);
+  assert.match(queueDock, /grid-rows-\[0fr\]/);
+  assert.match(queueDock, /opacity-55/);
   assert.match(queueDock, /Play Now/);
-  assert.match(queueDock, /Move to Next/);
-  assert.match(queueDock, /Remove from Queue/);
+  assert.match(queueDock, /Move to Top/);
+  assert.match(queueDock, /reorderUpcomingTrack/);
+  assert.match(loungeContext, /reorderUpcomingTrack/);
   assert.match(queueDock, /z-\[90\]/);
 
   // 3. Mobile header room title readability & VinylStage track title full-width row on mobile
