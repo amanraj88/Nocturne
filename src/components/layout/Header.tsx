@@ -1,8 +1,9 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { useLounge } from '@/context/LoungeContext';
-import { Sun, Moon, KeyRound, Copy, Check, RefreshCw, X, ChevronDown } from 'lucide-react';
+import { Sun, Moon, Copy, Check, RefreshCw, X, ChevronDown, Pencil, ArrowLeftRight } from 'lucide-react';
 
 export const Header: React.FC = () => {
   const router = useRouter();
@@ -20,13 +21,15 @@ export const Header: React.FC = () => {
   const [isMounted, setIsMounted] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
   const [isPassOpen, setIsPassOpen] = useState(false);
+  const [isEditingName, setIsEditingName] = useState(false);
+  const [isLinkDeviceOpen, setIsLinkDeviceOpen] = useState(false);
   const [displayNameDraft, setDisplayNameDraft] = useState('');
   const [nameSavedBadge, setNameSavedBadge] = useState(false);
   const [passCopied, setPassCopied] = useState(false);
   const [linkCodeInput, setLinkCodeInput] = useState('');
   const [isSyncingPass, setIsSyncingPass] = useState(false);
   const [syncFeedback, setSyncFeedback] = useState<{ ok: boolean; text: string } | null>(null);
-  const passContainerRef = useRef<HTMLDivElement | null>(null);
+  const nameInputRef = useRef<HTMLInputElement | null>(null);
 
   // Invariant navigation target fallback
   const _activeRoomTarget = currentRoom?.slug ? `/room/${currentRoom.slug}` : '/rooms';
@@ -42,28 +45,37 @@ export const Header: React.FC = () => {
   useEffect(() => {
     if (isPassOpen) {
       setDisplayNameDraft(clientName || '');
+    } else {
+      setIsEditingName(false);
+      setIsLinkDeviceOpen(false);
     }
   }, [isPassOpen, clientName]);
 
   useEffect(() => {
+    if (!isEditingName) return;
+    const raf = requestAnimationFrame(() => {
+      nameInputRef.current?.focus();
+      nameInputRef.current?.select();
+    });
+    return () => cancelAnimationFrame(raf);
+  }, [isEditingName]);
+
+  useEffect(() => {
     if (!isPassOpen) return;
-    const handlePointerDown = (e: MouseEvent) => {
-      if (passContainerRef.current && !passContainerRef.current.contains(e.target as Node)) {
-        setIsPassOpen(false);
-      }
-    };
     const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.defaultPrevented) return;
       if (e.key === 'Escape') {
         setIsPassOpen(false);
       }
     };
-    document.addEventListener('mousedown', handlePointerDown);
     window.addEventListener('keydown', handleKeyDown);
-    return () => {
-      document.removeEventListener('mousedown', handlePointerDown);
-      window.removeEventListener('keydown', handleKeyDown);
-    };
+    return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isPassOpen]);
+
+  const startEditingName = () => {
+    setDisplayNameDraft(clientName || '');
+    setIsEditingName(true);
+  };
 
   const commitDisplayName = () => {
     const trimmed = displayNameDraft.trim();
@@ -75,13 +87,34 @@ export const Header: React.FC = () => {
   };
 
   const handleCopyPass = async () => {
-    if (!listenerPass || typeof navigator === 'undefined' || !navigator.clipboard) return;
+    if (!listenerPass || typeof document === 'undefined') return;
+    let copied = false;
     try {
-      await navigator.clipboard.writeText(listenerPass);
+      if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(listenerPass);
+        copied = true;
+      }
+    } catch {
+      copied = false;
+    }
+    if (!copied) {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = listenerPass;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        copied = document.execCommand('copy');
+        document.body.removeChild(ta);
+      } catch {
+        copied = false;
+      }
+    }
+    if (copied) {
       setPassCopied(true);
       setTimeout(() => setPassCopied(false), 1800);
-    } catch {
-      // ignore clipboard denial
     }
   };
 
@@ -172,8 +205,8 @@ export const Header: React.FC = () => {
         {/* Right Zone: Listener Pass + Theme Toggle + Create Room */}
         <div className="flex items-center justify-end gap-1.5 sm:gap-3 min-w-0 shrink">
 
-          {/* Zero-Friction Passwordless Listener Pass Pill & Popover */}
-          <div ref={passContainerRef} className="relative min-w-0 shrink">
+          {/* Zero-Friction Passwordless Listener Pass Pill & Studio Keycard */}
+          <div className="relative min-w-0 shrink">
             <button
               type="button"
               onClick={() => setIsPassOpen((open) => !open)}
@@ -181,9 +214,9 @@ export const Header: React.FC = () => {
               aria-haspopup="dialog"
               aria-label="Edit display name"
               className="btn-nocturne-glass inline-flex min-h-[38px] h-[38px] md:min-h-0 md:h-[34px] px-2.5 sm:px-3 rounded-xl text-[11px] sm:text-xs font-medium items-center gap-1.5 max-w-full min-w-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F43F5E]/60"
-              title="Edit display name"
+              title="Open Listener Pass"
             >
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0" />
+              <span className="w-1.5 h-1.5 rounded-full bg-[#10B981] shrink-0" />
               <span className="max-w-[70px] sm:max-w-[150px] truncate">
                 {isMounted && clientName && !clientName.startsWith('Guest ') ? (
                   clientName
@@ -196,128 +229,214 @@ export const Header: React.FC = () => {
               <ChevronDown className={`w-3 h-3 opacity-60 shrink-0 transition-transform ${isPassOpen ? 'rotate-180' : ''}`} />
             </button>
 
-            {isPassOpen && (
-              <div
-                role="dialog"
-                aria-label="Listener Pass"
-                className="nocturne-popover-tr fixed inset-x-3 top-16 sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-2 sm:w-80 rounded-xl bg-[var(--bg-panel)]/95 backdrop-blur-xl border border-[var(--border-subtle)] shadow-2xl p-4 z-50 space-y-4"
-              >
-                <div className="flex items-center justify-between pb-2 border-b border-[var(--border-subtle)]">
-                  <div className="flex items-center gap-2">
-                    <KeyRound className="w-3.5 h-3.5 text-[#8B5CF6]" />
-                    <span className="text-xs font-mono font-semibold text-[var(--text-primary)] tracking-tight">
-                      Listener Pass
-                    </span>
-                  </div>
-                  <button
-                    type="button"
+            {isMounted &&
+              isPassOpen &&
+              typeof document !== 'undefined' &&
+              createPortal(
+                <div className="fixed inset-0 z-[110]">
+                  {/* Dimmed + Blurred Backdrop (zero page bleed) */}
+                  <div
+                    className="fixed inset-0 bg-black/55 backdrop-blur-md nocturne-modal-backdrop"
                     onClick={() => setIsPassOpen(false)}
-                    className="min-h-[42px] min-w-[42px] sm:min-h-0 sm:min-w-0 p-1.5 rounded-md text-[var(--text-muted)] hover:text-[var(--text-primary)] inline-flex items-center justify-center transition-colors"
-                    aria-label="Close Listener Pass"
-                  >
-                    <X className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-
-                {/* 1. Display Name (auto-saves on blur / Enter) */}
-                <div>
-                  <div className="flex items-center justify-between mb-1">
-                    <label
-                      htmlFor="listener-pass-name"
-                      className="text-[11px] font-medium text-[var(--text-primary)]"
-                    >
-                      Display Name
-                    </label>
-                    {nameSavedBadge && (
-                      <span className="text-[10px] font-mono text-emerald-400">
-                        Saved
-                      </span>
-                    )}
-                  </div>
-                  <input
-                    id="listener-pass-name"
-                    type="text"
-                    value={displayNameDraft}
-                    maxLength={30}
-                    onChange={(e) => setDisplayNameDraft(e.target.value)}
-                    onBlur={commitDisplayName}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter') {
-                        e.preventDefault();
-                        commitDisplayName();
-                      }
-                    }}
-                    placeholder="Choose a nickname..."
-                    className="w-full min-h-[42px] sm:min-h-0 h-10 sm:h-8 px-2.5 rounded-lg bg-[var(--bg-recessed)] border border-[var(--border-subtle)] focus:border-[#8B5CF6]/60 text-base sm:text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none transition-colors"
                   />
-                </div>
 
-                {/* 2. Your Listener Pass Code */}
-                <div className="p-2.5 rounded-lg bg-[var(--bg-recessed)] border border-[var(--border-subtle)] space-y-1.5">
-                  <span className="text-[10px] font-mono uppercase tracking-wider text-[var(--text-muted)] block">
-                    Your Listener Pass Code
-                  </span>
-                  <div className="flex items-center justify-between gap-2">
-                    <code className="font-mono text-xs font-semibold text-[var(--text-primary)] tracking-wide">
-                      {listenerPass}
-                    </code>
-                    <button
-                      type="button"
-                      onClick={() => void handleCopyPass()}
-                      className="btn-nocturne-glass min-w-[78px] h-7 px-2.5 rounded-md text-[11px] font-medium inline-flex items-center justify-center gap-1 shrink-0"
+                  {/* Positioned Studio Keycard: centered on mobile, top-right anchored on desktop */}
+                  <div className="relative z-10 max-w-[1440px] mx-auto h-full px-4 sm:px-6 flex items-center justify-center sm:block pointer-events-none">
+                    <div
+                      role="dialog"
+                      aria-modal="true"
+                      aria-label="Listener Pass"
+                      className="nocturne-popover-tr pointer-events-auto relative w-[calc(100vw-2rem)] max-w-[380px] sm:w-[370px] sm:absolute sm:right-6 sm:top-[66px] rounded-2xl overflow-hidden bg-[var(--bg-panel)] border border-[var(--border-strong)] shadow-2xl"
                     >
-                      <span key={passCopied ? 'pass-copied' : 'pass-copy'} className="nocturne-icon-swap">
-                        {passCopied ? <Check className="w-3 h-3 text-emerald-400" /> : <Copy className="w-3 h-3" />}
-                      </span>
-                      <span>{passCopied ? 'Copied' : 'Copy'}</span>
-                    </button>
-                  </div>
-                  <p className="text-[11px] text-[var(--text-muted)] leading-relaxed">
-                    NOCTURNE remembers you automatically here. Copy this code to sync your saved rooms on another device—no password needed.
-                  </p>
-                </div>
+                      {/* Corner Crimson-Ember Studio Foil Glow */}
+                      <div
+                        aria-hidden="true"
+                        className="pointer-events-none absolute -top-16 -right-16 w-48 h-48 rounded-full opacity-90"
+                        style={{
+                          background:
+                            'radial-gradient(circle, rgba(244, 63, 94, 0.22) 0%, rgba(139, 92, 246, 0.08) 45%, transparent 72%)',
+                        }}
+                      />
+                      <div
+                        aria-hidden="true"
+                        className="pointer-events-none absolute inset-0 rounded-2xl ring-1 ring-inset ring-black/[0.04] dark:ring-white/[0.06]"
+                      />
 
-                {/* 3. Link Another Device */}
-                <form onSubmit={handleSyncOtherDevice} className="space-y-1.5">
-                  <label
-                    htmlFor="listener-pass-link-input"
-                    className="text-[11px] font-medium text-[var(--text-primary)] block"
-                  >
-                    Link Another Device
-                  </label>
-                  <div className="flex items-center gap-1.5">
-                    <input
-                      id="listener-pass-link-input"
-                      type="text"
-                      value={linkCodeInput}
-                      onChange={(e) => {
-                        setLinkCodeInput(e.target.value);
-                        if (syncFeedback) setSyncFeedback(null);
-                      }}
-                      placeholder="Paste NCT-XXXX-XXXX"
-                      className="flex-1 min-h-[42px] sm:min-h-0 h-10 sm:h-8 px-2.5 rounded-lg bg-[var(--bg-recessed)] border border-[var(--border-subtle)] focus:border-[#8B5CF6]/60 text-base sm:text-xs font-mono text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none min-w-0 uppercase"
-                    />
-                    <button
-                      type="submit"
-                      disabled={isSyncingPass || !linkCodeInput.trim()}
-                      className="btn-nocturne-glass min-h-[42px] sm:min-h-0 h-10 sm:h-8 px-3 rounded-lg text-xs font-medium inline-flex items-center gap-1 shrink-0 disabled:opacity-40"
-                    >
-                      <RefreshCw className={`w-3 h-3 ${isSyncingPass ? 'animate-spin' : ''}`} />
-                      <span>Sync</span>
-                    </button>
+                      <div className="relative z-10 p-4 space-y-3.5">
+                        {/* 1. Card Header: NOCTURNE · LISTENER PASS + Close */}
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="inline-flex items-center gap-2 min-w-0">
+                            <span className="relative flex h-2 w-2 shrink-0" aria-hidden="true">
+                              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#10B981] opacity-60" />
+                              <span className="relative inline-flex rounded-full h-2 w-2 bg-[#10B981]" />
+                            </span>
+                            <span className="text-[10px] font-mono font-semibold uppercase tracking-[0.18em] text-[var(--text-muted)] truncate">
+                              NOCTURNE · LISTENER PASS
+                            </span>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => setIsPassOpen(false)}
+                            className="btn-nocturne-ghost min-h-[40px] min-w-[40px] w-10 h-10 -mr-1.5 -my-1 rounded-xl inline-flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-primary)] shrink-0"
+                            aria-label="Close Listener Pass"
+                          >
+                            <X className="w-4 h-4" />
+                          </button>
+                        </div>
+
+                        {/* 2. Inline Editable Listener Name */}
+                        <div>
+                          {isEditingName ? (
+                            <form
+                              onSubmit={(e) => {
+                                e.preventDefault();
+                                commitDisplayName();
+                                setIsEditingName(false);
+                              }}
+                              className="flex items-center gap-1.5"
+                            >
+                              <input
+                                ref={nameInputRef}
+                                id="listener-pass-name"
+                                type="text"
+                                value={displayNameDraft}
+                                maxLength={30}
+                                onChange={(e) => setDisplayNameDraft(e.target.value)}
+                                onKeyDown={(e) => {
+                                  if (e.key === 'Escape') {
+                                    e.preventDefault();
+                                    e.stopPropagation();
+                                    setDisplayNameDraft(clientName || '');
+                                    setIsEditingName(false);
+                                  }
+                                }}
+                                placeholder="Choose a nickname..."
+                                aria-label="Display name"
+                                className="flex-1 min-w-0 min-h-[40px] h-10 px-3 rounded-xl bg-[var(--bg-recessed)] border border-[#F43F5E]/60 text-base sm:text-sm font-medium text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:ring-2 focus:ring-[#F43F5E]/25 transition-colors"
+                              />
+                              <button
+                                type="submit"
+                                className="btn-nocturne-primary min-h-[40px] min-w-[40px] w-10 h-10 rounded-xl inline-flex items-center justify-center shrink-0"
+                                aria-label="Save display name"
+                                title="Save name"
+                              >
+                                <Check className="w-4 h-4" />
+                              </button>
+                            </form>
+                          ) : (
+                            <div className="flex items-center justify-between gap-2 min-h-[40px]">
+                              <button
+                                type="button"
+                                onClick={startEditingName}
+                                className="group inline-flex items-center gap-2 min-w-0 max-w-full py-1 px-1.5 -ml-1.5 rounded-lg hover:bg-[var(--bg-recessed)]/70 transition-colors text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F43F5E]/60"
+                                aria-label="Edit display name inline"
+                              >
+                                <span className="text-xl font-semibold tracking-tight text-[var(--text-primary)] truncate">
+                                  {passPillLabel}
+                                </span>
+                                <Pencil className="w-3.5 h-3.5 text-[var(--text-muted)] group-hover:text-[#F43F5E] transition-colors shrink-0" />
+                              </button>
+                              {nameSavedBadge && (
+                                <span className="nocturne-icon-swap shrink-0 px-2 py-0.5 rounded-full text-[10px] font-mono font-semibold bg-[#10B981]/15 text-[#10B981] border border-[#10B981]/30">
+                                  Saved ✓
+                                </span>
+                              )}
+                            </div>
+                          )}
+                        </div>
+
+                        {/* 3. Stamped Serial Code Plate */}
+                        <div className="rounded-xl bg-[var(--bg-recessed)] border border-[var(--border-subtle)] p-2.5 space-y-1.5">
+                          <div className="flex items-center justify-between gap-2">
+                            <code className="font-mono text-[13px] font-semibold text-[var(--text-primary)] tracking-[0.18em] truncate pl-1">
+                              {listenerPass}
+                            </code>
+                            <button
+                              type="button"
+                              onClick={() => void handleCopyPass()}
+                              className="btn-nocturne-glass min-w-[88px] min-h-[40px] h-10 sm:min-h-[36px] sm:h-9 px-3 rounded-lg text-xs font-medium inline-flex items-center justify-center gap-1.5 shrink-0"
+                            >
+                              <span key={passCopied ? 'pass-copied' : 'pass-copy'} className="nocturne-icon-swap inline-flex items-center">
+                                {passCopied ? <Check className="w-3.5 h-3.5 text-[#10B981]" /> : <Copy className="w-3.5 h-3.5" />}
+                              </span>
+                              <span>{passCopied ? 'Copied ✓' : 'Copy'}</span>
+                            </button>
+                          </div>
+                          <p className="text-[11px] text-[var(--text-muted)] pl-1 leading-snug">
+                            Auto-saved on this device · Copy code to sync elsewhere
+                          </p>
+                        </div>
+
+                        {/* 4. Collapsible "Link Another Device" Accordion */}
+                        <div className="pt-1 border-t border-dashed border-[var(--border-strong)]">
+                          <button
+                            type="button"
+                            onClick={() => setIsLinkDeviceOpen((prev) => !prev)}
+                            aria-expanded={isLinkDeviceOpen}
+                            className="w-full min-h-[40px] px-2 -mx-0.5 rounded-lg flex items-center justify-between gap-2 text-xs font-medium text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-recessed)]/60 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F43F5E]/60"
+                          >
+                            <span className="inline-flex items-center gap-2">
+                              <ArrowLeftRight className="w-3.5 h-3.5 text-[#F43F5E]" />
+                              <span>Link Another Device</span>
+                            </span>
+                            <ChevronDown
+                              className={`w-3.5 h-3.5 opacity-70 transition-transform duration-200 ${
+                                isLinkDeviceOpen ? 'rotate-180' : ''
+                              }`}
+                            />
+                          </button>
+
+                          <div
+                            aria-hidden={!isLinkDeviceOpen}
+                            className={`grid transition-[grid-template-rows,opacity] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
+                              isLinkDeviceOpen ? 'grid-rows-[1fr] opacity-100 mt-2' : 'grid-rows-[0fr] opacity-0 pointer-events-none'
+                            }`}
+                          >
+                            <div className="overflow-hidden">
+                              <form onSubmit={handleSyncOtherDevice} className="space-y-1.5 pb-0.5">
+                                <div className="flex items-center gap-1.5">
+                                  <input
+                                    id="listener-pass-link-input"
+                                    type="text"
+                                    tabIndex={isLinkDeviceOpen ? 0 : -1}
+                                    value={linkCodeInput}
+                                    onChange={(e) => {
+                                      setLinkCodeInput(e.target.value);
+                                      if (syncFeedback) setSyncFeedback(null);
+                                    }}
+                                    placeholder="PASTE NCT-XXXX-XXXX"
+                                    aria-label="Paste Listener Pass code"
+                                    className="flex-1 min-w-0 min-h-[40px] h-10 px-3 rounded-lg bg-[var(--bg-recessed)] border border-[var(--border-subtle)] focus:border-[#F43F5E]/60 text-base sm:text-sm font-mono text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none uppercase transition-colors"
+                                  />
+                                  <button
+                                    type="submit"
+                                    tabIndex={isLinkDeviceOpen ? 0 : -1}
+                                    disabled={isSyncingPass || !linkCodeInput.trim()}
+                                    className="btn-nocturne-glass min-h-[40px] h-10 px-3.5 rounded-lg text-xs font-medium inline-flex items-center gap-1.5 shrink-0 disabled:opacity-40"
+                                  >
+                                    <RefreshCw className={`w-3.5 h-3.5 ${isSyncingPass ? 'animate-spin' : ''}`} />
+                                    <span>Sync</span>
+                                  </button>
+                                </div>
+                                {syncFeedback && (
+                                  <p
+                                    className={`text-[11px] px-0.5 ${
+                                      syncFeedback.ok ? 'text-[#10B981]' : 'text-[#F43F5E]'
+                                    }`}
+                                  >
+                                    {syncFeedback.text}
+                                  </p>
+                                )}
+                              </form>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
                   </div>
-                  {syncFeedback && (
-                    <p
-                      className={`text-[11px] ${
-                        syncFeedback.ok ? 'text-emerald-400' : 'text-rose-400'
-                      }`}
-                    >
-                      {syncFeedback.text}
-                    </p>
-                  )}
-                </form>
-              </div>
-            )}
+                </div>,
+                document.body
+              )}
           </div>
 
           {/* Theme Toggle Button */}
