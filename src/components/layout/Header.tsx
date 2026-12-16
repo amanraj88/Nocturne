@@ -147,7 +147,7 @@ export const Header: React.FC = () => {
             <Link
               href="/"
               aria-current={isHomeActive ? 'page' : undefined}
-              className={`relative z-10 px-3.5 py-1 text-center text-[13px] font-medium font-inter rounded-lg transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F43F5E]/60 ${
+              className={`relative z-10 w-[76px] inline-flex items-center justify-center py-1 text-center text-[13px] font-medium font-inter rounded-lg transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F43F5E]/60 ${
                 isHomeActive
                   ? 'nocturne-segment-tab-active'
                   : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
@@ -158,7 +158,7 @@ export const Header: React.FC = () => {
             <Link
               href="/rooms"
               aria-current={isRoomsActive ? 'page' : undefined}
-              className={`relative z-10 px-3.5 py-1 text-center text-[13px] font-medium font-inter rounded-lg transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F43F5E]/60 ${
+              className={`relative z-10 w-[76px] inline-flex items-center justify-center py-1 text-center text-[13px] font-medium font-inter rounded-lg transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F43F5E]/60 ${
                 isRoomsActive
                   ? 'nocturne-segment-tab-active'
                   : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
@@ -264,7 +264,7 @@ export const Header: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => void handleCopyPass()}
-                      className="btn-nocturne-glass h-7 px-2.5 rounded-md text-[11px] font-medium inline-flex items-center gap-1 shrink-0"
+                      className="btn-nocturne-glass min-w-[78px] h-7 px-2.5 rounded-md text-[11px] font-medium inline-flex items-center justify-center gap-1 shrink-0"
                     >
                       <span key={passCopied ? 'pass-copied' : 'pass-copy'} className="nocturne-icon-swap">
                         {passCopied ? <Check className="w-3 h-3 text-emerald-400" /> : <Copy className="w-3 h-3" />}
