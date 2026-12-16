@@ -758,7 +758,7 @@ export default function RoomPage() {
 
                 {/* Participant Popover */}
                 {isAvatarPopoverOpen && (
-                  <div className="fixed inset-x-3 top-14 sm:absolute sm:inset-x-auto sm:right-0 sm:top-10 sm:w-72 rounded-xl bg-[var(--bg-panel)] border border-[var(--border-subtle)] p-3 shadow-2xl z-50 animate-in fade-in slide-in-from-top-2 duration-150">
+                  <div className="nocturne-popover-tr fixed inset-x-3 top-14 sm:absolute sm:inset-x-auto sm:right-0 sm:top-10 sm:w-72 rounded-xl bg-[var(--bg-panel)] border border-[var(--border-subtle)] p-3 shadow-2xl z-50">
                     <div className="flex items-center justify-between pb-2 mb-2 border-b border-[var(--border-subtle)]">
                       <span className="text-xs font-mono font-semibold text-[var(--text-primary)] flex items-center gap-1.5">
                         <Users className="w-3.5 h-3.5 text-[#8B5CF6]" />
@@ -1033,7 +1033,7 @@ export default function RoomPage() {
                   <div
                     role="menu"
                     aria-label="Host exit options"
-                    className="absolute right-0 top-full mt-2 w-48 rounded-xl dark:bg-[#13131A]/95 bg-white/95 backdrop-blur-xl border border-black/10 dark:border-white/15 shadow-2xl py-1.5 z-50 animate-in fade-in slide-in-from-top-1 duration-150"
+                    className="nocturne-popover-tr absolute right-0 top-full mt-2 w-48 rounded-xl dark:bg-[#13131A]/95 bg-white/95 backdrop-blur-xl border border-black/10 dark:border-white/15 shadow-2xl py-1.5 z-50"
                   >
                     <button
                       type="button"
@@ -1075,7 +1075,7 @@ export default function RoomPage() {
               <div
                 role="dialog"
                 aria-label="Room Options"
-                className="fixed inset-x-0 bottom-0 rounded-t-2xl bg-white/95 dark:bg-[#13131A]/95 backdrop-blur-2xl border-t border-black/10 dark:border-white/12 p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] space-y-3.5 shadow-2xl z-10 animate-in slide-in-from-bottom duration-200 max-h-[85dvh] overflow-y-auto"
+                className="nocturne-popover-br fixed inset-x-0 bottom-0 rounded-t-2xl bg-white/95 dark:bg-[#13131A]/95 backdrop-blur-2xl border-t border-black/10 dark:border-white/12 p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] space-y-3.5 shadow-2xl z-10 max-h-[85dvh] overflow-y-auto"
               >
                 <div className="w-10 h-1 rounded-full bg-[var(--border-subtle)] mx-auto" />
                 <div className="flex items-center justify-between pb-2 border-b border-[var(--border-subtle)]">
@@ -1300,13 +1300,17 @@ export default function RoomPage() {
                       />
                       <span
                         aria-hidden="true"
-                        className={`w-10 h-6 rounded-full p-0.5 transition-colors shrink-0 flex items-center ${
+                        className={`relative w-10 h-6 rounded-full p-0.5 transition-colors shrink-0 flex items-center ${
                           saveQueueOnEnd
-                            ? 'bg-[#F43F5E] justify-end'
-                            : 'bg-zinc-300 dark:bg-white/15 justify-start'
+                            ? 'bg-[#F43F5E]'
+                            : 'bg-zinc-300 dark:bg-white/15'
                         }`}
                       >
-                        <span className="w-5 h-5 rounded-full bg-white shadow-sm transition-transform" />
+                        <span
+                          className={`nocturne-switch-thumb w-5 h-5 rounded-full bg-white shadow-sm transform-gpu ${
+                            saveQueueOnEnd ? 'translate-x-4' : 'translate-x-0'
+                          }`}
+                        />
                       </span>
                     </label>
 
@@ -1395,7 +1399,7 @@ export default function RoomPage() {
                     <div className="relative grid grid-cols-3 bg-[var(--bg-recessed)] border border-[var(--border-subtle)] p-1 rounded-xl items-center">
                       <span
                         aria-hidden="true"
-                        className={`nocturne-segment-pill pointer-events-none absolute top-1 bottom-1 left-1 z-0 w-[calc((100%-8px)/3)] rounded-lg transform-gpu transition-transform duration-200 ease-out ${
+                        className={`nocturne-segment-pill pointer-events-none absolute top-1 bottom-1 left-1 z-0 w-[calc((100%-8px)/3)] rounded-lg transform-gpu ${
                           mobileTab === 'queue'
                             ? 'translate-x-0'
                             : mobileTab === 'chat'

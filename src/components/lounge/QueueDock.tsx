@@ -91,7 +91,8 @@ export const QueueDock: React.FC<{ embeddedMobileTab?: boolean }> = ({ embeddedM
   const [isAddingUrl, setIsAddingUrl] = useState(false);
   const [isShufflingMix, setIsShufflingMix] = useState(false);
   const [isQueueActionBusy, setIsQueueActionBusy] = useState(false);
-  const [confirmClearQueue, setConfirmClearQueue] = useState(false);
+  const [isHoldingClear, setIsHoldingClear] = useState(false);
+  const clearHoldTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [openTrackMenuId, setOpenTrackMenuId] = useState<string | null>(null);
   const [inputError, setInputError] = useState<string | null>(null);
   const [isQueueExpanded, setIsQueueExpanded] = useState(false);
@@ -101,6 +102,8 @@ export const QueueDock: React.FC<{ embeddedMobileTab?: boolean }> = ({ embeddedM
   const [loadingSavedPlaylistId, setLoadingSavedPlaylistId] = useState<string | null>(null);
   const [playlistNameDraft, setPlaylistNameDraft] = useState('');
   const [playlistSavedNotice, setPlaylistSavedNotice] = useState<string | null>(null);
+  const [saveMorphPhase, setSaveMorphPhase] = useState<'idle' | 'saving' | 'saved'>('idle');
+  const saveMorphTimersRef = useRef<Array<ReturnType<typeof setTimeout>>>([]);
 
   // In-room YouTube search dropdown state
   const [searchResults, setSearchResults] = useState<YouTubeSearchItem[]>([]);
@@ -127,6 +130,9 @@ export const QueueDock: React.FC<{ embeddedMobileTab?: boolean }> = ({ embeddedM
     return () => {
       playlistFetchAbortRef.current?.abort();
       importAbortRef.current?.abort();
+      if (clearHoldTimerRef.current) clearTimeout(clearHoldTimerRef.current);
+      saveMorphTimersRef.current.forEach((t) => clearTimeout(t));
+      saveMorphTimersRef.current = [];
     };
   }, []);
 
@@ -178,11 +184,23 @@ export const QueueDock: React.FC<{ embeddedMobileTab?: boolean }> = ({ embeddedM
   const upcomingQueue = currentIdx >= 0 ? queue.slice(currentIdx + 1) : queue;
   const nextTrack = upcomingQueue.length > 0 ? upcomingQueue[0] : null;
 
-  useEffect(() => {
-    if (!confirmClearQueue) return;
-    const timer = setTimeout(() => setConfirmClearQueue(false), 3500);
-    return () => clearTimeout(timer);
-  }, [confirmClearQueue]);
+  const startClearHold = useCallback(() => {
+    if (isQueueActionBusy || clearHoldTimerRef.current) return;
+    setIsHoldingClear(true);
+    clearHoldTimerRef.current = setTimeout(() => {
+      clearHoldTimerRef.current = null;
+      setIsHoldingClear(false);
+      void handleQueueToolbarAction(clearUpcomingQueue);
+    }, 850);
+  }, [isQueueActionBusy, clearUpcomingQueue]);
+
+  const cancelClearHold = useCallback(() => {
+    if (clearHoldTimerRef.current) {
+      clearTimeout(clearHoldTimerRef.current);
+      clearHoldTimerRef.current = null;
+    }
+    setIsHoldingClear(false);
+  }, []);
 
   useEffect(() => {
     if (!openTrackMenuId) return;
@@ -219,21 +237,37 @@ export const QueueDock: React.FC<{ embeddedMobileTab?: boolean }> = ({ embeddedM
     });
   };
 
+  const runSaveMorph = (targetName?: string) => {
+    if (saveMorphPhase !== 'idle') return;
+    saveMorphTimersRef.current.forEach((t) => clearTimeout(t));
+    saveMorphTimersRef.current = [];
+    setSaveMorphPhase('saving');
+    const t1 = setTimeout(() => {
+      const saved = saveCurrentQueueAsPlaylist(targetName);
+      if (saved) {
+        setSaveMorphPhase('saved');
+        setPlaylistSavedNotice(`${targetName === linkedPlaylist?.name ? 'Updated' : 'Saved'} "${saved.name}"`);
+        const t2 = setTimeout(() => {
+          setSaveMorphPhase('idle');
+        }, 900);
+        const t3 = setTimeout(() => {
+          setPlaylistSavedNotice(null);
+        }, 2600);
+        saveMorphTimersRef.current.push(t2, t3);
+      } else {
+        setSaveMorphPhase('idle');
+      }
+    }, 180);
+    saveMorphTimersRef.current.push(t1);
+  };
+
   const handleConfirmSavePlaylist = (e: React.FormEvent) => {
     e.preventDefault();
-    const saved = saveCurrentQueueAsPlaylist(playlistNameDraft);
-    if (saved) {
-      setPlaylistSavedNotice(`Saved "${saved.name}"`);
-      setTimeout(() => setPlaylistSavedNotice(null), 2600);
-    }
+    runSaveMorph(playlistNameDraft);
   };
 
   const handleUpdateLinkedPlaylist = () => {
-    const updated = saveCurrentQueueAsPlaylist(linkedPlaylist?.name);
-    if (updated) {
-      setPlaylistSavedNotice(`Updated "${updated.name}"`);
-      setTimeout(() => setPlaylistSavedNotice(null), 2600);
-    }
+    runSaveMorph(linkedPlaylist?.name);
   };
 
   const handleLoadSavedPlaylist = async (playlistId: string) => {
@@ -253,7 +287,7 @@ export const QueueDock: React.FC<{ embeddedMobileTab?: boolean }> = ({ embeddedM
       <div
         role="dialog"
         aria-label="Saved Playlists"
-        className={`${
+        className={`nocturne-popover-tr ${
           mobileMode
             ? 'mt-2'
             : 'absolute left-3 right-3 top-[46px] z-50'
@@ -277,7 +311,7 @@ export const QueueDock: React.FC<{ embeddedMobileTab?: boolean }> = ({ embeddedM
         {/* Context-aware queue save / update action inside Saved Playlists popover */}
         {queuePlaylistStatus !== 'empty' && (
           <div className="px-3 py-2.5 border-b border-[var(--border-subtle)] bg-[var(--bg-recessed)]/40 space-y-1.5">
-            {queuePlaylistStatus === 'synced' && linkedPlaylist && (
+            {queuePlaylistStatus === 'synced' && linkedPlaylist && saveMorphPhase === 'idle' && (
               <div className="flex items-center justify-between gap-2">
                 <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-emerald-500 dark:text-emerald-400 truncate">
                   <Check className="w-3.5 h-3.5 shrink-0" />
@@ -290,15 +324,28 @@ export const QueueDock: React.FC<{ embeddedMobileTab?: boolean }> = ({ embeddedM
               <button
                 type="button"
                 onClick={handleUpdateLinkedPlaylist}
-                className="btn-nocturne-primary w-full h-8 px-3 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5"
+                disabled={saveMorphPhase !== 'idle'}
+                className="btn-nocturne-primary w-full min-w-[140px] h-8 px-3 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-all duration-200 disabled:opacity-80"
               >
-                <span className="truncate">
-                  Update &ldquo;{linkedPlaylist.name}&rdquo; ({queue.length} {queue.length === 1 ? 'track' : 'tracks'})
-                </span>
+                {saveMorphPhase === 'saving' ? (
+                  <>
+                    <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
+                    <span>Saving...</span>
+                  </>
+                ) : saveMorphPhase === 'saved' ? (
+                  <>
+                    <Check className="w-3.5 h-3.5 shrink-0" />
+                    <span>Saved ✓</span>
+                  </>
+                ) : (
+                  <span className="truncate">
+                    Update &ldquo;{linkedPlaylist.name}&rdquo; ({queue.length} {queue.length === 1 ? 'track' : 'tracks'})
+                  </span>
+                )}
               </button>
             )}
 
-            {queuePlaylistStatus === 'unsaved' && (
+            {(queuePlaylistStatus === 'unsaved' || (queuePlaylistStatus === 'synced' && saveMorphPhase !== 'idle')) && (
               <form onSubmit={handleConfirmSavePlaylist} className="flex items-center gap-1.5">
                 <input
                   type="text"
@@ -310,10 +357,22 @@ export const QueueDock: React.FC<{ embeddedMobileTab?: boolean }> = ({ embeddedM
                 />
                 <button
                   type="submit"
-                  disabled={!playlistNameDraft.trim() || queue.length === 0}
-                  className="btn-nocturne-primary h-8 px-3 rounded-lg text-xs font-semibold shrink-0 disabled:opacity-50"
+                  disabled={!playlistNameDraft.trim() || queue.length === 0 || saveMorphPhase !== 'idle'}
+                  className="btn-nocturne-primary min-w-[106px] h-8 px-3 rounded-lg text-xs font-semibold shrink-0 inline-flex items-center justify-center gap-1.5 transition-all duration-200 disabled:opacity-50"
                 >
-                  Save Queue
+                  {saveMorphPhase === 'saving' ? (
+                    <>
+                      <Loader2 className="w-3 h-3 animate-spin shrink-0" />
+                      <span>Saving...</span>
+                    </>
+                  ) : saveMorphPhase === 'saved' ? (
+                    <>
+                      <Check className="w-3 h-3 shrink-0" />
+                      <span>Saved ✓</span>
+                    </>
+                  ) : (
+                    <span>Save Queue</span>
+                  )}
                 </button>
               </form>
             )}
@@ -426,33 +485,46 @@ export const QueueDock: React.FC<{ embeddedMobileTab?: boolean }> = ({ embeddedM
                 <span>Shuffle</span>
               </button>
 
-              {confirmClearQueue ? (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setConfirmClearQueue(false);
-                    void handleQueueToolbarAction(clearUpcomingQueue);
-                  }}
-                  disabled={isQueueActionBusy}
-                  className="btn-nocturne-danger h-7 px-2.5 rounded-full text-[11px] font-semibold inline-flex items-center gap-1 shrink-0"
-                  aria-label="Confirm clear upcoming queue"
-                >
-                  <Check className="w-3 h-3" />
-                  <span>Clear?</span>
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => setConfirmClearQueue(true)}
-                  disabled={isQueueActionBusy}
-                  className="btn-nocturne-glass h-7 px-2.5 rounded-full text-[11px] font-medium inline-flex items-center gap-1 shrink-0 text-[var(--text-muted)] hover:text-rose-300"
-                  title="Clear upcoming queue"
-                  aria-label="Clear upcoming queue"
-                >
+              <button
+                type="button"
+                onPointerDown={startClearHold}
+                onPointerUp={cancelClearHold}
+                onPointerLeave={cancelClearHold}
+                onPointerCancel={cancelClearHold}
+                onKeyDown={(e) => {
+                  if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) {
+                    e.preventDefault();
+                    startClearHold();
+                  }
+                }}
+                onKeyUp={(e) => {
+                  if (e.key === ' ' || e.key === 'Enter') {
+                    cancelClearHold();
+                  }
+                }}
+                onBlur={cancelClearHold}
+                disabled={isQueueActionBusy}
+                className={`btn-nocturne-glass relative overflow-hidden select-none touch-none h-7 min-w-[72px] px-2.5 rounded-full text-[11px] font-medium inline-flex items-center justify-center gap-1 shrink-0 transition-colors ${
+                  isHoldingClear
+                    ? 'border-rose-500/70 text-white'
+                    : 'text-[var(--text-muted)] hover:text-rose-400'
+                }`}
+                title="Hold 850ms to clear upcoming queue"
+                aria-label="Clear upcoming queue"
+              >
+                <span
+                  aria-hidden="true"
+                  className={`pointer-events-none absolute inset-0 origin-left bg-gradient-to-r from-rose-600/85 to-red-600/95 ${
+                    isHoldingClear
+                      ? 'scale-x-100 transition-transform duration-[850ms] ease-linear'
+                      : 'scale-x-0 transition-transform duration-150 ease-out'
+                  }`}
+                />
+                <span className="relative z-10 inline-flex items-center gap-1">
                   <Trash2 className="w-3 h-3" />
-                  <span>Clear</span>
-                </button>
-              )}
+                  <span>{isHoldingClear ? 'Hold...' : 'Clear'}</span>
+                </span>
+              </button>
             </>
           )}
 
@@ -1384,7 +1456,7 @@ export const QueueDock: React.FC<{ embeddedMobileTab?: boolean }> = ({ embeddedM
             <div
               role="listbox"
               aria-label="YouTube search results"
-              className="mt-2 rounded-xl bg-[var(--bg-panel)]/95 backdrop-blur-xl border border-[var(--border-subtle)] shadow-2xl overflow-hidden"
+              className="nocturne-popover-tl mt-2 rounded-xl bg-[var(--bg-panel)]/95 backdrop-blur-xl border border-[var(--border-subtle)] shadow-2xl overflow-hidden"
             >
               <div className="px-3 py-1.5 border-b border-[var(--border-subtle)] flex items-center justify-between gap-2 bg-[var(--bg-recessed)]/60">
                 <span className="text-[10px] font-mono uppercase tracking-wider text-[var(--text-muted)] truncate">
@@ -1629,7 +1701,7 @@ export const QueueDock: React.FC<{ embeddedMobileTab?: boolean }> = ({ embeddedM
         <div
           role="listbox"
           aria-label="YouTube search results"
-          className="absolute left-3 right-3 top-[46px] z-50 rounded-xl bg-[var(--bg-panel)]/95 backdrop-blur-xl border border-[var(--border-subtle)] shadow-2xl overflow-hidden"
+          className="nocturne-popover-tl absolute left-3 right-3 top-[46px] z-50 rounded-xl bg-[var(--bg-panel)]/95 backdrop-blur-xl border border-[var(--border-subtle)] shadow-2xl overflow-hidden"
         >
           <div className="px-3 py-1.5 border-b border-[var(--border-subtle)] flex items-center justify-between gap-2 bg-[var(--bg-recessed)]/60">
             <span className="text-[10px] font-mono uppercase tracking-wider text-[var(--text-muted)] truncate">

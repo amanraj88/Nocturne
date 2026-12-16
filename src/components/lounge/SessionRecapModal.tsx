@@ -38,15 +38,20 @@ export const SessionRecapModal: React.FC<SessionRecapModalProps> = ({
 }) => {
   const [copied, setCopied] = useState(false);
   const [savedEntry, setSavedEntry] = useState<SavedPlaylistEntry | null>(null);
+  const [savePhase, setSavePhase] = useState<'idle' | 'saving' | 'saved'>('idle');
   const [saveNotice, setSaveNotice] = useState<string | null>(null);
   const [isLaunchingSetlist, setIsLaunchingSetlist] = useState(false);
   const [tilt, setTilt] = useState({ rx: 0, ry: 0, gx: 50, gy: 50 });
   const cardRef = useRef<HTMLDivElement | null>(null);
+  const saveTimersRef = useRef<Array<ReturnType<typeof setTimeout>>>([]);
 
   useEffect(() => {
     if (!isOpen) {
+      saveTimersRef.current.forEach((t) => clearTimeout(t));
+      saveTimersRef.current = [];
       setCopied(false);
       setSavedEntry(null);
+      setSavePhase('idle');
       setSaveNotice(null);
       setIsLaunchingSetlist(false);
       return;
@@ -55,7 +60,11 @@ export const SessionRecapModal: React.FC<SessionRecapModalProps> = ({
       if (e.key === 'Escape') onClose();
     };
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      saveTimersRef.current.forEach((t) => clearTimeout(t));
+      saveTimersRef.current = [];
+    };
   }, [isOpen, onClose]);
 
   if (!isOpen) return null;
@@ -94,18 +103,30 @@ export const SessionRecapModal: React.FC<SessionRecapModalProps> = ({
   };
 
   const handleSaveSetlist = () => {
-    if (savedEntry) return;
+    if (savedEntry || savePhase !== 'idle') return;
     if (!canSave || !onSaveSetlist) {
       setSaveNotice('Sign in to save setlists to your profile.');
       return;
     }
-    const result = onSaveSetlist();
-    if (result) {
-      setSavedEntry(result);
-      setSaveNotice(null);
-    } else {
-      setSaveNotice('Could not save setlist right now.');
-    }
+    saveTimersRef.current.forEach((t) => clearTimeout(t));
+    saveTimersRef.current = [];
+    setSavePhase('saving');
+    const t1 = setTimeout(() => {
+      const result = onSaveSetlist();
+      if (result) {
+        setSavePhase('saved');
+        setSaveNotice(null);
+        const t2 = setTimeout(() => {
+          setSavedEntry(result);
+          setSavePhase('idle');
+        }, 420);
+        saveTimersRef.current.push(t2);
+      } else {
+        setSavePhase('idle');
+        setSaveNotice('Could not save setlist right now.');
+      }
+    }, 180);
+    saveTimersRef.current.push(t1);
   };
 
   const handleLaunchSaved = async () => {
@@ -290,10 +311,25 @@ export const SessionRecapModal: React.FC<SessionRecapModalProps> = ({
                 <button
                   type="button"
                   onClick={handleSaveSetlist}
-                  className="btn-nocturne-primary flex-1 h-10 px-3.5 rounded-xl text-xs font-semibold inline-flex items-center justify-center gap-1.5"
+                  disabled={savePhase !== 'idle'}
+                  className="btn-nocturne-primary flex-1 min-w-[132px] h-10 px-3.5 rounded-xl text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-all duration-200 disabled:opacity-85"
                 >
-                  <BookmarkPlus className="w-3.5 h-3.5" />
-                  <span>Save Setlist</span>
+                  {savePhase === 'saving' ? (
+                    <>
+                      <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
+                      <span>Saving...</span>
+                    </>
+                  ) : savePhase === 'saved' ? (
+                    <>
+                      <Check className="w-3.5 h-3.5 shrink-0" />
+                      <span>Saved ✓</span>
+                    </>
+                  ) : (
+                    <>
+                      <BookmarkPlus className="w-3.5 h-3.5 shrink-0" />
+                      <span>Save Setlist</span>
+                    </>
+                  )}
                 </button>
               )}
               <button

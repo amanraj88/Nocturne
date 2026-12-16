@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/router';
 import { useLounge } from '@/context/LoungeContext';
 import type { MoodAtmosphereId } from '@/lib/moodAtmospheres';
-import { Disc, X, Loader2, Globe, Lock } from 'lucide-react';
+import { Disc, X, Loader2, Globe, Lock, Check } from 'lucide-react';
 
 const MOOD_OPTIONS: Array<{ id: MoodAtmosphereId; activeClass: string }> = [
   {
@@ -40,6 +40,7 @@ export const CreateRoomModal: React.FC = () => {
   const [isPublic, setIsPublic] = useState(true);
   const [starterYoutubeUrl, setStarterYoutubeUrl] = useState('');
   const [creating, setCreating] = useState(false);
+  const [createDone, setCreateDone] = useState(false);
   const [createError, setCreateError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -98,6 +99,9 @@ export const CreateRoomModal: React.FC = () => {
         }
       }
 
+      setCreateDone(true);
+      await new Promise((r) => setTimeout(r, 180));
+      setCreateDone(false);
       setIsCreateRoomOpen(false);
       setTitle('');
       setSelectedMood('Romantic');
@@ -269,13 +273,18 @@ export const CreateRoomModal: React.FC = () => {
             </button>
             <button
               type="submit"
-              disabled={creating || !title.trim()}
-              className="btn-nocturne-primary h-9 px-5 rounded-lg text-xs font-medium inline-flex items-center justify-center gap-1.5 transition-all disabled:opacity-50"
+              disabled={creating || createDone || !title.trim()}
+              className="btn-nocturne-primary min-w-[132px] h-9 px-5 rounded-lg text-xs font-medium inline-flex items-center justify-center gap-1.5 transition-all duration-200 disabled:opacity-50"
             >
-              {creating ? (
+              {createDone ? (
                 <>
-                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                  <span>Creating…</span>
+                  <Check className="w-3.5 h-3.5 shrink-0" />
+                  <span>Saved ✓</span>
+                </>
+              ) : creating ? (
+                <>
+                  <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
+                  <span>Creating...</span>
                 </>
               ) : (
                 <span>Create Room</span>

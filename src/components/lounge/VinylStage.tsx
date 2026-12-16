@@ -40,6 +40,8 @@ import {
   MessageSquare,
   MessageSquareOff,
   RotateCcw,
+  ChevronDown,
+  Check,
 } from 'lucide-react';
 
 const FS_CHAT_OVERLAY_KEY = 'nocturne_fs_chat_overlay_v1';
@@ -145,6 +147,11 @@ export const VinylStage: React.FC<VinylStageProps> = ({
   const [stageReactionBursts, setStageReactionBursts] = useState<Array<{ id: string; emoji: string; offset: number }>>([]);
   const [hoverScrubPercent, setHoverScrubPercent] = useState<number | null>(null);
   const [isStickerMenuOpen, setIsStickerMenuOpen] = useState(false);
+  const [isMoodMenuOpen, setIsMoodMenuOpen] = useState(false);
+  const moodMenuRef = useRef<HTMLDivElement | null>(null);
+  const [partyHeartTick, setPartyHeartTick] = useState(0);
+  const [partyHeartPulsing, setPartyHeartPulsing] = useState(false);
+  const partyHeartTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [vinylScrubDelta, setVinylScrubDelta] = useState<number | null>(null);
   const vinylDiscRef = useRef<HTMLDivElement | null>(null);
   const vinylAngleRef = useRef<number>(0);
@@ -175,8 +182,27 @@ export const VinylStage: React.FC<VinylStageProps> = ({
     return () => {
       rainControllerRef.current?.dispose();
       rainControllerRef.current = null;
+      if (partyHeartTimerRef.current) clearTimeout(partyHeartTimerRef.current);
     };
   }, []);
+
+  useEffect(() => {
+    if (!isMoodMenuOpen) return;
+    const handlePointerDown = (event: MouseEvent) => {
+      if (moodMenuRef.current && !moodMenuRef.current.contains(event.target as Node)) {
+        setIsMoodMenuOpen(false);
+      }
+    };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setIsMoodMenuOpen(false);
+    };
+    document.addEventListener('mousedown', handlePointerDown);
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handlePointerDown);
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [isMoodMenuOpen]);
 
   // Study Pomodoro timer (25:00 Focus / 05:00 Break)
   useEffect(() => {
@@ -213,6 +239,12 @@ export const VinylStage: React.FC<VinylStageProps> = ({
   };
 
   const handlePartyReaction = (emoji: string) => {
+    if (emoji === '❤️') {
+      setPartyHeartTick((t) => t + 1);
+      setPartyHeartPulsing(true);
+      if (partyHeartTimerRef.current) clearTimeout(partyHeartTimerRef.current);
+      partyHeartTimerRef.current = setTimeout(() => setPartyHeartPulsing(false), 440);
+    }
     const burstId = `rx-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
     const offset = Math.floor(Math.random() * 68) - 10;
     setStageReactionBursts((prev) => [...prev.slice(-8), { id: burstId, emoji, offset }]);
@@ -1418,18 +1450,33 @@ export const VinylStage: React.FC<VinylStageProps> = ({
             {/* Party Mood: Quick-React Stage Emoji Bar */}
             {resolvedMood?.id === 'Party' && (
               <div className="inline-flex items-center gap-1 overflow-x-auto no-scrollbar max-w-full bg-[var(--bg-recessed)] border border-[var(--border-subtle)] rounded-full px-2 py-0.5">
-                {EXPRESSIVE_REACTIONS.map(({ emoji, label }) => (
-                  <button
-                    key={emoji}
-                    type="button"
-                    onClick={() => handlePartyReaction(emoji)}
-                    className="w-7 h-7 rounded-full hover:bg-white/10 flex items-center justify-center shrink-0 transition-transform active:scale-125"
-                    title={label}
-                    aria-label={`React ${label}`}
-                  >
-                    <ExpressiveEmoji emoji={emoji} label={label} size={22} />
-                  </button>
-                ))}
+                {EXPRESSIVE_REACTIONS.map(({ emoji, label }) => {
+                  const isHeartReaction = emoji === '❤️';
+                  return (
+                    <button
+                      key={emoji}
+                      type="button"
+                      onClick={() => handlePartyReaction(emoji)}
+                      className="relative w-7 h-7 rounded-full hover:bg-white/10 flex items-center justify-center shrink-0 transition-transform active:scale-110"
+                      title={label}
+                      aria-label={`React ${label}`}
+                    >
+                      {isHeartReaction && partyHeartPulsing && (
+                        <span
+                          key={`ring-${partyHeartTick}`}
+                          aria-hidden="true"
+                          className="animate-liquid-heart-ring pointer-events-none absolute inset-0 rounded-full border border-rose-400/80"
+                        />
+                      )}
+                      <span
+                        key={isHeartReaction ? `heart-${partyHeartTick}` : emoji}
+                        className={isHeartReaction && partyHeartPulsing ? 'animate-liquid-heart inline-flex' : 'inline-flex'}
+                      >
+                        <ExpressiveEmoji emoji={emoji} label={label} size={22} />
+                      </span>
+                    </button>
+                  );
+                })}
               </div>
             )}
 
@@ -1474,25 +1521,61 @@ export const VinylStage: React.FC<VinylStageProps> = ({
               </>
             )}
 
-            {/* Compact Mood Switcher Pill */}
-            <select
-              aria-label="Room mood atmosphere"
-              value={effectiveMoodId || resolvedMood?.id || ''}
-              onChange={(e) => {
-                const val = (e.target.value || null) as MoodAtmosphereId | null;
-                if (onMoodChange) onMoodChange(val);
-                else setLocalMoodOverride(val);
-              }}
-              className="h-7 px-2 rounded-full bg-[var(--bg-recessed)] border border-[var(--border-subtle)] text-[10px] sm:text-[11px] font-mono text-[var(--text-muted)] hover:text-[var(--text-primary)] focus:outline-none focus:border-[#8B5CF6] cursor-pointer"
-              title="Switch room atmosphere"
-            >
-              <option value="">Atmosphere: Auto</option>
-              {VALID_MOOD_IDS.map((m) => (
-                <option key={m} value={m}>
-                  Mood: {m}
-                </option>
-              ))}
-            </select>
+            {/* Compact Mood Switcher Pill + Origin-Aware Top-Right Popover */}
+            <div ref={moodMenuRef} className="relative">
+              <button
+                type="button"
+                aria-label="Room mood atmosphere"
+                aria-expanded={isMoodMenuOpen}
+                aria-haspopup="menu"
+                onClick={() => setIsMoodMenuOpen((open) => !open)}
+                className="h-7 px-2.5 rounded-full bg-[var(--bg-recessed)] border border-[var(--border-subtle)] text-[10px] sm:text-[11px] font-mono text-[var(--text-muted)] hover:text-[var(--text-primary)] inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+                title="Switch room atmosphere"
+              >
+                <span>{effectiveMoodId || resolvedMood?.id ? `Mood: ${effectiveMoodId || resolvedMood?.id}` : 'Atmosphere: Auto'}</span>
+                <ChevronDown className={`w-3 h-3 opacity-70 transition-transform duration-150 ${isMoodMenuOpen ? 'rotate-180' : ''}`} />
+              </button>
+              {isMoodMenuOpen && (
+                <div
+                  role="menu"
+                  aria-label="Mood atmosphere options"
+                  className="nocturne-popover-tr absolute right-0 top-full mt-1.5 w-44 rounded-xl dark:bg-[#13131A]/95 bg-white/95 backdrop-blur-xl border border-black/10 dark:border-white/15 shadow-2xl p-1.5 z-50 space-y-0.5"
+                >
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      if (onMoodChange) onMoodChange(null);
+                      else setLocalMoodOverride(null);
+                      setIsMoodMenuOpen(false);
+                    }}
+                    className="btn-nocturne-ghost w-full px-2.5 py-1.5 rounded-lg text-left text-[11px] font-mono flex items-center justify-between text-[var(--text-primary)]"
+                  >
+                    <span>Atmosphere: Auto</span>
+                    {!(effectiveMoodId || resolvedMood?.id) && <Check className="w-3 h-3 text-[#F43F5E]" />}
+                  </button>
+                  {VALID_MOOD_IDS.map((m) => {
+                    const isSelected = (effectiveMoodId || resolvedMood?.id) === m;
+                    return (
+                      <button
+                        key={m}
+                        type="button"
+                        role="menuitem"
+                        onClick={() => {
+                          if (onMoodChange) onMoodChange(m);
+                          else setLocalMoodOverride(m);
+                          setIsMoodMenuOpen(false);
+                        }}
+                        className="btn-nocturne-ghost w-full px-2.5 py-1.5 rounded-lg text-left text-[11px] font-mono flex items-center justify-between text-[var(--text-primary)]"
+                      >
+                        <span>Mood: {m}</span>
+                        {isSelected && <Check className="w-3 h-3 text-[#F43F5E]" />}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
           </div>
         </div>
       )}
@@ -1870,7 +1953,7 @@ export const VinylStage: React.FC<VinylStageProps> = ({
             <div className="relative grid grid-cols-2 bg-[var(--bg-recessed)] border border-[var(--border-subtle)] p-0.5 rounded-xl text-xs">
               <span
                 aria-hidden="true"
-                className={`nocturne-segment-pill pointer-events-none absolute top-0.5 bottom-0.5 left-0.5 z-0 w-[calc(50%-2px)] rounded-lg transform-gpu transition-transform duration-200 ease-out ${
+                className={`nocturne-segment-pill pointer-events-none absolute top-0.5 bottom-0.5 left-0.5 z-0 w-[calc(50%-2px)] rounded-lg transform-gpu ${
                   viewMode === 'artwork' ? 'translate-x-full' : 'translate-x-0'
                 }`}
               />
@@ -1926,7 +2009,7 @@ export const VinylStage: React.FC<VinylStageProps> = ({
                   <div
                     role="dialog"
                     aria-label="Sleeve Stickers"
-                    className="nocturne-segment-pill absolute bottom-full right-0 mb-2 w-44 rounded-xl backdrop-blur-xl p-1.5 z-50 shadow-2xl space-y-1 bg-[var(--bg-panel)]"
+                    className="nocturne-segment-pill nocturne-popover-br absolute bottom-full right-0 mb-2 w-44 rounded-xl backdrop-blur-xl p-1.5 z-50 shadow-2xl space-y-1 bg-[var(--bg-panel)]"
                   >
                     {(
                       [
@@ -1982,14 +2065,20 @@ export const VinylStage: React.FC<VinylStageProps> = ({
                 }}
                 aria-pressed={isCurrentTrackLiked}
                 aria-label={isCurrentTrackLiked ? 'Remove from Liked Songs' : 'Save to Liked Songs'}
-                className={`w-9 h-9 sm:w-8 sm:h-8 rounded-lg border border-[var(--border-subtle)] flex items-center justify-center active:scale-90 transition-all ${
+                className={`relative w-9 h-9 sm:w-8 sm:h-8 rounded-lg border border-[var(--border-subtle)] flex items-center justify-center active:scale-90 transition-all ${
                   isCurrentTrackLiked
                     ? 'bg-rose-500/15 border-rose-500/35 text-[#E11D48]'
                     : 'bg-[var(--bg-recessed)] text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-white hover:border-rose-500/30'
                 }`}
                 title={isCurrentTrackLiked ? 'Remove from Liked Songs' : 'Save to Liked Songs'}
               >
-                <Heart className={`w-4 h-4 ${isCurrentTrackLiked ? 'text-[#E11D48] fill-[#E11D48]' : ''}`} />
+                {likeBurst && (
+                  <span
+                    aria-hidden="true"
+                    className="animate-liquid-heart-ring pointer-events-none absolute inset-0 rounded-lg border border-rose-400/80"
+                  />
+                )}
+                <Heart className={`w-4 h-4 ${isCurrentTrackLiked ? 'text-[#E11D48] fill-[#E11D48]' : ''} ${likeBurst ? 'animate-liquid-heart' : ''}`} />
               </button>
             )}
 
