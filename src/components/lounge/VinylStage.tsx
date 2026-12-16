@@ -1539,7 +1539,7 @@ export const VinylStage: React.FC<VinylStageProps> = ({
                 <div
                   role="menu"
                   aria-label="Mood atmosphere options"
-                  className="nocturne-popover-tr absolute right-0 top-full mt-1.5 w-44 rounded-xl dark:bg-[#13131A]/95 bg-white/95 backdrop-blur-xl border border-black/10 dark:border-white/15 shadow-2xl p-1.5 z-50 space-y-0.5"
+                  className="nocturne-popover-tr absolute right-0 top-full mt-1.5 w-44 max-w-[calc(100vw-1.5rem)] rounded-xl dark:bg-[#13131A]/95 bg-white/95 backdrop-blur-xl border border-black/10 dark:border-white/15 shadow-2xl p-1.5 z-50 space-y-0.5"
                 >
                   <button
                     type="button"
@@ -1586,9 +1586,7 @@ export const VinylStage: React.FC<VinylStageProps> = ({
       <div className={`flex-1 min-h-0 w-full flex items-center justify-center relative isolate overflow-hidden select-none ${
         isFullscreen
           ? 'p-0'
-          : isVideoVisible
-          ? 'px-4 py-2 max-lg:flex-none max-lg:h-[220px] sm:max-lg:h-[260px]'
-          : 'p-4 max-lg:flex-none max-lg:h-[220px] sm:max-lg:h-[260px]'
+          : 'px-4 py-3 max-lg:flex-none max-lg:h-[220px] sm:max-lg:h-[260px]'
       }`}>
         {/* Modern Thumbnail Ambient Aura (GPU-composited + theme-aware scrim) */}
         {!isFullscreen && (
@@ -1934,7 +1932,7 @@ export const VinylStage: React.FC<VinylStageProps> = ({
         }`}
       >
         {/* Tier 1 (44px): Track Identity & Mode Switcher */}
-        <div className="h-10 flex items-center justify-between gap-2 sm:gap-3">
+        <div className="min-h-[40px] h-10 flex items-center justify-between gap-2 sm:gap-3">
           <div className="min-w-0 flex-1 overflow-hidden pr-1 sm:pr-2">
             <h2 className={`font-syne text-[14px] sm:text-[18px] font-bold tracking-[-0.02em] leading-tight truncate min-w-0 flex-1 ${
               isFullscreen ? 'text-white' : 'text-[var(--text-primary)]'
@@ -1949,8 +1947,8 @@ export const VinylStage: React.FC<VinylStageProps> = ({
           </div>
 
           <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
-            {/* Contextual Segmented Control [ 🎬 Video | 🖼 Cover / Artwork ] with theme-safe sliding pill */}
-            <div className="relative grid grid-cols-2 bg-[var(--bg-recessed)] border border-[var(--border-subtle)] p-0.5 rounded-xl text-xs">
+            {/* Contextual Segmented Control [ 🎬 Video | 🖼 Cover / Artwork ] with locked equal-width cells */}
+            <div className="relative grid grid-cols-2 bg-[var(--bg-recessed)] border border-[var(--border-subtle)] p-0.5 rounded-xl text-xs shrink-0">
               <span
                 aria-hidden="true"
                 className={`nocturne-segment-pill pointer-events-none absolute top-0.5 bottom-0.5 left-0.5 z-0 w-[calc(50%-2px)] rounded-lg transform-gpu ${
@@ -1960,12 +1958,13 @@ export const VinylStage: React.FC<VinylStageProps> = ({
               <button
                 type="button"
                 onClick={() => {
+                  setIsStickerMenuOpen(false);
                   setViewMode('video');
                 }}
-                className={`relative z-10 px-2.5 py-1 rounded-lg font-medium flex items-center justify-center gap-1.5 transition-colors duration-150 active:scale-[0.97] min-h-[36px] sm:min-h-0 ${
+                className={`relative z-10 w-[68px] sm:w-[90px] py-1 rounded-lg font-medium flex items-center justify-center gap-1 sm:gap-1.5 transition-colors duration-150 active:scale-[0.97] min-h-[36px] sm:min-h-[32px] shrink-0 ${
                   viewMode === 'video'
                     ? 'nocturne-segment-tab-active'
-                    : 'btn-nocturne-ghost text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                    : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
                 }`}
                 title="Video View"
               >
@@ -1977,10 +1976,10 @@ export const VinylStage: React.FC<VinylStageProps> = ({
                 onClick={() => {
                   setViewMode('artwork');
                 }}
-                className={`relative z-10 px-2.5 py-1 rounded-lg font-medium flex items-center justify-center gap-1.5 transition-colors duration-150 active:scale-[0.97] min-h-[36px] sm:min-h-0 ${
+                className={`relative z-10 w-[68px] sm:w-[90px] py-1 rounded-lg font-medium flex items-center justify-center gap-1 sm:gap-1.5 transition-colors duration-150 active:scale-[0.97] min-h-[36px] sm:min-h-[32px] shrink-0 ${
                   viewMode === 'artwork'
                     ? 'nocturne-segment-tab-active'
-                    : 'btn-nocturne-ghost text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                    : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
                 }`}
                 title="Cover View"
               >
@@ -1990,26 +1989,35 @@ export const VinylStage: React.FC<VinylStageProps> = ({
               </button>
             </div>
 
-            {/* Collectible Vinyl Sleeve Stamp Trigger (Artwork mode only) */}
-            {!isFullscreen && viewMode === 'artwork' && (
-              <div className="relative">
+            {/* Collectible Vinyl Sleeve Stamp Trigger (Reserved slot so Video | Artwork toggle never shifts) */}
+            {!isFullscreen && (
+              <div
+                aria-hidden={viewMode !== 'artwork'}
+                className={`relative shrink-0 min-h-[38px] min-w-[38px] w-[38px] h-[38px] sm:min-h-0 sm:min-w-0 sm:w-8 sm:h-8 transition-opacity duration-150 ${
+                  viewMode === 'artwork'
+                    ? 'opacity-100 pointer-events-auto'
+                    : 'opacity-0 pointer-events-none'
+                }`}
+              >
                 <button
                   type="button"
+                  disabled={viewMode !== 'artwork'}
+                  tabIndex={viewMode === 'artwork' ? 0 : -1}
                   onClick={() => {
-                    setIsStickerMenuOpen((o) => !o);
+                    if (viewMode === 'artwork') setIsStickerMenuOpen((o) => !o);
                   }}
-                  aria-expanded={isStickerMenuOpen}
+                  aria-expanded={viewMode === 'artwork' ? isStickerMenuOpen : false}
                   aria-label="Stamp artwork sleeve"
                   title="Stamp sleeve sticker"
                   className="btn-nocturne-ghost min-h-[38px] min-w-[38px] w-[38px] h-[38px] sm:min-h-0 sm:min-w-0 sm:w-8 sm:h-8 rounded-lg flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-primary)] border border-[var(--border-subtle)]"
                 >
                   <Sticker className="w-4 h-4" />
                 </button>
-                {isStickerMenuOpen && (
+                {viewMode === 'artwork' && isStickerMenuOpen && (
                   <div
                     role="dialog"
                     aria-label="Sleeve Stickers"
-                    className="nocturne-segment-pill nocturne-popover-br absolute bottom-full right-0 mb-2 w-44 rounded-xl backdrop-blur-xl p-1.5 z-50 shadow-2xl space-y-1 bg-[var(--bg-panel)]"
+                    className="nocturne-segment-pill nocturne-popover-br absolute bottom-full right-0 mb-2 w-44 max-w-[calc(100vw-1.5rem)] rounded-xl backdrop-blur-xl p-1.5 z-50 shadow-2xl space-y-1 bg-[var(--bg-panel)]"
                   >
                     {(
                       [

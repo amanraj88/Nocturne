@@ -1497,3 +1497,35 @@ test('CIRCULAR THEME REVEAL, SMART URL/CODE BADGES, MOBILE SWIPE-TO-REMOVE, & EM
   assert.match(css, /@media \(prefers-reduced-motion:\s*reduce\)[\s\S]*\.nocturne-empty-rise/);
   assert.match(queueDock, /nocturne-empty-rise/);
 });
+
+test('SEGMENTED PILL SYMMETRY, RESERVED STICKER SLOT, & ZERO LAYOUT JITTER', () => {
+  const header = readFileSync('src/components/layout/Header.tsx', 'utf8');
+  const vinylStage = readFileSync('src/components/lounge/VinylStage.tsx', 'utf8');
+  const roomPage = readFileSync('src/pages/room/[id].tsx', 'utf8');
+  const shareModal = readFileSync('src/components/lounge/SharePassModal.tsx', 'utf8');
+  const recapModal = readFileSync('src/components/lounge/SessionRecapModal.tsx', 'utf8');
+
+  // 1. Equal-width Home | Rooms segments in Header.tsx
+  const navBlock = header.slice(
+    header.indexOf('aria-label="Main Navigation"'),
+    header.indexOf('</nav>')
+  );
+  const equalHomeRooms = navBlock.match(/w-\[76px\]/g) || [];
+  assert.equal(equalHomeRooms.length, 2, 'Home and Rooms must share equal fixed w-[76px] width');
+
+  // 2. Equal-width Video | Artwork segments + reserved non-shifting Sticker slot + Tier 1 lock + 44px transport bar
+  const modeToggleMatches = vinylStage.match(/w-\[68px\] sm:w-\[90px\]/g) || [];
+  assert.equal(modeToggleMatches.length, 2, 'Video and Artwork segments must share equal fixed widths');
+  assert.match(vinylStage, /min-h-\[40px\] h-10 flex items-center justify-between/);
+  assert.match(vinylStage, /aria-hidden=\{viewMode !== 'artwork'\}/);
+  assert.match(vinylStage, /h-\[44px\]/);
+
+  // 3. No btn-nocturne-ghost border jitter inside segmented tab controls & locked Copy button widths
+  assert.doesNotMatch(
+    roomPage.slice(roomPage.indexOf("setMobileTab('queue')"), roomPage.indexOf("setMobileTab('people')") + 350),
+    /btn-nocturne-ghost/
+  );
+  assert.match(header, /min-w-\[78px\]/);
+  assert.match(shareModal, /min-w-\[112px\]/);
+  assert.match(recapModal, /min-w-\[124px\]/);
+});

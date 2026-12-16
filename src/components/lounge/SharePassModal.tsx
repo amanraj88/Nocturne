@@ -184,7 +184,7 @@ export const SharePassModal: React.FC<SharePassModalProps> = ({
               <button
                 type="button"
                 onClick={() => void handleCopyCode()}
-                className="btn-nocturne-glass h-8 px-3 rounded-lg text-xs font-medium inline-flex items-center gap-1.5 shrink-0"
+                className="btn-nocturne-glass min-w-[112px] h-8 px-3 rounded-lg text-xs font-medium inline-flex items-center justify-center gap-1.5 shrink-0"
               >
                 <span key={codeCopied ? 'share-code-ok' : 'share-code-copy'} className="nocturne-icon-swap">
                   {codeCopied ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}

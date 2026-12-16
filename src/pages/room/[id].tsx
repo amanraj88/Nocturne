@@ -1414,7 +1414,7 @@ export default function RoomPage() {
                         className={`relative z-10 h-8 rounded-lg text-xs font-medium flex items-center justify-center gap-1.5 transition-colors duration-150 active:scale-[0.97] [-webkit-tap-highlight-color:transparent] select-none outline-none focus:outline-none focus-visible:outline-none ${
                           mobileTab === 'queue'
                             ? 'nocturne-segment-tab-active'
-                            : 'btn-nocturne-ghost text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                            : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
                         }`}
                       >
                         <ListMusic className="w-3.5 h-3.5 text-[#FB7185] shrink-0" />
@@ -1426,7 +1426,7 @@ export default function RoomPage() {
                         className={`relative z-10 h-8 rounded-lg text-xs font-medium flex items-center justify-center gap-1.5 transition-colors duration-150 active:scale-[0.97] [-webkit-tap-highlight-color:transparent] select-none outline-none focus:outline-none focus-visible:outline-none ${
                           mobileTab === 'chat'
                             ? 'nocturne-segment-tab-active'
-                            : 'btn-nocturne-ghost text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                            : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
                         }`}
                       >
                         <MessageSquare className="w-3.5 h-3.5 text-[#8B5CF6] shrink-0" />
@@ -1444,7 +1444,7 @@ export default function RoomPage() {
                         className={`relative z-10 h-8 rounded-lg text-xs font-medium flex items-center justify-center gap-1.5 transition-colors duration-150 active:scale-[0.97] [-webkit-tap-highlight-color:transparent] select-none outline-none focus:outline-none focus-visible:outline-none ${
                           mobileTab === 'people'
                             ? 'nocturne-segment-tab-active'
-                            : 'btn-nocturne-ghost text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                            : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
                         }`}
                       >
                         <Users className="w-3.5 h-3.5 text-emerald-400 shrink-0" />

@@ -339,7 +339,7 @@ export const SessionRecapModal: React.FC<SessionRecapModalProps> = ({
                 type="button"
                 onClick={() => void handleCopySetlist()}
                 disabled={tracks.length === 0}
-                className="btn-nocturne-glass flex-1 h-10 px-3.5 rounded-xl text-xs font-medium inline-flex items-center justify-center gap-1.5 disabled:opacity-45"
+                className="btn-nocturne-glass flex-1 min-w-[124px] h-10 px-3.5 rounded-xl text-xs font-medium inline-flex items-center justify-center gap-1.5 disabled:opacity-45"
               >
                 <span key={copied ? 'recap-copied' : 'recap-copy'} className="nocturne-icon-swap">
                   {copied ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
@@ -349,7 +349,7 @@ export const SessionRecapModal: React.FC<SessionRecapModalProps> = ({
               <button
                 type="button"
                 onClick={onDone}
-                className="btn-nocturne-glass h-10 px-4 rounded-xl text-xs font-medium inline-flex items-center justify-center gap-1.5 shrink-0"
+                className="btn-nocturne-glass min-w-[84px] h-10 px-4 rounded-xl text-xs font-medium inline-flex items-center justify-center gap-1.5 shrink-0"
               >
                 <span>{doneLabel}</span>
                 <ArrowRight className="w-3.5 h-3.5" />
