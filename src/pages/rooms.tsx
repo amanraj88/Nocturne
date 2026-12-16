@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import Head from 'next/head';
 import { useRouter } from 'next/router';
 import { useLounge } from '@/context/LoungeContext';
@@ -6,7 +6,7 @@ import { Room } from '@/types';
 import { STARTER_TAPES, StarterTape, TapeMood } from '@/data/starterTapes';
 import { VinylSlipcover } from '@/components/ui/VinylSlipcover';
 import { formatRoomTitle } from '@/lib/utils';
-import { Search, RefreshCw, AlertCircle, Bookmark, Plus, Link as LinkIcon, Check, Trash2, Loader2, Disc } from 'lucide-react';
+import { Search, RefreshCw, AlertCircle, Bookmark, Plus, Link as LinkIcon, Check, Trash2, Loader2, Disc, X } from 'lucide-react';
 import { Footer } from '@/components/layout/Footer';
 import { RoomDirectoryCard } from '@/components/rooms/RoomDirectoryCard';
 import { NocturneCoverFallback } from '@/components/rooms/NocturneCoverFallback';
@@ -73,6 +73,17 @@ export default function RoomsPage() {
   const [launchingPlaylistId, setLaunchingPlaylistId] = useState<string | null>(null);
   const [launchError, setLaunchError] = useState<string | null>(null);
   const [copiedSlug, setCopiedSlug] = useState<string | null>(null);
+  const [isMobileSearchOpen, setIsMobileSearchOpen] = useState(false);
+  const mobileSearchInputRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    if (isMobileSearchOpen) {
+      const timer = setTimeout(() => {
+        mobileSearchInputRef.current?.focus();
+      }, 40);
+      return () => clearTimeout(timer);
+    }
+  }, [isMobileSearchOpen]);
 
   const handleCopySavedRoomLink = async (slug: string) => {
     if (typeof window === 'undefined') return;
@@ -334,12 +345,12 @@ export default function RoomsPage() {
                 </button>
               </div>
 
-              {/* Row 1: Ownership Tabs (Desktop md+ only; mobile uses bottom dock) + Search Input */}
-              <div className="mt-4 md:mt-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 w-full max-w-full min-w-0">
+              {/* Row 1: Ownership Tabs + Search Input (Desktop md+ unchanged) */}
+              <div className="hidden md:flex mt-5 items-center justify-between gap-3 w-full max-w-full min-w-0">
                 <div
                   role="tablist"
                   aria-label="Room directory views"
-                  className="hidden md:inline-flex items-center p-1 rounded-xl bg-[var(--bg-recessed)] border border-[#E7E3ED] dark:border-white/10 self-start shrink-0"
+                  className="inline-flex items-center p-1 rounded-xl bg-[var(--bg-recessed)] border border-[#E7E3ED] dark:border-white/10 self-start shrink-0"
                 >
                   <button
                     type="button"
@@ -372,7 +383,7 @@ export default function RoomsPage() {
                   </button>
                 </div>
 
-                <div className="relative w-full sm:w-80 shrink-0">
+                <div className="relative w-80 shrink-0">
                   <Search className="w-4 h-4 text-[var(--text-muted)] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                   <input
                     type="text"
@@ -394,8 +405,75 @@ export default function RoomsPage() {
                 </div>
               </div>
 
-              {/* Row 2: Mood/Vibe Filter Chips (single-line horizontal scroll on mobile) */}
-              <div className="mt-3 flex flex-nowrap items-center gap-2 -mx-4 px-4 w-[calc(100%+2rem)] md:mx-0 md:px-0 md:w-full max-w-none md:max-w-full min-w-0 overflow-x-auto overscroll-x-contain pb-1 pr-6 no-scrollbar touch-pan-x">
+              {/* Mobile-Only (< md): Expanding Search Pill + Horizontal Mood Chips */}
+              <div className="md:hidden mt-3 flex items-center gap-2 w-full min-w-0">
+                <div
+                  className={`transition-all duration-[220ms] ease-out shrink-0 ${
+                    isMobileSearchOpen || searchQuery ? 'w-full flex-1' : 'w-9'
+                  }`}
+                >
+                  {isMobileSearchOpen || searchQuery ? (
+                    <div className="w-full h-9 flex items-center gap-2 pl-3 pr-1.5 bg-white dark:bg-white/[0.04] border border-[#E7E3ED] dark:border-white/10 rounded-full focus-within:border-[#F43F5E]/55 focus-within:ring-2 focus-within:ring-[#F43F5E]/20 transition-all duration-[220ms] ease-out">
+                      <Search className="w-4 h-4 text-[var(--text-muted)] shrink-0 pointer-events-none" />
+                      <input
+                        ref={mobileSearchInputRef}
+                        type="text"
+                        value={searchQuery}
+                        onChange={(e) => setSearchQuery(e.target.value)}
+                        placeholder="Search rooms, artists, or vibes..."
+                        aria-label="Search rooms mobile"
+                        className="flex-1 min-w-0 bg-transparent border-0 shadow-none ring-0 outline-none focus:outline-none focus:ring-0 focus:border-0 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] p-0"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSearchQuery('');
+                          setIsMobileSearchOpen(false);
+                        }}
+                        className="w-6 h-6 rounded-full inline-flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-primary)] shrink-0"
+                        aria-label="Collapse search"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setIsMobileSearchOpen(true)}
+                      className="btn-nocturne-glass h-9 w-9 rounded-full inline-flex items-center justify-center shrink-0"
+                      aria-label="Open room search"
+                      title="Search rooms"
+                    >
+                      <Search className="w-4 h-4" />
+                    </button>
+                  )}
+                </div>
+
+                {!(isMobileSearchOpen || searchQuery) && (
+                  <div className="flex-1 flex flex-nowrap items-center gap-2 min-w-0 overflow-x-auto overscroll-x-contain pb-0.5 pr-4 no-scrollbar touch-pan-x">
+                    {MOOD_FILTERS.map((mood) => {
+                      const isActive = activeMood === mood;
+                      return (
+                        <button
+                          key={mood}
+                          type="button"
+                          onClick={() => setActiveMood(mood)}
+                          className={`px-3.5 py-1.5 rounded-full text-xs font-medium whitespace-nowrap shrink-0 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F43F5E]/60 ${
+                            isActive
+                              ? 'bg-zinc-900 text-white dark:bg-white dark:text-zinc-900 border border-transparent font-semibold'
+                              : 'bg-transparent border border-zinc-200 dark:border-white/10 text-zinc-600 dark:text-zinc-300 hover:text-[var(--text-primary)] hover:bg-black/[0.04] dark:hover:bg-white/[0.06]'
+                          }`}
+                        >
+                          {mood}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+
+              {/* Desktop Row 2: Mood/Vibe Filter Chips */}
+              <div className="hidden md:flex mt-3 flex-nowrap items-center gap-2 w-full max-w-full min-w-0 overflow-x-auto pb-1 no-scrollbar">
                 {MOOD_FILTERS.map((mood) => {
                   const isActive = activeMood === mood;
                   return (

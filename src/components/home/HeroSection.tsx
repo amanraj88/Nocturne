@@ -54,6 +54,26 @@ export const HeroSection: React.FC = () => {
   const [joinInput, setJoinInput] = useState('');
   const [isLaunching, setIsLaunching] = useState(false);
   const [launchError, setLaunchError] = useState<string | null>(null);
+  const [startRoomPull, setStartRoomPull] = useState({ x: 0, y: 0 });
+  const [tuneInPull, setTuneInPull] = useState({ x: 0, y: 0 });
+
+  const supportsFinePointerHover = () =>
+    typeof window !== 'undefined' &&
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(hover: hover) and (pointer: fine)').matches &&
+    !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  const computeMagneticPull = (e: React.PointerEvent<HTMLElement>) => {
+    if (e.pointerType !== 'mouse' || !supportsFinePointerHover()) {
+      return { x: 0, y: 0 };
+    }
+    const rect = e.currentTarget.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return { x: 0, y: 0 };
+    const relX = (e.clientX - rect.left) / rect.width - 0.5;
+    const relY = (e.clientY - rect.top) / rect.height - 0.5;
+    const clamp = (val: number) => Math.max(-3.5, Math.min(3.5, Number(val.toFixed(2))));
+    return { x: clamp(relX * 7), y: clamp(relY * 7) };
+  };
 
   useEffect(() => {
     setIsMounted(true);
@@ -111,10 +131,19 @@ export const HeroSection: React.FC = () => {
 
           {/* Action Row: Stack full-width on mobile (< sm), inline on desktop */}
           <div className="mt-4 md:mt-6 flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 sm:gap-3">
-            {/* Primary Rose-Glass Button */}
+            {/* Primary Rose-Glass Button (Desktop-only fine-pointer magnetism) */}
             <button
               type="button"
               onClick={() => setIsCreateRoomOpen(true)}
+              onPointerMove={(e) => setStartRoomPull(computeMagneticPull(e))}
+              onPointerLeave={() => setStartRoomPull({ x: 0, y: 0 })}
+              onPointerCancel={() => setStartRoomPull({ x: 0, y: 0 })}
+              onPointerDown={() => setStartRoomPull({ x: 0, y: 0 })}
+              style={
+                startRoomPull.x !== 0 || startRoomPull.y !== 0
+                  ? { transform: `translate3d(${startRoomPull.x}px, ${startRoomPull.y}px, 0)` }
+                  : undefined
+              }
               className="btn-nocturne-primary min-h-[48px] md:min-h-0 md:h-11 px-6 w-full sm:w-auto rounded-xl font-semibold text-sm inline-flex items-center justify-center shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F43F5E]/60"
             >
               <span aria-hidden="true" className="btn-nocturne-sheen" />
@@ -334,6 +363,15 @@ export const HeroSection: React.FC = () => {
 
                   <Link
                     href={`/room/${room.slug}`}
+                    onPointerMove={(e) => setTuneInPull(computeMagneticPull(e))}
+                    onPointerLeave={() => setTuneInPull({ x: 0, y: 0 })}
+                    onPointerCancel={() => setTuneInPull({ x: 0, y: 0 })}
+                    onPointerDown={() => setTuneInPull({ x: 0, y: 0 })}
+                    style={
+                      tuneInPull.x !== 0 || tuneInPull.y !== 0
+                        ? { transform: `translate3d(${tuneInPull.x}px, ${tuneInPull.y}px, 0)` }
+                        : undefined
+                    }
                     className={`${
                       currentRoom?.id && (currentRoom.id === room.id || currentRoom.slug === room.slug)
                         ? 'btn-nocturne-glass border-emerald-500/40'
@@ -398,6 +436,15 @@ export const HeroSection: React.FC = () => {
                   type="button"
                   onClick={handleLaunchTape}
                   disabled={isLaunching}
+                  onPointerMove={(e) => setTuneInPull(computeMagneticPull(e))}
+                  onPointerLeave={() => setTuneInPull({ x: 0, y: 0 })}
+                  onPointerCancel={() => setTuneInPull({ x: 0, y: 0 })}
+                  onPointerDown={() => setTuneInPull({ x: 0, y: 0 })}
+                  style={
+                    tuneInPull.x !== 0 || tuneInPull.y !== 0
+                      ? { transform: `translate3d(${tuneInPull.x}px, ${tuneInPull.y}px, 0)` }
+                      : undefined
+                  }
                   className="btn-nocturne-primary w-full h-10 rounded-xl font-medium text-xs sm:text-sm flex items-center justify-center gap-2 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F43F5E]/60"
                 >
                   <span aria-hidden="true" className="btn-nocturne-sheen" />

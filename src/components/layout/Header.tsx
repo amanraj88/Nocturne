@@ -134,15 +134,23 @@ export const Header: React.FC = () => {
           {/* Clean Pill Navigation [ Home | Rooms ] (hidden on mobile; handled by MobileBottomNav) */}
           <nav
             aria-label="Main Navigation"
-            className="hidden md:flex items-center gap-2 shrink-0"
+            className="relative hidden md:inline-grid grid-cols-2 items-center p-1 rounded-xl bg-[var(--bg-recessed)] border border-[var(--border-subtle)] shrink-0"
           >
+            {(isHomeActive || isRoomsActive) && (
+              <span
+                aria-hidden="true"
+                className={`nocturne-segment-pill pointer-events-none absolute top-1 bottom-1 left-1 z-0 w-[calc(50%-4px)] rounded-lg transform-gpu ${
+                  isRoomsActive ? 'translate-x-full' : 'translate-x-0'
+                }`}
+              />
+            )}
             <Link
               href="/"
               aria-current={isHomeActive ? 'page' : undefined}
-              className={`px-1.5 sm:px-3.5 py-1 text-[11px] sm:text-xs md:text-[13px] font-medium font-inter rounded-lg transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F43F5E]/60 ${
+              className={`relative z-10 px-3.5 py-1 text-center text-[13px] font-medium font-inter rounded-lg transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F43F5E]/60 ${
                 isHomeActive
-                  ? 'bg-black/[0.06] dark:bg-white/[0.08] text-[var(--text-primary)] font-semibold'
-                  : 'text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-black/[0.03] dark:hover:bg-white/[0.04]'
+                  ? 'nocturne-segment-tab-active'
+                  : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
               }`}
             >
               Home
@@ -150,10 +158,10 @@ export const Header: React.FC = () => {
             <Link
               href="/rooms"
               aria-current={isRoomsActive ? 'page' : undefined}
-              className={`px-1.5 sm:px-3.5 py-1 text-[11px] sm:text-xs md:text-[13px] font-medium font-inter rounded-lg transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F43F5E]/60 ${
+              className={`relative z-10 px-3.5 py-1 text-center text-[13px] font-medium font-inter rounded-lg transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F43F5E]/60 ${
                 isRoomsActive
-                  ? 'bg-black/[0.06] dark:bg-white/[0.08] text-[var(--text-primary)] font-semibold'
-                  : 'text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-black/[0.03] dark:hover:bg-white/[0.04]'
+                  ? 'nocturne-segment-tab-active'
+                  : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
               }`}
             >
               Rooms
@@ -192,7 +200,7 @@ export const Header: React.FC = () => {
               <div
                 role="dialog"
                 aria-label="Listener Pass"
-                className="fixed inset-x-3 top-16 sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-2 sm:w-80 rounded-xl bg-[var(--bg-panel)]/95 backdrop-blur-xl border border-[var(--border-subtle)] shadow-2xl p-4 z-50 space-y-4 animate-in fade-in slide-in-from-top-2 duration-150"
+                className="nocturne-popover-tr fixed inset-x-3 top-16 sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-2 sm:w-80 rounded-xl bg-[var(--bg-panel)]/95 backdrop-blur-xl border border-[var(--border-subtle)] shadow-2xl p-4 z-50 space-y-4"
               >
                 <div className="flex items-center justify-between pb-2 border-b border-[var(--border-subtle)]">
                   <div className="flex items-center gap-2">

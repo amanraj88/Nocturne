@@ -520,6 +520,11 @@ html.light .bg-\[\#FBBF24\]\/10,
   background: rgba(255, 255, 255, 0.14);
   border: 1px solid rgba(255, 255, 255, 0.18);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  transition: transform 260ms cubic-bezier(0.34, 1.35, 0.64, 1), width 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.nocturne-switch-thumb {
+  transition: transform 260ms cubic-bezier(0.34, 1.35, 0.64, 1), width 240ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .nocturne-segment-tab-active {
@@ -849,12 +854,83 @@ html.light .btn-nocturne-ghost:hover:not(:disabled),
   .nocturne-beat-pulse,
   .nocturne-typing-dot,
   .nocturne-rain-streaks,
-  .nocturne-card-enter {
+  .nocturne-card-enter,
+  .nocturne-popover-tr,
+  .nocturne-popover-tl,
+  .nocturne-popover-br,
+  .animate-liquid-heart,
+  .animate-liquid-heart-ring {
     animation: none !important;
   }
   .nocturne-eq-bar.is-playing {
     transform: scaleY(0.75);
   }
+}
+
+/* ================================================================
+   Origin-Aware Popovers & Liquid Heart Reaction Burst
+   ================================================================ */
+@keyframes nocturnePopoverIn {
+  from {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.nocturne-popover-tr {
+  transform-origin: top right;
+  animation: nocturnePopoverIn 160ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.nocturne-popover-tl {
+  transform-origin: top left;
+  animation: nocturnePopoverIn 160ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.nocturne-popover-br {
+  transform-origin: bottom right;
+  animation: nocturnePopoverIn 160ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes liquidHeart {
+  0% {
+    transform: scale(1);
+  }
+  24% {
+    transform: scale(0.76, 0.84);
+  }
+  55% {
+    transform: scale(1.28, 1.18);
+  }
+  80% {
+    transform: scale(0.94, 1.02);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.animate-liquid-heart {
+  animation: liquidHeart 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes liquidHeartRing {
+  0% {
+    opacity: 0.78;
+    transform: scale(0.65);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.85);
+  }
+}
+
+.animate-liquid-heart-ring {
+  animation: liquidHeartRing 360ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
 /* ================================================================

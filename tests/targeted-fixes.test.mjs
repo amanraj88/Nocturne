@@ -527,7 +527,7 @@ test('1-CLICK PAUSE, QUEUE REORDER/CLEAR, FINISHED OVERLAY & PRESENCE CHAT PILLS
   assert.match(actionRoute, /case 'QUEUE_CLEAR_UPCOMING':/);
   assert.match(queueDock, /aria-label="Shuffle upcoming queue"/);
   assert.match(queueDock, /aria-label="Clear upcoming queue"/);
-  assert.match(queueDock, /Clear\?/);
+  assert.match(queueDock, /Hold\.\.\./);
   assert.match(queueDock, /Play Next/);
   assert.match(queueDock, /Move Up/);
   assert.match(queueDock, /Move Down/);
@@ -1317,4 +1317,66 @@ test('SESSION RECEIPT & MOBILE MEDIA SESSION + WAKE RESYNC', () => {
   assert.match(lounge, /seekforward/);
   assert.match(vinylStage, /window\.addEventListener\('online', handleVisibilityChange\)/);
   assert.match(vinylStage, /Math\.abs\(livePlayerTime - targetSec\) > 1\.8/);
+});
+
+test('DEVICE-AWARE MICRO-TRANSITIONS: toggle squash, hold-to-clear, desktop magnetism, mobile search expand, save morphs, popovers, & liquid heart', () => {
+  const css = readFileSync('src/styles/globals.css', 'utf8');
+  const header = readFileSync('src/components/layout/Header.tsx', 'utf8');
+  const hero = readFileSync('src/components/home/HeroSection.tsx', 'utf8');
+  const roomsPage = readFileSync('src/pages/rooms.tsx', 'utf8');
+  const queueDock = readFileSync('src/components/lounge/QueueDock.tsx', 'utf8');
+  const recapModal = readFileSync('src/components/lounge/SessionRecapModal.tsx', 'utf8');
+  const createModal = readFileSync('src/components/lounge/CreateRoomModal.tsx', 'utf8');
+  const vinylStage = readFileSync('src/components/lounge/VinylStage.tsx', 'utf8');
+  const roomPage = readFileSync('src/pages/room/[id].tsx', 'utf8');
+
+  // 1. Toggle squash & Header nav pill glide
+  assert.match(css, /cubic-bezier\(0\.34,\s*1\.35,\s*0\.64,\s*1\)/);
+  assert.match(css, /\.nocturne-switch-thumb/);
+  assert.match(header, /nocturne-segment-pill/);
+  assert.match(roomPage, /nocturne-switch-thumb/);
+
+  // 2. Hold-to-confirm for Clear Queue (850ms)
+  assert.match(queueDock, /startClearHold/);
+  assert.match(queueDock, /cancelClearHold/);
+  assert.match(queueDock, /850/);
+  assert.match(queueDock, /duration-\[850ms\]/);
+  assert.match(queueDock, /Hold\.\.\./);
+  assert.doesNotMatch(queueDock, /Clear\?/);
+
+  // 3. Desktop-only magnetic hero buttons
+  assert.match(hero, /\(hover:\s*hover\) and \(pointer:\s*fine\)/);
+  assert.match(hero, /translate3d\(/);
+  assert.match(hero, /computeMagneticPull/);
+
+  // 4. Mobile-only expanding search pill on /rooms
+  assert.match(roomsPage, /isMobileSearchOpen/);
+  assert.match(roomsPage, /aria-label="Open room search"/);
+  assert.match(roomsPage, /aria-label="Collapse search"/);
+
+  // 5. Button-to-progress morphs
+  assert.match(queueDock, /Saved ✓/);
+  assert.match(recapModal, /Saving\.\.\./);
+  assert.match(recapModal, /Saved ✓/);
+  assert.match(createModal, /Creating\.\.\./);
+  assert.match(createModal, /Saved ✓/);
+
+  // 6. Origin-aware popovers
+  assert.match(css, /\.nocturne-popover-tr/);
+  assert.match(css, /\.nocturne-popover-tl/);
+  assert.match(css, /\.nocturne-popover-br/);
+  assert.match(header, /nocturne-popover-tr/);
+  assert.match(queueDock, /nocturne-popover-tr/);
+  assert.match(queueDock, /nocturne-popover-tl/);
+  assert.match(vinylStage, /nocturne-popover-tr/);
+  assert.match(vinylStage, /nocturne-popover-br/);
+  assert.match(roomPage, /nocturne-popover-tr/);
+  assert.match(roomPage, /nocturne-popover-br/);
+
+  // 7. Liquid heart reaction burst
+  assert.match(css, /@keyframes liquidHeart/);
+  assert.match(css, /\.animate-liquid-heart/);
+  assert.match(css, /\.animate-liquid-heart-ring/);
+  assert.match(vinylStage, /animate-liquid-heart/);
+  assert.match(vinylStage, /animate-liquid-heart-ring/);
 });
