@@ -2001,7 +2001,7 @@ export const VinylStage: React.FC<VinylStageProps> = ({
                   aria-expanded={isStickerMenuOpen}
                   aria-label="Stamp artwork sleeve"
                   title="Stamp sleeve sticker"
-                  className="btn-nocturne-ghost w-9 h-9 sm:w-8 sm:h-8 rounded-lg flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-primary)] border border-[var(--border-subtle)]"
+                  className="btn-nocturne-ghost min-h-[38px] min-w-[38px] w-[38px] h-[38px] sm:min-h-0 sm:min-w-0 sm:w-8 sm:h-8 rounded-lg flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-primary)] border border-[var(--border-subtle)]"
                 >
                   <Sticker className="w-4 h-4" />
                 </button>
@@ -2065,7 +2065,7 @@ export const VinylStage: React.FC<VinylStageProps> = ({
                 }}
                 aria-pressed={isCurrentTrackLiked}
                 aria-label={isCurrentTrackLiked ? 'Remove from Liked Songs' : 'Save to Liked Songs'}
-                className={`relative w-9 h-9 sm:w-8 sm:h-8 rounded-lg border border-[var(--border-subtle)] flex items-center justify-center active:scale-90 transition-all ${
+                className={`relative min-h-[38px] min-w-[38px] w-[38px] h-[38px] sm:min-h-0 sm:min-w-0 sm:w-8 sm:h-8 rounded-lg border border-[var(--border-subtle)] flex items-center justify-center active:scale-90 transition-all ${
                   isCurrentTrackLiked
                     ? 'bg-rose-500/15 border-rose-500/35 text-[#E11D48]'
                     : 'bg-[var(--bg-recessed)] text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-white hover:border-rose-500/30'
@@ -2087,10 +2087,12 @@ export const VinylStage: React.FC<VinylStageProps> = ({
               <button
                 type="button"
                 onClick={toggleFullscreen}
-                className="w-9 h-9 sm:w-8 sm:h-8 rounded-lg border border-[var(--border-subtle)] flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-primary)] bg-[var(--bg-recessed)] transition-all"
+                className="min-h-[38px] min-w-[38px] w-[38px] h-[38px] sm:min-h-0 sm:min-w-0 sm:w-8 sm:h-8 rounded-lg border border-[var(--border-subtle)] flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-primary)] bg-[var(--bg-recessed)] transition-all"
                 title={isFullscreen ? 'Exit Fullscreen' : 'Fullscreen Stage'}
               >
-                {isFullscreen ? <Minimize2 className="w-3.5 h-3.5" /> : <Maximize2 className="w-3.5 h-3.5" />}
+                <span key={isFullscreen ? 'fs-exit' : 'fs-enter'} className="nocturne-icon-swap">
+                  {isFullscreen ? <Minimize2 className="w-3.5 h-3.5" /> : <Maximize2 className="w-3.5 h-3.5" />}
+                </span>
               </button>
             )}
           </div>
@@ -2200,11 +2202,13 @@ export const VinylStage: React.FC<VinylStageProps> = ({
               className="btn-nocturne-primary relative z-10 w-[44px] h-[44px] sm:w-[42px] sm:h-[42px] rounded-full flex items-center justify-center disabled:opacity-50 shrink-0 cursor-pointer disabled:cursor-not-allowed"
               title={isHost ? (isPlaying ? 'Pause' : 'Play') : 'Host controls playback'}
             >
-              {isPlaying ? (
-                <Pause className="w-4 h-4 fill-current" />
-              ) : (
-                <Play className="w-4 h-4 fill-current translate-x-0.5" />
-              )}
+              <span key={isPlaying ? 'pause' : 'play'} className="nocturne-icon-swap">
+                {isPlaying ? (
+                  <Pause className="w-4 h-4 fill-current" />
+                ) : (
+                  <Play className="w-4 h-4 fill-current translate-x-0.5" />
+                )}
+              </span>
             </button>
 
             {/* +10s Seek Button */}
@@ -2324,16 +2328,21 @@ export const VinylStage: React.FC<VinylStageProps> = ({
               <button
                 type="button"
                 onClick={toggleMute}
-                className="w-7 h-7 flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors shrink-0"
+                className="min-h-[38px] min-w-[38px] w-[38px] h-[38px] sm:min-h-0 sm:min-w-0 sm:w-7 sm:h-7 flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors shrink-0"
                 title={isMuted ? 'Unmute' : 'Mute'}
               >
-                {isMuted || volume === 0 ? (
-                  <VolumeX className="w-4 h-4 text-rose-400" />
-                ) : volume < 50 ? (
-                  <Volume1 className="w-4 h-4" />
-                ) : (
-                  <Volume2 className="w-4 h-4" />
-                )}
+                <span
+                  key={isMuted || volume === 0 ? 'muted' : volume < 50 ? 'low' : 'high'}
+                  className="nocturne-icon-swap"
+                >
+                  {isMuted || volume === 0 ? (
+                    <VolumeX className="w-4 h-4 text-rose-400" />
+                  ) : volume < 50 ? (
+                    <Volume1 className="w-4 h-4" />
+                  ) : (
+                    <Volume2 className="w-4 h-4" />
+                  )}
+                </span>
               </button>
 
               {/* Slim Violet Volume Track with 10px Thumb (Hidden on < sm; phones use hardware volume) */}

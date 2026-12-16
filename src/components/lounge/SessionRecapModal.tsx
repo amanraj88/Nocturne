@@ -156,7 +156,7 @@ export const SessionRecapModal: React.FC<SessionRecapModalProps> = ({
   return (
     <div className="fixed inset-0 z-[120] flex items-center justify-center p-4">
       <div
-        className="fixed inset-0 bg-black/75 backdrop-blur-sm animate-in fade-in duration-150"
+        className="fixed inset-0 bg-black/75 nocturne-modal-backdrop"
         onClick={onClose}
       />
 
@@ -232,7 +232,8 @@ export const SessionRecapModal: React.FC<SessionRecapModalProps> = ({
                   {visibleTracks.map((track, idx) => (
                     <li
                       key={`${track.id}-${idx}`}
-                      className="flex items-baseline justify-between gap-2 text-xs"
+                      style={{ '--stagger-i': idx } as React.CSSProperties}
+                      className="nocturne-stagger-item flex items-baseline justify-between gap-2 text-xs"
                     >
                       <div className="flex items-baseline gap-2 min-w-0 flex-1">
                         <span className="nocturne-receipt-muted font-mono text-[11px] shrink-0 w-5">
@@ -317,20 +318,20 @@ export const SessionRecapModal: React.FC<SessionRecapModalProps> = ({
                   className="btn-nocturne-primary flex-1 min-w-[132px] h-10 px-3.5 rounded-xl text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-all duration-200 disabled:opacity-85"
                 >
                   {savePhase === 'saving' ? (
-                    <>
+                    <span key="recap-saving" className="nocturne-icon-swap gap-1.5">
                       <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
                       <span>Saving...</span>
-                    </>
+                    </span>
                   ) : savePhase === 'saved' ? (
-                    <>
+                    <span key="recap-saved" className="nocturne-icon-swap gap-1.5">
                       <Check className="w-3.5 h-3.5 shrink-0" />
                       <span>Saved ✓</span>
-                    </>
+                    </span>
                   ) : (
-                    <>
+                    <span key="recap-idle" className="nocturne-icon-swap gap-1.5">
                       <BookmarkPlus className="w-3.5 h-3.5 shrink-0" />
                       <span>Save Setlist</span>
-                    </>
+                    </span>
                   )}
                 </button>
               )}
@@ -340,17 +341,10 @@ export const SessionRecapModal: React.FC<SessionRecapModalProps> = ({
                 disabled={tracks.length === 0}
                 className="btn-nocturne-glass flex-1 h-10 px-3.5 rounded-xl text-xs font-medium inline-flex items-center justify-center gap-1.5 disabled:opacity-45"
               >
-                {copied ? (
-                  <>
-                    <Check className="w-3.5 h-3.5 text-emerald-400" />
-                    <span>Copied ✓</span>
-                  </>
-                ) : (
-                  <>
-                    <Copy className="w-3.5 h-3.5" />
-                    <span>Copy Setlist</span>
-                  </>
-                )}
+                <span key={copied ? 'recap-copied' : 'recap-copy'} className="nocturne-icon-swap">
+                  {copied ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
+                </span>
+                <span>{copied ? 'Copied ✓' : 'Copy Setlist'}</span>
               </button>
               <button
                 type="button"

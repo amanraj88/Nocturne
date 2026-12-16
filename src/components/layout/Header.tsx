@@ -180,7 +180,7 @@ export const Header: React.FC = () => {
               aria-expanded={isPassOpen}
               aria-haspopup="dialog"
               aria-label="Edit display name"
-              className="btn-nocturne-glass inline-flex h-8 md:h-[34px] px-2.5 sm:px-3 rounded-xl text-[11px] sm:text-xs font-medium items-center gap-1.5 max-w-full min-w-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F43F5E]/60"
+              className="btn-nocturne-glass inline-flex min-h-[38px] h-[38px] md:min-h-0 md:h-[34px] px-2.5 sm:px-3 rounded-xl text-[11px] sm:text-xs font-medium items-center gap-1.5 max-w-full min-w-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F43F5E]/60"
               title="Edit display name"
             >
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0" />
@@ -266,17 +266,10 @@ export const Header: React.FC = () => {
                       onClick={() => void handleCopyPass()}
                       className="btn-nocturne-glass h-7 px-2.5 rounded-md text-[11px] font-medium inline-flex items-center gap-1 shrink-0"
                     >
-                      {passCopied ? (
-                        <>
-                          <Check className="w-3 h-3 text-emerald-400" />
-                          <span>Copied</span>
-                        </>
-                      ) : (
-                        <>
-                          <Copy className="w-3 h-3" />
-                          <span>Copy</span>
-                        </>
-                      )}
+                      <span key={passCopied ? 'pass-copied' : 'pass-copy'} className="nocturne-icon-swap">
+                        {passCopied ? <Check className="w-3 h-3 text-emerald-400" /> : <Copy className="w-3 h-3" />}
+                      </span>
+                      <span>{passCopied ? 'Copied' : 'Copy'}</span>
                     </button>
                   </div>
                   <p className="text-[11px] text-[var(--text-muted)] leading-relaxed">
@@ -331,15 +324,17 @@ export const Header: React.FC = () => {
           <button
             type="button"
             onClick={toggleTheme}
-            className="btn-nocturne-glass w-8 h-8 md:w-[34px] md:h-[34px] rounded-xl flex items-center justify-center shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F43F5E]/60"
+            className="btn-nocturne-glass min-h-[38px] min-w-[38px] w-[38px] h-[38px] md:min-h-0 md:min-w-0 md:w-[34px] md:h-[34px] rounded-xl flex items-center justify-center shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F43F5E]/60"
             aria-label="Switch theme"
             title={isMounted ? `Switch theme (${theme === 'dark' ? 'Dark' : 'Light'})` : 'Switch theme'}
           >
-            {isMounted && theme === 'light' ? (
-              <Moon className="w-3.5 h-3.5 md:w-4 md:h-4 text-[#7C3AED] transition-transform hover:-rotate-12" />
-            ) : (
-              <Sun className="w-3.5 h-3.5 md:w-4 md:h-4 text-[#FBBF24] transition-transform hover:rotate-45" />
-            )}
+            <span key={isMounted && theme === 'light' ? 'light' : 'dark'} className="nocturne-icon-swap">
+              {isMounted && theme === 'light' ? (
+                <Moon className="w-3.5 h-3.5 md:w-4 md:h-4 text-[#7C3AED] transition-transform hover:-rotate-12" />
+              ) : (
+                <Sun className="w-3.5 h-3.5 md:w-4 md:h-4 text-[#FBBF24] transition-transform hover:rotate-45" />
+              )}
+            </span>
           </button>
 
           {/* Subtle Secondary Start a Room Button (avoid duplicate above-the-fold CTA on '/', hidden on mobile) */}

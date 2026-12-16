@@ -695,7 +695,7 @@ export default function RoomPage() {
             <div className="flex-1 min-w-0 flex items-center gap-1.5 sm:gap-3">
               <Link
                 href="/rooms"
-                className="text-xs font-mono text-[var(--text-muted)] hover:text-[var(--text-primary)] flex items-center gap-1 transition-colors shrink-0"
+                className="min-h-[38px] min-w-[38px] sm:min-h-0 sm:min-w-0 justify-center sm:justify-start text-xs font-mono text-[var(--text-muted)] hover:text-[var(--text-primary)] flex items-center gap-1 transition-colors shrink-0"
               >
                 <ChevronLeft className="w-3.5 h-3.5" />
                 <span className="hidden sm:inline">Rooms</span>
@@ -904,7 +904,7 @@ export default function RoomPage() {
                 <button
                   type="button"
                   onClick={openMidSessionRecap}
-                  className="hidden md:inline-flex btn-nocturne-ghost h-8 px-2.5 rounded-lg text-xs font-medium items-center gap-1.5 text-[var(--text-muted)] hover:text-[var(--text-primary)] shrink-0"
+                  className="hidden md:inline-flex btn-nocturne-ghost min-h-[38px] md:min-h-0 h-8 px-2.5 rounded-lg text-xs font-medium items-center gap-1.5 text-[var(--text-muted)] hover:text-[var(--text-primary)] shrink-0"
                   title="Tonight's Setlist Receipt"
                 >
                   <Receipt className="w-3.5 h-3.5 text-[#F43F5E]" />
@@ -1024,7 +1024,7 @@ export default function RoomPage() {
                   }}
                   aria-expanded={isHost ? isLeaveMenuOpen : undefined}
                   aria-haspopup={isHost ? 'menu' : undefined}
-                  className="btn-nocturne-glass h-8 px-2.5 sm:px-3 rounded-lg text-xs font-medium inline-flex items-center gap-1 shrink-0"
+                  className="btn-nocturne-glass min-h-[38px] h-[38px] md:min-h-0 md:h-8 px-3 rounded-lg text-xs font-medium inline-flex items-center gap-1 shrink-0"
                 >
                   <span>Leave</span>
                   {isHost && <ChevronDown className={`w-3 h-3 transition-transform duration-150 ${isLeaveMenuOpen ? 'rotate-180' : ''}`} />}

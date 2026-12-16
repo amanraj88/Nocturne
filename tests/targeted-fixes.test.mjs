@@ -1417,3 +1417,52 @@ test('CREATION MUTEX & ORPHANED HOST LIVE ROOM CLEANUP: prevents duplicate rooms
   assert.match(recapModal, /isLaunchingRoom/);
   assert.match(recapModal, /Launching\.\.\./);
 });
+
+test('UX & MOTION PRINCIPLES: blurred icon crossfade, staggered cascade, focus modal backdrop, & touch hit-area polish', () => {
+  const css = readFileSync('src/styles/globals.css', 'utf8');
+  const vinylStage = readFileSync('src/components/lounge/VinylStage.tsx', 'utf8');
+  const queueDock = readFileSync('src/components/lounge/QueueDock.tsx', 'utf8');
+  const recapModal = readFileSync('src/components/lounge/SessionRecapModal.tsx', 'utf8');
+  const shareModal = readFileSync('src/components/lounge/SharePassModal.tsx', 'utf8');
+  const createModal = readFileSync('src/components/lounge/CreateRoomModal.tsx', 'utf8');
+  const card = readFileSync('src/components/rooms/RoomDirectoryCard.tsx', 'utf8');
+  const grid = readFileSync('src/components/home/LiveLoungesGrid.tsx', 'utf8');
+  const roomsPage = readFileSync('src/pages/rooms.tsx', 'utf8');
+  const header = readFileSync('src/components/layout/Header.tsx', 'utf8');
+  const roomPage = readFileSync('src/pages/room/[id].tsx', 'utf8');
+
+  // 1. Blurred icon crossfade & reduced-motion support
+  assert.match(css, /@keyframes nocturneIconBlurIn/);
+  assert.match(css, /\.nocturne-icon-swap/);
+  assert.match(css, /@media \(prefers-reduced-motion:\s*reduce\)[\s\S]*\.nocturne-icon-swap/);
+  assert.match(css, /@media \(prefers-reduced-motion:\s*reduce\)[\s\S]*\.nocturne-stagger-item/);
+  assert.match(css, /@media \(prefers-reduced-motion:\s*reduce\)[\s\S]*\.nocturne-modal-backdrop/);
+  assert.match(vinylStage, /nocturne-icon-swap/);
+  assert.match(queueDock, /nocturne-icon-swap/);
+  assert.match(recapModal, /nocturne-icon-swap/);
+  assert.match(shareModal, /nocturne-icon-swap/);
+  assert.match(header, /nocturne-icon-swap/);
+
+  // 2. Staggered entrance cascade capped at 8 * 28ms
+  assert.match(css, /@keyframes nocturneFadeSlideUp/);
+  assert.match(css, /\.nocturne-stagger-item/);
+  assert.match(css, /min\(var\(--stagger-i,\s*0\),\s*8\)\s*\*\s*28ms/);
+  assert.match(card, /nocturne-stagger-item/);
+  assert.match(grid, /nocturne-stagger-item/);
+  assert.match(roomsPage, /nocturne-stagger-item/);
+  assert.match(queueDock, /nocturne-stagger-item/);
+  assert.match(recapModal, /nocturne-stagger-item/);
+
+  // 3. Stage-the-Focus modal backdrop blur
+  assert.match(css, /@keyframes nocturneBackdropDim/);
+  assert.match(css, /\.nocturne-modal-backdrop/);
+  assert.match(shareModal, /nocturne-modal-backdrop/);
+  assert.match(recapModal, /nocturne-modal-backdrop/);
+  assert.match(createModal, /nocturne-modal-backdrop/);
+
+  // 4. Fitts's Law mobile hit-area polish + preserved 44px transport row
+  assert.match(vinylStage, /h-\[44px\]/);
+  assert.match(vinylStage, /min-h-\[38px\] min-w-\[38px\]/);
+  assert.match(header, /min-h-\[38px\] min-w-\[38px\]/);
+  assert.match(roomPage, /min-h-\[38px\]/);
+});

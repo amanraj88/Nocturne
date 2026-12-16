@@ -140,12 +140,13 @@ export default function RoomsPage() {
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
-          {visibleSavedSetlists.map((pl) => {
+          {visibleSavedSetlists.map((pl, plIdx) => {
             const isLaunchingThis = launchingPlaylistId === pl.id;
             return (
               <div
                 key={pl.id}
-                className="rounded-2xl bg-[var(--bg-panel)] border border-[#E7E3ED] dark:border-white/10 p-4 flex items-center justify-between gap-3 shadow-xs"
+                style={{ '--stagger-i': plIdx } as React.CSSProperties}
+                className="nocturne-stagger-item rounded-2xl bg-[var(--bg-panel)] border border-[#E7E3ED] dark:border-white/10 p-4 flex items-center justify-between gap-3 shadow-xs"
               >
                 <div className="flex items-center gap-3 min-w-0 flex-1">
                   <img
@@ -616,7 +617,7 @@ export default function RoomsPage() {
                 <>
                   {/* Mobile Compact Saved Room Rows (< md) */}
                   <div className="md:hidden space-y-2.5">
-                    {filteredSavedRooms.map((entry) => {
+                    {filteredSavedRooms.map((entry, entryIdx) => {
                       const liveMatch = rooms.find((r) => r.slug === entry.slug || r.id === entry.id);
                       const isMinimizedHere = Boolean(
                         currentRoom?.id && (currentRoom.id === entry.id || currentRoom.slug === entry.slug)
@@ -641,7 +642,8 @@ export default function RoomsPage() {
                               );
                             }
                           }}
-                          className="rounded-2xl bg-[var(--bg-panel)] border border-[#E7E3ED] dark:border-white/10 p-3 flex items-center gap-3 active:scale-[0.99] transition-transform cursor-pointer"
+                          style={{ '--stagger-i': entryIdx } as React.CSSProperties}
+                          className="nocturne-stagger-item rounded-2xl bg-[var(--bg-panel)] border border-[#E7E3ED] dark:border-white/10 p-3 flex items-center gap-3 active:scale-[0.99] transition-transform cursor-pointer"
                         >
                           <div className="relative w-14 h-14 rounded-xl overflow-hidden bg-[#181624] border border-black/10 dark:border-white/10 shrink-0">
                             {cover ? (
@@ -695,7 +697,7 @@ export default function RoomsPage() {
 
                   {/* Desktop My Rooms Grid (md+) */}
                   <div className="hidden md:grid grid-cols-2 lg:grid-cols-3 gap-5 w-full max-w-full min-w-0">
-                    {filteredSavedRooms.map((entry) => {
+                    {filteredSavedRooms.map((entry, entryIdx) => {
                     const liveMatch = rooms.find((r) => r.slug === entry.slug || r.id === entry.id);
                     const isMinimizedHere = Boolean(
                       currentRoom?.id && (currentRoom.id === entry.id || currentRoom.slug === entry.slug)
@@ -727,6 +729,7 @@ export default function RoomsPage() {
                     return (
                       <RoomDirectoryCard
                         key={entry.slug}
+                        staggerIndex={entryIdx}
                         title={formatRoomTitle(entry.title, entry.slug, entry.id)}
                         subtitle={attributionLabel}
                         eyebrowText={
@@ -795,7 +798,7 @@ export default function RoomsPage() {
                 <div className="md:hidden space-y-5">
                   {filteredRooms.length > 0 && (
                     <div className="space-y-2.5">
-                      {filteredRooms.map((room) => {
+                      {filteredRooms.map((room, roomIdx) => {
                         const isMinimizedHere = Boolean(
                           currentRoom?.id && (currentRoom.id === room.id || currentRoom.slug === room.slug)
                         );
@@ -812,7 +815,8 @@ export default function RoomsPage() {
                                 void router.push(`/room/${room.slug}`);
                               }
                             }}
-                            className="rounded-2xl bg-[var(--bg-panel)] border border-[#E7E3ED] dark:border-white/10 p-3 flex items-center gap-3 active:scale-[0.99] transition-transform cursor-pointer"
+                            style={{ '--stagger-i': roomIdx } as React.CSSProperties}
+                            className="nocturne-stagger-item rounded-2xl bg-[var(--bg-panel)] border border-[#E7E3ED] dark:border-white/10 p-3 flex items-center gap-3 active:scale-[0.99] transition-transform cursor-pointer"
                           >
                             <div className="relative w-14 h-14 rounded-xl overflow-hidden bg-[#181624] border border-black/10 dark:border-white/10 shrink-0">
                               {cover ? (
@@ -867,8 +871,8 @@ export default function RoomsPage() {
                                 void handleLaunchTape(tape);
                               }
                             }}
-                            style={{ animationDelay: `${Math.min(tapeIdx, 8) * 45}ms` }}
-                            className="nocturne-card-enter group text-left rounded-2xl bg-[var(--bg-panel)] border border-[#E7E3ED] dark:border-white/10 hover:border-[#D5CFDF] dark:hover:border-white/20 overflow-hidden hover:-translate-y-0.5 active:scale-[0.97] transition-all duration-200 disabled:opacity-60 shadow-xs"
+                            style={{ '--stagger-i': tapeIdx } as React.CSSProperties}
+                            className="nocturne-stagger-item group text-left rounded-2xl bg-[var(--bg-panel)] border border-[#E7E3ED] dark:border-white/10 hover:border-[#D5CFDF] dark:hover:border-white/20 overflow-hidden hover:-translate-y-0.5 active:scale-[0.97] transition-all duration-200 disabled:opacity-60 shadow-xs"
                           >
                             <div className="relative px-3 pt-2.5 pb-2 bg-black/[0.03] dark:bg-white/[0.025] border-b border-black/[0.05] dark:border-white/[0.06] flex flex-col items-start gap-2">
                               <span className="px-2 py-0.5 rounded-full text-[10px] font-medium bg-black/[0.06] dark:bg-white/[0.08] text-zinc-700 dark:text-zinc-200 border border-black/[0.08] dark:border-white/10">
@@ -904,13 +908,14 @@ export default function RoomsPage() {
 
                 {/* Desktop 3-Column Directory Grid (md+) */}
                 <div className="hidden md:grid grid-cols-2 lg:grid-cols-3 gap-5 w-full max-w-full min-w-0">
-                {filteredRooms.map((room) => {
+                {filteredRooms.map((room, roomIdx) => {
                   const isMinimizedHere = Boolean(
                     currentRoom?.id && (currentRoom.id === room.id || currentRoom.slug === room.slug)
                   );
                   return (
                     <RoomDirectoryCard
                       key={room.id}
+                      staggerIndex={roomIdx}
                       title={formatRoomTitle(room.title, room.slug, room.id)}
                       subtitle={`Hosted by ${room.host?.name || 'Curator'}`}
                       eyebrowText={room.description || 'Real-time synchronized room'}
@@ -927,7 +932,7 @@ export default function RoomsPage() {
                   );
                 })}
 
-                {filteredTapes.map((tape) => {
+                {filteredTapes.map((tape, tapeIdx) => {
                   const isMinimizedHere = Boolean(
                     currentRoom?.id &&
                       (currentRoom.slug === tape.id ||
@@ -936,6 +941,7 @@ export default function RoomsPage() {
                   return (
                     <RoomDirectoryCard
                       key={tape.id}
+                      staggerIndex={filteredRooms.length + tapeIdx}
                       title={tape.title}
                       subtitle={tape.subtitle}
                       eyebrowText={`${tape.tracks[0]?.title} / ${tape.tracks[1]?.title}`}
