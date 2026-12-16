@@ -1358,7 +1358,7 @@ test('DEVICE-AWARE MICRO-TRANSITIONS: toggle squash, hold-to-clear, desktop magn
   assert.match(queueDock, /Saved ✓/);
   assert.match(recapModal, /Saving\.\.\./);
   assert.match(recapModal, /Saved ✓/);
-  assert.match(createModal, /Creating\.\.\./);
+  assert.match(createModal, /Launching\.\.\./);
   assert.match(createModal, /Saved ✓/);
 
   // 6. Origin-aware popovers
@@ -1379,4 +1379,41 @@ test('DEVICE-AWARE MICRO-TRANSITIONS: toggle squash, hold-to-clear, desktop magn
   assert.match(css, /\.animate-liquid-heart-ring/);
   assert.match(vinylStage, /animate-liquid-heart/);
   assert.match(vinylStage, /animate-liquid-heart-ring/);
+});
+
+test('CREATION MUTEX & ORPHANED HOST LIVE ROOM CLEANUP: prevents duplicate rooms on double-click & ghost 1 person live', () => {
+  const lounge = readFileSync('src/context/LoungeContext.tsx', 'utf8');
+  const roomsApi = readFileSync('src/pages/api/rooms/index.ts', 'utf8');
+  const hero = readFileSync('src/components/home/HeroSection.tsx', 'utf8');
+  const grid = readFileSync('src/components/home/LiveLoungesGrid.tsx', 'utf8');
+  const roomsPage = readFileSync('src/pages/rooms.tsx', 'utf8');
+  const card = readFileSync('src/components/rooms/RoomDirectoryCard.tsx', 'utf8');
+  const createModal = readFileSync('src/components/lounge/CreateRoomModal.tsx', 'utf8');
+  const recapModal = readFileSync('src/components/lounge/SessionRecapModal.tsx', 'utf8');
+
+  // 1. Synchronous mutex refs & exposed isCreatingRoom lock
+  assert.match(lounge, /isCreatingRoomRef\s*=\s*useRef<boolean>\(false\)/);
+  assert.match(lounge, /inFlightCreateRoomPromiseRef/);
+  assert.match(lounge, /isCreatingRoom:\s*boolean/);
+  assert.match(lounge, /Router\.events\.on\('routeChangeComplete'/);
+  assert.match(lounge, /armRoomCreationLock/);
+  assert.match(lounge, /releaseRoomCreationLock/);
+
+  // 2. Orphaned active host room & membership cleanup on creation/rejoin + channel teardown
+  assert.match(lounge, /deactivateOrphanedHostRooms/);
+  assert.match(roomsApi, /staleHostRooms/);
+  assert.match(roomsApi, /is_active:\s*false/);
+  assert.match(lounge, /staleChannel\.untrack\(\)/);
+  assert.match(lounge, /supabase\.removeChannel\(staleChannel\)/);
+
+  // 3. UI launch triggers disable immediately and display Launching...
+  assert.match(hero, /isCreatingRoom/);
+  assert.match(hero, /Launching\.\.\./);
+  assert.match(grid, /isCreatingRoom/);
+  assert.match(roomsPage, /isCreatingRoom/);
+  assert.match(roomsPage, /Launching\.\.\./);
+  assert.match(card, /Launching\.\.\./);
+  assert.match(createModal, /isCreatingRoom/);
+  assert.match(recapModal, /isLaunchingRoom/);
+  assert.match(recapModal, /Launching\.\.\./);
 });

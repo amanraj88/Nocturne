@@ -121,6 +121,46 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
                   ...(cleanListenerPass ? { listener_pass: cleanListenerPass } : {}),
                 })
                 .eq('id', createdRow.id);
+
+              // Deactivate any older lingering active rooms owned by this same host so
+              // rapid retries or room switches never leave ghost "1 person live" rooms behind.
+              if (createdRow.host_id) {
+                const nowIso = new Date().toISOString();
+                const { data: staleHostRooms } = await admin
+                  .from('rooms')
+                  .select('id')
+                  .eq('host_id', createdRow.host_id)
+                  .eq('is_active', true)
+                  .eq('is_featured', false)
+                  .neq('id', createdRow.id);
+
+                const staleIds = Array.isArray(staleHostRooms)
+                  ? staleHostRooms.map((r: any) => r.id).filter(Boolean)
+                  : [];
+
+                if (staleIds.length > 0) {
+                  await admin
+                    .from('rooms')
+                    .update({
+                      is_active: false,
+                      ended_at: nowIso,
+                      updated_at: nowIso,
+                    })
+                    .in('id', staleIds);
+
+                  await admin
+                    .from('room_playback')
+                    .update({ is_playing: false, updated_at: nowIso })
+                    .in('room_id', staleIds);
+                }
+
+                await admin
+                  .from('room_memberships')
+                  .update({ is_active: false, last_seen: nowIso })
+                  .eq('user_id', createdRow.host_id)
+                  .neq('room_id', createdRow.id)
+                  .eq('is_active', true);
+              }
             } catch {
               // ignore if new columns are not yet migrated
             }

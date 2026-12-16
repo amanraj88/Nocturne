@@ -139,7 +139,7 @@ export const RoomDirectoryCard: React.FC<RoomDirectoryCardProps> = ({
             {isLoading ? (
               <>
                 <Loader2 className="w-3 h-3 animate-spin text-current" />
-                <span>Opening...</span>
+                <span>Launching...</span>
               </>
             ) : isCurrentActive ? (
               <>

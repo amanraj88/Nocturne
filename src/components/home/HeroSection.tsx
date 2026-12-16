@@ -49,7 +49,7 @@ const getLiveRoomCover = (room: Room): string | null => {
 
 export const HeroSection: React.FC = () => {
   const router = useRouter();
-  const { currentRoom, isHost, rooms, setIsCreateRoomOpen, launchStarterTape } = useLounge();
+  const { currentRoom, isHost, rooms, setIsCreateRoomOpen, launchStarterTape, isCreatingRoom } = useLounge();
   const [isMounted, setIsMounted] = useState(false);
   const [joinInput, setJoinInput] = useState('');
   const [isLaunching, setIsLaunching] = useState(false);
@@ -99,7 +99,7 @@ export const HeroSection: React.FC = () => {
   };
 
   const handleLaunchTape = async () => {
-    if (isLaunching) return;
+    if (isLaunching || isCreatingRoom) return;
     setIsLaunching(true);
     setLaunchError(null);
     try {
@@ -134,6 +134,7 @@ export const HeroSection: React.FC = () => {
             {/* Primary Rose-Glass Button (Desktop-only fine-pointer magnetism) */}
             <button
               type="button"
+              disabled={isCreatingRoom}
               onClick={() => setIsCreateRoomOpen(true)}
               onPointerMove={(e) => setStartRoomPull(computeMagneticPull(e))}
               onPointerLeave={() => setStartRoomPull({ x: 0, y: 0 })}
@@ -267,7 +268,14 @@ export const HeroSection: React.FC = () => {
                   </p>
                 </div>
                 <span className="bg-black/[0.06] hover:bg-black/[0.1] border border-black/10 text-[#111115] dark:bg-white/10 dark:hover:bg-white/15 dark:border-white/15 dark:text-white h-9 px-3.5 rounded-xl text-xs font-medium inline-flex items-center justify-center gap-1.5 shrink-0 transition-colors">
-                  {isLaunching ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : 'Tune In'}
+                  {isLaunching || isCreatingRoom ? (
+                    <>
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      <span>Launching...</span>
+                    </>
+                  ) : (
+                    'Tune In'
+                  )}
                 </span>
               </div>
             )}
@@ -435,7 +443,7 @@ export const HeroSection: React.FC = () => {
                 <button
                   type="button"
                   onClick={handleLaunchTape}
-                  disabled={isLaunching}
+                  disabled={isLaunching || isCreatingRoom}
                   onPointerMove={(e) => setTuneInPull(computeMagneticPull(e))}
                   onPointerLeave={() => setTuneInPull({ x: 0, y: 0 })}
                   onPointerCancel={() => setTuneInPull({ x: 0, y: 0 })}
@@ -448,10 +456,10 @@ export const HeroSection: React.FC = () => {
                   className="btn-nocturne-primary w-full h-10 rounded-xl font-medium text-xs sm:text-sm flex items-center justify-center gap-2 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F43F5E]/60"
                 >
                   <span aria-hidden="true" className="btn-nocturne-sheen" />
-                  {isLaunching ? (
+                  {isLaunching || isCreatingRoom ? (
                     <>
                       <Loader2 className="relative z-10 w-3.5 h-3.5 animate-spin text-current" />
-                      <span className="relative z-10">Creating Room...</span>
+                      <span className="relative z-10">Launching...</span>
                     </>
                   ) : (
                     <span className="relative z-10">Tune In →</span>

@@ -58,6 +58,7 @@ export default function RoomsPage() {
     savedPlaylists,
     deleteSavedPlaylist,
     launchSavedPlaylistRoom,
+    isCreatingRoom,
     currentRoom,
     isHost,
     authUid,
@@ -100,7 +101,7 @@ export default function RoomsPage() {
   };
 
   const handleLaunchSavedSetlist = async (playlistId: string) => {
-    if (launchingPlaylistId || launchingTapeId) return;
+    if (launchingPlaylistId || launchingTapeId || isCreatingRoom) return;
     setLaunchError(null);
     setLaunchingPlaylistId(playlistId);
     try {
@@ -166,13 +167,13 @@ export default function RoomsPage() {
                   <button
                     type="button"
                     onClick={() => void handleLaunchSavedSetlist(pl.id)}
-                    disabled={Boolean(launchingPlaylistId) || Boolean(launchingTapeId)}
+                    disabled={Boolean(launchingPlaylistId) || Boolean(launchingTapeId) || isCreatingRoom}
                     className="btn-nocturne-primary h-8 px-3 rounded-xl text-[11px] font-semibold inline-flex items-center gap-1 disabled:opacity-55 shrink-0"
                   >
                     {isLaunchingThis ? (
                       <>
                         <Loader2 className="w-3 h-3 animate-spin" />
-                        <span>Starting</span>
+                        <span>Launching...</span>
                       </>
                     ) : (
                       <span>Launch Room →</span>
@@ -293,7 +294,7 @@ export default function RoomsPage() {
   });
 
   const handleLaunchTape = async (tape: StarterTape) => {
-    if (launchingTapeId) return;
+    if (launchingTapeId || launchingPlaylistId || isCreatingRoom) return;
     setLaunchingTapeId(tape.id);
     setLaunchError(null);
     try {
@@ -858,7 +859,7 @@ export default function RoomsPage() {
                           <button
                             key={tape.id}
                             type="button"
-                            disabled={Boolean(launchingTapeId)}
+                            disabled={Boolean(launchingTapeId) || Boolean(launchingPlaylistId) || isCreatingRoom}
                             onClick={() => {
                               if (isMinimizedHere && currentRoom?.slug) {
                                 void router.push(`/room/${currentRoom.slug}`);
@@ -945,7 +946,7 @@ export default function RoomsPage() {
                       ctaLabel="Launch Room →"
                       activeSessionRole={isMinimizedHere ? (isHost ? 'host' : 'listener') : null}
                       isLoading={launchingTapeId === tape.id}
-                      disabled={Boolean(launchingTapeId)}
+                      disabled={Boolean(launchingTapeId) || Boolean(launchingPlaylistId) || isCreatingRoom}
                       onSelect={() => {
                         if (isMinimizedHere && currentRoom?.slug) {
                           void router.push(`/room/${currentRoom.slug}`);

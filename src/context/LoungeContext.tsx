@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useState, useEffect, useRef, useCallback, useMemo } from 'react';
+import Router from 'next/router';
 import { Room, Track, UserProfile, ChatMessage, ReactionBurst, GraphicsQuality, TrackSourceType } from '@/types';
 import { EXPRESSIVE_REACTIONS } from '@/components/ui/ExpressiveEmoji';
 import { FEATURED_ROOMS, INITIAL_TRACKS } from '@/lib/mockData';
@@ -117,6 +118,7 @@ interface LoungeContextType {
   sendSleeveSticker: (badgeId: 'certified' | 'latenight' | 'repeat' | 'noskips') => void;
   clearSleeveStickers: () => void;
   switchRoom: (roomId: string) => void;
+  isCreatingRoom: boolean;
   createRoom: (data: Partial<Room>) => Promise<Room>;
   launchStarterTape: (tape: StarterTape) => Promise<Room>;
   resolveAndSetRoom: (slugOrId: string) => Promise<void>;
@@ -631,9 +633,51 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   const playbackSyncChainRef = useRef<Promise<void>>(Promise.resolve());
   const previousPresenceUsersRef = useRef<Map<string, string> | null>(null);
   const recentPresenceNoticeRef = useRef<Map<string, number>>(new Map());
+  const isCreatingRoomRef = useRef<boolean>(false);
+  const inFlightCreateRoomPromiseRef = useRef<Promise<Room> | null>(null);
+  const createRoomUnlockTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [isCreatingRoom, setIsCreatingRoom] = useState(false);
   const [isQueueFinished, setIsQueueFinished] = useState(false);
   const isQueueFinishedRef = useRef(isQueueFinished);
   isQueueFinishedRef.current = isQueueFinished;
+
+  const releaseRoomCreationLock = useCallback(() => {
+    isCreatingRoomRef.current = false;
+    inFlightCreateRoomPromiseRef.current = null;
+    if (createRoomUnlockTimerRef.current) {
+      clearTimeout(createRoomUnlockTimerRef.current);
+      createRoomUnlockTimerRef.current = null;
+    }
+    setIsCreatingRoom(false);
+  }, []);
+
+  const armRoomCreationLock = useCallback(() => {
+    isCreatingRoomRef.current = true;
+    setIsCreatingRoom(true);
+    if (createRoomUnlockTimerRef.current) {
+      clearTimeout(createRoomUnlockTimerRef.current);
+    }
+    // Safety fallback if navigation doesn't occur within 8s
+    createRoomUnlockTimerRef.current = setTimeout(() => {
+      releaseRoomCreationLock();
+    }, 8000);
+  }, [releaseRoomCreationLock]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || !Router?.events) return;
+    const handleRouteSettled = () => {
+      releaseRoomCreationLock();
+    };
+    Router.events.on('routeChangeComplete', handleRouteSettled);
+    Router.events.on('routeChangeError', handleRouteSettled);
+    return () => {
+      Router.events.off('routeChangeComplete', handleRouteSettled);
+      Router.events.off('routeChangeError', handleRouteSettled);
+      if (createRoomUnlockTimerRef.current) {
+        clearTimeout(createRoomUnlockTimerRef.current);
+      }
+    };
+  }, [releaseRoomCreationLock]);
 
   // Refs for stable access in SSE and Realtime event handlers
   const currentTrackIndexRef = useRef(currentTrackIndex);
@@ -1340,6 +1384,20 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         const effectiveUid = currentUserId;
         const channelName = `nocturne:room:${roomId}`;
         const isHost = currentRoomRef.current?.host?.id === effectiveUid;
+
+        // Guarantee any prior room presence channel is cleanly untracked & removed
+        // before subscribing to the new room channel.
+        const staleChannel = realtimeChannelRef.current;
+        if (staleChannel && staleChannel.topic !== `realtime:${channelName}`) {
+          realtimeChannelRef.current = null;
+          try {
+            await Promise.resolve(staleChannel.untrack()).catch(() => {});
+          } catch {}
+          try {
+            await Promise.resolve(supabase.removeChannel(staleChannel)).catch(() => {});
+          } catch {}
+          if (isCancelled) return;
+        }
 
         const channel = supabase.channel(channelName, {
           config: {
@@ -4753,6 +4811,43 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     }
   };
 
+  const deactivateOrphanedHostRooms = useCallback((activeRoomId: string) => {
+    if (!activeRoomId) return;
+    const uid = authUidRef.current;
+    const activeIds = new Set([uid, clientId].filter(Boolean) as string[]);
+
+    setRooms((prev) =>
+      prev.filter(
+        (r) => r.id === activeRoomId || r.isFeatured || !r.host?.id || !activeIds.has(r.host.id)
+      )
+    );
+
+    if (uid && isSupabaseConfigured()) {
+      const nowIso = new Date().toISOString();
+      try {
+        Promise.resolve(
+          supabase
+            .from('rooms')
+            .update({ is_active: false, ended_at: nowIso, updated_at: nowIso })
+            .eq('host_id', uid)
+            .eq('is_active', true)
+            .eq('is_featured', false)
+            .neq('id', activeRoomId)
+        ).catch(() => {});
+      } catch {}
+      try {
+        Promise.resolve(
+          supabase
+            .from('room_memberships')
+            .update({ is_active: false, last_seen: nowIso })
+            .eq('user_id', uid)
+            .eq('is_active', true)
+            .neq('room_id', activeRoomId)
+        ).catch(() => {});
+      } catch {}
+    }
+  }, [clientId]);
+
   const cleanupPreviousRoomBeforeSwitch = useCallback((nextSlugOrId?: string) => {
     const prevRoom = currentRoomRef.current;
     if (!prevRoom?.id) return;
@@ -5024,6 +5119,9 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         if (isSupabaseConfigured() && authUidRef.current && data.room?.id) {
           const uid = authUidRef.current;
           const isJoiningAsHost = data.room.host?.id === uid;
+          if (isJoiningAsHost) {
+            deactivateOrphanedHostRooms(data.room.id);
+          }
           Promise.resolve(
             supabase.rpc('touch_room_membership', {
               p_room_id: data.room.id,
@@ -5072,7 +5170,7 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     resolveAndSetRoom(roomId);
   };
 
-  const createRoom = async (data: Partial<Room>): Promise<Room> => {
+  const createRoomInternal = async (data: Partial<Room>): Promise<Room> => {
     const rawTitle = data.title?.trim() || 'Untitled Room';
     const slug =
       rawTitle
@@ -5180,6 +5278,7 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     }
     const newRoom = result.room as Room;
     cleanupPreviousRoomBeforeSwitch(newRoom.id);
+    deactivateOrphanedHostRooms(newRoom.id);
 
     // Rooms start Unsaved by default (opt-in saving only when user clicks Save Room).
     setRooms((prev) => {
@@ -5238,6 +5337,24 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     return newRoom;
   };
 
+  const createRoom = async (data: Partial<Room>): Promise<Room> => {
+    if (isCreatingRoomRef.current) {
+      return (
+        inFlightCreateRoomPromiseRef.current ??
+        Promise.reject(new Error('Room launch already in progress.'))
+      );
+    }
+    armRoomCreationLock();
+    const promise = createRoomInternal(data);
+    inFlightCreateRoomPromiseRef.current = promise;
+    try {
+      return await promise;
+    } catch (error) {
+      releaseRoomCreationLock();
+      throw error;
+    }
+  };
+
   const launchStarterTape = async (tape: StarterTape): Promise<Room> => {
     // If an active live room with this title or slug already exists, return it immediately
     const existing = rooms.find(
@@ -5251,47 +5368,65 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       return existing;
     }
 
-    const artworkId =
-      tape.mood === 'Party' || tape.mood === 'English'
-        ? 'noc-03'
-        : tape.mood === 'Romantic'
-          ? 'noc-01'
-          : 'noc-02';
-    const newRoom = await createRoom({
-      title: tape.title,
-      vibeTag: tape.mood,
-      description: tape.subtitle,
-      artworkId,
-    });
-    newRoom.isCurated = true;
-    setCurrentRoom((prev) => (prev.id === newRoom.id ? { ...prev, isCurated: true } : prev));
-    if (currentRoomRef.current.id === newRoom.id) {
-      currentRoomRef.current = { ...currentRoomRef.current, isCurated: true };
+    if (isCreatingRoomRef.current) {
+      return (
+        inFlightCreateRoomPromiseRef.current ??
+        Promise.reject(new Error('Room launch already in progress.'))
+      );
     }
 
-    // Dynamically sample and shuffle 12 tracks from the mood vault (~45-60 mins)
-    const sampledTracks = sampleFreshRoomQueue(tape.id || tape.mood, 12);
-    if (sampledTracks.length > 0) {
-      void (async () => {
-        for (const track of sampledTracks) {
-          try {
-            await addTrackToQueue({
-              title: track.title,
-              artist: track.artist,
-              youtubeId: track.youtubeId,
-              durationSeconds: track.durationSeconds,
-              albumArt: track.thumbnailUrl,
-              artworkId,
-              sourceType: 'youtube',
-            });
-          } catch (e) {
-            console.warn('[NOCTURNE] Failed to seed starter track:', e);
+    armRoomCreationLock();
+    const promise = (async (): Promise<Room> => {
+      const artworkId =
+        tape.mood === 'Party' || tape.mood === 'English'
+          ? 'noc-03'
+          : tape.mood === 'Romantic'
+            ? 'noc-01'
+            : 'noc-02';
+      const newRoom = await createRoomInternal({
+        title: tape.title,
+        vibeTag: tape.mood,
+        description: tape.subtitle,
+        artworkId,
+      });
+      newRoom.isCurated = true;
+      setCurrentRoom((prev) => (prev.id === newRoom.id ? { ...prev, isCurated: true } : prev));
+      if (currentRoomRef.current.id === newRoom.id) {
+        currentRoomRef.current = { ...currentRoomRef.current, isCurated: true };
+      }
+
+      // Dynamically sample and shuffle 12 tracks from the mood vault (~45-60 mins)
+      const sampledTracks = sampleFreshRoomQueue(tape.id || tape.mood, 12);
+      if (sampledTracks.length > 0) {
+        void (async () => {
+          for (const track of sampledTracks) {
+            try {
+              await addTrackToQueue({
+                title: track.title,
+                artist: track.artist,
+                youtubeId: track.youtubeId,
+                durationSeconds: track.durationSeconds,
+                albumArt: track.thumbnailUrl,
+                artworkId,
+                sourceType: 'youtube',
+              });
+            } catch (e) {
+              console.warn('[NOCTURNE] Failed to seed starter track:', e);
+            }
           }
-        }
-      })();
-    }
+        })();
+      }
 
-    return newRoom;
+      return newRoom;
+    })();
+
+    inFlightCreateRoomPromiseRef.current = promise;
+    try {
+      return await promise;
+    } catch (error) {
+      releaseRoomCreationLock();
+      throw error;
+    }
   };
 
   const endRoom = useCallback(async (): Promise<boolean> => {
@@ -5974,6 +6109,17 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     setRoomLoadState('ready');
     clearLastVisitedRoom();
 
+    const activeChannel = realtimeChannelRef.current;
+    if (activeChannel) {
+      realtimeChannelRef.current = null;
+      try {
+        await Promise.resolve(activeChannel.untrack()).catch(() => {});
+      } catch {}
+      try {
+        await Promise.resolve(supabase.removeChannel(activeChannel)).catch(() => {});
+      } catch {}
+    }
+
     if (room?.id && authUidRef.current && isSupabaseConfigured()) {
       try {
         await supabase.rpc('leave_room_membership', {
@@ -6294,40 +6440,52 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
   const launchSavedPlaylistRoom = useCallback(
     async (playlistOrId: string | SavedPlaylistEntry): Promise<Room | null> => {
+      if (isCreatingRoomRef.current) return null;
       const target =
         typeof playlistOrId === 'string'
           ? savedPlaylistsRef.current.find((p) => p.id === playlistOrId)
           : playlistOrId;
       if (!target || !Array.isArray(target.tracks) || target.tracks.length === 0) return null;
 
-      const newRoom = await createRoom({
-        title: target.name,
-        vibeTag: 'Saved Setlist',
-        description: `Launched from saved setlist (${target.tracks.length} ${target.tracks.length === 1 ? 'track' : 'tracks'})`,
-      });
+      armRoomCreationLock();
+      const promise = (async (): Promise<Room> => {
+        const newRoom = await createRoomInternal({
+          title: target.name,
+          vibeTag: 'Saved Setlist',
+          description: `Launched from saved setlist (${target.tracks.length} ${target.tracks.length === 1 ? 'track' : 'tracks'})`,
+        });
 
-      setLinkedPlaylistId(target.id);
-      linkedPlaylistIdRef.current = target.id;
+        setLinkedPlaylistId(target.id);
+        linkedPlaylistIdRef.current = target.id;
 
-      const batch = target.tracks.slice(0, 250).map((t) => ({
-        title: t.title,
-        artist: t.artist,
-        youtubeId: t.youtubeId,
-        durationSeconds: t.durationSeconds,
-        albumArt: t.albumArt,
-        artworkId: t.artworkId,
-        sourceType: t.sourceType || (t.youtubeId ? 'youtube' : 'specimen'),
-      }));
+        const batch = target.tracks.slice(0, 250).map((t) => ({
+          title: t.title,
+          artist: t.artist,
+          youtubeId: t.youtubeId,
+          durationSeconds: t.durationSeconds,
+          albumArt: t.albumArt,
+          artworkId: t.artworkId,
+          sourceType: t.sourceType || (t.youtubeId ? 'youtube' : 'specimen'),
+        }));
 
-      if (batch.length > 0) {
-        await addTracksBatch(batch.slice(0, 1), { silent: true });
-        if (batch.length > 1) {
-          void addTracksBatch(batch.slice(1), { silent: true });
+        if (batch.length > 0) {
+          await addTracksBatch(batch.slice(0, 1), { silent: true });
+          if (batch.length > 1) {
+            void addTracksBatch(batch.slice(1), { silent: true });
+          }
         }
+        return newRoom;
+      })();
+
+      inFlightCreateRoomPromiseRef.current = promise;
+      try {
+        return await promise;
+      } catch (err) {
+        releaseRoomCreationLock();
+        throw err;
       }
-      return newRoom;
     },
-    []
+    [armRoomCreationLock, releaseRoomCreationLock]
   );
 
   const toggleRoomVisibility = useCallback(
@@ -6508,6 +6666,7 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         sendSleeveSticker,
         clearSleeveStickers,
         switchRoom,
+        isCreatingRoom,
         createRoom,
         launchStarterTape,
         resolveAndSetRoom,

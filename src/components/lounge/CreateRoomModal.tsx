@@ -34,7 +34,7 @@ const MOOD_OPTIONS: Array<{ id: MoodAtmosphereId; activeClass: string }> = [
 
 export const CreateRoomModal: React.FC = () => {
   const router = useRouter();
-  const { isCreateRoomOpen, setIsCreateRoomOpen, createRoom, addTrackToQueue } = useLounge();
+  const { isCreateRoomOpen, setIsCreateRoomOpen, createRoom, addTrackToQueue, isCreatingRoom } = useLounge();
   const [title, setTitle] = useState('');
   const [selectedMood, setSelectedMood] = useState<MoodAtmosphereId>('Romantic');
   const [isPublic, setIsPublic] = useState(true);
@@ -57,7 +57,7 @@ export const CreateRoomModal: React.FC = () => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!title.trim() || creating) return;
+    if (!title.trim() || creating || createDone || isCreatingRoom) return;
     setCreating(true);
     setCreateError(null);
 
@@ -265,7 +265,7 @@ export const CreateRoomModal: React.FC = () => {
           <div className="px-5 sm:px-6 py-4 border-t border-[var(--border-subtle)] bg-[var(--bg-recessed)]/40 flex items-center justify-end gap-2.5">
             <button
               type="button"
-              disabled={creating}
+              disabled={creating || isCreatingRoom}
               onClick={() => setIsCreateRoomOpen(false)}
               className="btn-nocturne-glass h-9 px-4 rounded-lg text-xs font-medium transition-all disabled:opacity-50"
             >
@@ -273,7 +273,7 @@ export const CreateRoomModal: React.FC = () => {
             </button>
             <button
               type="submit"
-              disabled={creating || createDone || !title.trim()}
+              disabled={creating || createDone || isCreatingRoom || !title.trim()}
               className="btn-nocturne-primary min-w-[132px] h-9 px-5 rounded-lg text-xs font-medium inline-flex items-center justify-center gap-1.5 transition-all duration-200 disabled:opacity-50"
             >
               {createDone ? (
@@ -281,10 +281,10 @@ export const CreateRoomModal: React.FC = () => {
                   <Check className="w-3.5 h-3.5 shrink-0" />
                   <span>Saved ✓</span>
                 </>
-              ) : creating ? (
+              ) : creating || isCreatingRoom ? (
                 <>
                   <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
-                  <span>Creating...</span>
+                  <span>Launching...</span>
                 </>
               ) : (
                 <span>Create Room</span>
