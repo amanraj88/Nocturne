@@ -75,8 +75,6 @@ export default function RoomPage() {
   const [isLeaving, setIsLeaving] = useState(false);
   const [isLeaveMenuOpen, setIsLeaveMenuOpen] = useState(false);
   const [isEndModalOpen, setIsEndModalOpen] = useState(false);
-  const [saveQueueOnEnd, setSaveQueueOnEnd] = useState(true);
-  const [endPlaylistNameDraft, setEndPlaylistNameDraft] = useState('');
   const [isEndingSession, setIsEndingSession] = useState(false);
   const [isCopied, setIsCopied] = useState(false);
   const [isTogglingVisibility, setIsTogglingVisibility] = useState(false);
@@ -101,6 +99,7 @@ export default function RoomPage() {
     open: boolean;
     afterEnd: boolean;
     tracks: Track[];
+    fullQueueTracks?: Track[];
     roomTitle: string;
     roomSlug: string;
     hostName: string;
@@ -459,19 +458,10 @@ export default function RoomPage() {
     });
   };
 
-  const executeEndRoom = async (saveMode: 'none' | 'save' | 'update' = 'none') => {
+  const executeEndRoom = async () => {
     if (isEndingSession) return;
     setIsEndingSession(true);
-    if (saveMode === 'update' && queue.length > 0) {
-      saveCurrentQueueAsPlaylist(linkedPlaylist?.name);
-    } else if (saveMode === 'save' && queue.length > 0) {
-      saveCurrentQueueAsPlaylist(
-        endPlaylistNameDraft.trim() ||
-          lastImportedPlaylistName ||
-          currentRoom?.title ||
-          'Nocturne Session'
-      );
-    }
+    const capturedFullQueue = [...queue];
     const capturedTracks =
       playedHistory.length > 0
         ? playedHistory
@@ -479,11 +469,12 @@ export default function RoomPage() {
         ? [currentTrack]
         : [];
     const capturedSnapshot =
-      capturedTracks.length > 0
+      capturedTracks.length > 0 || capturedFullQueue.length > 0
         ? {
             open: true,
             afterEnd: true,
             tracks: capturedTracks,
+            fullQueueTracks: capturedFullQueue,
             roomTitle: currentRoom?.title || 'NOCTURNE Session',
             roomSlug: currentRoom?.slug || (typeof id === 'string' ? id : ''),
             hostName: currentRoom?.host?.name || clientName || 'Host',
@@ -515,14 +506,6 @@ export default function RoomPage() {
   const handleSmartEndRoomTrigger = async () => {
     setIsLeaveMenuOpen(false);
     setIsMobileMenuOpen(false);
-    // Synced or empty queues end immediately without any confirmation modal
-    if (queuePlaylistStatus === 'synced' || queuePlaylistStatus === 'empty') {
-      await executeEndRoom('none');
-      return;
-    }
-    setEndPlaylistNameDraft(
-      linkedPlaylist?.name || lastImportedPlaylistName || currentRoom?.title || 'Nocturne Session'
-    );
     setIsEndModalOpen(true);
   };
 
@@ -1280,59 +1263,6 @@ export default function RoomPage() {
                   </button>
                 </div>
 
-                {queue.length > 0 && (
-                  <div className="space-y-2.5">
-                    <label className="rounded-xl border border-[#E7E3ED] dark:border-white/10 bg-[var(--bg-recessed)]/70 p-3.5 flex items-center justify-between gap-3 cursor-pointer hover:border-black/15 dark:hover:border-white/20 transition-colors">
-                      <div className="min-w-0">
-                        <div className="text-xs font-semibold text-[var(--text-primary)]">
-                          Save queue as playlist
-                        </div>
-                        <div className="text-[11px] text-[var(--text-muted)] mt-0.5 truncate">
-                          {queuePlaylistStatus === 'modified'
-                            ? `Update "${linkedPlaylist?.name || 'Playlist'}" (${queue.length} ${queue.length === 1 ? 'track' : 'tracks'})`
-                            : `Keep these ${queue.length} ${queue.length === 1 ? 'track' : 'tracks'} in My Rooms`}
-                        </div>
-                      </div>
-                      <input
-                        type="checkbox"
-                        checked={saveQueueOnEnd}
-                        onChange={(e) => setSaveQueueOnEnd(e.target.checked)}
-                        className="sr-only peer"
-                      />
-                      <span
-                        aria-hidden="true"
-                        className={`relative w-10 h-6 rounded-full p-0.5 transition-colors shrink-0 flex items-center ${
-                          saveQueueOnEnd
-                            ? 'bg-[#F43F5E]'
-                            : 'bg-zinc-300 dark:bg-white/15'
-                        }`}
-                      >
-                        <span
-                          className={`nocturne-switch-thumb w-5 h-5 rounded-full bg-white shadow-sm transform-gpu ${
-                            saveQueueOnEnd ? 'translate-x-4' : 'translate-x-0'
-                          }`}
-                        />
-                      </span>
-                    </label>
-
-                    {saveQueueOnEnd && queuePlaylistStatus === 'unsaved' && (
-                      <div>
-                        <label className="block text-[11px] font-mono text-[var(--text-muted)] mb-1">
-                          Playlist Name
-                        </label>
-                        <input
-                          type="text"
-                          value={endPlaylistNameDraft}
-                          onChange={(e) => setEndPlaylistNameDraft(e.target.value)}
-                          maxLength={80}
-                          placeholder="Playlist name..."
-                          className="w-full h-9 px-3 rounded-xl bg-[var(--bg-recessed)] border border-[var(--border-subtle)] focus:border-[#F43F5E]/55 focus:outline-none text-xs text-[var(--text-primary)]"
-                        />
-                      </div>
-                    )}
-                  </div>
-                )}
-
                 <div className="grid grid-cols-2 gap-2.5 pt-1">
                   <button
                     type="button"
@@ -1344,15 +1274,7 @@ export default function RoomPage() {
                   <button
                     type="button"
                     disabled={isEndingSession}
-                    onClick={() =>
-                      void executeEndRoom(
-                        queue.length > 0 && saveQueueOnEnd
-                          ? queuePlaylistStatus === 'modified'
-                            ? 'update'
-                            : 'save'
-                          : 'none'
-                      )
-                    }
+                    onClick={() => void executeEndRoom()}
                     className="btn-nocturne-danger h-10 rounded-xl text-xs font-semibold disabled:opacity-50 inline-flex items-center justify-center gap-1.5"
                   >
                     {isEndingSession ? (
@@ -1628,12 +1550,13 @@ export default function RoomPage() {
           listenerCount={recapModalData.listenerCount}
           sessionDurationLabel={recapModalData.durationLabel}
           tracks={recapModalData.tracks}
+          fullQueueTracks={recapModalData.fullQueueTracks}
           canSave={Boolean(authUid || clientId)}
-          onSaveSetlist={() =>
+          onSaveSetlist={(selectedTracks) =>
             saveCurrentQueueAsPlaylist(
               recapModalData.roomTitle,
               undefined,
-              recapModalData.tracks,
+              selectedTracks,
               recapModalData.roomId
             )
           }

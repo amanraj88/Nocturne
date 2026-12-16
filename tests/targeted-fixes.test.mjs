@@ -790,10 +790,9 @@ test('UNIFIED ROOM LIFECYCLE, OPT-IN SAVING, REUSABLE PLAYLISTS, MINIMIZED BADGE
   assert.match(roomPage, /aria-label="Host exit options"/);
   assert.match(roomPage, /Leave Room/);
   assert.match(roomPage, /End Room/);
-  assert.match(roomPage, /if \(queuePlaylistStatus === 'synced' \|\| queuePlaylistStatus === 'empty'\)/);
   assert.match(roomPage, /End this room\?/);
   assert.match(roomPage, /Everyone in the room will be disconnected\./);
-  assert.match(roomPage, /Save queue as playlist/);
+  assert.doesNotMatch(roomPage, /Save queue as playlist/);
   assert.match(roomPage, /Public · Listed in Lobby when live/);
   assert.match(roomPage, /Private · Link-only access/);
   assert.match(endApi, /is_active:\s*false/);
@@ -1334,7 +1333,7 @@ test('DEVICE-AWARE MICRO-TRANSITIONS: toggle squash, hold-to-clear, desktop magn
   assert.match(css, /cubic-bezier\(0\.34,\s*1\.35,\s*0\.64,\s*1\)/);
   assert.match(css, /\.nocturne-switch-thumb/);
   assert.match(header, /nocturne-segment-pill/);
-  assert.match(roomPage, /nocturne-switch-thumb/);
+  assert.match(recapModal, /nocturne-segment-pill/);
 
   // 2. Hold-to-confirm for Clear Queue (850ms)
   assert.match(queueDock, /startClearHold/);
@@ -1528,4 +1527,24 @@ test('SEGMENTED PILL SYMMETRY, RESERVED STICKER SLOT, & ZERO LAYOUT JITTER', () 
   assert.match(header, /min-w-\[78px\]/);
   assert.match(shareModal, /min-w-\[112px\]/);
   assert.match(recapModal, /min-w-\[124px\]/);
+});
+
+test('UNIFIED END-OF-ROOM SETLIST SAVE FLOW: streamlined End Room modal, Played vs Full Queue scope pill, & Save Setlist labels', () => {
+  const roomPage = readFileSync('src/pages/room/[id].tsx', 'utf8');
+  const recapModal = readFileSync('src/components/lounge/SessionRecapModal.tsx', 'utf8');
+  const queueDock = readFileSync('src/components/lounge/QueueDock.tsx', 'utf8');
+
+  // 1. Streamlined End Room confirmation (no redundant Save queue as playlist toggle)
+  assert.doesNotMatch(roomPage, /saveQueueOnEnd|endPlaylistNameDraft|Save queue as playlist/);
+  assert.match(roomPage, /fullQueueTracks:\s*capturedFullQueue/);
+
+  // 2. Unified SessionRecapModal Played (N) vs Full Queue (M) pill
+  assert.match(recapModal, /Played \(\{tracks\.length\}\)/);
+  assert.match(recapModal, /Full Queue \(\{fullQueueTracks\.length\}\)/);
+  assert.match(recapModal, /showScopeToggle/);
+  assert.match(recapModal, /onSaveSetlist\(snapshotTracks\)/);
+
+  // 3. Consistent Save Setlist tooltip/aria-label in QueueDock
+  assert.match(queueDock, /title="Save Setlist"/);
+  assert.match(queueDock, /aria-label="Save Setlist"/);
 });
