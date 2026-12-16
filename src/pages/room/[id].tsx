@@ -65,6 +65,7 @@ export default function RoomPage() {
     toggleRoomVisibility,
     saveCurrentQueueAsPlaylist,
     launchSavedPlaylistRoom,
+    isCreatingRoom,
     linkedPlaylist,
     queuePlaylistStatus,
     lastImportedPlaylistName,
@@ -1636,6 +1637,7 @@ export default function RoomPage() {
               recapModalData.roomId
             )
           }
+          isLaunchingRoom={isCreatingRoom}
           onStartRoomWithSetlist={async (savedEntry) => {
             const launched = await launchSavedPlaylistRoom(savedEntry);
             if (launched?.slug) {

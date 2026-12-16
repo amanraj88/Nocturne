@@ -15,6 +15,7 @@ interface SessionRecapModalProps {
   canSave?: boolean;
   onSaveSetlist?: () => SavedPlaylistEntry | null;
   onStartRoomWithSetlist?: (savedEntry: SavedPlaylistEntry) => Promise<void>;
+  isLaunchingRoom?: boolean;
   onViewInRooms?: () => void;
   onDone: () => void;
   doneLabel?: string;
@@ -32,6 +33,7 @@ export const SessionRecapModal: React.FC<SessionRecapModalProps> = ({
   canSave = false,
   onSaveSetlist,
   onStartRoomWithSetlist,
+  isLaunchingRoom = false,
   onViewInRooms,
   onDone,
   doneLabel = 'Done',
@@ -130,7 +132,7 @@ export const SessionRecapModal: React.FC<SessionRecapModalProps> = ({
   };
 
   const handleLaunchSaved = async () => {
-    if (!savedEntry || !onStartRoomWithSetlist || isLaunchingSetlist) return;
+    if (!savedEntry || !onStartRoomWithSetlist || isLaunchingSetlist || isLaunchingRoom) return;
     setIsLaunchingSetlist(true);
     try {
       await onStartRoomWithSetlist(savedEntry);
@@ -283,13 +285,13 @@ export const SessionRecapModal: React.FC<SessionRecapModalProps> = ({
                   <button
                     type="button"
                     onClick={() => void handleLaunchSaved()}
-                    disabled={isLaunchingSetlist}
+                    disabled={isLaunchingSetlist || isLaunchingRoom}
                     className="btn-nocturne-primary w-full h-9 px-3.5 rounded-xl text-xs font-semibold inline-flex items-center justify-center gap-1.5 disabled:opacity-60"
                   >
-                    {isLaunchingSetlist ? (
+                    {isLaunchingSetlist || isLaunchingRoom ? (
                       <>
                         <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                        <span>Starting Room…</span>
+                        <span>Launching...</span>
                       </>
                     ) : (
                       <span>Start Room with Setlist →</span>

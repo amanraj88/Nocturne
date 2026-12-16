@@ -58,7 +58,7 @@ const getLiveRoomCover = (room: Room): string | null => {
 
 export const LiveLoungesGrid: React.FC = () => {
   const router = useRouter();
-  const { rooms, currentRoom, isHost, launchStarterTape } = useLounge();
+  const { rooms, currentRoom, isHost, launchStarterTape, isCreatingRoom } = useLounge();
   const [activeCategory, setActiveCategory] = useState<'All Rooms' | TapeMood>('All Rooms');
   const [launchingTapeId, setLaunchingTapeId] = useState<string | null>(null);
   const [launchError, setLaunchError] = useState<string | null>(null);
@@ -98,7 +98,7 @@ export const LiveLoungesGrid: React.FC = () => {
   const visibleTapes = activeCategory === 'All Rooms' ? filteredTapesAll.slice(0, 3) : filteredTapesAll;
 
   const handleLaunchTape = async (tape: StarterTape) => {
-    if (launchingTapeId) return;
+    if (launchingTapeId || isCreatingRoom) return;
     setLaunchingTapeId(tape.id);
     setLaunchError(null);
     try {
@@ -212,7 +212,7 @@ export const LiveLoungesGrid: React.FC = () => {
               <button
                 key={tape.id}
                 type="button"
-                disabled={Boolean(launchingTapeId)}
+                disabled={Boolean(launchingTapeId) || isCreatingRoom}
                 onClick={() => {
                   if (isCurrentTapeActive && currentRoom?.slug) {
                     void router.push(`/room/${currentRoom.slug}`);
@@ -300,7 +300,7 @@ export const LiveLoungesGrid: React.FC = () => {
               ctaLabel="Launch Room →"
               activeSessionRole={isCurrentTapeActive ? (isHost ? 'host' : 'listener') : null}
               isLoading={launchingTapeId === tape.id}
-              disabled={Boolean(launchingTapeId)}
+              disabled={Boolean(launchingTapeId) || isCreatingRoom}
               onSelect={() => {
                 if (isCurrentTapeActive && currentRoom?.slug) {
                   void router.push(`/room/${currentRoom.slug}`);
