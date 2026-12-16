@@ -323,7 +323,12 @@ export const Header: React.FC = () => {
           {/* Theme Toggle Button */}
           <button
             type="button"
-            onClick={toggleTheme}
+            onClick={(e) => {
+              const rect = e.currentTarget.getBoundingClientRect();
+              const x = e.clientX || rect.left + rect.width / 2;
+              const y = e.clientY || rect.top + rect.height / 2;
+              toggleTheme({ x, y });
+            }}
             className="btn-nocturne-glass min-h-[38px] min-w-[38px] w-[38px] h-[38px] md:min-h-0 md:min-w-0 md:w-[34px] md:h-[34px] rounded-xl flex items-center justify-center shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F43F5E]/60"
             aria-label="Switch theme"
             title={isMounted ? `Switch theme (${theme === 'dark' ? 'Dark' : 'Light'})` : 'Switch theme'}

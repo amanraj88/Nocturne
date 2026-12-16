@@ -115,6 +115,15 @@ export const HeroSection: React.FC = () => {
     }
   };
 
+  const trimmedJoin = joinInput.trim();
+  const hasRoomLinkMatch = /\/room\/[a-z0-9_-]{3,}/i.test(trimmedJoin);
+  const isValidRoomCodeMatch = /^[a-z0-9][a-z0-9_-]{3,}$/i.test(trimmedJoin);
+  const joinRecognitionBadge = hasRoomLinkMatch
+    ? '✓ Room link detected'
+    : isValidRoomCodeMatch
+    ? '✓ Ready to join'
+    : null;
+
   return (
     <section className="max-w-[1280px] mx-auto px-4 sm:px-6 pt-4 pb-6 md:pt-8 md:pb-12">
       <div className="flex flex-col lg:flex-row items-stretch gap-6 lg:gap-10">
@@ -163,6 +172,11 @@ export const HeroSection: React.FC = () => {
                 placeholder="Paste room link or code (e.g. a8f92c)"
                 className="flex-1 min-w-0 bg-transparent border-0 shadow-none ring-0 outline-none focus:outline-none focus:ring-0 focus:border-0 text-xs sm:text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] p-0"
               />
+              {joinRecognitionBadge && (
+                <span className="nocturne-icon-swap shrink-0 px-2 py-0.5 rounded-full text-[10px] font-mono font-medium bg-emerald-500/12 text-emerald-600 dark:text-emerald-400 border border-emerald-500/25 whitespace-nowrap">
+                  {joinRecognitionBadge}
+                </span>
+              )}
               <button
                 type="submit"
                 className={`btn-nocturne-glass h-8 px-4 rounded-xl text-xs font-medium shrink-0 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F43F5E]/60 ${
@@ -196,7 +210,16 @@ export const HeroSection: React.FC = () => {
               const isCurrentActive = Boolean(
                 currentRoom?.id && (currentRoom.id === room.id || currentRoom.slug === room.slug)
               );
-              return (
+              const trimmedJoin = joinInput.trim();
+  const hasRoomLinkMatch = /\/room\/[a-z0-9_-]{3,}/i.test(trimmedJoin);
+  const isValidRoomCodeMatch = /^[a-z0-9][a-z0-9_-]{3,}$/i.test(trimmedJoin);
+  const joinRecognitionBadge = hasRoomLinkMatch
+    ? '✓ Room link detected'
+    : isValidRoomCodeMatch
+    ? '✓ Ready to join'
+    : null;
+
+  return (
                 <div
                   onClick={() => void router.push(`/room/${room.slug}`)}
                   role="button"
@@ -304,7 +327,16 @@ export const HeroSection: React.FC = () => {
               const room = spotlightRoom;
               const coverUrl = getLiveRoomCover(room);
 
-              return (
+              const trimmedJoin = joinInput.trim();
+  const hasRoomLinkMatch = /\/room\/[a-z0-9_-]{3,}/i.test(trimmedJoin);
+  const isValidRoomCodeMatch = /^[a-z0-9][a-z0-9_-]{3,}$/i.test(trimmedJoin);
+  const joinRecognitionBadge = hasRoomLinkMatch
+    ? '✓ Room link detected'
+    : isValidRoomCodeMatch
+    ? '✓ Ready to join'
+    : null;
+
+  return (
                 /* Live Room Spotlight */
                 <div className="flex flex-col gap-4">
                   <div className="flex items-center justify-between">

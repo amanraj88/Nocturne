@@ -74,7 +74,7 @@ interface LoungeContextType {
   setClientName: (name: string) => void;
   theme: 'dark' | 'light';
   setTheme: (t: 'dark' | 'light') => void;
-  toggleTheme: () => void;
+  toggleTheme: (coords?: { x: number; y: number }) => void;
   // Dual audio engine state
   hasPhysicalAudio: boolean;
   isYouTubeActive: boolean;
@@ -561,9 +561,59 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     }
   }, []);
 
-  const toggleTheme = useCallback(() => {
-    setTheme(theme === 'dark' ? 'light' : 'dark');
-  }, [theme, setTheme]);
+  const toggleTheme = useCallback(
+    (coords?: { x: number; y: number }) => {
+      const nextTheme: 'dark' | 'light' = theme === 'dark' ? 'light' : 'dark';
+      if (
+        typeof window === 'undefined' ||
+        typeof document === 'undefined' ||
+        typeof (document as any).startViewTransition !== 'function' ||
+        window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+      ) {
+        setTheme(nextTheme);
+        return;
+      }
+
+      const x =
+        typeof coords?.x === 'number' && Number.isFinite(coords.x)
+          ? coords.x
+          : window.innerWidth / 2;
+      const y =
+        typeof coords?.y === 'number' && Number.isFinite(coords.y)
+          ? coords.y
+          : 28;
+      const endRadius = Math.hypot(
+        Math.max(x, window.innerWidth - x),
+        Math.max(y, window.innerHeight - y)
+      );
+
+      try {
+        const transition = (document as any).startViewTransition(() => {
+          setTheme(nextTheme);
+        });
+        Promise.resolve(transition?.ready)
+          .then(() => {
+            document.documentElement.animate(
+              {
+                clipPath: [
+                  `circle(0px at ${x}px ${y}px)`,
+                  `circle(${endRadius}px at ${x}px ${y}px)`,
+                ],
+              },
+              {
+                duration: 380,
+                easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+                pseudoElement: '::view-transition-new(root)',
+              }
+            );
+          })
+          .catch(() => {});
+      } catch {
+        setTheme(nextTheme);
+      }
+    },
+    [theme, setTheme]
+  );
   // Dual audio engine state
   const [hasPhysicalAudio, setHasPhysicalAudio] = useState(false);
   const [audioError, setAudioError] = useState<string | null>(null);
