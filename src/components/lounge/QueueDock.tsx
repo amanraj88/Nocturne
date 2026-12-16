@@ -104,6 +104,14 @@ export const QueueDock: React.FC<{ embeddedMobileTab?: boolean }> = ({ embeddedM
   const [playlistSavedNotice, setPlaylistSavedNotice] = useState<string | null>(null);
   const [saveMorphPhase, setSaveMorphPhase] = useState<'idle' | 'saving' | 'saved'>('idle');
   const saveMorphTimersRef = useRef<Array<ReturnType<typeof setTimeout>>>([]);
+  const [swipeRow, setSwipeRow] = useState<{ trackId: string; offsetX: number; isDragging: boolean } | null>(null);
+  const swipeGestureRef = useRef<{
+    trackId: string;
+    startX: number;
+    startY: number;
+    active: boolean;
+    verticalLocked: boolean;
+  } | null>(null);
 
   // In-room YouTube search dropdown state
   const [searchResults, setSearchResults] = useState<YouTubeSearchItem[]>([]);
@@ -559,15 +567,96 @@ export const QueueDock: React.FC<{ embeddedMobileTab?: boolean }> = ({ embeddedM
     const isFirstUpcoming = idx === 0;
     const isLastUpcoming = idx === upcomingQueue.length - 1;
     const isMenuOpen = openTrackMenuId === track.id;
+    const canSwipeRemove = Boolean(mobileMode && canControlQueue && canRemove && !isMenuOpen);
+    const swipeOffset = swipeRow?.trackId === track.id ? swipeRow.offsetX : 0;
+    const isDraggingSwipe = Boolean(swipeRow?.trackId === track.id && swipeRow.isDragging);
+    const isSwipeThresholdMet = swipeOffset <= -76;
 
     return (
       <div
         key={track.id}
         style={{ '--stagger-i': idx } as React.CSSProperties}
-        className={`nocturne-stagger-item relative px-3 ${
-          mobileMode ? 'py-2.5 rounded-lg' : 'py-2'
-        } flex items-center justify-between gap-2.5 hover:bg-[var(--bg-recessed)]/60 transition-colors group min-w-0 w-full`}
+        className={`nocturne-stagger-item relative w-full min-w-0 ${
+          swipeOffset < 0 ? 'overflow-x-clip rounded-lg' : ''
+        }`}
       >
+        {mobileMode && swipeOffset < -4 && (
+          <div
+            aria-hidden="true"
+            className={`md:hidden absolute inset-y-0.5 right-0.5 px-3.5 rounded-lg bg-gradient-to-r from-rose-600 to-red-600 text-white text-[11px] font-semibold flex items-center gap-1 shadow-inner transition-opacity ${
+              isSwipeThresholdMet ? 'opacity-100' : 'opacity-80'
+            }`}
+          >
+            <Trash2 className="w-3.5 h-3.5 shrink-0" />
+            <span>Remove</span>
+          </div>
+        )}
+
+        <div
+          onTouchStart={(e) => {
+            if (!canSwipeRemove) return;
+            const touch = e.touches[0];
+            if (!touch) return;
+            swipeGestureRef.current = {
+              trackId: track.id,
+              startX: touch.clientX,
+              startY: touch.clientY,
+              active: false,
+              verticalLocked: false,
+            };
+          }}
+          onTouchMove={(e) => {
+            const st = swipeGestureRef.current;
+            if (!st || st.trackId !== track.id || st.verticalLocked) return;
+            const touch = e.touches[0];
+            if (!touch) return;
+            const dx = touch.clientX - st.startX;
+            const dy = touch.clientY - st.startY;
+            if (!st.active) {
+              if (Math.abs(dy) > 10 && Math.abs(dy) >= Math.abs(dx)) {
+                st.verticalLocked = true;
+                return;
+              }
+              if (Math.abs(dx) > 14 && Math.abs(dx) > Math.abs(dy) * 1.4 && dx < 0) {
+                st.active = true;
+              } else {
+                return;
+              }
+            }
+            const clamped = Math.max(-112, Math.min(0, dx));
+            setSwipeRow({ trackId: track.id, offsetX: clamped, isDragging: true });
+          }}
+          onTouchEnd={() => {
+            const st = swipeGestureRef.current;
+            swipeGestureRef.current = null;
+            if (!st || st.trackId !== track.id || !st.active) {
+              setSwipeRow((prev) => (prev?.trackId === track.id ? null : prev));
+              return;
+            }
+            if (swipeOffset <= -76) {
+              setSwipeRow(null);
+              removeTrack(track.id);
+            } else {
+              setSwipeRow({ trackId: track.id, offsetX: 0, isDragging: false });
+              setTimeout(() => {
+                setSwipeRow((prev) => (prev?.trackId === track.id && prev.offsetX === 0 ? null : prev));
+              }, 210);
+            }
+          }}
+          onTouchCancel={() => {
+            swipeGestureRef.current = null;
+            setSwipeRow((prev) => (prev?.trackId === track.id ? null : prev));
+          }}
+          style={{
+            transform: swipeOffset !== 0 ? `translate3d(${swipeOffset}px, 0, 0)` : undefined,
+            transition: isDraggingSwipe
+              ? 'none'
+              : 'transform 200ms cubic-bezier(0.22, 1, 0.36, 1)',
+          }}
+          className={`relative px-3 ${
+            mobileMode ? 'py-2.5 rounded-lg touch-pan-y bg-[var(--bg-panel)]' : 'py-2'
+          } flex items-center justify-between gap-2.5 hover:bg-[var(--bg-recessed)]/60 transition-colors group min-w-0 w-full`}
+        >
         <div className="flex items-center gap-2.5 min-w-0 flex-1 overflow-hidden">
           <span
             className={`font-mono ${
@@ -737,6 +826,7 @@ export const QueueDock: React.FC<{ embeddedMobileTab?: boolean }> = ({ embeddedM
             </div>
           )}
         </div>
+      </div>
       </div>
     );
   };
@@ -1383,6 +1473,17 @@ export const QueueDock: React.FC<{ embeddedMobileTab?: boolean }> = ({ embeddedM
                 className="flex-1 bg-transparent border-0 shadow-none ring-0 p-0 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:ring-0 focus:outline-none focus:border-0 min-w-0"
                 aria-label="Add YouTube URL"
               />
+              {isPlaylistInput ? (
+                <span className="nocturne-icon-swap shrink-0 px-1.5 py-0.5 rounded-full text-[10px] font-mono font-medium bg-[#8B5CF6]/15 text-[#7C3AED] dark:text-[#C4B5FD] border border-[#8B5CF6]/30 whitespace-nowrap">
+                  <span className="min-[420px]:hidden">Playlist URL</span>
+                  <span className="hidden min-[420px]:inline">Playlist URL · Import</span>
+                </span>
+              ) : parsedDirectVideoId ? (
+                <span className="nocturne-icon-swap shrink-0 px-1.5 py-0.5 rounded-full text-[10px] font-mono font-medium bg-rose-500/12 text-rose-500 dark:text-rose-400 border border-rose-500/25 whitespace-nowrap">
+                  <span className="min-[420px]:hidden">Video URL</span>
+                  <span className="hidden min-[420px]:inline">Track URL · Queue</span>
+                </span>
+              ) : null}
               {youtubeInputUrl && (
                 <button
                   type="button"
@@ -1581,7 +1682,7 @@ export const QueueDock: React.FC<{ embeddedMobileTab?: boolean }> = ({ embeddedM
           )}
           {renderQueueControlBar(true)}
           {upcomingQueue.length === 0 ? (
-            <div className="p-8 text-xs font-mono text-[var(--text-muted)] text-center leading-relaxed">
+            <div className="nocturne-empty-rise p-8 text-xs font-mono text-[var(--text-muted)] text-center leading-relaxed">
               Queue is empty — search a song above or paste a YouTube link.
             </div>
           ) : (
@@ -1627,6 +1728,15 @@ export const QueueDock: React.FC<{ embeddedMobileTab?: boolean }> = ({ embeddedM
               className="flex-1 bg-transparent border-none p-0 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:ring-0 focus:outline-none min-w-0"
               aria-label="Add YouTube URL"
             />
+            {isPlaylistInput ? (
+              <span className="nocturne-icon-swap shrink-0 px-1.5 py-0.5 rounded-full text-[10px] font-mono font-medium bg-[#8B5CF6]/15 text-[#7C3AED] dark:text-[#C4B5FD] border border-[#8B5CF6]/30 whitespace-nowrap">
+                Playlist URL · Import
+              </span>
+            ) : parsedDirectVideoId ? (
+              <span className="nocturne-icon-swap shrink-0 px-1.5 py-0.5 rounded-full text-[10px] font-mono font-medium bg-rose-500/12 text-rose-500 dark:text-rose-400 border border-rose-500/25 whitespace-nowrap">
+                Video URL · Queue
+              </span>
+            ) : null}
             {youtubeInputUrl && (
               <button
                 type="button"
@@ -1850,7 +1960,7 @@ export const QueueDock: React.FC<{ embeddedMobileTab?: boolean }> = ({ embeddedM
         <div className="max-h-[260px] overflow-y-auto bg-[var(--bg-panel)] border-t border-[var(--border-subtle)] shadow-2xl z-30 transition-all divide-y divide-[var(--border-subtle)]/50">
           {renderQueueControlBar(false)}
           {upcomingQueue.length === 0 ? (
-            <div className="p-4 text-xs font-mono text-[var(--text-muted)] text-center leading-relaxed">
+            <div className="nocturne-empty-rise p-4 text-xs font-mono text-[var(--text-muted)] text-center leading-relaxed">
               Queue is empty — paste a YouTube link above to line up the next track.
             </div>
           ) : (

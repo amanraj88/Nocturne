@@ -1466,3 +1466,34 @@ test('UX & MOTION PRINCIPLES: blurred icon crossfade, staggered cascade, focus m
   assert.match(header, /min-h-\[38px\] min-w-\[38px\]/);
   assert.match(roomPage, /min-h-\[38px\]/);
 });
+
+test('CIRCULAR THEME REVEAL, SMART URL/CODE BADGES, MOBILE SWIPE-TO-REMOVE, & EMPTY-STATE RISE', () => {
+  const css = readFileSync('src/styles/globals.css', 'utf8');
+  const lounge = readFileSync('src/context/LoungeContext.tsx', 'utf8');
+  const header = readFileSync('src/components/layout/Header.tsx', 'utf8');
+  const hero = readFileSync('src/components/home/HeroSection.tsx', 'utf8');
+  const queueDock = readFileSync('src/components/lounge/QueueDock.tsx', 'utf8');
+
+  // 1. Circular View-Transition theme reveal
+  assert.match(lounge, /startViewTransition/);
+  assert.match(lounge, /clipPath:\s*\[/);
+  assert.match(lounge, /::view-transition-new\(root\)/);
+  assert.match(lounge, /prefers-reduced-motion:\s*reduce/);
+  assert.match(header, /toggleTheme\(\{\s*x,\s*y\s*\}\)/);
+  assert.match(css, /::view-transition-new\(root\)/);
+
+  // 2. Smart live input recognition in HeroSection & QueueDock
+  assert.match(hero, /✓ Room link detected/);
+  assert.match(hero, /✓ Ready to join/);
+  assert.match(queueDock, /Playlist URL · Import/);
+  assert.match(queueDock, /Video URL · Queue/);
+
+  // 3. Mobile swipe-to-remove on Up Next & smooth empty-state rise
+  assert.match(queueDock, /Math\.abs\(dx\) > 14 && Math\.abs\(dx\) > Math\.abs\(dy\) \* 1\.4/);
+  assert.match(queueDock, /swipeOffset <= -76/);
+  assert.match(queueDock, /touch-pan-y/);
+  assert.match(css, /@keyframes nocturneEmptyRise/);
+  assert.match(css, /\.nocturne-empty-rise/);
+  assert.match(css, /@media \(prefers-reduced-motion:\s*reduce\)[\s\S]*\.nocturne-empty-rise/);
+  assert.match(queueDock, /nocturne-empty-rise/);
+});
