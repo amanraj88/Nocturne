@@ -327,13 +327,13 @@ test('LISTENER PASS: removes broken Google OAuth trigger and wires passwordless 
   assert.doesNotMatch(header, /signInWithGoogle|signInWithOAuth|Google/i);
   assert.doesNotMatch(lounge, /signInWithGoogle|signInWithOAuth/);
 
-  // Header must implement the Listener Pass pill & smoked-glass popover
+  // Header must implement the Listener Pass pill & Studio Keycard overlay
   assert.match(header, /aria-label="Listener Pass"/);
-  assert.match(header, /Display Name/);
-  assert.match(header, /Your Listener Pass Code/);
+  assert.match(header, /NOCTURNE · LISTENER PASS/);
+  assert.match(header, /Edit display name/);
   assert.match(header, /Link Another Device/);
   assert.match(header, /adoptListenerPass/);
-  assert.match(header, /no password needed/i);
+  assert.match(header, /Auto-saved on this device · Copy code to sync elsewhere/);
 
   // Silent anonymous boot & pass headers wired through APIs
   assert.match(lounge, /initAnonymousAuth\(\)/);
@@ -1524,7 +1524,7 @@ test('SEGMENTED PILL SYMMETRY, RESERVED STICKER SLOT, & ZERO LAYOUT JITTER', () 
     roomPage.slice(roomPage.indexOf("setMobileTab('queue')"), roomPage.indexOf("setMobileTab('people')") + 350),
     /btn-nocturne-ghost/
   );
-  assert.match(header, /min-w-\[78px\]/);
+  assert.match(header, /min-w-\[88px\]/);
   assert.match(shareModal, /min-w-\[112px\]/);
   assert.match(recapModal, /min-w-\[124px\]/);
 });
@@ -1590,4 +1590,34 @@ test('DEEP MOBILE UI/UX AUDIT & MOBILE QUEUE REDESIGN: SessionRecapModal 44px bu
   assert.match(queueDock, /text-base sm:text-xs/);
   assert.match(createModal, /text-base sm:text-sm/);
   assert.match(createModal, /min-h-\[44px\]/);
+});
+
+test('STUDIO KEYCARD (Header.tsx): portal backdrop staging, inline name edit, serial strip, & collapsible link device accordion', () => {
+  const header = readFileSync('src/components/layout/Header.tsx', 'utf8');
+
+  // 1. Portaled focused overlay with dimmed blurred backdrop & responsive mobile-center / desktop-topright staging
+  assert.match(header, /import \{ createPortal \} from 'react-dom'/);
+  assert.match(header, /createPortal\(/);
+  assert.match(header, /bg-black\/55 backdrop-blur-md nocturne-modal-backdrop/);
+  assert.match(header, /w-\[calc\(100vw-2rem\)\] max-w-\[380px\] sm:w-\[370px\]/);
+
+  // 2. Compact header strip & inline editable listener name
+  assert.match(header, /NOCTURNE · LISTENER PASS/);
+  assert.match(header, /Pencil/);
+  assert.match(header, /aria-label="Edit display name inline"/);
+  assert.match(header, /aria-label="Save display name"/);
+
+  // 3. Stamped serial code plate & icon swap copy feedback
+  assert.match(header, /tracking-\[0\.18em\]/);
+  assert.match(header, /Copied ✓/);
+  assert.match(header, /nocturne-icon-swap/);
+  assert.match(header, /Auto-saved on this device · Copy code to sync elsewhere/);
+
+  // 4. Collapsible Link Another Device accordion + 16px mobile input font & 40px touch targets
+  assert.match(header, /ArrowLeftRight/);
+  assert.match(header, /Link Another Device/);
+  assert.match(header, /grid-rows-\[0fr\]/);
+  assert.match(header, /grid-rows-\[1fr\]/);
+  assert.match(header, /text-base sm:text-sm/);
+  assert.match(header, /min-h-\[40px\]/);
 });
