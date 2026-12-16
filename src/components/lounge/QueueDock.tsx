@@ -333,6 +333,8 @@ export const QueueDock: React.FC<{ embeddedMobileTab?: boolean }> = ({ embeddedM
                 type="button"
                 onClick={handleUpdateLinkedPlaylist}
                 disabled={saveMorphPhase !== 'idle'}
+                title="Save Setlist"
+                aria-label="Save Setlist"
                 className="btn-nocturne-primary w-full min-w-[140px] h-8 px-3 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-all duration-200 disabled:opacity-80"
               >
                 {saveMorphPhase === 'saving' ? (
@@ -366,6 +368,8 @@ export const QueueDock: React.FC<{ embeddedMobileTab?: boolean }> = ({ embeddedM
                 <button
                   type="submit"
                   disabled={!playlistNameDraft.trim() || queue.length === 0 || saveMorphPhase !== 'idle'}
+                  title="Save Setlist"
+                  aria-label="Save Setlist"
                   className="btn-nocturne-primary min-w-[106px] h-8 px-3 rounded-lg text-xs font-semibold shrink-0 inline-flex items-center justify-center gap-1.5 transition-all duration-200 disabled:opacity-50"
                 >
                   {saveMorphPhase === 'saving' ? (
@@ -1538,8 +1542,8 @@ export const QueueDock: React.FC<{ embeddedMobileTab?: boolean }> = ({ embeddedM
             type="button"
             onClick={toggleSavedPlaylistsPopover}
             className="btn-nocturne-glass h-9 px-2.5 rounded-lg text-xs font-medium shrink-0 inline-flex items-center gap-1.5 relative"
-            title="Saved Playlists"
-            aria-label="Saved Playlists"
+            title="Save Setlist"
+            aria-label="Save Setlist"
             aria-expanded={isSavedPlaylistsOpen}
           >
             <ListMusic className="w-3.5 h-3.5 text-[#FB7185]" />
@@ -1791,8 +1795,8 @@ export const QueueDock: React.FC<{ embeddedMobileTab?: boolean }> = ({ embeddedM
           type="button"
           onClick={toggleSavedPlaylistsPopover}
           className="btn-nocturne-glass h-8 px-2 rounded-lg text-[11px] font-medium shrink-0 inline-flex items-center gap-1 relative"
-          title="Saved Playlists"
-          aria-label="Saved Playlists"
+          title="Save Setlist"
+          aria-label="Save Setlist"
           aria-expanded={isSavedPlaylistsOpen}
         >
           <ListMusic className="w-3.5 h-3.5 text-[#FB7185]" />

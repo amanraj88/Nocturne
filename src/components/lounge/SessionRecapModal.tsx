@@ -12,8 +12,9 @@ interface SessionRecapModalProps {
   listenerCount: number;
   sessionDurationLabel: string;
   tracks: Track[];
+  fullQueueTracks?: Track[];
   canSave?: boolean;
-  onSaveSetlist?: () => SavedPlaylistEntry | null;
+  onSaveSetlist?: (tracksToSave: Track[]) => SavedPlaylistEntry | null;
   onStartRoomWithSetlist?: (savedEntry: SavedPlaylistEntry) => Promise<void>;
   isLaunchingRoom?: boolean;
   onViewInRooms?: () => void;
@@ -30,6 +31,7 @@ export const SessionRecapModal: React.FC<SessionRecapModalProps> = ({
   listenerCount,
   sessionDurationLabel,
   tracks,
+  fullQueueTracks,
   canSave = false,
   onSaveSetlist,
   onStartRoomWithSetlist,
@@ -41,6 +43,7 @@ export const SessionRecapModal: React.FC<SessionRecapModalProps> = ({
   const [copied, setCopied] = useState(false);
   const [savedEntry, setSavedEntry] = useState<SavedPlaylistEntry | null>(null);
   const [savePhase, setSavePhase] = useState<'idle' | 'saving' | 'saved'>('idle');
+  const [saveScope, setSaveScope] = useState<'played' | 'full'>('played');
   const [saveNotice, setSaveNotice] = useState<string | null>(null);
   const [isLaunchingSetlist, setIsLaunchingSetlist] = useState(false);
   const [tilt, setTilt] = useState({ rx: 0, ry: 0, gx: 50, gy: 50 });
@@ -54,6 +57,7 @@ export const SessionRecapModal: React.FC<SessionRecapModalProps> = ({
       setCopied(false);
       setSavedEntry(null);
       setSavePhase('idle');
+      setSaveScope('played');
       setSaveNotice(null);
       setIsLaunchingSetlist(false);
       return;
@@ -71,8 +75,11 @@ export const SessionRecapModal: React.FC<SessionRecapModalProps> = ({
 
   if (!isOpen) return null;
 
-  const visibleTracks = tracks.slice(0, 20);
-  const extraCount = Math.max(0, tracks.length - visibleTracks.length);
+  const showScopeToggle = Boolean(fullQueueTracks && fullQueueTracks.length > tracks.length);
+  const activeTracks =
+    showScopeToggle && saveScope === 'full' ? (fullQueueTracks as Track[]) : tracks;
+  const visibleTracks = activeTracks.slice(0, 20);
+  const extraCount = Math.max(0, activeTracks.length - visibleTracks.length);
   const formattedDate = new Date().toLocaleDateString('en-US', {
     month: 'short',
     day: 'numeric',
@@ -84,7 +91,7 @@ export const SessionRecapModal: React.FC<SessionRecapModalProps> = ({
       typeof window !== 'undefined'
         ? `${window.location.origin}/room/${roomSlug}`
         : `https://nocturne.fm/room/${roomSlug}`;
-    const lines = tracks.map(
+    const lines = activeTracks.map(
       (t, i) => `${String(i + 1).padStart(2, '0')}. ${t.title}${t.artist ? ` — ${t.artist}` : ''}`
     );
     const body = [
@@ -110,11 +117,13 @@ export const SessionRecapModal: React.FC<SessionRecapModalProps> = ({
       setSaveNotice('Sign in to save setlists to your profile.');
       return;
     }
+    if (activeTracks.length === 0) return;
     saveTimersRef.current.forEach((t) => clearTimeout(t));
     saveTimersRef.current = [];
     setSavePhase('saving');
+    const snapshotTracks = [...activeTracks];
     const t1 = setTimeout(() => {
-      const result = onSaveSetlist();
+      const result = onSaveSetlist(snapshotTracks);
       if (result) {
         setSavePhase('saved');
         setSaveNotice(null);
@@ -308,9 +317,51 @@ export const SessionRecapModal: React.FC<SessionRecapModalProps> = ({
               </p>
             )}
 
+            {/* Optional Scope Selector: Played Only vs Full Queue */}
+            {showScopeToggle && !savedEntry && fullQueueTracks && (
+              <div
+                role="tablist"
+                aria-label="Setlist scope"
+                className="relative grid grid-cols-2 bg-black/[0.04] dark:bg-white/[0.05] border border-black/10 dark:border-white/10 p-0.5 rounded-xl text-[11px] font-mono"
+              >
+                <span
+                  aria-hidden="true"
+                  className={`nocturne-segment-pill pointer-events-none absolute top-0.5 bottom-0.5 left-0.5 z-0 w-[calc(50%-2px)] rounded-lg transform-gpu ${
+                    saveScope === 'full' ? 'translate-x-full' : 'translate-x-0'
+                  }`}
+                />
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={saveScope === 'played'}
+                  onClick={() => setSaveScope('played')}
+                  className={`relative z-10 h-8 rounded-lg font-medium flex items-center justify-center transition-colors ${
+                    saveScope === 'played'
+                      ? 'nocturne-segment-tab-active'
+                      : 'nocturne-receipt-muted hover:opacity-100'
+                  }`}
+                >
+                  Played ({tracks.length})
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={saveScope === 'full'}
+                  onClick={() => setSaveScope('full')}
+                  className={`relative z-10 h-8 rounded-lg font-medium flex items-center justify-center transition-colors ${
+                    saveScope === 'full'
+                      ? 'nocturne-segment-tab-active'
+                      : 'nocturne-receipt-muted hover:opacity-100'
+                  }`}
+                >
+                  Full Queue ({fullQueueTracks.length})
+                </button>
+              </div>
+            )}
+
             {/* Action Controls */}
             <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
-              {!savedEntry && tracks.length > 0 && (
+              {!savedEntry && activeTracks.length > 0 && (
                 <button
                   type="button"
                   onClick={handleSaveSetlist}
@@ -338,7 +389,7 @@ export const SessionRecapModal: React.FC<SessionRecapModalProps> = ({
               <button
                 type="button"
                 onClick={() => void handleCopySetlist()}
-                disabled={tracks.length === 0}
+                disabled={activeTracks.length === 0}
                 className="btn-nocturne-glass flex-1 min-w-[124px] h-10 px-3.5 rounded-xl text-xs font-medium inline-flex items-center justify-center gap-1.5 disabled:opacity-45"
               >
                 <span key={copied ? 'recap-copied' : 'recap-copy'} className="nocturne-icon-swap">
