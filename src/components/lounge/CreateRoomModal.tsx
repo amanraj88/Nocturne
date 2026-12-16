@@ -120,10 +120,10 @@ export const CreateRoomModal: React.FC = () => {
       role="dialog"
       aria-modal="true"
       aria-labelledby="create-lounge-title"
-      className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 animate-in fade-in duration-200"
+      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4"
     >
       <div
-        className="fixed inset-0"
+        className="fixed inset-0 bg-black/75 nocturne-modal-backdrop"
         onClick={() => {
           if (!creating) setIsCreateRoomOpen(false);
         }}

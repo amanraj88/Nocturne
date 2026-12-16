@@ -858,6 +858,9 @@ html.light .btn-nocturne-ghost:hover:not(:disabled),
   .nocturne-popover-tr,
   .nocturne-popover-tl,
   .nocturne-popover-br,
+  .nocturne-icon-swap,
+  .nocturne-stagger-item,
+  .nocturne-modal-backdrop,
   .animate-liquid-heart,
   .animate-liquid-heart-ring {
     animation: none !important;
@@ -931,6 +934,62 @@ html.light .btn-nocturne-ghost:hover:not(:disabled),
 
 .animate-liquid-heart-ring {
   animation: liquidHeartRing 360ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* ================================================================
+   Blurred Icon Crossfade, Staggered Cascade & Focus-Staged Backdrops
+   ================================================================ */
+@keyframes nocturneIconBlurIn {
+  from {
+    opacity: 0;
+    transform: scale(0.82);
+    filter: blur(3px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+    filter: blur(0);
+  }
+}
+
+.nocturne-icon-swap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  animation: nocturneIconBlurIn 150ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes nocturneFadeSlideUp {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.nocturne-stagger-item {
+  animation: nocturneFadeSlideUp 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: calc(min(var(--stagger-i, 0), 8) * 28ms);
+}
+
+@keyframes nocturneBackdropDim {
+  from {
+    opacity: 0;
+    backdrop-filter: blur(0px);
+  }
+  to {
+    opacity: 1;
+    backdrop-filter: blur(8px);
+  }
+}
+
+.nocturne-modal-backdrop {
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  animation: nocturneBackdropDim 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 /* ================================================================

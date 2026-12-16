@@ -328,15 +328,15 @@ export const QueueDock: React.FC<{ embeddedMobileTab?: boolean }> = ({ embeddedM
                 className="btn-nocturne-primary w-full min-w-[140px] h-8 px-3 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-all duration-200 disabled:opacity-80"
               >
                 {saveMorphPhase === 'saving' ? (
-                  <>
+                  <span key="mod-saving" className="nocturne-icon-swap gap-1.5">
                     <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
                     <span>Saving...</span>
-                  </>
+                  </span>
                 ) : saveMorphPhase === 'saved' ? (
-                  <>
+                  <span key="mod-saved" className="nocturne-icon-swap gap-1.5">
                     <Check className="w-3.5 h-3.5 shrink-0" />
                     <span>Saved ✓</span>
-                  </>
+                  </span>
                 ) : (
                   <span className="truncate">
                     Update &ldquo;{linkedPlaylist.name}&rdquo; ({queue.length} {queue.length === 1 ? 'track' : 'tracks'})
@@ -361,15 +361,15 @@ export const QueueDock: React.FC<{ embeddedMobileTab?: boolean }> = ({ embeddedM
                   className="btn-nocturne-primary min-w-[106px] h-8 px-3 rounded-lg text-xs font-semibold shrink-0 inline-flex items-center justify-center gap-1.5 transition-all duration-200 disabled:opacity-50"
                 >
                   {saveMorphPhase === 'saving' ? (
-                    <>
+                    <span key="save-saving" className="nocturne-icon-swap gap-1.5">
                       <Loader2 className="w-3 h-3 animate-spin shrink-0" />
                       <span>Saving...</span>
-                    </>
+                    </span>
                   ) : saveMorphPhase === 'saved' ? (
-                    <>
+                    <span key="save-saved" className="nocturne-icon-swap gap-1.5">
                       <Check className="w-3 h-3 shrink-0" />
                       <span>Saved ✓</span>
-                    </>
+                    </span>
                   ) : (
                     <span>Save Queue</span>
                   )}
@@ -563,7 +563,8 @@ export const QueueDock: React.FC<{ embeddedMobileTab?: boolean }> = ({ embeddedM
     return (
       <div
         key={track.id}
-        className={`relative px-3 ${
+        style={{ '--stagger-i': idx } as React.CSSProperties}
+        className={`nocturne-stagger-item relative px-3 ${
           mobileMode ? 'py-2.5 rounded-lg' : 'py-2'
         } flex items-center justify-between gap-2.5 hover:bg-[var(--bg-recessed)]/60 transition-colors group min-w-0 w-full`}
       >

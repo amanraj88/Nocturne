@@ -220,8 +220,8 @@ export const LiveLoungesGrid: React.FC = () => {
                     void handleLaunchTape(tape);
                   }
                 }}
-                style={{ animationDelay: `${Math.min(tapeIdx, 8) * 45}ms` }}
-                className="nocturne-card-enter group w-[176px] shrink-0 snap-start text-left rounded-2xl bg-[var(--bg-panel)] border border-[#E7E3ED] dark:border-white/10 hover:border-[#D5CFDF] dark:hover:border-white/20 overflow-hidden hover:-translate-y-0.5 active:scale-[0.97] transition-all duration-200 disabled:opacity-60 shadow-xs"
+                style={{ '--stagger-i': tapeIdx } as React.CSSProperties}
+                className="nocturne-stagger-item group w-[176px] shrink-0 snap-start text-left rounded-2xl bg-[var(--bg-panel)] border border-[#E7E3ED] dark:border-white/10 hover:border-[#D5CFDF] dark:hover:border-white/20 overflow-hidden hover:-translate-y-0.5 active:scale-[0.97] transition-all duration-200 disabled:opacity-60 shadow-xs"
               >
                 <div className="relative px-3 pt-3 pb-2 bg-black/[0.03] dark:bg-white/[0.025] border-b border-black/[0.05] dark:border-white/[0.06] flex flex-col items-start gap-2">
                   <span className="px-2 py-0.5 rounded-full text-[10px] font-medium bg-black/[0.06] dark:bg-white/[0.08] text-zinc-700 dark:text-zinc-200 border border-black/[0.08] dark:border-white/10">

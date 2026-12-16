@@ -62,8 +62,8 @@ export const RoomDirectoryCard: React.FC<RoomDirectoryCardProps> = ({
         e.currentTarget.style.setProperty('--mouse-x', `${Math.round(e.clientX - rect.left)}px`);
         e.currentTarget.style.setProperty('--mouse-y', `${Math.round(e.clientY - rect.top)}px`);
       }}
-      style={{ animationDelay: `${Math.min(staggerIndex, 8) * 45}ms` }}
-      className="nocturne-spotlight-card nocturne-card-enter group cursor-pointer w-full max-w-full min-w-0 overflow-hidden box-border rounded-xl bg-[var(--bg-panel)] border border-[#E7E3ED] dark:border-white/10 hover:border-[#D5CFDF] dark:hover:border-white/20 shadow-[inset_0_1px_0_rgba(255,255,255,0.7),0_4px_16px_rgba(17,17,21,0.05)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_8px_24px_rgba(0,0,0,0.35)] hover:shadow-lg hover:-translate-y-0.5 active:scale-[0.99] p-5 flex flex-col justify-between transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F43F5E]/60"
+      style={{ '--stagger-i': staggerIndex } as React.CSSProperties}
+      className="nocturne-spotlight-card nocturne-stagger-item group cursor-pointer w-full max-w-full min-w-0 overflow-hidden box-border rounded-xl bg-[var(--bg-panel)] border border-[#E7E3ED] dark:border-white/10 hover:border-[#D5CFDF] dark:hover:border-white/20 shadow-[inset_0_1px_0_rgba(255,255,255,0.7),0_4px_16px_rgba(17,17,21,0.05)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_8px_24px_rgba(0,0,0,0.35)] hover:shadow-lg hover:-translate-y-0.5 active:scale-[0.99] p-5 flex flex-col justify-between transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F43F5E]/60"
     >
       <div>
         {/* Status & Category Header */}

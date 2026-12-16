@@ -91,7 +91,7 @@ export const SharePassModal: React.FC<SharePassModalProps> = ({
   return (
     <div className="fixed inset-0 z-[110] flex items-center justify-center p-4">
       <div
-        className="fixed inset-0 bg-black/70 backdrop-blur-sm animate-in fade-in duration-150"
+        className="fixed inset-0 bg-black/70 nocturne-modal-backdrop"
         onClick={onClose}
       />
 
@@ -186,17 +186,10 @@ export const SharePassModal: React.FC<SharePassModalProps> = ({
                 onClick={() => void handleCopyCode()}
                 className="btn-nocturne-glass h-8 px-3 rounded-lg text-xs font-medium inline-flex items-center gap-1.5 shrink-0"
               >
-                {codeCopied ? (
-                  <>
-                    <Check className="w-3.5 h-3.5 text-emerald-400" />
-                    <span>Copied</span>
-                  </>
-                ) : (
-                  <>
-                    <Copy className="w-3.5 h-3.5" />
-                    <span>Copy Code</span>
-                  </>
-                )}
+                <span key={codeCopied ? 'share-code-ok' : 'share-code-copy'} className="nocturne-icon-swap">
+                  {codeCopied ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
+                </span>
+                <span>{codeCopied ? 'Copied' : 'Copy Code'}</span>
               </button>
             </div>
 
@@ -207,17 +200,10 @@ export const SharePassModal: React.FC<SharePassModalProps> = ({
                 onClick={() => void handleCopyLink()}
                 className="btn-nocturne-primary h-10 px-4 rounded-xl text-xs font-semibold inline-flex items-center justify-center gap-1.5"
               >
-                {linkCopied ? (
-                  <>
-                    <Check className="w-3.5 h-3.5" />
-                    <span>Copied ✓</span>
-                  </>
-                ) : (
-                  <>
-                    <Copy className="w-3.5 h-3.5" />
-                    <span>Copy Invite Link</span>
-                  </>
-                )}
+                <span key={linkCopied ? 'share-link-ok' : 'share-link-copy'} className="nocturne-icon-swap">
+                  {linkCopied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                </span>
+                <span>{linkCopied ? 'Copied ✓' : 'Copy Invite Link'}</span>
               </button>
               {canNativeShare && (
                 <button
