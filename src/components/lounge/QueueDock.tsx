@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { createPortal } from 'react-dom';
 import { useLounge } from '@/context/LoungeContext';
 import { formatTime, parseYouTubeVideoId } from '@/lib/utils';
 import { detectPlaylistUrl, type ExternalMediaKind } from '@/lib/playlistParser';
@@ -19,6 +20,7 @@ import {
   ListStart,
   MoreHorizontal,
   ListMusic,
+  Play,
 } from 'lucide-react';
 
 interface YouTubeSearchItem {
@@ -71,6 +73,7 @@ export const QueueDock: React.FC<{ embeddedMobileTab?: boolean }> = ({ embeddedM
     emitPlaylistImportNotice,
     shuffleUpcomingQueue,
     playTrackNext,
+    selectTrack,
     moveQueueTrack,
     clearUpcomingQueue,
     savedPlaylists,
@@ -94,6 +97,13 @@ export const QueueDock: React.FC<{ embeddedMobileTab?: boolean }> = ({ embeddedM
   const [isHoldingClear, setIsHoldingClear] = useState(false);
   const clearHoldTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [openTrackMenuId, setOpenTrackMenuId] = useState<string | null>(null);
+  const [mobileTrackSheetState, setMobileTrackSheetState] = useState<{
+    track: (typeof queue)[number];
+    isFirstUpcoming: boolean;
+    isLastUpcoming: boolean;
+    canControlQueue: boolean;
+    canRemove: boolean;
+  } | null>(null);
   const [inputError, setInputError] = useState<string | null>(null);
   const [isQueueExpanded, setIsQueueExpanded] = useState(false);
 
@@ -222,6 +232,17 @@ export const QueueDock: React.FC<{ embeddedMobileTab?: boolean }> = ({ embeddedM
     return () => document.removeEventListener('mousedown', handlePointerDown);
   }, [openTrackMenuId]);
 
+  useEffect(() => {
+    if (!mobileTrackSheetState) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setMobileTrackSheetState(null);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [mobileTrackSheetState]);
+
   const handleQueueToolbarAction = async (fn: () => Promise<void>) => {
     if (isQueueActionBusy) return;
     setIsQueueActionBusy(true);
@@ -298,7 +319,7 @@ export const QueueDock: React.FC<{ embeddedMobileTab?: boolean }> = ({ embeddedM
         className={`nocturne-popover-tr ${
           mobileMode
             ? 'mt-2'
-            : 'absolute left-3 right-3 top-[46px] z-50'
+            : 'absolute left-3 right-3 top-[46px] z-[90]'
         } rounded-xl dark:bg-[#13131A]/95 bg-white/95 backdrop-blur-xl border border-black/10 dark:border-white/15 shadow-2xl overflow-hidden`}
       >
         <div className="px-3 py-2 border-b border-[var(--border-subtle)] flex items-center justify-between gap-2 bg-[var(--bg-recessed)]/60">
@@ -370,7 +391,7 @@ export const QueueDock: React.FC<{ embeddedMobileTab?: boolean }> = ({ embeddedM
                   disabled={!playlistNameDraft.trim() || queue.length === 0 || saveMorphPhase !== 'idle'}
                   title="Save Setlist"
                   aria-label="Save Setlist"
-                  className="btn-nocturne-primary min-w-[106px] h-8 px-3 rounded-lg text-xs font-semibold shrink-0 inline-flex items-center justify-center gap-1.5 transition-all duration-200 disabled:opacity-50"
+                  className="btn-nocturne-primary min-w-[106px] min-h-[42px] sm:min-h-0 h-10 sm:h-8 px-3 rounded-lg text-xs font-semibold shrink-0 inline-flex items-center justify-center gap-1.5 transition-all duration-200 disabled:opacity-50"
                 >
                   {saveMorphPhase === 'saving' ? (
                     <span key="save-saving" className="nocturne-icon-swap gap-1.5">
@@ -758,75 +779,20 @@ export const QueueDock: React.FC<{ embeddedMobileTab?: boolean }> = ({ embeddedM
                 type="button"
                 onClick={(e) => {
                   e.stopPropagation();
-                  setOpenTrackMenuId((prev) => (prev === track.id ? null : track.id));
+                  setMobileTrackSheetState({
+                    track,
+                    isFirstUpcoming,
+                    isLastUpcoming,
+                    canControlQueue,
+                    canRemove,
+                  });
                 }}
-                className="w-7 h-7 rounded-md flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-recessed)] transition-colors"
+                className="min-h-[42px] min-w-[42px] w-[42px] h-[42px] rounded-lg flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-recessed)] transition-colors"
                 aria-label={`Track actions for ${track.title}`}
-                aria-expanded={isMenuOpen}
+                aria-expanded={mobileTrackSheetState?.track.id === track.id}
               >
                 <MoreHorizontal className="w-4 h-4" />
               </button>
-
-              {isMenuOpen && (
-                <div
-                  className={`absolute right-0 ${
-                    isLastUpcoming && upcomingQueue.length > 1 ? 'bottom-full mb-1' : 'top-full mt-1'
-                  } w-40 rounded-xl bg-[var(--bg-panel)]/95 backdrop-blur-xl border border-[var(--border-subtle)] shadow-2xl py-1 z-50`}
-                >
-                  {canControlQueue && !isFirstUpcoming && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setOpenTrackMenuId(null);
-                        void handleQueueToolbarAction(() => playTrackNext(track.id));
-                      }}
-                      className="w-full px-3 py-2 text-left text-xs text-[var(--text-primary)] hover:bg-[var(--bg-recessed)] flex items-center gap-2 transition-colors"
-                    >
-                      <ListStart className="w-3.5 h-3.5 text-[#F43F5E]" />
-                      <span>Play Next</span>
-                    </button>
-                  )}
-                  {canControlQueue && !isFirstUpcoming && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setOpenTrackMenuId(null);
-                        void handleQueueToolbarAction(() => moveQueueTrack(track.id, 'up'));
-                      }}
-                      className="w-full px-3 py-2 text-left text-xs text-[var(--text-primary)] hover:bg-[var(--bg-recessed)] flex items-center gap-2 transition-colors"
-                    >
-                      <ChevronUp className="w-3.5 h-3.5" />
-                      <span>Move Up</span>
-                    </button>
-                  )}
-                  {canControlQueue && !isLastUpcoming && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setOpenTrackMenuId(null);
-                        void handleQueueToolbarAction(() => moveQueueTrack(track.id, 'down'));
-                      }}
-                      className="w-full px-3 py-2 text-left text-xs text-[var(--text-primary)] hover:bg-[var(--bg-recessed)] flex items-center gap-2 transition-colors"
-                    >
-                      <ChevronDown className="w-3.5 h-3.5" />
-                      <span>Move Down</span>
-                    </button>
-                  )}
-                  {canRemove && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setOpenTrackMenuId(null);
-                        removeTrack(track.id);
-                      }}
-                      className="w-full px-3 py-2 text-left text-xs text-rose-400 hover:bg-rose-500/10 flex items-center gap-2 transition-colors"
-                    >
-                      <X className="w-3.5 h-3.5" />
-                      <span>Remove</span>
-                    </button>
-                  )}
-                </div>
-              )}
             </div>
           )}
         </div>
@@ -1455,7 +1421,7 @@ export const QueueDock: React.FC<{ embeddedMobileTab?: boolean }> = ({ embeddedM
         <div ref={mobileSearchContainerRef} className="relative p-3 border-b border-[var(--border-subtle)] bg-[var(--bg-recessed)]/50 shrink-0">
           <div className="flex items-center gap-1.5 w-full">
           <form onSubmit={handleInlineAddYouTube} className="flex-1 min-w-0">
-            <div className="w-full h-9 rounded-lg bg-[var(--bg-panel)] border border-[var(--border-subtle)] focus-within:border-[#F43F5E]/55 px-2.5 flex items-center gap-2 transition-all shadow-inner">
+            <div className="w-full min-h-[42px] h-10 sm:h-9 rounded-lg bg-[var(--bg-panel)] border border-[var(--border-subtle)] focus-within:border-[#F43F5E]/55 px-2.5 flex items-center gap-2 transition-all shadow-inner">
               <Youtube className="w-3.5 h-3.5 text-rose-500 shrink-0" />
               <input
                 type="text"
@@ -1474,7 +1440,7 @@ export const QueueDock: React.FC<{ embeddedMobileTab?: boolean }> = ({ embeddedM
                   }
                 }}
                 placeholder="Search YouTube or paste URL..."
-                className="flex-1 bg-transparent border-0 shadow-none ring-0 p-0 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:ring-0 focus:outline-none focus:border-0 min-w-0"
+                className="flex-1 bg-transparent border-0 shadow-none ring-0 p-0 text-base sm:text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:ring-0 focus:outline-none focus:border-0 min-w-0"
                 aria-label="Add YouTube URL"
               />
               {isPlaylistInput ? (
@@ -1541,7 +1507,7 @@ export const QueueDock: React.FC<{ embeddedMobileTab?: boolean }> = ({ embeddedM
           <button
             type="button"
             onClick={toggleSavedPlaylistsPopover}
-            className="btn-nocturne-glass h-9 px-2.5 rounded-lg text-xs font-medium shrink-0 inline-flex items-center gap-1.5 relative"
+            className="btn-nocturne-glass min-h-[42px] h-10 sm:h-9 px-2.5 rounded-lg text-xs font-medium shrink-0 inline-flex items-center gap-1.5 relative"
             title="Save Setlist"
             aria-label="Save Setlist"
             aria-expanded={isSavedPlaylistsOpen}
@@ -1693,6 +1659,145 @@ export const QueueDock: React.FC<{ embeddedMobileTab?: boolean }> = ({ embeddedM
             upcomingQueue.map((track, idx) => renderUpcomingRow(track, idx, true))
           )}
         </div>
+        {typeof document !== 'undefined' &&
+          mobileTrackSheetState &&
+          createPortal(
+            <div className="fixed inset-0 z-[9999] md:hidden flex items-end justify-center">
+              <div
+                className="fixed inset-0 bg-black/70 nocturne-modal-backdrop"
+                onClick={() => setMobileTrackSheetState(null)}
+              />
+              <div
+                role="dialog"
+                aria-modal="true"
+                aria-label={`Track options for ${mobileTrackSheetState.track.title}`}
+                className="nocturne-popover-br relative z-10 w-full rounded-t-2xl bg-white/95 dark:bg-[#13131A]/95 backdrop-blur-2xl border-t border-black/10 dark:border-white/12 p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] space-y-2.5 shadow-2xl max-h-[85dvh] overflow-y-auto"
+              >
+                <div className="w-10 h-1 rounded-full bg-[var(--border-subtle)] mx-auto" />
+                <div className="flex items-center justify-between gap-3 pb-2.5 border-b border-[var(--border-subtle)]">
+                  <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                    <div className="w-11 h-11 rounded-lg overflow-hidden bg-black shrink-0 border border-black/10 dark:border-white/10">
+                      {mobileTrackSheetState.track.albumArt ? (
+                        <img
+                          src={mobileTrackSheetState.track.albumArt}
+                          alt={mobileTrackSheetState.track.title}
+                          className="w-full h-full object-cover"
+                        />
+                      ) : (
+                        <div className="w-full h-full bg-[#181324] flex items-center justify-center text-[10px] font-mono text-zinc-400">
+                          YT
+                        </div>
+                      )}
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm font-semibold text-[var(--text-primary)] truncate">
+                        {mobileTrackSheetState.track.title}
+                      </p>
+                      <p className="text-xs text-[var(--text-muted)] truncate mt-0.5">
+                        {mobileTrackSheetState.track.artist || 'YouTube'}
+                      </p>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setMobileTrackSheetState(null)}
+                    className="btn-nocturne-ghost min-h-[42px] min-w-[42px] rounded-xl inline-flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-primary)] shrink-0"
+                    aria-label="Close track menu"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+
+                <div className="space-y-2 pt-0.5">
+                  {mobileTrackSheetState.canControlQueue && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const targetId = mobileTrackSheetState.track.id;
+                        setMobileTrackSheetState(null);
+                        selectTrack(targetId, true);
+                      }}
+                      className="btn-nocturne-primary w-full min-h-[48px] px-4 rounded-xl text-sm font-medium flex items-center justify-start gap-2.5"
+                    >
+                      <Play className="w-4 h-4 fill-current shrink-0" />
+                      <span>Play Now</span>
+                    </button>
+                  )}
+
+                  {mobileTrackSheetState.canControlQueue && !mobileTrackSheetState.isFirstUpcoming && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const targetId = mobileTrackSheetState.track.id;
+                        setMobileTrackSheetState(null);
+                        void handleQueueToolbarAction(() => playTrackNext(targetId));
+                      }}
+                      className="btn-nocturne-glass w-full min-h-[48px] px-4 rounded-xl text-sm font-medium flex items-center justify-start gap-2.5"
+                    >
+                      <ListStart className="w-4 h-4 text-[#F43F5E] shrink-0" />
+                      <span>Move to Next</span>
+                    </button>
+                  )}
+
+                  {mobileTrackSheetState.canControlQueue &&
+                    (!mobileTrackSheetState.isFirstUpcoming || !mobileTrackSheetState.isLastUpcoming) && (
+                      <div className="grid grid-cols-2 gap-2">
+                        <button
+                          type="button"
+                          disabled={mobileTrackSheetState.isFirstUpcoming}
+                          onClick={() => {
+                            const targetId = mobileTrackSheetState.track.id;
+                            setMobileTrackSheetState(null);
+                            void handleQueueToolbarAction(() => moveQueueTrack(targetId, 'up'));
+                          }}
+                          className="btn-nocturne-glass min-h-[48px] px-3 rounded-xl text-xs font-medium flex items-center justify-center gap-1.5 disabled:opacity-40"
+                        >
+                          <ChevronUp className="w-4 h-4 shrink-0" />
+                          <span>Move Up</span>
+                        </button>
+                        <button
+                          type="button"
+                          disabled={mobileTrackSheetState.isLastUpcoming}
+                          onClick={() => {
+                            const targetId = mobileTrackSheetState.track.id;
+                            setMobileTrackSheetState(null);
+                            void handleQueueToolbarAction(() => moveQueueTrack(targetId, 'down'));
+                          }}
+                          className="btn-nocturne-glass min-h-[48px] px-3 rounded-xl text-xs font-medium flex items-center justify-center gap-1.5 disabled:opacity-40"
+                        >
+                          <ChevronDown className="w-4 h-4 shrink-0" />
+                          <span>Move Down</span>
+                        </button>
+                      </div>
+                    )}
+
+                  {mobileTrackSheetState.canRemove && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const targetId = mobileTrackSheetState.track.id;
+                        setMobileTrackSheetState(null);
+                        removeTrack(targetId);
+                      }}
+                      className="btn-nocturne-danger w-full min-h-[48px] px-4 rounded-xl text-sm font-medium flex items-center justify-start gap-2.5"
+                    >
+                      <Trash2 className="w-4 h-4 shrink-0" />
+                      <span>Remove from Queue</span>
+                    </button>
+                  )}
+
+                  <button
+                    type="button"
+                    onClick={() => setMobileTrackSheetState(null)}
+                    className="btn-nocturne-glass w-full min-h-[48px] px-4 rounded-xl text-sm font-medium flex items-center justify-center"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </div>
+            </div>,
+            document.body
+          )}
       </div>
     );
   }
@@ -1816,7 +1921,7 @@ export const QueueDock: React.FC<{ embeddedMobileTab?: boolean }> = ({ embeddedM
         <div
           role="listbox"
           aria-label="YouTube search results"
-          className="nocturne-popover-tl absolute left-3 right-3 top-[46px] z-50 rounded-xl bg-[var(--bg-panel)]/95 backdrop-blur-xl border border-[var(--border-subtle)] shadow-2xl overflow-hidden"
+          className="nocturne-popover-tl absolute left-3 right-3 top-[46px] z-[90] rounded-xl bg-[var(--bg-panel)]/95 backdrop-blur-xl border border-[var(--border-subtle)] shadow-2xl overflow-hidden"
         >
           <div className="px-3 py-1.5 border-b border-[var(--border-subtle)] flex items-center justify-between gap-2 bg-[var(--bg-recessed)]/60">
             <span className="text-[10px] font-mono uppercase tracking-wider text-[var(--text-muted)] truncate">

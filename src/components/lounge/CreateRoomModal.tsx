@@ -147,7 +147,7 @@ export const CreateRoomModal: React.FC = () => {
             type="button"
             disabled={creating}
             onClick={() => setIsCreateRoomOpen(false)}
-            className="w-8 h-8 rounded-lg bg-[var(--bg-recessed)] hover:bg-[var(--bg-elevated)] border border-[var(--border-subtle)] flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors"
+            className="min-h-[42px] min-w-[42px] sm:min-h-0 sm:min-w-0 sm:w-8 sm:h-8 rounded-lg bg-[var(--bg-recessed)] hover:bg-[var(--bg-elevated)] border border-[var(--border-subtle)] flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors shrink-0"
             aria-label="Close dialog"
           >
             <X className="w-4 h-4" />
@@ -171,7 +171,7 @@ export const CreateRoomModal: React.FC = () => {
                 maxLength={60}
                 placeholder="e.g. Raat Bhar Padhai"
                 required
-                className="w-full h-10 px-3.5 rounded-lg bg-[var(--bg-recessed)] border border-[var(--border-subtle)] focus:border-[#F43F5E]/55 focus:shadow-[0_0_0_3px_rgba(244,63,94,0.14)] focus:outline-none text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] transition-all"
+                className="w-full min-h-[44px] h-11 sm:h-10 px-3.5 rounded-lg bg-[var(--bg-recessed)] border border-[var(--border-subtle)] focus:border-[#F43F5E]/55 focus:shadow-[0_0_0_3px_rgba(244,63,94,0.14)] focus:outline-none text-base sm:text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] transition-all"
               />
             </div>
 
@@ -188,7 +188,7 @@ export const CreateRoomModal: React.FC = () => {
                       key={mood.id}
                       type="button"
                       onClick={() => setSelectedMood(mood.id)}
-                      className={`h-8 px-3 rounded-lg text-xs font-medium border transition-all text-center truncate ${
+                      className={`min-h-[42px] sm:min-h-0 sm:h-8 px-3 rounded-lg text-xs font-medium border transition-all text-center truncate ${
                         isActive
                           ? mood.activeClass
                           : 'bg-[var(--bg-recessed)] border-[var(--border-subtle)] text-[var(--text-muted)] hover:text-[var(--text-primary)]'
@@ -210,7 +210,7 @@ export const CreateRoomModal: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setIsPublic(true)}
-                  className={`h-10 px-3 rounded-lg text-xs font-medium transition-colors flex items-center justify-center gap-2 border ${
+                  className={`min-h-[44px] h-11 sm:h-10 px-3 rounded-lg text-xs font-medium transition-colors flex items-center justify-center gap-2 border ${
                     isPublic
                       ? 'bg-[var(--bg-thumb)] border-[#F43F5E]/55 text-[var(--text-primary)]'
                       : 'bg-[var(--bg-recessed)] border-[var(--border-subtle)] text-[var(--text-muted)] hover:text-[var(--text-primary)]'
@@ -222,7 +222,7 @@ export const CreateRoomModal: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setIsPublic(false)}
-                  className={`h-10 px-3 rounded-lg text-xs font-medium transition-colors flex items-center justify-center gap-2 border ${
+                  className={`min-h-[44px] h-11 sm:h-10 px-3 rounded-lg text-xs font-medium transition-colors flex items-center justify-center gap-2 border ${
                     !isPublic
                       ? 'bg-[var(--bg-thumb)] border-[#F43F5E]/55 text-[var(--text-primary)]'
                       : 'bg-[var(--bg-recessed)] border-[var(--border-subtle)] text-[var(--text-muted)] hover:text-[var(--text-primary)]'
@@ -250,7 +250,7 @@ export const CreateRoomModal: React.FC = () => {
                 value={starterYoutubeUrl}
                 onChange={(e) => setStarterYoutubeUrl(e.target.value)}
                 placeholder="Paste a YouTube link to play first..."
-                className="w-full h-10 px-3.5 rounded-lg bg-[var(--bg-recessed)] border border-[var(--border-subtle)] focus:border-[#F43F5E]/55 focus:shadow-[0_0_0_3px_rgba(244,63,94,0.14)] focus:outline-none text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] transition-all"
+                className="w-full min-h-[44px] h-11 sm:h-10 px-3.5 rounded-lg bg-[var(--bg-recessed)] border border-[var(--border-subtle)] focus:border-[#F43F5E]/55 focus:shadow-[0_0_0_3px_rgba(244,63,94,0.14)] focus:outline-none text-base sm:text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] transition-all"
               />
             </div>
 
@@ -267,14 +267,14 @@ export const CreateRoomModal: React.FC = () => {
               type="button"
               disabled={creating || isCreatingRoom}
               onClick={() => setIsCreateRoomOpen(false)}
-              className="btn-nocturne-glass h-9 px-4 rounded-lg text-xs font-medium transition-all disabled:opacity-50"
+              className="btn-nocturne-glass flex-1 sm:flex-initial min-h-[44px] h-[44px] sm:min-h-0 sm:h-9 px-4 rounded-lg text-sm sm:text-xs font-medium transition-all disabled:opacity-50"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={creating || createDone || isCreatingRoom || !title.trim()}
-              className="btn-nocturne-primary min-w-[132px] h-9 px-5 rounded-lg text-xs font-medium inline-flex items-center justify-center gap-1.5 transition-all duration-200 disabled:opacity-50"
+              className="btn-nocturne-primary flex-1 sm:flex-initial min-w-[132px] min-h-[44px] h-[44px] sm:min-h-0 sm:h-9 px-5 rounded-lg text-sm sm:text-xs font-medium inline-flex items-center justify-center gap-1.5 transition-all duration-200 disabled:opacity-50"
             >
               {createDone ? (
                 <>

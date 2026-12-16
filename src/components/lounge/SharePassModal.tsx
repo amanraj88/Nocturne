@@ -109,7 +109,7 @@ export const SharePassModal: React.FC<SharePassModalProps> = ({
           style={{
             transform: `perspective(900px) rotateX(${tilt.rx}deg) rotateY(${tilt.ry}deg)`,
           }}
-          className="relative rounded-2xl overflow-hidden bg-[var(--bg-panel)] border border-[var(--border-strong)] shadow-2xl transition-transform duration-200 ease-out will-change-transform"
+          className="relative rounded-2xl overflow-hidden max-h-[90dvh] overflow-y-auto bg-[var(--bg-panel)] border border-[var(--border-strong)] shadow-2xl transition-transform duration-200 ease-out will-change-transform"
         >
           {/* Subtle Specular Sheen synced with cursor */}
           <div
@@ -137,7 +137,7 @@ export const SharePassModal: React.FC<SharePassModalProps> = ({
                 <button
                   type="button"
                   onClick={onClose}
-                  className="btn-nocturne-ghost p-1 rounded-lg text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                  className="btn-nocturne-ghost min-h-[42px] min-w-[42px] sm:min-h-0 sm:min-w-0 p-1.5 rounded-lg text-[var(--text-muted)] hover:text-[var(--text-primary)] inline-flex items-center justify-center"
                   aria-label="Close Listening Pass"
                 >
                   <X className="w-4 h-4" />
@@ -184,7 +184,7 @@ export const SharePassModal: React.FC<SharePassModalProps> = ({
               <button
                 type="button"
                 onClick={() => void handleCopyCode()}
-                className="btn-nocturne-glass min-w-[112px] h-8 px-3 rounded-lg text-xs font-medium inline-flex items-center justify-center gap-1.5 shrink-0"
+                className="btn-nocturne-glass min-w-[112px] min-h-[42px] sm:min-h-0 h-[42px] sm:h-8 px-3 rounded-lg text-xs font-medium inline-flex items-center justify-center gap-1.5 shrink-0"
               >
                 <span key={codeCopied ? 'share-code-ok' : 'share-code-copy'} className="nocturne-icon-swap">
                   {codeCopied ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
@@ -194,14 +194,14 @@ export const SharePassModal: React.FC<SharePassModalProps> = ({
             </div>
 
             {/* Action Buttons */}
-            <div className={`grid gap-2 pt-1 ${canNativeShare ? 'grid-cols-2' : 'grid-cols-1'}`}>
+            <div className={`grid gap-2.5 pt-1 ${canNativeShare ? 'grid-cols-2' : 'grid-cols-1'}`}>
               <button
                 type="button"
                 onClick={() => void handleCopyLink()}
-                className="btn-nocturne-primary h-10 px-4 rounded-xl text-xs font-semibold inline-flex items-center justify-center gap-1.5"
+                className="btn-nocturne-primary min-h-[44px] h-[44px] px-4 rounded-xl text-sm sm:text-xs font-semibold inline-flex items-center justify-center gap-1.5"
               >
                 <span key={linkCopied ? 'share-link-ok' : 'share-link-copy'} className="nocturne-icon-swap">
-                  {linkCopied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                  {linkCopied ? <Check className="w-4 h-4 sm:w-3.5 sm:h-3.5" /> : <Copy className="w-4 h-4 sm:w-3.5 sm:h-3.5" />}
                 </span>
                 <span>{linkCopied ? 'Copied ✓' : 'Copy Invite Link'}</span>
               </button>
@@ -209,7 +209,7 @@ export const SharePassModal: React.FC<SharePassModalProps> = ({
                 <button
                   type="button"
                   onClick={() => void handleNativeShare()}
-                  className="btn-nocturne-glass h-10 px-4 rounded-xl text-xs font-medium inline-flex items-center justify-center gap-1.5"
+                  className="btn-nocturne-glass min-h-[44px] h-[44px] px-4 rounded-xl text-sm sm:text-xs font-medium inline-flex items-center justify-center gap-1.5"
                 >
                   <Share2 className="w-3.5 h-3.5" />
                   <span>Share...</span>

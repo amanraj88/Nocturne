@@ -384,7 +384,7 @@ export const SocialDock: React.FC = () => {
                 value={editNameInput}
                 onChange={(e) => setEditNameInput(e.target.value)}
                 maxLength={24}
-                className="flex-1 bg-[var(--bg-recessed)] border border-[var(--border-subtle)] px-2 py-0.5 rounded text-xs text-[var(--text-primary)] focus:outline-none focus:border-[#8B5CF6]"
+                className="flex-1 bg-[var(--bg-recessed)] border border-[var(--border-subtle)] px-2 py-1 rounded text-base lg:text-xs text-[var(--text-primary)] focus:outline-none focus:border-[#8B5CF6]"
                 autoFocus
               />
               <button
@@ -475,7 +475,7 @@ export const SocialDock: React.FC = () => {
             </div>
           )}
 
-          <div className="h-10 rounded-lg bg-[var(--bg-recessed)] border border-[var(--border-subtle)] focus-within:border-[#F43F5E]/55 focus-within:shadow-[0_0_0_3px_rgba(244,63,94,0.14)] px-3 flex items-center gap-2 transition-all shadow-inner">
+          <div className="min-h-[44px] lg:min-h-0 lg:h-10 rounded-lg bg-[var(--bg-recessed)] border border-[var(--border-subtle)] focus-within:border-[#F43F5E]/55 focus-within:shadow-[0_0_0_3px_rgba(244,63,94,0.14)] px-3 flex items-center gap-2 transition-all shadow-inner">
             <input
               ref={chatInputRef}
               type="text"
@@ -504,14 +504,14 @@ export const SocialDock: React.FC = () => {
                 requestAnimationFrame(() => scrollToBottom());
               }}
               placeholder="Message room..."
-              className="flex-1 bg-transparent border-0 p-0 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:ring-0 focus:outline-none outline-none min-w-0"
+              className="flex-1 bg-transparent border-0 p-0 text-base lg:text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:ring-0 focus:outline-none outline-none min-w-0"
             />
             <button
               type="button"
               onClick={() => setIsEmojiPickerOpen((open) => !open)}
               aria-expanded={isEmojiPickerOpen}
               aria-label="Toggle emoji picker"
-              className={`transition-colors p-1 rounded-md shrink-0 ${
+              className={`min-h-[38px] min-w-[38px] lg:min-h-0 lg:min-w-0 inline-flex items-center justify-center transition-colors p-1 rounded-md shrink-0 ${
                 isEmojiPickerOpen
                   ? 'text-[#FB7185] bg-[#F43F5E]/15'
                   : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
@@ -523,7 +523,7 @@ export const SocialDock: React.FC = () => {
             <button
               type="submit"
               disabled={!chatInput.trim()}
-              className={`w-7 h-7 rounded-md flex items-center justify-center shrink-0 transition-all duration-150 ${
+              className={`min-h-[38px] min-w-[38px] lg:min-h-0 lg:min-w-0 w-9 h-9 lg:w-7 lg:h-7 rounded-md flex items-center justify-center shrink-0 transition-all duration-150 ${
                 chatInput.trim()
                   ? 'btn-nocturne-primary'
                   : 'bg-black/[0.05] dark:bg-white/[0.06] border border-[var(--border-subtle)] text-[var(--text-muted)] opacity-50 cursor-not-allowed'

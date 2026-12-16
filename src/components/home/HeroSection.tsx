@@ -170,16 +170,16 @@ export const HeroSection: React.FC = () => {
                 value={joinInput}
                 onChange={(e) => setJoinInput(e.target.value)}
                 placeholder="Paste room link or code (e.g. a8f92c)"
-                className="flex-1 min-w-0 bg-transparent border-0 shadow-none ring-0 outline-none focus:outline-none focus:ring-0 focus:border-0 text-xs sm:text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] p-0"
+                className="flex-1 min-w-0 bg-transparent border-0 shadow-none ring-0 outline-none focus:outline-none focus:ring-0 focus:border-0 text-base sm:text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] p-0"
               />
               {joinRecognitionBadge && (
-                <span className="nocturne-icon-swap shrink-0 px-2 py-0.5 rounded-full text-[10px] font-mono font-medium bg-emerald-500/12 text-emerald-600 dark:text-emerald-400 border border-emerald-500/25 whitespace-nowrap">
+                <span className="nocturne-icon-swap hidden min-[400px]:inline-flex shrink-0 px-2 py-0.5 rounded-full text-[10px] font-mono font-medium bg-emerald-500/12 text-emerald-600 dark:text-emerald-400 border border-emerald-500/25 whitespace-nowrap">
                   {joinRecognitionBadge}
                 </span>
               )}
               <button
                 type="submit"
-                className={`btn-nocturne-glass h-8 px-4 rounded-xl text-xs font-medium shrink-0 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F43F5E]/60 ${
+                className={`btn-nocturne-glass min-h-[40px] sm:min-h-0 sm:h-8 px-4 rounded-xl text-xs font-medium shrink-0 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F43F5E]/60 ${
                   joinInput.trim() ? '!border-[#F43F5E]/50' : ''
                 }`}
               >

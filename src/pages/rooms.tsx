@@ -169,7 +169,7 @@ export default function RoomsPage() {
                     type="button"
                     onClick={() => void handleLaunchSavedSetlist(pl.id)}
                     disabled={Boolean(launchingPlaylistId) || Boolean(launchingTapeId) || isCreatingRoom}
-                    className="btn-nocturne-primary h-8 px-3 rounded-xl text-[11px] font-semibold inline-flex items-center gap-1 disabled:opacity-55 shrink-0"
+                    className="btn-nocturne-primary min-h-[42px] h-[42px] sm:min-h-0 sm:h-8 px-3.5 sm:px-3 rounded-xl text-xs sm:text-[11px] font-semibold inline-flex items-center gap-1 disabled:opacity-55 shrink-0"
                   >
                     {isLaunchingThis ? (
                       <>
@@ -183,7 +183,7 @@ export default function RoomsPage() {
                   <button
                     type="button"
                     onClick={() => deleteSavedPlaylist(pl.id)}
-                    className="btn-nocturne-ghost h-8 w-8 rounded-xl inline-flex items-center justify-center text-[var(--text-muted)] hover:text-rose-400 shrink-0"
+                    className="btn-nocturne-ghost min-h-[42px] min-w-[42px] h-[42px] w-[42px] sm:min-h-0 sm:min-w-0 sm:h-8 sm:w-8 rounded-xl inline-flex items-center justify-center text-[var(--text-muted)] hover:text-rose-400 shrink-0"
                     title="Delete setlist"
                     aria-label={`Delete ${pl.name}`}
                   >
@@ -411,11 +411,11 @@ export default function RoomsPage() {
               <div className="md:hidden mt-3 flex items-center gap-2 w-full min-w-0">
                 <div
                   className={`transition-all duration-[220ms] ease-out shrink-0 ${
-                    isMobileSearchOpen || searchQuery ? 'w-full flex-1' : 'w-9'
+                    isMobileSearchOpen || searchQuery ? 'w-full flex-1' : 'w-10'
                   }`}
                 >
                   {isMobileSearchOpen || searchQuery ? (
-                    <div className="w-full h-9 flex items-center gap-2 pl-3 pr-1.5 bg-white dark:bg-white/[0.04] border border-[#E7E3ED] dark:border-white/10 rounded-full focus-within:border-[#F43F5E]/55 focus-within:ring-2 focus-within:ring-[#F43F5E]/20 transition-all duration-[220ms] ease-out">
+                    <div className="w-full min-h-[42px] h-[42px] flex items-center gap-2 pl-3.5 pr-1.5 bg-white dark:bg-white/[0.04] border border-[#E7E3ED] dark:border-white/10 rounded-full focus-within:border-[#F43F5E]/55 focus-within:ring-2 focus-within:ring-[#F43F5E]/20 transition-all duration-[220ms] ease-out">
                       <Search className="w-4 h-4 text-[var(--text-muted)] shrink-0 pointer-events-none" />
                       <input
                         ref={mobileSearchInputRef}
@@ -424,7 +424,7 @@ export default function RoomsPage() {
                         onChange={(e) => setSearchQuery(e.target.value)}
                         placeholder="Search rooms, artists, or vibes..."
                         aria-label="Search rooms mobile"
-                        className="flex-1 min-w-0 bg-transparent border-0 shadow-none ring-0 outline-none focus:outline-none focus:ring-0 focus:border-0 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] p-0"
+                        className="flex-1 min-w-0 bg-transparent border-0 shadow-none ring-0 outline-none focus:outline-none focus:ring-0 focus:border-0 text-base sm:text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] p-0"
                       />
                       <button
                         type="button"
@@ -432,17 +432,17 @@ export default function RoomsPage() {
                           setSearchQuery('');
                           setIsMobileSearchOpen(false);
                         }}
-                        className="w-6 h-6 rounded-full inline-flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-primary)] shrink-0"
+                        className="min-h-[38px] min-w-[38px] w-9 h-9 rounded-full inline-flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-primary)] shrink-0"
                         aria-label="Collapse search"
                       >
-                        <X className="w-3.5 h-3.5" />
+                        <X className="w-4 h-4" />
                       </button>
                     </div>
                   ) : (
                     <button
                       type="button"
                       onClick={() => setIsMobileSearchOpen(true)}
-                      className="btn-nocturne-glass h-9 w-9 rounded-full inline-flex items-center justify-center shrink-0"
+                      className="btn-nocturne-glass min-h-[42px] min-w-[42px] h-10 w-10 rounded-full inline-flex items-center justify-center shrink-0"
                       aria-label="Open room search"
                       title="Search rooms"
                     >
@@ -673,10 +673,10 @@ export default function RoomsPage() {
                                 e.stopPropagation();
                                 void handleCopySavedRoomLink(entry.slug);
                               }}
-                              className="btn-nocturne-glass h-8 w-8 rounded-xl inline-flex items-center justify-center text-[var(--text-muted)]"
+                              className="btn-nocturne-glass min-h-[42px] min-w-[42px] h-[42px] w-[42px] rounded-xl inline-flex items-center justify-center text-[var(--text-muted)]"
                               aria-label={`Copy Link for ${entry.title}`}
                             >
-                              {isCopiedThis ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <LinkIcon className="w-3.5 h-3.5" />}
+                              {isCopiedThis ? <Check className="w-4 h-4 text-emerald-400" /> : <LinkIcon className="w-4 h-4" />}
                             </button>
                             <button
                               type="button"
@@ -684,10 +684,10 @@ export default function RoomsPage() {
                                 e.stopPropagation();
                                 unsaveRoom(entry.id || entry.slug);
                               }}
-                              className="btn-nocturne-glass h-8 w-8 rounded-xl inline-flex items-center justify-center text-[var(--text-muted)] hover:text-rose-400"
+                              className="btn-nocturne-glass min-h-[42px] min-w-[42px] h-[42px] w-[42px] rounded-xl inline-flex items-center justify-center text-[var(--text-muted)] hover:text-rose-400"
                               aria-label={`Remove ${entry.title}`}
                             >
-                              <Trash2 className="w-3.5 h-3.5" />
+                              <Trash2 className="w-4 h-4" />
                             </button>
                           </div>
                         </div>

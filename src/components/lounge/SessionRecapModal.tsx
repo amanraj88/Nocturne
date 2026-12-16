@@ -183,7 +183,7 @@ export const SessionRecapModal: React.FC<SessionRecapModalProps> = ({
           style={{
             transform: `perspective(900px) rotateX(${tilt.rx}deg) rotateY(${tilt.ry}deg)`,
           }}
-          className="nocturne-receipt-card relative rounded-2xl overflow-hidden transition-transform duration-200 ease-out will-change-transform"
+          className="nocturne-receipt-card relative rounded-2xl overflow-hidden max-h-[90dvh] overflow-y-auto transition-transform duration-200 ease-out will-change-transform"
         >
           {/* Specular Pointer Sheen */}
           <div
@@ -205,7 +205,7 @@ export const SessionRecapModal: React.FC<SessionRecapModalProps> = ({
             <button
               type="button"
               onClick={onClose}
-              className="btn-nocturne-ghost p-1 rounded-lg opacity-75 hover:opacity-100 shrink-0"
+              className="btn-nocturne-ghost min-h-[42px] min-w-[42px] sm:min-h-0 sm:min-w-0 p-1.5 rounded-lg opacity-75 hover:opacity-100 inline-flex items-center justify-center shrink-0"
               aria-label="Close session receipt"
             >
               <X className="w-4 h-4" />
@@ -285,7 +285,7 @@ export const SessionRecapModal: React.FC<SessionRecapModalProps> = ({
                     <button
                       type="button"
                       onClick={onViewInRooms}
-                      className="text-[11px] font-mono underline opacity-80 hover:opacity-100 shrink-0"
+                      className="btn-nocturne-glass min-h-[44px] h-[44px] px-4 py-2.5 rounded-xl text-sm font-medium inline-flex items-center justify-center shrink-0"
                     >
                       View in Rooms
                     </button>
@@ -296,11 +296,11 @@ export const SessionRecapModal: React.FC<SessionRecapModalProps> = ({
                     type="button"
                     onClick={() => void handleLaunchSaved()}
                     disabled={isLaunchingSetlist || isLaunchingRoom}
-                    className="btn-nocturne-primary w-full h-9 px-3.5 rounded-xl text-xs font-semibold inline-flex items-center justify-center gap-1.5 disabled:opacity-60"
+                    className="btn-nocturne-primary w-full min-h-[44px] h-[44px] px-4 py-2.5 rounded-xl text-sm font-medium inline-flex items-center justify-center gap-1.5 disabled:opacity-60 shrink-0"
                   >
                     {isLaunchingSetlist || isLaunchingRoom ? (
                       <>
-                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                        <Loader2 className="w-4 h-4 animate-spin" />
                         <span>Launching...</span>
                       </>
                     ) : (
@@ -335,7 +335,7 @@ export const SessionRecapModal: React.FC<SessionRecapModalProps> = ({
                   role="tab"
                   aria-selected={saveScope === 'played'}
                   onClick={() => setSaveScope('played')}
-                  className={`relative z-10 h-8 rounded-lg font-medium flex items-center justify-center transition-colors ${
+                  className={`relative z-10 min-h-[38px] h-[38px] rounded-lg font-medium flex items-center justify-center transition-colors ${
                     saveScope === 'played'
                       ? 'nocturne-segment-tab-active'
                       : 'nocturne-receipt-muted hover:opacity-100'
@@ -348,7 +348,7 @@ export const SessionRecapModal: React.FC<SessionRecapModalProps> = ({
                   role="tab"
                   aria-selected={saveScope === 'full'}
                   onClick={() => setSaveScope('full')}
-                  className={`relative z-10 h-8 rounded-lg font-medium flex items-center justify-center transition-colors ${
+                  className={`relative z-10 min-h-[38px] h-[38px] rounded-lg font-medium flex items-center justify-center transition-colors ${
                     saveScope === 'full'
                       ? 'nocturne-segment-tab-active'
                       : 'nocturne-receipt-muted hover:opacity-100'
@@ -360,27 +360,27 @@ export const SessionRecapModal: React.FC<SessionRecapModalProps> = ({
             )}
 
             {/* Action Controls */}
-            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
               {!savedEntry && activeTracks.length > 0 && (
                 <button
                   type="button"
                   onClick={handleSaveSetlist}
                   disabled={savePhase !== 'idle'}
-                  className="btn-nocturne-primary flex-1 min-w-[132px] h-10 px-3.5 rounded-xl text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-all duration-200 disabled:opacity-85"
+                  className="btn-nocturne-primary w-full sm:w-auto sm:flex-1 min-w-[132px] min-h-[44px] h-[44px] px-4 py-2.5 rounded-xl text-sm font-medium inline-flex items-center justify-center gap-1.5 transition-all duration-200 disabled:opacity-85 shrink-0"
                 >
                   {savePhase === 'saving' ? (
                     <span key="recap-saving" className="nocturne-icon-swap gap-1.5">
-                      <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
+                      <Loader2 className="w-4 h-4 animate-spin shrink-0" />
                       <span>Saving...</span>
                     </span>
                   ) : savePhase === 'saved' ? (
                     <span key="recap-saved" className="nocturne-icon-swap gap-1.5">
-                      <Check className="w-3.5 h-3.5 shrink-0" />
+                      <Check className="w-4 h-4 shrink-0" />
                       <span>Saved ✓</span>
                     </span>
                   ) : (
                     <span key="recap-idle" className="nocturne-icon-swap gap-1.5">
-                      <BookmarkPlus className="w-3.5 h-3.5 shrink-0" />
+                      <BookmarkPlus className="w-4 h-4 shrink-0" />
                       <span>Save Setlist</span>
                     </span>
                   )}
@@ -390,20 +390,20 @@ export const SessionRecapModal: React.FC<SessionRecapModalProps> = ({
                 type="button"
                 onClick={() => void handleCopySetlist()}
                 disabled={activeTracks.length === 0}
-                className="btn-nocturne-glass flex-1 min-w-[124px] h-10 px-3.5 rounded-xl text-xs font-medium inline-flex items-center justify-center gap-1.5 disabled:opacity-45"
+                className="btn-nocturne-glass w-full sm:w-auto sm:flex-1 min-w-[124px] min-h-[44px] h-[44px] px-4 py-2.5 rounded-xl text-sm font-medium inline-flex items-center justify-center gap-1.5 disabled:opacity-45 shrink-0"
               >
                 <span key={copied ? 'recap-copied' : 'recap-copy'} className="nocturne-icon-swap">
-                  {copied ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
+                  {copied ? <Check className="w-4 h-4 text-emerald-400" /> : <Copy className="w-4 h-4" />}
                 </span>
                 <span>{copied ? 'Copied ✓' : 'Copy Setlist'}</span>
               </button>
               <button
                 type="button"
                 onClick={onDone}
-                className="btn-nocturne-glass min-w-[84px] h-10 px-4 rounded-xl text-xs font-medium inline-flex items-center justify-center gap-1.5 shrink-0"
+                className="btn-nocturne-glass w-full sm:w-auto min-w-[84px] min-h-[44px] h-[44px] px-4 py-2.5 rounded-xl text-sm font-medium inline-flex items-center justify-center gap-1.5 shrink-0"
               >
                 <span>{doneLabel}</span>
-                <ArrowRight className="w-3.5 h-3.5" />
+                <ArrowRight className="w-4 h-4" />
               </button>
             </div>
 
