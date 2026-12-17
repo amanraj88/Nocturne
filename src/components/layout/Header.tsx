@@ -22,6 +22,8 @@ export const Header: React.FC = () => {
   const [isScrolled, setIsScrolled] = useState(false);
   const [isPassOpen, setIsPassOpen] = useState(false);
   const [isEditingName, setIsEditingName] = useState(false);
+  const isEditingNameRef = useRef(false);
+  isEditingNameRef.current = isEditingName;
   const [isLinkDeviceOpen, setIsLinkDeviceOpen] = useState(false);
   const [displayNameDraft, setDisplayNameDraft] = useState('');
   const [nameSavedBadge, setNameSavedBadge] = useState(false);
@@ -63,14 +65,20 @@ export const Header: React.FC = () => {
   useEffect(() => {
     if (!isPassOpen) return;
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.defaultPrevented) return;
-      if (e.key === 'Escape') {
+      if (e.key !== 'Escape') return;
+      if (isEditingNameRef.current) {
+        e.preventDefault();
+        setDisplayNameDraft(clientName || '');
+        setIsEditingName(false);
+        return;
+      }
+      if (!e.defaultPrevented) {
         setIsPassOpen(false);
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isPassOpen]);
+  }, [isPassOpen, clientName]);
 
   const startEditingName = () => {
     setDisplayNameDraft(clientName || '');

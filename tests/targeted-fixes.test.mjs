@@ -1621,3 +1621,41 @@ test('STUDIO KEYCARD (Header.tsx): portal backdrop staging, inline name edit, se
   assert.match(header, /text-base sm:text-sm/);
   assert.match(header, /min-h-\[40px\]/);
 });
+
+test('LIVE ROOM ROSTER (room/[id].tsx): IN THE ROOM header, live dot, inline Pencil rename, Copy Invite Link footer & preserved presence logic', () => {
+  const roomPage = readFileSync('src/pages/room/[id].tsx', 'utf8');
+  const lounge = readFileSync('src/context/LoungeContext.tsx', 'utf8');
+  const css = readFileSync('src/styles/globals.css', 'utf8');
+
+  // 1. Portaled Live Room Roster card with mobile 360px safe sizing & theme parity
+  assert.match(roomPage, /import \{ createPortal \} from 'react-dom'/);
+  assert.match(roomPage, /aria-label="Live Room Roster"/);
+  assert.match(roomPage, /w-\[calc\(100vw-1\.5rem\)\] max-w-\[320px\] sm:w-\[320px\]/);
+  assert.match(roomPage, /nocturne-popover-tr/);
+  assert.match(css, /180ms cubic-bezier\(0\.22, 1, 0\.36, 1\)/);
+
+  // 2. Compact studio header strip + live indicator dot + close target
+  assert.match(roomPage, /IN THE ROOM/);
+  assert.match(roomPage, /\{allParticipants\.length\} Live/);
+  assert.match(roomPage, /aria-label="Close Live Room Roster"/);
+  assert.match(roomPage, /min-h-\[34px\] min-w-\[34px\]/);
+
+  // 3. Elevated avatar rings, embossed HOST/ADMIN pills, staggered rows & inline Pencil rename with 16px mobile font
+  assert.match(roomPage, /renderRosterAvatar/);
+  assert.match(roomPage, /renderRoleBadge/);
+  assert.match(roomPage, /nocturne-stagger-item/);
+  assert.match(roomPage, /Pencil/);
+  assert.match(roomPage, /aria-label="Edit display name"/);
+  assert.match(roomPage, /text-base sm:text-sm/);
+
+  // 4. Quick Invite Friends footer button with locked width & .nocturne-icon-swap
+  assert.match(roomPage, /Copy Invite Link/);
+  assert.match(roomPage, /Copied ✓/);
+  assert.match(roomPage, /nocturne-icon-swap/);
+
+  // 5. Core presence / role controls preserved untouched
+  assert.match(lounge, /syncPresence/);
+  assert.match(lounge, /untrack/);
+  assert.match(roomPage, /Make Admin/);
+  assert.match(roomPage, /Make Host/);
+});
