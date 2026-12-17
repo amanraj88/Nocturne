@@ -242,9 +242,9 @@ export const Header: React.FC = () => {
               typeof document !== 'undefined' &&
               createPortal(
                 <div className="fixed inset-0 z-[110]">
-                  {/* Dimmed + Blurred Backdrop (zero page bleed) */}
+                  {/* Light unblurred dim on mobile; transparent & unblurred on desktop */}
                   <div
-                    className="fixed inset-0 bg-black/55 backdrop-blur-md nocturne-modal-backdrop"
+                    className="fixed inset-0 bg-black/25 sm:bg-transparent sm:backdrop-blur-none"
                     onClick={() => setIsPassOpen(false)}
                   />
 
