@@ -159,7 +159,7 @@ export default function RoomsPage() {
                       {pl.name}
                     </h3>
                     <p className="text-[11px] font-mono text-[var(--text-muted)] truncate mt-0.5">
-                      {pl.trackCount} {pl.trackCount === 1 ? 'track' : 'tracks'} · {pl.sourceProvider}
+                      {pl.trackCount} {pl.trackCount === 1 ? 'track' : 'tracks'}, {pl.sourceProvider}
                     </p>
                   </div>
                 </div>
@@ -314,7 +314,7 @@ export default function RoomsPage() {
   return (
     <>
       <Head>
-        <title>Rooms · Listening Lounges — NOCTURNE</title>
+        <title>Rooms | NOCTURNE</title>
         <meta
           name="description"
           content="Explore collaborative listening rooms, join active music sessions, and discover soundscapes."
@@ -513,14 +513,13 @@ export default function RoomsPage() {
                     <span className="inline-flex items-center gap-1.5">
                       <span
                         className={`w-1.5 h-1.5 rounded-full ${
-                          filteredRooms.length > 0 ? 'bg-[#10B981] animate-pulse' : 'bg-zinc-400 dark:bg-zinc-600'
+                          filteredRooms.length > 0 ? 'bg-[#10B981]' : 'bg-zinc-400 dark:bg-zinc-600'
                         }`}
                       />
                       <span className="font-semibold text-[var(--text-primary)]">{filteredRooms.length}</span>
                       <span>{filteredRooms.length === 1 ? 'live room' : 'live rooms'}</span>
                     </span>
-                    <span aria-hidden="true">·</span>
-                    <span>
+                    <span className="ml-2">
                       <strong className="font-semibold text-[var(--text-primary)]">{filteredTapes.length}</strong>{' '}
                       {filteredTapes.length === 1 ? 'starter mix' : 'starter mixes'}
                     </span>
@@ -602,7 +601,7 @@ export default function RoomsPage() {
                     No Saved Rooms Yet
                   </h3>
                   <p className="text-xs text-zinc-600 dark:text-[#9B96A9] max-w-md leading-relaxed">
-                    Create a Public or Private room, or click <strong className="text-[var(--text-primary)]">Save Room</strong> inside any room to keep your playlists ready to relaunch anytime.
+                    Create a room or click <strong className="text-[var(--text-primary)]">Save Room</strong> inside any session to keep playlists ready to relaunch.
                   </p>
                   <button
                     type="button"
@@ -654,12 +653,11 @@ export default function RoomsPage() {
                             <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-black/15" />
                           </div>
                           <div className="flex-1 min-w-0">
-                            <div className="flex items-center gap-1.5 text-[10px] font-mono text-[var(--text-muted)]">
+                            <div className="flex items-center gap-2 text-[10px] font-mono text-[var(--text-muted)]">
                               {(liveMatch || isMinimizedHere) && (
-                                <span className="w-1.5 h-1.5 rounded-full bg-[#10B981] animate-pulse shrink-0" />
+                                <span className="w-1.5 h-1.5 rounded-full bg-[#10B981] shrink-0" />
                               )}
-                              <span>{entry.isPublic ? 'PUBLIC' : 'PRIVATE'}</span>
-                              <span>·</span>
+                              <span>{entry.isPublic ? 'Public' : 'Private'}</span>
                               <span>{entry.trackCount} {entry.trackCount === 1 ? 'track' : 'tracks'}</span>
                             </div>
                             <h3 className="font-syne font-bold text-sm text-[var(--text-primary)] truncate mt-0.5">
@@ -734,12 +732,12 @@ export default function RoomsPage() {
                         subtitle={attributionLabel}
                         eyebrowText={
                           entry.isPublic
-                            ? 'Public · Listed in Lobby when live'
-                            : 'Private · Link-only access'
+                            ? 'Public, listed when live'
+                            : 'Private, invite-only'
                         }
                         isLive={Boolean(liveMatch) || isMinimizedHere}
                         listenerCount={liveMatch?.listenerCount || 0}
-                        categoryLabel={`${entry.isPublic ? 'PUBLIC' : 'PRIVATE'}${entry.mood ? ` · ${entry.mood}` : ''}`}
+                        categoryLabel={entry.mood || (entry.isPublic ? 'Public' : 'Private')}
                         coverUrl={entry.coverUrl || (liveMatch ? getLiveRoomCover(liveMatch) : null)}
                         footerMeta={`${entry.trackCount} ${entry.trackCount === 1 ? 'track' : 'tracks'}`}
                         ctaLabel={liveMatch ? 'Tune In →' : 'Launch Room →'}
@@ -828,8 +826,10 @@ export default function RoomsPage() {
                             </div>
                             <div className="flex-1 min-w-0">
                               <div className="flex items-center gap-1.5 text-[10px] font-mono text-[#10B981]">
-                                <span className="w-1.5 h-1.5 rounded-full bg-[#10B981] animate-pulse shrink-0" />
-                                <span>{room.listenerCount > 0 ? `LIVE · ${room.listenerCount} listening` : 'LIVE ROOM'}</span>
+                                {room.listenerCount > 0 && (
+                                  <span className="w-1.5 h-1.5 rounded-full bg-[#10B981] animate-pulse shrink-0" />
+                                )}
+                                <span>{room.listenerCount > 0 ? `${room.listenerCount} listening` : 'Live room'}</span>
                               </div>
                               <h3 className="font-syne font-bold text-sm text-[var(--text-primary)] truncate mt-0.5">
                                 {formatRoomTitle(room.title, room.slug, room.id)}
@@ -896,7 +896,7 @@ export default function RoomsPage() {
                                 {tape.subtitle}
                               </p>
                               <p className="text-[11px] font-mono text-[var(--text-muted)] mt-1">
-                                12 tracks · {tape.totalDurationLabel?.match(/\d+m/)?.[0] || '52m'}
+                                12 tracks, {tape.totalDurationLabel?.match(/\d+m/)?.[0] || '52m'}
                               </p>
                             </div>
                           </button>
@@ -921,7 +921,7 @@ export default function RoomsPage() {
                       eyebrowText={room.description || 'Real-time synchronized room'}
                       isLive
                       listenerCount={room.listenerCount}
-                      categoryLabel={`COMMUNITY · ${room.vibeTag || 'Live Room'}`}
+                      categoryLabel={room.vibeTag || 'Community'}
                       coverUrl={getLiveRoomCover(room)}
                       footerMeta={room.listenerCount > 0 ? `${room.listenerCount} listening` : 'Ready to play'}
                       ctaLabel="Tune In →"
@@ -948,7 +948,7 @@ export default function RoomsPage() {
                       isLive={isMinimizedHere}
                       categoryLabel={tape.mood}
                       coverUrl={tape.tracks[0]?.thumbnailUrl || 'https://i.ytimg.com/vi/A7ZxRs45tTg/hqdefault.jpg'}
-                      footerMeta={`12 tracks · ${tape.totalDurationLabel?.match(/\d+m/)?.[0] || '52m'}`}
+                      footerMeta={`12 tracks, ${tape.totalDurationLabel?.match(/\d+m/)?.[0] || '52m'}`}
                       ctaLabel="Launch Room →"
                       activeSessionRole={isMinimizedHere ? (isHost ? 'host' : 'listener') : null}
                       isLoading={launchingTapeId === tape.id}

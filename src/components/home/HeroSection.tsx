@@ -242,8 +242,10 @@ export const HeroSection: React.FC = () => {
                   </div>
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-1.5 text-[10px] font-mono text-[#10B981]">
-                      <span className="w-1.5 h-1.5 rounded-full bg-[#10B981] animate-pulse shrink-0" />
-                      <span>{room.listenerCount > 0 ? `LIVE · ${room.listenerCount}` : 'LIVE ROOM'}</span>
+                      {room.listenerCount > 0 && (
+                        <span className="w-1.5 h-1.5 rounded-full bg-[#10B981] animate-pulse shrink-0" />
+                      )}
+                      <span>{room.listenerCount > 0 ? `${room.listenerCount} listening` : 'Live room'}</span>
                     </div>
                     <h3 className="font-syne font-bold text-sm text-[var(--text-primary)] truncate mt-0.5">
                       {formatRoomTitle(room.title, room.slug, room.id)}
@@ -281,13 +283,13 @@ export const HeroSection: React.FC = () => {
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-1.5 text-[10px] font-mono text-[#8B5CF6]">
                     <Disc className="w-3 h-3 shrink-0" />
-                    <span>STARTER MIX · {defaultTape.mood}</span>
+                    <span>Starter mix, {defaultTape.mood}</span>
                   </div>
                   <h3 className="font-syne font-bold text-sm text-[var(--text-primary)] truncate mt-0.5">
                     {defaultTape.title}
                   </h3>
                   <p className="text-[11px] font-mono text-zinc-600 dark:text-zinc-300/85 truncate">
-                    12 tracks · {defaultTape.totalDurationLabel?.match(/\d+m/)?.[0] || '55m'}
+                    12 tracks, {defaultTape.totalDurationLabel?.match(/\d+m/)?.[0] || '55m'}
                   </p>
                 </div>
                 <span className="bg-black/[0.06] hover:bg-black/[0.1] border border-black/10 text-[#111115] dark:bg-white/10 dark:hover:bg-white/15 dark:border-white/15 dark:text-white h-9 px-3.5 rounded-xl text-xs font-medium inline-flex items-center justify-center gap-1.5 shrink-0 transition-colors">
@@ -343,12 +345,11 @@ export const HeroSection: React.FC = () => {
                     {room.listenerCount > 0 ? (
                       <span className="text-[11px] font-medium text-[#10B981] flex items-center gap-1.5 font-mono">
                         <span className="w-1.5 h-1.5 rounded-full bg-[#10B981] animate-pulse" />
-                        LIVE · {room.listenerCount} listening
+                        {room.listenerCount} listening
                       </span>
                     ) : (
                       <span className="text-[11px] font-medium text-rose-500 dark:text-rose-400 flex items-center gap-1.5 font-mono">
-                        <span className="w-1.5 h-1.5 rounded-full bg-rose-500 animate-pulse" />
-                        LIVE ROOM
+                        Live room
                       </span>
                     )}
                     <span className="px-2.5 py-0.5 rounded-full text-xs font-medium bg-black/[0.05] dark:bg-white/[0.06] text-zinc-600 dark:text-[#9B96A9]">
@@ -425,7 +426,7 @@ export const HeroSection: React.FC = () => {
                           <span className="w-[2px] h-3 bg-emerald-400 rounded-full animate-pulse [animation-delay:150ms]" />
                           <span className="w-[2px] h-1.5 bg-emerald-400 rounded-full animate-pulse [animation-delay:300ms]" />
                         </span>
-                        <span>{isHost ? 'Hosting · Return' : 'In Room · Return'}</span>
+                        <span>{isHost ? 'Hosting (Return)' : 'In room (Return)'}</span>
                       </>
                     ) : (
                       <span>{room.listenerCount > 0 ? 'Join Session →' : 'Tune In →'}</span>
@@ -439,7 +440,7 @@ export const HeroSection: React.FC = () => {
                 <div className="flex items-center justify-between">
                   <span className="text-[11px] font-medium text-[#8B5CF6] flex items-center gap-1.5 font-mono">
                     <Disc className="w-3.5 h-3.5 shrink-0" />
-                    STARTER MIX
+                    Starter mix
                   </span>
                   <span className="px-2.5 py-0.5 rounded-full text-xs font-medium bg-black/[0.05] dark:bg-white/[0.06] text-zinc-600 dark:text-[#9B96A9]">
                     {defaultTape.mood}
@@ -462,7 +463,7 @@ export const HeroSection: React.FC = () => {
                       {defaultTape.subtitle}
                     </p>
                     <p className="text-xs font-mono text-zinc-600 dark:text-zinc-300/85 mt-1.5">
-                      12 tracks · {defaultTape.totalDurationLabel?.match(/\d+m/)?.[0] || '55m'} ({defaultTape.tracks.length} in vault)
+                      12 tracks, {defaultTape.totalDurationLabel?.match(/\d+m/)?.[0] || '55m'}
                     </p>
                   </div>
                 </div>

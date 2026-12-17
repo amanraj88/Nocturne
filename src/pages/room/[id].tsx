@@ -552,7 +552,7 @@ export default function RoomPage() {
   };
 
   const roomName = (currentRoom as any)?.name || currentRoom?.title;
-  const pageTitle = roomName ? `${roomName} — NOCTURNE` : 'Room — NOCTURNE';
+  const pageTitle = roomName ? `${roomName} | NOCTURNE` : 'Room | NOCTURNE';
 
   // Build full participant list with unique IDs
   const allParticipants = React.useMemo(() => {
@@ -607,10 +607,6 @@ export default function RoomPage() {
             {getInitials(name)}
           </span>
         </span>
-        <span
-          aria-hidden="true"
-          className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-[#10B981] ring-2 ring-white dark:ring-[#121218]"
-        />
       </div>
     );
   };
@@ -791,12 +787,6 @@ export default function RoomPage() {
                   {resolvedMobileMood}
                 </span>
               )}
-
-              {/* Live Indicator Capsule (compact pulse dot on < 430px so Room Title stays wide) */}
-              <span className="inline-flex items-center gap-1 sm:gap-1.5 px-1.5 min-[430px]:px-2 py-0.5 rounded-md bg-emerald-500/10 text-emerald-400 text-[10px] sm:text-xs font-mono shrink-0">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                <span className="hidden min-[430px]:inline">Live</span>
-              </span>
             </div>
 
             {/* Right Zone: Avatar Stack / Popover + Invite Ticket/Button + Exit Action */}
@@ -855,33 +845,15 @@ export default function RoomPage() {
                           aria-label="Live Room Roster"
                           className="nocturne-popover-tr pointer-events-auto relative w-[calc(100vw-1.5rem)] max-w-[320px] sm:w-[320px] sm:absolute sm:right-6 sm:top-[60px] rounded-2xl overflow-hidden bg-white/95 dark:bg-[#121218]/95 backdrop-blur-xl border border-[var(--border-strong)] shadow-2xl"
                         >
-                          {/* Corner Crimson-Ember / Violet Studio Foil Glow */}
-                          <div
-                            aria-hidden="true"
-                            className="pointer-events-none absolute -top-14 -right-14 w-44 h-44 rounded-full opacity-90"
-                            style={{
-                              background:
-                                'radial-gradient(circle, rgba(244, 63, 94, 0.20) 0%, rgba(139, 92, 246, 0.12) 48%, transparent 74%)',
-                            }}
-                          />
-                          <div
-                            aria-hidden="true"
-                            className="pointer-events-none absolute inset-0 rounded-2xl ring-1 ring-inset ring-black/[0.05] dark:ring-white/[0.08]"
-                          />
-
                           <div className="relative z-10 p-3.5 space-y-3">
-                            {/* Compact Studio Header */}
+                            {/* Compact Header */}
                             <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-[var(--border-subtle)]">
                               <div className="flex items-center gap-2 min-w-0">
-                                <span className="text-[10px] font-mono font-semibold uppercase tracking-[0.18em] text-[var(--text-muted)]">
-                                  IN THE ROOM
+                                <span className="text-xs font-semibold text-[var(--text-primary)] tracking-tight">
+                                  Listeners
                                 </span>
-                                <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-[#10B981]/12 border border-[#10B981]/25 text-[10px] font-mono font-semibold text-[#10B981] shrink-0">
-                                  <span className="relative flex h-1.5 w-1.5" aria-hidden="true">
-                                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#10B981] opacity-70" />
-                                    <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-[#10B981]" />
-                                  </span>
-                                  <span>{allParticipants.length} Live</span>
+                                <span className="px-2 py-0.5 rounded-full bg-[var(--bg-recessed)] border border-[var(--border-subtle)] text-[10px] font-mono text-[var(--text-muted)] shrink-0">
+                                  {allParticipants.length} in room
                                 </span>
                               </div>
                               <button
@@ -1097,8 +1069,8 @@ export default function RoomPage() {
                   className="hidden md:inline-flex btn-nocturne-glass h-8 px-2.5 rounded-lg text-xs font-medium items-center gap-1.5 shrink-0 disabled:opacity-50"
                   title={
                     currentRoom.isPublic !== false && !currentRoom.isPrivate
-                      ? 'Public · Listed in Lobby when live — click to switch to Private'
-                      : 'Private · Link-only access — click to switch to Public'
+                      ? 'Public, listed when live (click to make private)'
+                      : 'Private, invite-only (click to make public)'
                   }
                   aria-label="Toggle Room Visibility"
                 >
@@ -1372,8 +1344,8 @@ export default function RoomPage() {
                       {isTogglingVisibility
                         ? 'Updating…'
                         : currentRoom.isPublic !== false && !currentRoom.isPrivate
-                        ? 'Public · Listed in Lobby when live'
-                        : 'Private · Link-only access'}
+                        ? 'Public, listed when live'
+                        : 'Private, invite-only'}
                     </span>
                   </button>
                 )}
@@ -1595,8 +1567,8 @@ export default function RoomPage() {
                                       </div>
                                       <div className="flex items-center gap-1.5 mt-0.5">
                                         {renderRoleBadge(userIsHost, userIsAdmin) || (
-                                          <span className="text-[10px] font-mono text-[#10B981]">
-                                            Listening
+                                          <span className="text-[10px] font-mono text-[var(--text-muted)]">
+                                            Listener
                                           </span>
                                         )}
                                       </div>
@@ -1643,13 +1615,13 @@ export default function RoomPage() {
                             className="btn-nocturne-primary min-h-[44px] w-full rounded-xl text-xs font-semibold inline-flex items-center justify-center gap-2 active:scale-[0.98] transition-transform"
                           >
                             <Share2 className="w-4 h-4" />
-                            <span>{isCopied ? 'Invite Link Copied!' : 'Invite Friends'}</span>
+                            <span>{isCopied ? 'Invite link copied' : 'Invite Friends'}</span>
                           </button>
                         </div>
                       </div>
                     ) : isFocusChatHidden ? (
                       <div className="flex-1 flex flex-col items-center justify-center p-6 text-center bg-[var(--bg-panel)]">
-                        <p className="text-xs font-mono text-emerald-400 uppercase tracking-wider">DND · Focus Mode</p>
+                        <p className="text-xs font-mono font-medium text-emerald-500 dark:text-emerald-400">Focus mode</p>
                         <p className="text-xs text-[var(--text-muted)] mt-1.5 max-w-[220px]">
                           Room chat is tucked away while you study.
                         </p>
@@ -1674,7 +1646,7 @@ export default function RoomPage() {
               <QueueDock />
               {isFocusChatHidden ? (
                 <div className="flex-1 flex flex-col items-center justify-center p-6 text-center bg-[var(--bg-panel)]">
-                  <p className="text-xs font-mono text-emerald-400 uppercase tracking-wider">DND · Focus Mode</p>
+                  <p className="text-xs font-mono font-medium text-emerald-500 dark:text-emerald-400">Focus mode</p>
                   <p className="text-xs text-[var(--text-muted)] mt-1.5 max-w-[220px]">
                     Room chat is tucked away while you study.
                   </p>

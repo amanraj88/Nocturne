@@ -92,12 +92,12 @@ export const SessionRecapModal: React.FC<SessionRecapModalProps> = ({
         ? `${window.location.origin}/room/${roomSlug}`
         : `https://nocturne.fm/room/${roomSlug}`;
     const lines = activeTracks.map(
-      (t, i) => `${String(i + 1).padStart(2, '0')}. ${t.title}${t.artist ? ` — ${t.artist}` : ''}`
+      (t, i) => `${String(i + 1).padStart(2, '0')}. ${t.title}${t.artist ? ` - ${t.artist}` : ''}`
     );
     const body = [
-      `NOCTURNE · TONIGHT'S SETLIST RECEIPT`,
-      `${roomTitle} (Hosted by ${hostName}) · ${formattedDate}`,
-      `${tracks.length} ${tracks.length === 1 ? 'track played' : 'tracks played'} · ${sessionDurationLabel} · ${listenerCount} ${listenerCount === 1 ? 'listener' : 'listeners'}`,
+      `NOCTURNE Session Receipt`,
+      `${roomTitle} (Hosted by ${hostName}, ${formattedDate})`,
+      `${tracks.length} ${tracks.length === 1 ? 'track played' : 'tracks played'}, ${sessionDurationLabel}, ${listenerCount} ${listenerCount === 1 ? 'listener' : 'listeners'}`,
       `---`,
       ...lines,
       `---`,
@@ -185,21 +185,12 @@ export const SessionRecapModal: React.FC<SessionRecapModalProps> = ({
           }}
           className="nocturne-receipt-card relative rounded-2xl overflow-hidden max-h-[90dvh] overflow-y-auto transition-transform duration-200 ease-out will-change-transform"
         >
-          {/* Specular Pointer Sheen */}
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0 z-10 opacity-40"
-            style={{
-              background: `radial-gradient(280px circle at ${tilt.gx}% ${tilt.gy}%, rgba(244,63,94,0.12), transparent 70%)`,
-            }}
-          />
-
           {/* Top Perforated Studio Edge */}
           <div className="nocturne-receipt-divider relative z-20 mx-5 pt-4 pb-3 border-b border-dashed flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 min-w-0">
               <Receipt className="w-3.5 h-3.5 text-[#F43F5E] shrink-0" />
-              <span className="font-mono text-[10px] font-bold tracking-[0.18em] uppercase truncate">
-                NOCTURNE · SESSION RECEIPT
+              <span className="font-mono text-[11px] font-semibold tracking-tight truncate">
+                Session Receipt
               </span>
             </div>
             <button
@@ -219,13 +210,11 @@ export const SessionRecapModal: React.FC<SessionRecapModalProps> = ({
                 {roomTitle}
               </h2>
               <p className="nocturne-receipt-muted text-xs mt-0.5 truncate">
-                Hosted by {hostName} · {formattedDate}
+                Hosted by {hostName}, {formattedDate}
               </p>
-              <div className="nocturne-receipt-muted mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[11px]">
+              <div className="nocturne-receipt-muted mt-2 flex flex-wrap items-center gap-x-3.5 gap-y-1 font-mono text-[11px]">
                 <span>{tracks.length} {tracks.length === 1 ? 'track played' : 'tracks played'}</span>
-                <span aria-hidden="true">·</span>
                 <span>{sessionDurationLabel}</span>
-                <span aria-hidden="true">·</span>
                 <span>{listenerCount} {listenerCount === 1 ? 'listener' : 'listeners'}</span>
               </div>
             </div>
@@ -260,7 +249,7 @@ export const SessionRecapModal: React.FC<SessionRecapModalProps> = ({
                       <span className="nocturne-receipt-muted font-mono text-[10px] shrink-0">
                         {track.durationSeconds > 0
                           ? `${Math.floor(track.durationSeconds / 60)}:${String(Math.floor(track.durationSeconds % 60)).padStart(2, '0')}`
-                          : '—:—'}
+                          : '--:--'}
                       </span>
                     </li>
                   ))}
@@ -407,13 +396,13 @@ export const SessionRecapModal: React.FC<SessionRecapModalProps> = ({
               </button>
             </div>
 
-            {/* Bottom Minimal Studio Footer */}
+            {/* Bottom Minimal Session Footer */}
             <div className="nocturne-receipt-divider pt-2.5 border-t border-dashed flex items-center justify-between font-mono text-[10px] nocturne-receipt-muted">
               <span className="inline-flex items-center gap-1.5">
                 <Disc className="w-3 h-3 text-[#F43F5E]" />
-                <span>NOCTURNE ARCHIVE PRESS</span>
+                <span>Session summary</span>
               </span>
-              <span>#{roomSlug}</span>
+              <span>/{roomSlug}</span>
             </div>
           </div>
         </div>

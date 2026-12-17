@@ -1072,11 +1072,11 @@ export const VinylStage: React.FC<VinylStageProps> = ({
                 return;
               }
               if (code === 101 || code === 150 || code === 100) {
-                setYtErrorNotice('Video restricted by uploader — skipping to next track...');
+                setYtErrorNotice('Video restricted by uploader. Skipping to next track...');
               } else if (code === 2) {
-                setYtErrorNotice('Video unavailable or removed — skipping to next track...');
+                setYtErrorNotice('Video unavailable or removed. Skipping to next track...');
               } else {
-                setYtErrorNotice('Playback failed — skipping to next track...');
+                setYtErrorNotice('Playback failed. Skipping to next track...');
               }
               const trackKey = currentTrackIdRef.current || currentYoutubeIdRef.current || '';
               if (lastAutoSkippedTrackKeyRef.current !== trackKey) {
@@ -1358,7 +1358,7 @@ export const VinylStage: React.FC<VinylStageProps> = ({
   const activeArtworkId = currentTrack?.artworkId || currentRoom.artworkId || 'noc-01';
   const displayTitle = currentTrack?.title || 'No track playing';
   const displaySubtitle = currentTrack
-    ? `${currentTrack.artist || 'NOCTURNE Selection'} · Added by ${currentTrack.addedBy?.name || 'Curator'}`
+    ? `${currentTrack.artist || 'NOCTURNE Selection'}, added by ${currentTrack.addedBy?.name || 'Curator'}`
     : 'Add a YouTube link to start';
   const trackArtworkUrl = currentTrack?.albumArt || null;
 
@@ -1622,7 +1622,7 @@ export const VinylStage: React.FC<VinylStageProps> = ({
           >
             <ExpressiveEmoji emoji={activeVibePill.emoji} size={14} className="shrink-0" />
             <span className="truncate font-medium text-[var(--text-primary)]">
-              {activeVibePill.userName} · {activeVibePill.label}
+              {activeVibePill.userName}: {activeVibePill.label}
             </span>
           </div>
         )}
@@ -1776,7 +1776,7 @@ export const VinylStage: React.FC<VinylStageProps> = ({
         {isQueueFinished && (
           <div className="absolute inset-0 z-30 flex items-center justify-center p-4 bg-black/55 backdrop-blur-sm animate-in fade-in duration-200">
             <div className="w-full max-w-sm rounded-2xl bg-[#101018]/92 backdrop-blur-xl border border-white/12 p-6 text-center shadow-2xl">
-              <p className="text-[11px] font-mono uppercase tracking-[0.18em] text-[#F43F5E] mb-1.5">
+              <p className="text-[11px] font-mono text-[#F43F5E] mb-1.5">
                 End of Queue
               </p>
               <h3 className="font-syne text-lg font-bold text-white tracking-tight">

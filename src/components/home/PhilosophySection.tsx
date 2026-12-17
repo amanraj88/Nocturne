@@ -24,8 +24,8 @@ export const PhilosophySection: React.FC = () => {
         {/* Editorial Section Header */}
         <div className="max-w-3xl mb-16">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold bg-[#F3F0FA] dark:bg-[#8B5CF6]/15 border border-[#DDD6FE] dark:border-[#8B5CF6]/30 text-[#6D28D9] dark:text-[#DDD6FE] mb-4">
-            <Radio className="w-3.5 h-3.5 text-[#F43F5E] dark:text-[#FF5C8A] animate-pulse" />
-            <span className="tracking-wider uppercase">COMMUNAL SOUND SYSTEM</span>
+            <Radio className="w-3.5 h-3.5 text-[#F43F5E] dark:text-[#FF5C8A]" />
+            <span>Listening together</span>
           </div>
 
           <h2 className="font-headline font-extrabold text-3xl sm:text-4xl lg:text-5xl text-[#12101F] dark:text-white tracking-tight leading-[1.15]">
@@ -51,11 +51,10 @@ export const PhilosophySection: React.FC = () => {
               <div className="flex items-center justify-between gap-4 mb-6">
                 <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#F3F0FA] dark:bg-[#8B5CF6]/15 text-[#6D28D9] dark:text-[#DDD6FE] text-xs font-mono font-semibold">
                   <Zap className="w-3.5 h-3.5 text-[#7C3AED] dark:text-[#8B5CF6]" />
-                  <span>AUTHORITATIVE AUDIO SYNC</span>
+                  <span>Synced playback</span>
                 </span>
-                <span className="text-xs font-mono text-[#16A34A] dark:text-[#4ADE80] flex items-center gap-1">
-                  <span className="w-1.5 h-1.5 rounded-full bg-[#16A34A] dark:bg-[#4ADE80] animate-pulse" />
-                  <span>&lt; 120ms Latency</span>
+                <span className="text-xs font-mono text-[#16A34A] dark:text-[#4ADE80]">
+                  &lt; 120ms Latency
                 </span>
               </div>
 
@@ -72,10 +71,9 @@ export const PhilosophySection: React.FC = () => {
             <div className="mt-8 rounded-2xl bg-[#F8F7FC] dark:bg-[#12101F] border border-[#EDEAF5] dark:border-[#2D2945] p-4 sm:p-5 relative overflow-hidden">
               <div className="flex items-center justify-between text-xs text-[#5E5873] dark:text-[#A19EB5] mb-3">
                 <div className="flex items-center gap-2">
-                  <div className="w-2 h-2 rounded-full bg-[#F43F5E] dark:bg-[#FF5C8A] animate-ping" />
-                  <span className="font-mono text-[#12101F] dark:text-white text-[11px]">LIVE BROADCAST • NOCTURNE-CORE</span>
+                  <span className="font-mono text-[#12101F] dark:text-white text-[11px]">Live session</span>
                 </div>
-                <span className="font-mono text-[11px] text-[#7C3AED] dark:text-[#8B5CF6]">PostgreSQL Realtime</span>
+                <span className="font-mono text-[11px] text-[#7C3AED] dark:text-[#8B5CF6]">Realtime Sync</span>
               </div>
 
               {/* Waveform graphic & track mockup */}
@@ -88,7 +86,7 @@ export const PhilosophySection: React.FC = () => {
 
                 <div className="min-w-0 flex-1">
                   <p className="text-sm font-bold text-[#12101F] dark:text-white truncate">Modular Resonances in D Minor</p>
-                  <p className="text-xs text-[#5E5873] dark:text-[#A19EB5] truncate">Kiasmos • Queued via YouTube</p>
+                  <p className="text-xs text-[#5E5873] dark:text-[#A19EB5] truncate">Kiasmos, YouTube stream</p>
                   <div className="mt-2 w-full h-1.5 bg-[#EDEAF5] dark:bg-[#242138] rounded-full overflow-hidden">
                     <div className="w-[62%] h-full bg-gradient-to-r from-[#7C3AED] via-[#EC4899] to-[#F43F5E] dark:from-[#8B5CF6] dark:via-[#EC4899] dark:to-[#FF5C8A]" />
                   </div>
@@ -120,7 +118,7 @@ export const PhilosophySection: React.FC = () => {
               <div className="flex items-center justify-between gap-4 mb-6">
                 <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#FFF1F2] dark:bg-[#FF5C8A]/15 text-[#E11D48] dark:text-[#FF5C8A] text-xs font-mono font-semibold">
                   <Vote className="w-3.5 h-3.5" />
-                  <span>CONSENSUS CURATION</span>
+                  <span>Shared queue</span>
                 </span>
                 <span className="text-xs text-[#5E5873] dark:text-[#A19EB5]">Shared Control</span>
               </div>
@@ -138,7 +136,7 @@ export const PhilosophySection: React.FC = () => {
                 <div className="p-3 rounded-xl bg-[#F8F7FC] dark:bg-[#242138]/60 border border-[#EDEAF5] dark:border-[#2D2945] flex items-center justify-between text-xs">
                   <div className="flex items-center gap-2.5 truncate">
                     <span className="text-[10px] font-mono font-bold text-[#16A34A] dark:text-[#4ADE80] px-1.5 py-0.5 rounded bg-emerald-50 dark:bg-[#4ADE80]/15 border border-emerald-200 dark:border-[#4ADE80]/30">NEXT</span>
-                    <span className="font-semibold text-[#12101F] dark:text-white truncate">Floating Points — Vocoder</span>
+                    <span className="font-semibold text-[#12101F] dark:text-white truncate">Floating Points - Vocoder</span>
                   </div>
                   <span className="font-mono text-[#5E5873] dark:text-[#A19EB5] shrink-0">3:42</span>
                 </div>
@@ -146,7 +144,7 @@ export const PhilosophySection: React.FC = () => {
                 <div className="p-3 rounded-xl bg-[#F8F7FC]/70 dark:bg-[#242138]/30 border border-[#EDEAF5]/70 dark:border-[#2D2945]/60 flex items-center justify-between text-xs">
                   <div className="flex items-center gap-2.5 truncate">
                     <span className="text-[10px] font-mono text-[#5E5873] dark:text-[#A19EB5] w-5 text-center">02</span>
-                    <span className="text-[#5E5873] dark:text-[#A19EB5] truncate">Four Tet — Two Thousand and Seventeen</span>
+                    <span className="text-[#5E5873] dark:text-[#A19EB5] truncate">Four Tet - Two Thousand and Seventeen</span>
                   </div>
                   <span className="font-mono text-[#8E88A8] dark:text-[#6B6785] shrink-0">4:12</span>
                 </div>
@@ -170,7 +168,7 @@ export const PhilosophySection: React.FC = () => {
               <div className="lg:col-span-7">
                 <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 dark:bg-[#4ADE80]/15 border border-emerald-200 dark:border-[#4ADE80]/30 text-[#16A34A] dark:text-[#4ADE80] text-xs font-mono font-semibold mb-4">
                   <Clock className="w-3.5 h-3.5" />
-                  <span>TRANSIENT ROOM LIFECYCLES</span>
+                  <span>Live rooms</span>
                 </div>
 
                 <h3 className="font-headline font-bold text-2xl sm:text-3xl text-[#12101F] dark:text-white tracking-tight">
@@ -178,7 +176,7 @@ export const PhilosophySection: React.FC = () => {
                 </h3>
 
                 <p className="mt-3 text-sm sm:text-base text-[#5E5873] dark:text-[#A19EB5] leading-relaxed max-w-2xl">
-                  Rooms on NOCTURNE are living gatherings, not static zombie web pages. Listener presence is tracked honestly with active heartbeats. When everyone leaves, a 5-minute grace period allows seamless reconnection — after which the room gently closes, preserving bandwidth and privacy.
+                  Rooms on NOCTURNE are living gatherings, not static pages. Presence updates with active heartbeats, and when everyone leaves, a 5-minute grace period keeps the room open for quick reconnects before closing cleanly.
                 </p>
 
                 <div className="mt-6 flex flex-wrap items-center gap-6 text-xs text-[#6D28D9] dark:text-[#DDD6FE]">

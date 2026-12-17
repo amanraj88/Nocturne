@@ -12,7 +12,7 @@ export default function App({ Component, pageProps }: AppProps) {
   return (
     <LoungeProvider>
       <Head>
-        <title>NOCTURNE — Listen to YouTube together</title>
+        <title>NOCTURNE | Listen to YouTube together</title>
         <meta
           name="description"
           content="Independent electronic music culture-inspired social listening room."

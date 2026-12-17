@@ -355,7 +355,7 @@ export const QueueDock: React.FC<{ embeddedMobileTab?: boolean }> = ({ embeddedM
               <div className="flex items-center justify-between gap-2">
                 <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-emerald-500 dark:text-emerald-400 truncate">
                   <Check className="w-3.5 h-3.5 shrink-0" />
-                  <span className="truncate">Saved · Up to date (&ldquo;{linkedPlaylist.name}&rdquo;)</span>
+                  <span className="truncate">Saved (&ldquo;{linkedPlaylist.name}&rdquo;)</span>
                 </span>
               </div>
             )}
@@ -507,7 +507,7 @@ export const QueueDock: React.FC<{ embeddedMobileTab?: boolean }> = ({ embeddedM
         <div className="flex items-center gap-1.5 min-w-0">
           {showMoodShuffle ? (
             <span className="text-[11px] font-mono text-[var(--text-muted)] truncate">
-              {roomMood?.label} Vault · 12-track shuffle
+              {roomMood?.label} 12-track shuffle
             </span>
           ) : (
             <span className="text-[11px] font-mono text-[var(--text-muted)] truncate">
@@ -846,7 +846,7 @@ export const QueueDock: React.FC<{ embeddedMobileTab?: boolean }> = ({ embeddedM
               {track.title}
             </h4>
             <p className="text-[10px] text-[var(--text-muted)] truncate mt-0.5 min-w-0">
-              {track.artist ? `${track.artist} · ` : ''}Added by {track.addedBy?.name || 'Curator'}
+              {track.artist ? `${track.artist}, ` : ''}Added by {track.addedBy?.name || 'Curator'}
             </p>
           </div>
         </div>
@@ -857,7 +857,7 @@ export const QueueDock: React.FC<{ embeddedMobileTab?: boolean }> = ({ embeddedM
               mobileMode ? 'text-xs' : 'text-[11px]'
             } text-[var(--text-muted)] mr-0.5`}
           >
-            {track.durationSeconds > 0 ? formatTime(track.durationSeconds) : '—:—'}
+            {track.durationSeconds > 0 ? formatTime(track.durationSeconds) : '--:--'}
           </span>
 
           {!mobileMode && (
@@ -1565,7 +1565,7 @@ export const QueueDock: React.FC<{ embeddedMobileTab?: boolean }> = ({ embeddedM
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-1.5 flex-wrap">
               <span className={`px-1.5 py-0.5 rounded-full text-[10px] font-mono font-semibold border ${badgeClasses}`}>
-                {playlistPreview.displayProvider} · {kindLabel}
+                {playlistPreview.displayProvider} {kindLabel}
               </span>
               <span className="text-[11px] font-mono text-[var(--text-muted)]">
                 {playlistPreview.totalFound} {playlistPreview.totalFound === 1 ? 'track' : 'tracks'}
@@ -1643,13 +1643,11 @@ export const QueueDock: React.FC<{ embeddedMobileTab?: boolean }> = ({ embeddedM
               />
               {isPlaylistInput ? (
                 <span className="nocturne-icon-swap shrink-0 px-1.5 py-0.5 rounded-full text-[10px] font-mono font-medium bg-[#8B5CF6]/15 text-[#7C3AED] dark:text-[#C4B5FD] border border-[#8B5CF6]/30 whitespace-nowrap">
-                  <span className="min-[420px]:hidden">Playlist URL</span>
-                  <span className="hidden min-[420px]:inline">Playlist URL · Import</span>
+                  Playlist
                 </span>
               ) : parsedDirectVideoId ? (
                 <span className="nocturne-icon-swap shrink-0 px-1.5 py-0.5 rounded-full text-[10px] font-mono font-medium bg-rose-500/12 text-rose-500 dark:text-rose-400 border border-rose-500/25 whitespace-nowrap">
-                  <span className="min-[420px]:hidden">Video URL</span>
-                  <span className="hidden min-[420px]:inline">Track URL · Queue</span>
+                  Video link
                 </span>
               ) : null}
               {youtubeInputUrl && (
@@ -1805,7 +1803,7 @@ export const QueueDock: React.FC<{ embeddedMobileTab?: boolean }> = ({ embeddedM
                           </p>
                           <p className="text-[11px] text-[var(--text-muted)] truncate mt-0.5">
                             {result.channel}
-                            {result.durationSeconds > 0 ? ` · ${formatTime(result.durationSeconds)}` : ''}
+                            {result.durationSeconds > 0 ? `, ${formatTime(result.durationSeconds)}` : ''}
                           </p>
                         </div>
                         <button
@@ -1862,7 +1860,7 @@ export const QueueDock: React.FC<{ embeddedMobileTab?: boolean }> = ({ embeddedM
         <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain divide-y divide-[var(--border-subtle)]/50 p-2 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
           {upcomingQueue.length === 0 ? (
             <div className="nocturne-empty-rise p-8 text-xs font-mono text-[var(--text-muted)] text-center leading-relaxed">
-              Queue is empty — search a song above or paste a YouTube link.
+              Queue is empty. Search above or paste a YouTube link.
             </div>
           ) : (
             upcomingQueue.map((track, idx) => renderUpcomingRow(track, idx, true))
@@ -1909,11 +1907,11 @@ export const QueueDock: React.FC<{ embeddedMobileTab?: boolean }> = ({ embeddedM
             />
             {isPlaylistInput ? (
               <span className="nocturne-icon-swap shrink-0 px-1.5 py-0.5 rounded-full text-[10px] font-mono font-medium bg-[#8B5CF6]/15 text-[#7C3AED] dark:text-[#C4B5FD] border border-[#8B5CF6]/30 whitespace-nowrap">
-                Playlist URL · Import
+                Playlist
               </span>
             ) : parsedDirectVideoId ? (
               <span className="nocturne-icon-swap shrink-0 px-1.5 py-0.5 rounded-full text-[10px] font-mono font-medium bg-rose-500/12 text-rose-500 dark:text-rose-400 border border-rose-500/25 whitespace-nowrap">
-                Video URL · Queue
+                Video link
               </span>
             ) : null}
             {youtubeInputUrl && (
@@ -2037,7 +2035,7 @@ export const QueueDock: React.FC<{ embeddedMobileTab?: boolean }> = ({ embeddedM
                       </p>
                       <p className="text-[11px] text-[var(--text-muted)] truncate mt-0.5">
                         {result.channel}
-                        {result.durationSeconds > 0 ? ` · ${formatTime(result.durationSeconds)}` : ''}
+                        {result.durationSeconds > 0 ? `, ${formatTime(result.durationSeconds)}` : ''}
                       </p>
                     </div>
                     <button
@@ -2116,7 +2114,7 @@ export const QueueDock: React.FC<{ embeddedMobileTab?: boolean }> = ({ embeddedM
             <span className="w-1.5 h-1.5 rounded-full bg-[#8B5CF6]" />
           )}
           <span>
-            Up Next · {upcomingQueue.length} {upcomingQueue.length === 1 ? 'track' : 'tracks'}
+            Up Next ({upcomingQueue.length})
           </span>
         </span>
 
@@ -2140,7 +2138,7 @@ export const QueueDock: React.FC<{ embeddedMobileTab?: boolean }> = ({ embeddedM
           {renderQueueControlBar(false)}
           {upcomingQueue.length === 0 ? (
             <div className="nocturne-empty-rise p-4 text-xs font-mono text-[var(--text-muted)] text-center leading-relaxed">
-              Queue is empty — paste a YouTube link above to line up the next track.
+              Queue is empty. Paste a YouTube link above to queue the next track.
             </div>
           ) : (
             upcomingQueue.map((track, idx) => renderUpcomingRow(track, idx, false))
