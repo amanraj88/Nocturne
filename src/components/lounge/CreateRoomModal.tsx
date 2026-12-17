@@ -88,7 +88,7 @@ export const CreateRoomModal: React.FC = () => {
 
         if (videoId) {
           await addTrackToQueue({
-            title: title.trim() + ' — Opening Track',
+            title: title.trim() + ' (Opening Track)',
             artist: 'YouTube',
             youtubeId: videoId,
             durationSeconds: 180,
@@ -140,7 +140,7 @@ export const CreateRoomModal: React.FC = () => {
               <h3 id="create-lounge-title" className="font-syne text-base font-bold text-[var(--text-primary)] tracking-tight">
                 Start a Listening Room
               </h3>
-              <p className="text-xs text-[var(--text-muted)]">Synced playback · Shared FIFO queue</p>
+              <p className="text-xs text-[var(--text-muted)]">Synced playback with a shared queue</p>
             </div>
           </div>
           <button
@@ -217,7 +217,7 @@ export const CreateRoomModal: React.FC = () => {
                   }`}
                 >
                   <Globe className="w-3.5 h-3.5 text-emerald-400" />
-                  <span>Public · Listed</span>
+                  <span>Public</span>
                 </button>
                 <button
                   type="button"
@@ -229,13 +229,13 @@ export const CreateRoomModal: React.FC = () => {
                   }`}
                 >
                   <Lock className="w-3.5 h-3.5 text-amber-400" />
-                  <span>Private · Invite Only</span>
+                  <span>Private</span>
                 </button>
               </div>
               <p className="mt-1.5 text-[11px] text-[var(--text-muted)]">
                 {isPublic
-                  ? 'Visible in the community Rooms directory and saved to your My Rooms library.'
-                  : 'Hidden from public listings — accessible only via invite link and your My Rooms library.'}
+                  ? 'Listed in Rooms and saved to your library.'
+                  : 'Accessible only via invite link and your library.'}
               </p>
             </div>
 

@@ -111,22 +111,13 @@ export const SharePassModal: React.FC<SharePassModalProps> = ({
           }}
           className="relative rounded-2xl overflow-hidden max-h-[90dvh] overflow-y-auto bg-[var(--bg-panel)] border border-[var(--border-strong)] shadow-2xl transition-transform duration-200 ease-out will-change-transform"
         >
-          {/* Subtle Specular Sheen synced with cursor */}
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0 z-10 opacity-45 transition-opacity duration-200"
-            style={{
-              background: `radial-gradient(280px circle at ${tilt.gx}% ${tilt.gy}%, rgba(255,255,255,0.14), transparent 70%)`,
-            }}
-          />
-
           <div className="relative z-20 p-5 space-y-4">
-            {/* Pass Header: NOCTURNE Wordmark + Live Count + Close */}
+            {/* Pass Header: Wordmark + Listener Count + Close */}
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <Disc className="w-4 h-4 text-[#F43F5E]" />
-                <span className="font-syne text-xs font-bold tracking-[0.18em] text-[var(--text-primary)] uppercase">
-                  NOCTURNE PASS
+                <span className="font-syne text-sm font-bold text-[var(--text-primary)] tracking-tight">
+                  Room Pass
                 </span>
               </div>
               <div className="flex items-center gap-2">
@@ -174,7 +165,7 @@ export const SharePassModal: React.FC<SharePassModalProps> = ({
             {/* Perforated Pass Divider + Room Code */}
             <div className="pt-3 border-t border-dashed border-[var(--border-strong)] flex items-center justify-between gap-2">
               <div className="min-w-0">
-                <span className="text-[10px] font-mono uppercase tracking-wider text-[var(--text-muted)] block">
+                <span className="text-[11px] font-mono text-[var(--text-muted)] block">
                   Room Code
                 </span>
                 <code className="font-mono text-sm font-semibold text-[var(--text-primary)] tracking-wide">

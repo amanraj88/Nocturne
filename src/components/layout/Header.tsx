@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { useLounge } from '@/context/LoungeContext';
-import { Sun, Moon, Copy, Check, RefreshCw, X, ChevronDown, Pencil, ArrowLeftRight } from 'lucide-react';
+import { Sun, Moon, KeyRound, Copy, Check, RefreshCw, X, ChevronDown, Pencil, ArrowLeftRight } from 'lucide-react';
 
 export const Header: React.FC = () => {
   const router = useRouter();
@@ -224,7 +224,7 @@ export const Header: React.FC = () => {
               className="btn-nocturne-glass inline-flex min-h-[38px] h-[38px] md:min-h-0 md:h-[34px] px-2.5 sm:px-3 rounded-xl text-[11px] sm:text-xs font-medium items-center gap-1.5 max-w-full min-w-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F43F5E]/60"
               title="Open Listener Pass"
             >
-              <span className="w-1.5 h-1.5 rounded-full bg-[#10B981] shrink-0" />
+              <KeyRound className="w-3 h-3 text-[#F43F5E] shrink-0" />
               <span className="max-w-[70px] sm:max-w-[150px] truncate">
                 {isMounted && clientName && !clientName.startsWith('Guest ') ? (
                   clientName
@@ -256,30 +256,13 @@ export const Header: React.FC = () => {
                       aria-label="Listener Pass"
                       className="nocturne-popover-tr pointer-events-auto relative w-[calc(100vw-2rem)] max-w-[380px] sm:w-[370px] sm:absolute sm:right-6 sm:top-[66px] rounded-2xl overflow-hidden bg-[var(--bg-panel)] border border-[var(--border-strong)] shadow-2xl"
                     >
-                      {/* Corner Crimson-Ember Studio Foil Glow */}
-                      <div
-                        aria-hidden="true"
-                        className="pointer-events-none absolute -top-16 -right-16 w-48 h-48 rounded-full opacity-90"
-                        style={{
-                          background:
-                            'radial-gradient(circle, rgba(244, 63, 94, 0.22) 0%, rgba(139, 92, 246, 0.08) 45%, transparent 72%)',
-                        }}
-                      />
-                      <div
-                        aria-hidden="true"
-                        className="pointer-events-none absolute inset-0 rounded-2xl ring-1 ring-inset ring-black/[0.04] dark:ring-white/[0.06]"
-                      />
-
                       <div className="relative z-10 p-4 space-y-3.5">
-                        {/* 1. Card Header: NOCTURNE · LISTENER PASS + Close */}
+                        {/* 1. Card Header: Listener Pass + Close */}
                         <div className="flex items-center justify-between gap-2">
                           <div className="inline-flex items-center gap-2 min-w-0">
-                            <span className="relative flex h-2 w-2 shrink-0" aria-hidden="true">
-                              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#10B981] opacity-60" />
-                              <span className="relative inline-flex rounded-full h-2 w-2 bg-[#10B981]" />
-                            </span>
-                            <span className="text-[10px] font-mono font-semibold uppercase tracking-[0.18em] text-[var(--text-muted)] truncate">
-                              NOCTURNE · LISTENER PASS
+                            <KeyRound className="w-3.5 h-3.5 text-[#F43F5E] shrink-0" />
+                            <span className="text-xs font-semibold text-[var(--text-primary)] tracking-tight truncate">
+                              Listener Pass
                             </span>
                           </div>
                           <button
@@ -371,7 +354,7 @@ export const Header: React.FC = () => {
                             </button>
                           </div>
                           <p className="text-[11px] text-[var(--text-muted)] pl-1 leading-snug">
-                            Auto-saved on this device · Copy code to sync elsewhere
+                            Saved on this browser. Copy to sync another device.
                           </p>
                         </div>
 

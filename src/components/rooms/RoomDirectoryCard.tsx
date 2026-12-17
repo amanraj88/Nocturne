@@ -80,16 +80,15 @@ export const RoomDirectoryCard: React.FC<RoomDirectoryCardProps> = ({
           ) : isLive && listenerCount > 0 ? (
             <span className="text-[11px] font-medium text-[#10B981] flex items-center gap-1.5 font-mono shrink-0">
               <span className="w-1.5 h-1.5 rounded-full bg-[#10B981] animate-pulse" />
-              LIVE · {listenerCount} listening
+              {listenerCount} listening
             </span>
           ) : isLive ? (
             <span className="text-[11px] font-medium text-rose-500 dark:text-rose-400 flex items-center gap-1.5 font-mono shrink-0">
-              <span className="w-1.5 h-1.5 rounded-full bg-rose-500 animate-pulse" />
-              LIVE ROOM
+              Live room
             </span>
           ) : (
             <span className="text-[11px] font-medium tracking-wide text-zinc-500 dark:text-[#9B96A9] font-mono shrink-0">
-              STARTER MIX
+              Starter mix
             </span>
           )}
           <span className="px-2.5 py-0.5 rounded-full text-xs font-medium bg-black/[0.05] dark:bg-white/[0.06] text-zinc-600 dark:text-[#9B96A9] shrink-0">
@@ -142,14 +141,7 @@ export const RoomDirectoryCard: React.FC<RoomDirectoryCardProps> = ({
                 <span>Launching...</span>
               </>
             ) : isCurrentActive ? (
-              <>
-                <span className="inline-flex items-end gap-[1.5px] h-2.5 shrink-0" aria-hidden="true">
-                  <span className="w-[2px] h-1.5 bg-emerald-400 rounded-full animate-pulse" />
-                  <span className="w-[2px] h-2.5 bg-emerald-400 rounded-full animate-pulse [animation-delay:150ms]" />
-                  <span className="w-[2px] h-1 bg-emerald-400 rounded-full animate-pulse [animation-delay:300ms]" />
-                </span>
-                <span>{activeSessionRole === 'host' ? 'Hosting · Return' : 'In Room · Return'}</span>
-              </>
+              <span>{activeSessionRole === 'host' ? 'Hosting (Return)' : 'In room (Return)'}</span>
             ) : (
               <span>{ctaLabel}</span>
             )}

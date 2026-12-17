@@ -238,7 +238,7 @@ export const SocialDock: React.FC = () => {
               );
               const cleanText = msg.text
                 .replace(/^🎵\s*/, '')
-                .replace(/^Queued YouTube stream:\s*["']?(.+?)["']?$/i, 'Queued · $1');
+                .replace(/^Queued YouTube stream:\s*["']?(.+?)["']?$/i, 'Queued: $1');
               if (isPresenceNotice) {
                 return (
                   <div key={msg.id} className="w-full max-w-full min-w-0 flex justify-center my-1 overflow-hidden">

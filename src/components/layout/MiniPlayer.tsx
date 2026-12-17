@@ -229,7 +229,6 @@ export const MiniPlayerBar: React.FC = () => {
             {currentTrack.title}
           </p>
           <div className="mt-0.5 flex items-center gap-1.5 text-[10px] font-mono text-[var(--text-muted)] truncate">
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse shrink-0" />
             <span className="truncate">{currentRoom.title}</span>
           </div>
         </div>

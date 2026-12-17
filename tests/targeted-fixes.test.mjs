@@ -178,7 +178,7 @@ test('DESIGN SYSTEM: 3-tier smoked-glass button system & unified / and /rooms di
   assert.match(roomsPage, /MOOD_FILTERS/);
   assert.doesNotMatch(roomsPage, /All Lounges/);
   assert.doesNotMatch(roomsPage, /Open Room/);
-  assert.match(cardCode, /STARTER MIX/);
+  assert.match(cardCode, /Starter mix/);
   assert.match(cardCode, /sizeClass="w-24 h-24"/);
 });
 
@@ -251,14 +251,14 @@ test('PERSISTENT PUBLIC/PRIVATE ROOMS: schema migration, visibility toggle, publ
 
   assert.match(visibilityApi, /Only the room host can change room visibility/);
   assert.match(myRoomsApi, /owner_user_id/);
-  assert.match(createModal, /Public · Listed/);
-  assert.match(createModal, /Private · Invite Only/);
+  assert.match(createModal, /<span>Public<\/span>/);
+  assert.match(createModal, /<span>Private<\/span>/);
   assert.match(roomPage, /Save Room/);
   assert.match(roomPage, /Toggle Room Visibility/);
   assert.match(header, /Listener Pass/);
   assert.match(roomsPage, /My Rooms/);
-  assert.match(roomsPage, /PUBLIC/);
-  assert.match(roomsPage, /PRIVATE/);
+  assert.match(roomsPage, /'Public'/);
+  assert.match(roomsPage, /'Private'/);
   assert.match(roomsPage, /!r\.isPrivate && r\.isPublic !== false/);
   assert.match(liveGrid, /!r\.isPrivate && r\.isPublic !== false/);
   assert.match(heroSection, /!r\.isPrivate && r\.isPublic !== false/);
@@ -329,11 +329,11 @@ test('LISTENER PASS: removes broken Google OAuth trigger and wires passwordless 
 
   // Header must implement the Listener Pass pill & Studio Keycard overlay
   assert.match(header, /aria-label="Listener Pass"/);
-  assert.match(header, /NOCTURNE · LISTENER PASS/);
+  assert.match(header, /Listener Pass/);
   assert.match(header, /Edit display name/);
   assert.match(header, /Link Another Device/);
   assert.match(header, /adoptListenerPass/);
-  assert.match(header, /Auto-saved on this device · Copy code to sync elsewhere/);
+  assert.match(header, /Saved on this browser\. Copy to sync another device\./);
 
   // Silent anonymous boot & pass headers wired through APIs
   assert.match(lounge, /initAnonymousAuth\(\)/);
@@ -748,14 +748,14 @@ test('UNIFIED ROOM LIFECYCLE, OPT-IN SAVING, REUSABLE PLAYLISTS, MINIMIZED BADGE
   const stateApi = readFileSync('src/pages/api/rooms/[id]/state.ts', 'utf8');
   const dormancyMigration = readFileSync('supabase/migrations/20261212_room_dormancy_and_playlists.sql', 'utf8');
 
-  // 1. Minimized-room directory badge replaces Tune In with Hosting · Return / In Room · Return
-  assert.match(card, /Hosting · Return/);
-  assert.match(card, /In Room · Return/);
+  // 1. Minimized-room directory badge replaces Tune In with Hosting (Return) / In room (Return)
+  assert.match(card, /Hosting \(Return\)/);
+  assert.match(card, /In room \(Return\)/);
   assert.match(card, /isCurrentActive/);
   assert.match(roomsPage, /activeSessionRole=\{isMinimizedHere/);
   assert.match(liveGrid, /activeSessionRole=\{isCurrentActive/);
-  assert.match(hero, /Hosting · Return/);
-  assert.match(hero, /In Room · Return/);
+  assert.match(hero, /Hosting \(Return\)/);
+  assert.match(hero, /In room \(Return\)/);
 
   // 2. Opt-in saving only (no auto-save on createRoom) + accurate creator attribution + Remove/Copy Link
   const createRoomBlock = lounge.slice(
@@ -780,7 +780,7 @@ test('UNIFIED ROOM LIFECYCLE, OPT-IN SAVING, REUSABLE PLAYLISTS, MINIMIZED BADGE
   assert.match(lounge, /linkedPlaylistId\s*:/);
   assert.match(lounge, /leaveRoom\s*:/);
   assert.match(queueDock, /Saved Playlists/);
-  assert.match(queueDock, /Saved · Up to date/);
+  assert.match(queueDock, /Saved \(/);
   assert.match(queueDock, /Save Queue/);
   assert.match(queueDock, /Load to Queue/);
   assert.doesNotMatch(queueDock, /aria-label="Save Playlist"/);
@@ -793,8 +793,8 @@ test('UNIFIED ROOM LIFECYCLE, OPT-IN SAVING, REUSABLE PLAYLISTS, MINIMIZED BADGE
   assert.match(roomPage, /End this room\?/);
   assert.match(roomPage, /Everyone in the room will be disconnected\./);
   assert.doesNotMatch(roomPage, /Save queue as playlist/);
-  assert.match(roomPage, /Public · Listed in Lobby when live/);
-  assert.match(roomPage, /Private · Link-only access/);
+  assert.match(roomPage, /Public, listed when live/);
+  assert.match(roomPage, /Private, invite-only/);
   assert.match(endApi, /is_active:\s*false/);
   assert.match(stateApi, /reactivate_dormant_room/);
   assert.match(stateApi, /claim_room_access_with_pass/);
@@ -1276,7 +1276,7 @@ test('LAYER 2 CRAFT & POLISH: turntable inertia/scrubbing, vibe pills, sleeve st
   assert.match(lounge, /sleeveStickers/);
   assert.match(lounge, /sleeve_sticker/);
 
-  assert.match(shareModal, /NOCTURNE PASS/);
+  assert.match(shareModal, /Room Pass/);
   assert.match(shareModal, /perspective\(900px\)/);
   assert.match(roomPage, /SharePassModal/);
 
@@ -1293,7 +1293,7 @@ test('SESSION RECEIPT & MOBILE MEDIA SESSION + WAKE RESYNC', () => {
   const vinylStage = readFileSync('src/components/lounge/VinylStage.tsx', 'utf8');
   const css = readFileSync('src/styles/globals.css', 'utf8');
 
-  assert.match(receipt, /NOCTURNE · SESSION RECEIPT/);
+  assert.match(receipt, /Session Receipt/);
   assert.match(receipt, /Save Setlist/);
   assert.match(receipt, /Copy Setlist/);
   assert.match(receipt, /nocturne-receipt-card/);
@@ -1484,8 +1484,8 @@ test('CIRCULAR THEME REVEAL, SMART URL/CODE BADGES, MOBILE SWIPE-TO-REMOVE, & EM
   // 2. Smart live input recognition in HeroSection & QueueDock
   assert.match(hero, /✓ Room link detected/);
   assert.match(hero, /✓ Ready to join/);
-  assert.match(queueDock, /Playlist URL · Import/);
-  assert.match(queueDock, /Video URL · Queue/);
+  assert.match(queueDock, /Playlist/);
+  assert.match(queueDock, /Video link/);
 
   // 3. Mobile swipe-to-remove on Up Next & smooth empty-state rise
   assert.match(queueDock, /Math\.abs\(dx\) > 14 && Math\.abs\(dx\) > Math\.abs\(dy\) \* 1\.4/);
@@ -1579,9 +1579,9 @@ test('DEEP MOBILE UI/UX AUDIT & MOBILE QUEUE REDESIGN: SessionRecapModal 44px bu
   assert.match(loungeContext, /reorderUpcomingTrack/);
   assert.match(queueDock, /z-\[90\]/);
 
-  // 3. Mobile header room title readability & VinylStage track title full-width row on mobile
+  // 3. Mobile header room title readability (without redundant Live pill) & VinylStage track title full-width row on mobile
   assert.match(roomPage, /min-w-\[84px\] flex-1/);
-  assert.match(roomPage, /hidden min-\[430px\]:inline/);
+  assert.doesNotMatch(roomPage, />Live<\/span>/);
   assert.match(vinylStage, /flex-col sm:flex-row sm:items-center sm:justify-between/);
   assert.match(vinylStage, /h-\[44px\]/);
 
@@ -1601,8 +1601,9 @@ test('STUDIO KEYCARD (Header.tsx): portal backdrop staging, inline name edit, se
   assert.match(header, /bg-black\/25 sm:bg-transparent sm:backdrop-blur-none/);
   assert.match(header, /w-\[calc\(100vw-2rem\)\] max-w-\[380px\] sm:w-\[370px\]/);
 
-  // 2. Compact header strip & inline editable listener name
-  assert.match(header, /NOCTURNE · LISTENER PASS/);
+  // 2. Compact header strip & inline editable listener name (no fake stamp / middot overload)
+  assert.match(header, /Listener Pass/);
+  assert.doesNotMatch(header, /NOCTURNE · LISTENER PASS/);
   assert.match(header, /Pencil/);
   assert.match(header, /aria-label="Edit display name inline"/);
   assert.match(header, /aria-label="Save display name"/);
@@ -1611,7 +1612,7 @@ test('STUDIO KEYCARD (Header.tsx): portal backdrop staging, inline name edit, se
   assert.match(header, /tracking-\[0\.18em\]/);
   assert.match(header, /Copied ✓/);
   assert.match(header, /nocturne-icon-swap/);
-  assert.match(header, /Auto-saved on this device · Copy code to sync elsewhere/);
+  assert.match(header, /Saved on this browser\. Copy to sync another device\./);
 
   // 4. Collapsible Link Another Device accordion + 16px mobile input font & 40px touch targets
   assert.match(header, /ArrowLeftRight/);
@@ -1635,9 +1636,10 @@ test('LIVE ROOM ROSTER (room/[id].tsx): IN THE ROOM header, live dot, inline Pen
   assert.match(roomPage, /nocturne-popover-tr/);
   assert.match(css, /180ms cubic-bezier\(0\.22, 1, 0\.36, 1\)/);
 
-  // 2. Compact studio header strip + live indicator dot + close target
-  assert.match(roomPage, /IN THE ROOM/);
-  assert.match(roomPage, /\{allParticipants\.length\} Live/);
+  // 2. Compact header strip + count pill + close target (no fake IN THE ROOM stamp or ping dot)
+  assert.match(roomPage, /Listeners/);
+  assert.doesNotMatch(roomPage, /IN THE ROOM/);
+  assert.match(roomPage, /\{allParticipants\.length\} in room/);
   assert.match(roomPage, /aria-label="Close Live Room Roster"/);
   assert.match(roomPage, /min-h-\[34px\] min-w-\[34px\]/);
 

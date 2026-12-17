@@ -245,7 +245,7 @@ export const LiveLoungesGrid: React.FC = () => {
                     {tape.subtitle}
                   </p>
                   <p className="text-[11px] font-mono text-[var(--text-muted)] mt-1">
-                    12 tracks · {tape.totalDurationLabel?.match(/\d+m/)?.[0] || '52m'}
+                    12 tracks, {tape.totalDurationLabel?.match(/\d+m/)?.[0] || '52m'}
                   </p>
                 </div>
               </button>
@@ -269,7 +269,7 @@ export const LiveLoungesGrid: React.FC = () => {
               eyebrowText={room.description || 'Real-time synchronized room'}
               isLive
               listenerCount={room.listenerCount}
-              categoryLabel={`COMMUNITY · ${room.vibeTag || 'Live Room'}`}
+              categoryLabel={room.vibeTag || 'Community'}
               coverUrl={getLiveRoomCover(room)}
               footerMeta={room.listenerCount > 0 ? `${room.listenerCount} listening` : 'Ready to play'}
               ctaLabel="Tune In →"
@@ -296,7 +296,7 @@ export const LiveLoungesGrid: React.FC = () => {
               isLive={isCurrentTapeActive}
               categoryLabel={tape.mood}
               coverUrl={tape.tracks[0]?.thumbnailUrl || 'https://i.ytimg.com/vi/A7ZxRs45tTg/hqdefault.jpg'}
-              footerMeta={`12 tracks · ${tape.totalDurationLabel?.match(/\d+m/)?.[0] || '52m'}`}
+              footerMeta={`12 tracks, ${tape.totalDurationLabel?.match(/\d+m/)?.[0] || '52m'}`}
               ctaLabel="Launch Room →"
               activeSessionRole={isCurrentTapeActive ? (isHost ? 'host' : 'listener') : null}
               isLoading={launchingTapeId === tape.id}
