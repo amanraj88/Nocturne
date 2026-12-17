@@ -845,7 +845,7 @@ export default function RoomPage() {
                   createPortal(
                     <div className="fixed inset-0 z-[110]">
                       <div
-                        className="fixed inset-0 bg-black/40 backdrop-blur-sm nocturne-modal-backdrop"
+                        className="fixed inset-0 bg-transparent"
                         onClick={closeRoster}
                       />
                       <div className="relative z-10 max-w-[1600px] mx-auto h-full px-3 sm:px-6 flex items-center justify-center sm:block pointer-events-none">

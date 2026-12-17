@@ -1595,10 +1595,10 @@ test('DEEP MOBILE UI/UX AUDIT & MOBILE QUEUE REDESIGN: SessionRecapModal 44px bu
 test('STUDIO KEYCARD (Header.tsx): portal backdrop staging, inline name edit, serial strip, & collapsible link device accordion', () => {
   const header = readFileSync('src/components/layout/Header.tsx', 'utf8');
 
-  // 1. Portaled focused overlay with dimmed blurred backdrop & responsive mobile-center / desktop-topright staging
+  // 1. Portaled popover with light unblurred mobile dim, unblurred transparent desktop backdrop, & responsive staging
   assert.match(header, /import \{ createPortal \} from 'react-dom'/);
   assert.match(header, /createPortal\(/);
-  assert.match(header, /bg-black\/55 backdrop-blur-md nocturne-modal-backdrop/);
+  assert.match(header, /bg-black\/25 sm:bg-transparent sm:backdrop-blur-none/);
   assert.match(header, /w-\[calc\(100vw-2rem\)\] max-w-\[380px\] sm:w-\[370px\]/);
 
   // 2. Compact header strip & inline editable listener name
@@ -1627,9 +1627,10 @@ test('LIVE ROOM ROSTER (room/[id].tsx): IN THE ROOM header, live dot, inline Pen
   const lounge = readFileSync('src/context/LoungeContext.tsx', 'utf8');
   const css = readFileSync('src/styles/globals.css', 'utf8');
 
-  // 1. Portaled Live Room Roster card with mobile 360px safe sizing & theme parity
+  // 1. Portaled Live Room Roster card with transparent unblurred backdrop, mobile 360px safe sizing & theme parity
   assert.match(roomPage, /import \{ createPortal \} from 'react-dom'/);
   assert.match(roomPage, /aria-label="Live Room Roster"/);
+  assert.match(roomPage, /className="fixed inset-0 bg-transparent"/);
   assert.match(roomPage, /w-\[calc\(100vw-1\.5rem\)\] max-w-\[320px\] sm:w-\[320px\]/);
   assert.match(roomPage, /nocturne-popover-tr/);
   assert.match(css, /180ms cubic-bezier\(0\.22, 1, 0\.36, 1\)/);
