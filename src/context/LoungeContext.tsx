@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useState, useEffect, useRef, useCallback, useMemo } from 'react';
+import { flushSync } from 'react-dom';
 import Router from 'next/router';
 import { Room, Track, UserProfile, ChatMessage, ReactionBurst, GraphicsQuality, TrackSourceType } from '@/types';
 import { EXPRESSIVE_REACTIONS } from '@/components/ui/ExpressiveEmoji';
@@ -589,9 +590,13 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       );
 
       try {
+        document.documentElement.classList.add('theme-transitioning');
         const transition = (document as any).startViewTransition(() => {
-          setTheme(nextTheme);
+          flushSync(() => {
+            setTheme(nextTheme);
+          });
         });
+
         Promise.resolve(transition?.ready)
           .then(() => {
             document.documentElement.animate(
@@ -602,14 +607,21 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
                 ],
               },
               {
-                duration: 380,
+                duration: 420,
                 easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
                 pseudoElement: '::view-transition-new(root)',
               }
             );
           })
           .catch(() => {});
+
+        Promise.resolve(transition?.finished)
+          .catch(() => {})
+          .finally(() => {
+            document.documentElement.classList.remove('theme-transitioning');
+          });
       } catch {
+        document.documentElement.classList.remove('theme-transitioning');
         setTheme(nextTheme);
       }
     },

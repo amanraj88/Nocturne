@@ -1473,13 +1473,22 @@ test('CIRCULAR THEME REVEAL, SMART URL/CODE BADGES, MOBILE SWIPE-TO-REMOVE, & EM
   const hero = readFileSync('src/components/home/HeroSection.tsx', 'utf8');
   const queueDock = readFileSync('src/components/lounge/QueueDock.tsx', 'utf8');
 
-  // 1. Circular View-Transition theme reveal
+  // 1. Circular View-Transition theme reveal & Listener Pass trigger cleanup
+  assert.match(lounge, /flushSync/);
   assert.match(lounge, /startViewTransition/);
+  assert.match(lounge, /theme-transitioning/);
   assert.match(lounge, /clipPath:\s*\[/);
   assert.match(lounge, /::view-transition-new\(root\)/);
   assert.match(lounge, /prefers-reduced-motion:\s*reduce/);
+  assert.match(header, /e\.clientX === 0 && e\.clientY === 0/);
   assert.match(header, /toggleTheme\(\{\s*x,\s*y\s*\}\)/);
   assert.match(css, /::view-transition-new\(root\)/);
+  assert.match(css, /html\.theme-transitioning/);
+  const pillTriggerSection = header.slice(
+    header.indexOf('title="Open Listener Pass"') - 260,
+    header.indexOf('title="Open Listener Pass"') + 320
+  );
+  assert.doesNotMatch(pillTriggerSection, /KeyRound/);
 
   // 2. Smart live input recognition in HeroSection & QueueDock
   assert.match(hero, /✓ Room link detected/);

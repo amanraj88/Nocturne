@@ -224,7 +224,6 @@ export const Header: React.FC = () => {
               className="btn-nocturne-glass inline-flex min-h-[38px] h-[38px] md:min-h-0 md:h-[34px] px-2.5 sm:px-3 rounded-xl text-[11px] sm:text-xs font-medium items-center gap-1.5 max-w-full min-w-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F43F5E]/60"
               title="Open Listener Pass"
             >
-              <KeyRound className="w-3 h-3 text-[#F43F5E] shrink-0" />
               <span className="max-w-[70px] sm:max-w-[150px] truncate">
                 {isMounted && clientName && !clientName.startsWith('Guest ') ? (
                   clientName
@@ -435,8 +434,9 @@ export const Header: React.FC = () => {
             type="button"
             onClick={(e) => {
               const rect = e.currentTarget.getBoundingClientRect();
-              const x = e.clientX || rect.left + rect.width / 2;
-              const y = e.clientY || rect.top + rect.height / 2;
+              const isKeyboard = e.clientX === 0 && e.clientY === 0;
+              const x = isKeyboard ? rect.left + rect.width / 2 : e.clientX;
+              const y = isKeyboard ? rect.top + rect.height / 2 : e.clientY;
               toggleTheme({ x, y });
             }}
             className="btn-nocturne-glass min-h-[38px] min-w-[38px] w-[38px] h-[38px] md:min-h-0 md:min-w-0 md:w-[34px] md:h-[34px] rounded-xl flex items-center justify-center shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F43F5E]/60"
