@@ -13,6 +13,10 @@ import {
   evaluatePlayerTick,
 } from '@/lib/playbackSync';
 import {
+  resolveFreshTrackStartSeconds,
+  shouldIgnoreYouTubeError,
+} from '@/lib/trackLoadGuard';
+import {
   MOOD_ATMOSPHERES,
   MoodAtmosphereId,
   VALID_MOOD_IDS,
@@ -70,6 +74,7 @@ export const VinylStage: React.FC<VinylStageProps> = ({
 }) => {
   const {
     currentRoom,
+    queue,
     currentTrack,
     isPlaying,
     playbackRate,
@@ -340,6 +345,13 @@ export const VinylStage: React.FC<VinylStageProps> = ({
   currentYoutubeIdRef.current = currentTrack?.youtubeId;
   const currentTrackIdRef = useRef<string | undefined>(currentTrack?.id);
   currentTrackIdRef.current = currentTrack?.id;
+  const currentDurationRef = useRef<number | null>(currentTrack?.durationSeconds ?? null);
+  currentDurationRef.current = currentTrack?.durationSeconds ?? null;
+  const queueLengthRef = useRef<number>(queue.length);
+  queueLengthRef.current = queue.length;
+  const isPlayerReadyRef = useRef(false);
+  const trackLoadStartedAtRef = useRef<number>(0);
+  const [isTrackLoading, setIsTrackLoading] = useState(false);
   const progressSecondsRef = useRef(progressSeconds);
   progressSecondsRef.current = progressSeconds;
   const getExpectedPlaybackTimeRef = useRef(getExpectedPlaybackTime);
@@ -866,6 +878,7 @@ export const VinylStage: React.FC<VinylStageProps> = ({
             onReady: (event: any) => {
               if (destroyed) return;
               isInitializingPlayerRef.current = false;
+              isPlayerReadyRef.current = true;
               ytPlayerInstanceRef.current = event.target;
               (window as any).__nocturneYtPlayer = event.target;
               (window as any).__NOCTURNE_YT_PLAYER__ = event.target;
@@ -887,10 +900,16 @@ export const VinylStage: React.FC<VinylStageProps> = ({
 
               if (activeYtId) {
                 loadedYoutubeIdRef.current = activeYtId;
-                const liveTargetSec = Math.max(
-                  0,
-                  getExpectedPlaybackTimeRef.current() || progressSecondsRef.current || 0
-                );
+                trackLoadStartedAtRef.current = Date.now();
+                setIsTrackLoading(true);
+                const liveTargetSec = resolveFreshTrackStartSeconds({
+                  requestedSeconds: Math.max(
+                    0,
+                    getExpectedPlaybackTimeRef.current() || progressSecondsRef.current || 0
+                  ),
+                  durationSeconds: currentDurationRef.current,
+                  isPlaying: isPlayingRef.current,
+                });
                 lastObservedPlayerTimeRef.current = liveTargetSec;
                 if (isPlayingRef.current) {
                   lastProgrammaticSeekAtRef.current = Date.now();
@@ -926,6 +945,8 @@ export const VinylStage: React.FC<VinylStageProps> = ({
               }
 
               if (state === window.YT.PlayerState.PLAYING) {
+                setIsTrackLoading(false);
+                setYtErrorNotice(null);
                 setYouTubePlaybackBlockedRef.current(false);
                 const player = event.target || ytPlayerInstanceRef.current;
                 try {
@@ -1042,10 +1063,16 @@ export const VinylStage: React.FC<VinylStageProps> = ({
                   }
                 }
               } else if (state === window.YT.PlayerState.PAUSED) {
+                setIsTrackLoading(false);
                 // Do not flash "Autoplay blocked" on transient PAUSED events during track cue/load;
                 // the 2500ms autoplay watchdog handles genuine stalls.
                 syncYouTubePlaybackStateRef.current(false);
+              } else if (state === window.YT.PlayerState.CUED) {
+                setIsTrackLoading(false);
               } else if (state === window.YT.PlayerState.ENDED) {
+                if (!isPlayerReadyRef.current || Date.now() - trackLoadStartedAtRef.current < 1500) {
+                  return;
+                }
                 let targetVideoId = '';
                 try {
                   targetVideoId = event?.target?.getVideoData?.()?.video_id || '';
@@ -1082,23 +1109,26 @@ export const VinylStage: React.FC<VinylStageProps> = ({
                 targetVideoId = event?.target?.getVideoData?.()?.video_id || '';
                 currentYtState = typeof event?.target?.getPlayerState === 'function' ? event.target.getPlayerState() : -1;
               } catch {}
-              // Ignore transient errors emitted during initial empty/unmounted player setup or while actively playing
-              if (!currentYoutubeIdRef.current || currentYtState === 1) {
+              if (
+                shouldIgnoreYouTubeError({
+                  isPlayerReady: isPlayerReadyRef.current,
+                  currentYoutubeId: currentYoutubeIdRef.current || '',
+                  targetVideoId,
+                  playerState: currentYtState,
+                  errorCode: Number(code),
+                  msSinceLoadStart: Date.now() - trackLoadStartedAtRef.current,
+                })
+              ) {
                 return;
               }
-              if (targetVideoId && targetVideoId !== currentYoutubeIdRef.current) {
-                return;
-              }
-              if (!targetVideoId) {
-                return;
-              }
+              setIsTrackLoading(false);
               if (code === 101 || code === 150 || code === 100 || code === 2) {
                 setYtErrorNotice('Unavailable — Retry or Skip');
               } else {
                 setYtErrorNotice('Playback unavailable — Retry or Skip');
               }
               const trackKey = currentTrackIdRef.current || currentYoutubeIdRef.current || '';
-              if (lastAutoSkippedTrackKeyRef.current !== trackKey) {
+              if (queueLengthRef.current > 1 && lastAutoSkippedTrackKeyRef.current !== trackKey) {
                 lastAutoSkippedTrackKeyRef.current = trackKey;
                 if (autoSkipTimeoutRef.current) clearTimeout(autoSkipTimeoutRef.current);
                 autoSkipTimeoutRef.current = setTimeout(() => {
@@ -1133,6 +1163,7 @@ export const VinylStage: React.FC<VinylStageProps> = ({
     return () => {
       destroyed = true;
       isInitializingPlayerRef.current = false;
+      isPlayerReadyRef.current = false;
       window.clearInterval(pollTimer);
       if (ytPlayerInstanceRef.current) {
         try {
@@ -1151,16 +1182,26 @@ export const VinylStage: React.FC<VinylStageProps> = ({
   // Synchronize track changes to YouTube Player without reloading on play/pause
   useEffect(() => {
     const player = ytPlayerInstanceRef.current;
-    if (!player || !currentTrack?.youtubeId) return;
+    if (!currentTrack?.youtubeId) {
+      setIsTrackLoading(false);
+      return;
+    }
+    if (!player) return;
 
     try {
       const targetYtId = currentTrack.youtubeId;
       // Only reload or cue if the track itself has changed
       if (loadedYoutubeIdRef.current !== targetYtId) {
         loadedYoutubeIdRef.current = targetYtId;
-        lastObservedPlayerTimeRef.current = Math.floor(progressSecondsRef.current || 0);
+        trackLoadStartedAtRef.current = Date.now();
+        setIsTrackLoading(true);
+        const startSec = resolveFreshTrackStartSeconds({
+          requestedSeconds: progressSecondsRef.current || 0,
+          durationSeconds: currentTrack.durationSeconds,
+          isPlaying,
+        });
+        lastObservedPlayerTimeRef.current = startSec;
         setYtErrorNotice(null);
-        const startSec = Math.floor(progressSecondsRef.current || 0);
         if (isPlaying) {
           if (typeof player.loadVideoById === 'function') {
             player.loadVideoById({
@@ -1943,8 +1984,15 @@ export const VinylStage: React.FC<VinylStageProps> = ({
           </div>
         )}
 
+        {/* Loading track indicator while YouTube player initializes/cues */}
+        {Boolean(currentTrack?.youtubeId) && isTrackLoading && !ytErrorNotice && !isQueueFinished && (
+          <div className="pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 z-30 px-3 py-1 rounded-full bg-black/75 text-[#F5F2EB] text-[11px] font-mono border border-white/15 backdrop-blur-md shadow-lg">
+            Loading track…
+          </div>
+        )}
+
         {/* Queue Finished — Start Over Overlay */}
-        {isQueueFinished && (
+        {isQueueFinished && !isTrackLoading && !isPlaying && (
           <div className="absolute inset-0 z-30 flex items-center justify-center p-4 bg-black/55 backdrop-blur-sm animate-in fade-in duration-200">
             <div className="w-full max-w-sm rounded-2xl bg-[#101018]/92 backdrop-blur-xl border border-white/12 p-6 text-center shadow-2xl">
               <p className="text-[11px] font-mono text-[#F43F5E] mb-1.5">

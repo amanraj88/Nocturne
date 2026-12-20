@@ -14,6 +14,15 @@ import {
   reconcileIncomingQueueSnapshot,
   shouldIgnoreDuplicateEndAdvance,
 } from '../src/lib/queueReconciliation.ts';
+import {
+  clearPersistedReceiptState,
+  loadPersistedReceiptState,
+  savePersistedReceiptState,
+} from '../src/lib/receiptPersistence.ts';
+import {
+  resolveFreshTrackStartSeconds,
+  shouldIgnoreYouTubeError,
+} from '../src/lib/trackLoadGuard.ts';
 
 // -----------------------------------------------------------------------------
 // BUG 3: ISO 8601 Duration Parser & Time Formatting
@@ -754,8 +763,7 @@ test('UNIFIED ROOM LIFECYCLE, OPT-IN SAVING, REUSABLE PLAYLISTS, MINIMIZED BADGE
   assert.match(card, /isCurrentActive/);
   assert.match(roomsPage, /activeSessionRole=\{isMinimizedHere/);
   assert.match(liveGrid, /activeSessionRole=\{isCurrentActive/);
-  assert.match(hero, /Hosting \(Return\)/);
-  assert.match(hero, /In room \(Return\)/);
+  assert.match(hero, /Currently participating in:/);
 
   // 2. Opt-in saving only (no auto-save on createRoom) + accurate creator attribution + Remove/Copy Link
   const createRoomBlock = lounge.slice(
@@ -2007,8 +2015,8 @@ test('STEP 9 FINAL POLISH: zero Axe mismatches, emerald-800/400 contrast, focusa
   ]) {
     assert.doesNotMatch(src, /text-\[#10B981\]|text-\[#8B5CF6\]/, `${name} must not use raw low-contrast emerald/violet text`);
   }
-  assert.match(hero, /text-emerald-800 dark:text-emerald-400/);
-  assert.match(rooms, /text-emerald-800 dark:text-emerald-400/);
+  assert.match(hero, /min-w-0 max-w-full/);
+  assert.match(rooms, /text-\[#B53024\] dark:text-\[#E55343\]/);
 
   // 3. scrollable-region-focusable on SocialDock chat log
   assert.match(socialDock, /tabIndex=\{0\}[\s\S]{0,80}aria-label="Room chat messages"/);
@@ -2034,7 +2042,7 @@ test('STEP 10 MANUS P1 FIXES: receipt parity, deterministic YT errors, neutral j
   // 2. Deterministic YouTube error handling without transient "Skipping to next track..." flash
   assert.doesNotMatch(vinylStage, /Video restricted by uploader\. Skipping to next track/);
   assert.match(vinylStage, /Unavailable — Retry or Skip/);
-  assert.match(vinylStage, /if \(!currentYoutubeIdRef\.current \|\| currentYtState === 1\)/);
+  assert.match(vinylStage, /shouldIgnoreYouTubeError\(/);
 
   // 3. Neutral join microcopy (no false "Ready to join")
   assert.doesNotMatch(hero, /Ready to join/);
@@ -2078,4 +2086,101 @@ test('STEP 11 SIGNATURE PASS TILT & FEATURED MIX HERO: CSS-var tilt/foil, zero s
   // 4. Vinyl disc spin strictly gated on isPlayingRef + prefers-reduced-motion
   assert.match(vinylStage, /const targetVelocity = isPlayingRef\.current \? 20 : 0;/);
   assert.match(vinylStage, /prefers-reduced-motion: reduce/);
+});
+
+test('STEP 13: persisted receipt listenedSeconds across re-entry, Aayat load guard (0s start), & champagne/pearl foil', () => {
+  // 1. Receipt persistence round-trip across re-entry & clear on End Room
+  const backing = new Map();
+  const mockStorage = {
+    getItem: (k) => (backing.has(k) ? backing.get(k) : null),
+    setItem: (k, v) => backing.set(k, String(v)),
+    removeItem: (k) => backing.delete(k),
+  };
+  const aayat = {
+    id: 'tr-aayat',
+    sourceType: 'youtube',
+    youtubeId: 'vKDsAB1ccn0',
+    title: 'Aayat',
+    artist: 'Arijit Singh',
+    albumArt: 'https://i.ytimg.com/vi/vKDsAB1ccn0/maxresdefault.jpg',
+    durationSeconds: 248,
+  };
+  savePersistedReceiptState('my-room', { listenedSeconds: 6, playedHistory: [aayat] }, mockStorage);
+  const reentered = loadPersistedReceiptState('MY-ROOM', mockStorage);
+  assert.equal(reentered.listenedSeconds, 6);
+  assert.equal(reentered.playedHistory.length, 1);
+  assert.equal(reentered.playedHistory[0].youtubeId, 'vKDsAB1ccn0');
+
+  clearPersistedReceiptState('my-room', mockStorage);
+  const afterClose = loadPersistedReceiptState('my-room', mockStorage);
+  assert.equal(afterClose.listenedSeconds, 0);
+  assert.equal(afterClose.playedHistory.length, 0);
+
+  // 2. Fresh track load resets end-parked offset (e.g. 248/248 -> 0s)
+  assert.equal(
+    resolveFreshTrackStartSeconds({ requestedSeconds: 248, durationSeconds: 248, isPlaying: true }),
+    0
+  );
+  assert.equal(
+    resolveFreshTrackStartSeconds({ requestedSeconds: 247, durationSeconds: 248, isPlaying: true }),
+    0
+  );
+  assert.equal(
+    resolveFreshTrackStartSeconds({ requestedSeconds: 42, durationSeconds: 248, isPlaying: true }),
+    42
+  );
+
+  // 3. Premature/unready YT errors are ignored while verified fatal embed errors after ready are surfaced
+  assert.equal(
+    shouldIgnoreYouTubeError({
+      isPlayerReady: false,
+      currentYoutubeId: 'vKDsAB1ccn0',
+      targetVideoId: 'vKDsAB1ccn0',
+      playerState: -1,
+      errorCode: 150,
+      msSinceLoadStart: 200,
+    }),
+    true
+  );
+  assert.equal(
+    shouldIgnoreYouTubeError({
+      isPlayerReady: true,
+      currentYoutubeId: 'vKDsAB1ccn0',
+      targetVideoId: 'vKDsAB1ccn0',
+      playerState: 2,
+      errorCode: 150,
+      msSinceLoadStart: 1200,
+    }),
+    false
+  );
+
+  // 4. VinylStage hides End of Queue while loading/playing and shows Loading track…
+  const vinylStage = readFileSync('src/components/lounge/VinylStage.tsx', 'utf8');
+  assert.match(vinylStage, /Loading track…/);
+  assert.match(vinylStage, /isQueueFinished && !isTrackLoading && !isPlaying/);
+
+  // 5. Champagne/pearl foil in globals.css (no vermilion rgb(226 122 93 / 0.10))
+  const css = readFileSync('src/styles/globals.css', 'utf8');
+  assert.match(css, /rgb\(255 251 240 \/ 0\.24\)/);
+  assert.match(css, /rgb\(232 214 176 \/ 0\.12\)/);
+  assert.doesNotMatch(css, /rgb\(226 122 93 \/ 0\.10\)/);
+});
+
+test('STEP 12 POLISH: 360px min-w-0 containment, locked 16:9 hero, heading-order, closed-room 410 & Room opened copy', () => {
+  const hero = readFileSync('src/components/home/HeroSection.tsx', 'utf8');
+  const grid = readFileSync('src/components/home/LiveLoungesGrid.tsx', 'utf8');
+  const rooms = readFileSync('src/pages/rooms.tsx', 'utf8');
+  const stateApi = readFileSync('src/pages/api/rooms/[id]/state.ts', 'utf8');
+  const lounge = readFileSync('src/context/LoungeContext.tsx', 'utf8');
+  const mappers = readFileSync('src/lib/server/mappers.ts', 'utf8');
+
+  assert.match(hero, /overflow-x-clip/);
+  assert.match(hero, /<h2 className="font-syne/);
+  assert.match(grid, /overflow-x-clip/);
+  assert.match(grid, /bg-\[#B53024\] dark:bg-\[#E55343\]/);
+  assert.match(rooms, /<h2 className="sr-only">Rooms directory<\/h2>/);
+  assert.match(stateApi, /status: 'closed'/);
+  assert.match(stateApi, /ended_at/);
+  assert.match(lounge, /response\.status === 410/);
+  assert.match(mappers, /replace\(\/\^Lounge "\//);
 });

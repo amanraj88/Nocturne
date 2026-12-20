@@ -5110,6 +5110,11 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
           signal: controller.signal,
         });
         if (requestId !== roomLoadRequestRef.current) return;
+        if (response.status === 410) {
+          setRoomLoadState('ended');
+          clearLastVisitedRoom();
+          return;
+        }
         if (response.status === 404) {
           setRoomLoadState('not-found');
           clearLastVisitedRoom();
@@ -5118,6 +5123,11 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         if (!response.ok) throw new Error(`Room request failed (${response.status}).`);
         const data = await response.json();
         if (requestId !== roomLoadRequestRef.current) return;
+        if (data?.status === 'closed') {
+          setRoomLoadState('ended');
+          clearLastVisitedRoom();
+          return;
+        }
         if (!data?.room?.id || !Array.isArray(data.queue) || !data.playback) {
           throw new Error('The room response was incomplete.');
         }

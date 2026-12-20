@@ -101,7 +101,7 @@ export const LiveLoungesGrid: React.FC = () => {
   };
 
   return (
-    <section id="explore" className="w-full max-w-[1280px] max-w-full min-w-0 mx-auto px-4 sm:px-6 pt-3 pb-4 md:py-6">
+    <section id="explore" className="w-full max-w-[1280px] min-w-0 mx-auto px-4 sm:px-6 pt-3 pb-4 md:py-6 overflow-x-clip">
       {/* Header & Filter Chips Row */}
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-3 md:gap-4 pb-3 border-b border-[var(--border-subtle)] w-full max-w-full min-w-0">
         <div className="flex items-center justify-between gap-3">
@@ -118,7 +118,7 @@ export const LiveLoungesGrid: React.FC = () => {
         </div>
 
         {/* Unified Mood Filter Pills (identical active & inactive styling across / and /rooms) */}
-        <div className="nocturne-scroll-fade-r min-h-[44px] sm:min-h-[40px] flex flex-nowrap items-center gap-1.5 -mx-4 px-4 md:mx-0 md:px-0 w-[calc(100%+2rem)] md:w-auto max-w-none md:max-w-full min-w-0 overflow-x-auto overscroll-x-contain pb-1 pr-8 md:pr-0 no-scrollbar touch-pan-x">
+        <div className="nocturne-scroll-fade-r min-h-[44px] sm:min-h-[40px] flex flex-nowrap items-center gap-1.5 w-full max-w-full md:w-auto min-w-0 overflow-x-auto overscroll-x-contain pb-1 pr-6 md:pr-0 no-scrollbar touch-pan-x">
           {CATEGORIES.map((cat) => {
             const isActive = activeCategory === cat;
             return (
@@ -162,7 +162,7 @@ export const LiveLoungesGrid: React.FC = () => {
             <p className="text-[11px] font-mono uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-2">
               Live Now
             </p>
-            <div className="flex overflow-x-auto overscroll-x-contain gap-2.5 -mx-4 px-4 pb-1 no-scrollbar touch-pan-x">
+            <div className="flex overflow-x-auto overscroll-x-contain gap-2.5 w-full max-w-full min-w-0 pb-1 no-scrollbar touch-pan-x">
               {filteredLiveRooms.map((room) => (
                 <button
                   key={room.id}
@@ -170,7 +170,7 @@ export const LiveLoungesGrid: React.FC = () => {
                   onClick={() => void router.push(`/room/${room.slug}`)}
                   className="shrink-0 rounded-full bg-[var(--bg-panel)] border border-[#E7E3ED] dark:border-white/10 px-3.5 py-2 inline-flex items-center gap-2 text-xs font-medium text-[var(--text-primary)] active:scale-95 transition-transform shadow-xs"
                 >
-                  <span className="w-2 h-2 rounded-full bg-[#10B981] animate-pulse shrink-0" />
+                  <span className="w-2 h-2 rounded-full bg-[#B53024] dark:bg-[#E55343] animate-pulse shrink-0" />
                   <span className="max-w-[140px] truncate font-semibold">
                     {formatRoomTitle(room.title, room.slug, room.id)}
                   </span>

@@ -101,6 +101,9 @@ export function mapDbPlaybackToPlayback(row: any): RoomPlaybackState {
  */
 export function mapDbChatToChat(row: any): ChatMessage {
   const rawTime = row.created_at || new Date().toISOString();
+  const isSystem = Boolean(row.is_system);
+  const rawText = typeof row.text === 'string' ? row.text : '';
+  const text = isSystem ? rawText.replace(/^Lounge "/, 'Room "') : rawText;
   return {
     id: row.id,
     user: {
@@ -110,9 +113,9 @@ export function mapDbChatToChat(row: any): ChatMessage {
       isListening: true,
       joinedAt: '',
     },
-    text: row.text,
+    text,
     timestamp: rawTime,
     createdAt: rawTime,
-    isSystem: Boolean(row.is_system),
+    isSystem,
   };
 }

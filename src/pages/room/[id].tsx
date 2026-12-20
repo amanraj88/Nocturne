@@ -11,6 +11,12 @@ import { SharePassModal } from '@/components/lounge/SharePassModal';
 import { SessionRecapModal } from '@/components/lounge/SessionRecapModal';
 import type { Track } from '@/types';
 import { MoodAtmosphereId, VALID_MOOD_IDS, createRainAmbienceController, resolveMoodAtmosphere } from '@/lib/moodAtmospheres';
+import {
+  clearPersistedReceiptState,
+  loadPersistedReceiptState,
+  mergePlayedTracks,
+  savePersistedReceiptState,
+} from '@/lib/receiptPersistence';
 import { getRoomDisplayUrl, getRoomShareUrl } from '@/lib/utils';
 import {
   Sun,
@@ -100,6 +106,14 @@ export default function RoomPage() {
   const [isSharePassOpen, setIsSharePassOpen] = useState(false);
   const [playedHistory, setPlayedHistory] = useState<Track[]>([]);
   const [totalListenedSeconds, setTotalListenedSeconds] = useState(0);
+  const totalListenedSecondsRef = useRef(0);
+  totalListenedSecondsRef.current = totalListenedSeconds;
+  const playedHistoryRef = useRef<Track[]>([]);
+  playedHistoryRef.current = playedHistory;
+  const receiptRoomKey = (currentRoom?.slug || (typeof id === 'string' ? id : '')).trim().toLowerCase();
+  const receiptRoomKeyRef = useRef(receiptRoomKey);
+  receiptRoomKeyRef.current = receiptRoomKey;
+  const hydratedReceiptKeyRef = useRef<string>('');
   const activeTrackTimerRef = useRef<{ key: string; seconds: number; track: Track } | null>(null);
   const prevTrackedTrackRef = useRef<{ key: string; track: Track; playedSeconds: number } | null>(null);
   const isPlayingLiveRef = useRef<boolean>(isPlaying);
@@ -208,11 +222,22 @@ export default function RoomPage() {
   useEffect(() => {
     userOverrodeMoodRef.current = false;
     setActiveMood(null);
-    setPlayedHistory([]);
-    setTotalListenedSeconds(0);
     activeTrackTimerRef.current = null;
     prevTrackedTrackRef.current = null;
   }, [id]);
+
+  useEffect(() => {
+    if (!receiptRoomKey) return;
+    const persisted = loadPersistedReceiptState(receiptRoomKey);
+    if (hydratedReceiptKeyRef.current !== receiptRoomKey) {
+      hydratedReceiptKeyRef.current = receiptRoomKey;
+      setPlayedHistory(persisted.playedHistory);
+      setTotalListenedSeconds(persisted.listenedSeconds);
+    } else if (persisted.listenedSeconds > 0 || persisted.playedHistory.length > 0) {
+      setPlayedHistory((prev) => mergePlayedTracks(persisted.playedHistory, prev));
+      setTotalListenedSeconds((prev) => Math.max(prev, persisted.listenedSeconds));
+    }
+  }, [receiptRoomKey]);
 
   // Track cumulative playback time and record ONLY tracks that actually played (>= 10s or transitioned after playing)
   useEffect(() => {
@@ -249,21 +274,44 @@ export default function RoomPage() {
     if (!currentTrack || !isPlaying) return;
     const timer = setInterval(() => {
       if (!isPlayingLiveRef.current) return;
-      setTotalListenedSeconds((s) => s + 1);
+      setTotalListenedSeconds((s) => {
+        const nextTotal = s + 1;
+        totalListenedSecondsRef.current = nextTotal;
+        return nextTotal;
+      });
       const curr = activeTrackTimerRef.current;
-      if (!curr) return;
+      if (!curr) {
+        if (receiptRoomKeyRef.current) {
+          savePersistedReceiptState(receiptRoomKeyRef.current, {
+            listenedSeconds: totalListenedSecondsRef.current,
+            playedHistory: playedHistoryRef.current,
+          });
+        }
+        return;
+      }
       curr.seconds += 1;
       prevTrackedTrackRef.current = {
         key: curr.key,
         track: curr.track,
         playedSeconds: curr.seconds,
       };
+      const mergedTracks = curr.seconds >= 1
+        ? mergePlayedTracks(playedHistoryRef.current, [curr.track])
+        : playedHistoryRef.current;
       if (curr.seconds >= 10) {
         setPlayedHistory((list) => {
           const last = list[list.length - 1];
           if (last && (last.youtubeId || last.id) === curr.key) return list;
           if (list.some((t) => (t.youtubeId || t.id) === curr.key)) return list;
-          return [...list, curr.track];
+          const nextList = [...list, curr.track];
+          playedHistoryRef.current = nextList;
+          return nextList;
+        });
+      }
+      if (receiptRoomKeyRef.current) {
+        savePersistedReceiptState(receiptRoomKeyRef.current, {
+          listenedSeconds: totalListenedSecondsRef.current,
+          playedHistory: mergedTracks,
         });
       }
     }, 1000);
@@ -581,6 +629,7 @@ export default function RoomPage() {
     } catch (e) {
       console.warn('[NOCTURNE] End room error:', e);
     } finally {
+      clearPersistedReceiptState(receiptRoomKeyRef.current);
       setIsEndingSession(false);
       if (capturedSnapshot) {
         setIsLeaving(false);

@@ -327,6 +327,7 @@ export default function RoomsPage() {
                   <h1 className="font-syne font-bold text-3xl sm:text-4xl text-[#181512] dark:text-[#F5F2EB] tracking-[-0.03em] leading-tight">
                     Rooms
                   </h1>
+                  <h2 className="sr-only">Rooms directory</h2>
                   <p className="mt-2 text-sm text-[#5C564E] dark:text-[#ABA49A] max-w-xl leading-relaxed">
                     Join a live listening session or press play on a curated mix.
                   </p>
@@ -654,7 +655,7 @@ export default function RoomsPage() {
                           <div className="flex-1 min-w-0">
                             <div className="flex items-center gap-2 text-[10px] font-mono text-[var(--text-muted)]">
                               {(liveMatch || isMinimizedHere) && (
-                                <span className="w-1.5 h-1.5 rounded-full bg-[#10B981] shrink-0" />
+                                <span className="w-1.5 h-1.5 rounded-full bg-[#B53024] dark:bg-[#E55343] shrink-0" />
                               )}
                               <span>{entry.isPublic ? 'Public' : 'Private'}</span>
                               <span>{entry.trackCount} {entry.trackCount === 1 ? 'track' : 'tracks'}</span>
@@ -822,9 +823,9 @@ export default function RoomsPage() {
                               className="w-14 h-14 shrink-0"
                             />
                             <div className="flex-1 min-w-0">
-                              <div className="flex items-center gap-1.5 text-[10px] font-mono text-emerald-800 dark:text-emerald-400">
+                              <div className="flex items-center gap-1.5 text-[10px] font-mono text-[#B53024] dark:text-[#E55343]">
                                 {room.listenerCount > 0 && (
-                                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-700 dark:bg-emerald-400 animate-pulse shrink-0" />
+                                  <span className="w-1.5 h-1.5 rounded-full bg-[#B53024] dark:bg-[#E55343] animate-pulse shrink-0" />
                                 )}
                                 <span>{room.listenerCount > 0 ? `${room.listenerCount} listening` : 'Live room'}</span>
                               </div>

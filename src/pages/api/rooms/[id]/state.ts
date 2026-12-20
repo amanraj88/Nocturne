@@ -1,6 +1,7 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
 import { roomManager } from '@/lib/server/rooms';
 import { getSupabaseAnonKey, getSupabaseUrl, isSupabaseConfigured } from '@/lib/supabase';
+import { getServiceRoleClient } from '@/lib/server/supabaseAdmin';
 import { createClient } from '@supabase/supabase-js';
 import { mapDbRoomToRoom, mapDbTrackToTrack, mapDbPlaybackToPlayback, mapDbChatToChat } from '@/lib/server/mappers';
 
@@ -34,6 +35,23 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       const normalizedPass = rawPass.trim().toUpperCase();
       const listenerPass = /^NCT-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(normalizedPass) ? normalizedPass : '';
 
+      const preflightClient = getServiceRoleClient() || client;
+      {
+        const { data: preflightRoom } = await preflightClient
+          .from('rooms')
+          .select('id, is_private, is_active, is_saved, ended_at')
+          .or(`slug.eq.${id},id.eq.${id},id.eq.room-${id}`)
+          .maybeSingle();
+        if (
+          preflightRoom &&
+          !preflightRoom.is_private &&
+          preflightRoom.ended_at &&
+          preflightRoom.is_active === false
+        ) {
+          return res.status(410).json({ status: 'closed', error: 'This room has been closed.' });
+        }
+      }
+
       if (bearerToken && listenerPass) {
         try {
           await client.rpc('claim_room_access_with_pass', {
@@ -57,7 +75,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
       const { data: dbRoom, error: roomError } = await client
         .from('rooms')
-        .select('id,slug,title,vibe_tag,description,artwork_id,ambient_color,accent_color,mode,is_private,is_public,is_active,is_saved,mood,owner_user_id,listener_pass,host_id,host_name,created_at')
+        .select('id,slug,title,vibe_tag,description,artwork_id,ambient_color,accent_color,mode,is_private,is_public,is_active,is_saved,mood,owner_user_id,listener_pass,host_id,host_name,created_at,ended_at')
         .or(`slug.eq.${id},id.eq.${id},id.eq.room-${id}`)
         .maybeSingle();
 
@@ -76,7 +94,23 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         return res.status(503).json({ error: 'Database service unavailable. Please try again shortly.' });
       }
 
+      if (dbRoom && dbRoom.ended_at && dbRoom.is_active === false) {
+        return res.status(410).json({ status: 'closed', error: 'This room has been closed.' });
+      }
+
       if (!dbRoom) {
+        // Distinguish closed public rooms (ended_at IS NOT NULL) from genuine 404s / unauthorized private rooms
+        const admin = getServiceRoleClient();
+        if (admin) {
+          const { data: closedCheck } = await admin
+            .from('rooms')
+            .select('id, is_private, is_active, ended_at')
+            .or(`slug.eq.${id},id.eq.${id},id.eq.room-${id}`)
+            .maybeSingle();
+          if (closedCheck && !closedCheck.is_private && closedCheck.ended_at && closedCheck.is_active === false) {
+            return res.status(410).json({ status: 'closed', error: 'This room has been closed.' });
+          }
+        }
         // Genuine missing room or unauthorized private room -> 404 Not Found
         return res.status(404).json({ error: `Room "${id}" not found` });
       }
