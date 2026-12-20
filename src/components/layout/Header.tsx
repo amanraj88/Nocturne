@@ -251,29 +251,32 @@ export const Header: React.FC = () => {
                       role="dialog"
                       aria-modal="true"
                       aria-label="Listener Pass"
-                      onPointerMove={(e) => {
-                        if (e.pointerType !== 'mouse') return;
-                        const rect = e.currentTarget.getBoundingClientRect();
-                        if (rect.width <= 0 || rect.height <= 0) return;
-                        const px = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
-                        const py = Math.min(1, Math.max(0, (e.clientY - rect.top) / rect.height));
-                        const ry = ((px - 0.5) * 6).toFixed(2);
-                        const rx = ((0.5 - py) * 6).toFixed(2);
-                        e.currentTarget.style.setProperty('--rx', `${rx}deg`);
-                        e.currentTarget.style.setProperty('--ry', `${ry}deg`);
-                        e.currentTarget.style.setProperty('--shine-x', `${Math.round(px * 100)}%`);
-                        e.currentTarget.style.setProperty('--shine-y', `${Math.round(py * 100)}%`);
-                      }}
-                      onPointerLeave={(e) => {
-                        e.currentTarget.style.setProperty('--rx', '0deg');
-                        e.currentTarget.style.setProperty('--ry', '0deg');
-                      }}
-                      onPointerCancel={(e) => {
-                        e.currentTarget.style.setProperty('--rx', '0deg');
-                        e.currentTarget.style.setProperty('--ry', '0deg');
-                      }}
-                      className="nocturne-pass-tilt nocturne-popover-tr pointer-events-auto relative w-[calc(100vw-2rem)] max-w-[380px] sm:w-[370px] sm:absolute sm:right-6 sm:top-[66px] rounded-2xl overflow-hidden bg-[var(--bg-panel)] border border-[var(--border-strong)] shadow-2xl"
+                      className="nocturne-popover-tr pointer-events-auto relative w-[calc(100vw-2rem)] max-w-[380px] sm:w-[370px] sm:absolute sm:right-6 sm:top-[66px]"
                     >
+                      <div
+                        onPointerMove={(e) => {
+                          if (e.pointerType !== 'mouse') return;
+                          const rect = e.currentTarget.getBoundingClientRect();
+                          if (rect.width <= 0 || rect.height <= 0) return;
+                          const px = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
+                          const py = Math.min(1, Math.max(0, (e.clientY - rect.top) / rect.height));
+                          const ry = ((px - 0.5) * 10).toFixed(2);
+                          const rx = ((0.5 - py) * 10).toFixed(2);
+                          e.currentTarget.style.setProperty('--rx', `${rx}deg`);
+                          e.currentTarget.style.setProperty('--ry', `${ry}deg`);
+                          e.currentTarget.style.setProperty('--shine-x', `${Math.round(px * 100)}%`);
+                          e.currentTarget.style.setProperty('--shine-y', `${Math.round(py * 100)}%`);
+                        }}
+                        onPointerLeave={(e) => {
+                          e.currentTarget.style.setProperty('--rx', '0deg');
+                          e.currentTarget.style.setProperty('--ry', '0deg');
+                        }}
+                        onPointerCancel={(e) => {
+                          e.currentTarget.style.setProperty('--rx', '0deg');
+                          e.currentTarget.style.setProperty('--ry', '0deg');
+                        }}
+                        className="nocturne-pass-tilt rounded-2xl overflow-hidden bg-[var(--bg-panel)] border border-[var(--border-strong)] shadow-2xl"
+                      >
                       <div className="relative z-10 p-4 space-y-3.5">
                         {/* 1. Card Header: Listener Pass + Close */}
                         <div className="flex items-center justify-between gap-2">
@@ -432,6 +435,7 @@ export const Header: React.FC = () => {
                             </div>
                           </div>
                         </div>
+                      </div>
                       </div>
                     </div>
                   </div>

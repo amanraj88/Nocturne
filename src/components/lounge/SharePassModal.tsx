@@ -80,8 +80,8 @@ export const SharePassModal: React.FC<SharePassModalProps> = ({
     if (rect.width <= 0 || rect.height <= 0) return;
     const px = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
     const py = Math.min(1, Math.max(0, (e.clientY - rect.top) / rect.height));
-    const ry = ((px - 0.5) * 6).toFixed(2); // clamped ±3 deg
-    const rx = ((0.5 - py) * 6).toFixed(2);
+    const ry = ((px - 0.5) * 10).toFixed(2); // clamped ±5 deg
+    const rx = ((0.5 - py) * 10).toFixed(2);
     cardRef.current.style.setProperty('--rx', `${rx}deg`);
     cardRef.current.style.setProperty('--ry', `${ry}deg`);
     cardRef.current.style.setProperty('--shine-x', `${Math.round(px * 100)}%`);
