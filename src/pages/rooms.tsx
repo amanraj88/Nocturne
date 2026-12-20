@@ -393,7 +393,7 @@ export default function RoomsPage() {
                     onChange={(e) => setSearchQuery(e.target.value)}
                     placeholder="Search rooms, artists, or vibes..."
                     aria-label="Search rooms, artists, or vibes"
-                    className="w-full h-9 pl-9 pr-12 bg-white dark:bg-white/[0.04] border border-[#E7E3ED] dark:border-white/10 rounded-xl text-xs sm:text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[#F43F5E]/55 focus:ring-2 focus:ring-[#F43F5E]/20 transition-colors"
+                    className="w-full h-9 pl-9 pr-12 bg-[#ECEAE4] dark:bg-white/[0.04] border border-black/[0.14] dark:border-white/10 rounded-xl text-xs sm:text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:bg-white dark:focus:bg-white/[0.06] focus:border-[#141416] dark:focus:border-[#F43F5E]/55 focus:ring-2 focus:ring-black/[0.06] dark:focus:ring-[#F43F5E]/20 transition-colors"
                   />
                   {searchQuery && (
                     <button
@@ -415,7 +415,7 @@ export default function RoomsPage() {
                   }`}
                 >
                   {isMobileSearchOpen || searchQuery ? (
-                    <div className="w-full min-h-[42px] h-[42px] flex items-center gap-2 pl-3.5 pr-1.5 bg-white dark:bg-white/[0.04] border border-[#E7E3ED] dark:border-white/10 rounded-full focus-within:border-[#F43F5E]/55 focus-within:ring-2 focus-within:ring-[#F43F5E]/20 transition-all duration-[220ms] ease-out">
+                    <div className="w-full min-h-[42px] h-[42px] flex items-center gap-2 pl-3.5 pr-1.5 bg-[#ECEAE4] dark:bg-white/[0.04] border border-black/[0.14] dark:border-white/10 rounded-full focus-within:bg-white dark:focus-within:bg-white/[0.06] focus-within:border-[#141416] dark:focus-within:border-[#F43F5E]/55 focus-within:ring-2 focus-within:ring-black/[0.06] dark:focus-within:ring-[#F43F5E]/20 transition-all duration-[220ms] ease-out">
                       <Search className="w-4 h-4 text-[var(--text-muted)] shrink-0 pointer-events-none" />
                       <input
                         ref={mobileSearchInputRef}
@@ -460,10 +460,10 @@ export default function RoomsPage() {
                           key={mood}
                           type="button"
                           onClick={() => setActiveMood(mood)}
-                          className={`px-3.5 py-1.5 rounded-full text-xs font-medium whitespace-nowrap shrink-0 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F43F5E]/60 ${
+                          className={`px-3.5 py-1.5 rounded-full text-xs font-medium whitespace-nowrap shrink-0 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#141416]/30 dark:focus-visible:ring-[#F43F5E]/60 ${
                             isActive
-                              ? 'bg-zinc-900 text-white dark:bg-white dark:text-zinc-900 border border-transparent font-semibold'
-                              : 'bg-transparent border border-zinc-200 dark:border-white/10 text-zinc-600 dark:text-zinc-300 hover:text-[var(--text-primary)] hover:bg-black/[0.04] dark:hover:bg-white/[0.06]'
+                              ? 'bg-[#141416] text-white dark:bg-white dark:text-zinc-900 border border-transparent font-semibold'
+                              : 'bg-transparent border border-transparent text-[#52525B] hover:text-[#141416] hover:bg-black/[0.05] dark:border-white/10 dark:text-zinc-300 dark:hover:text-[var(--text-primary)] dark:hover:bg-white/[0.06]'
                           }`}
                         >
                           {mood}
@@ -483,10 +483,10 @@ export default function RoomsPage() {
                       key={mood}
                       type="button"
                       onClick={() => setActiveMood(mood)}
-                      className={`px-3.5 py-1.5 rounded-full text-xs font-medium whitespace-nowrap shrink-0 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F43F5E]/60 ${
+                      className={`px-3.5 py-1.5 rounded-full text-xs font-medium whitespace-nowrap shrink-0 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#141416]/30 dark:focus-visible:ring-[#F43F5E]/60 ${
                         isActive
-                          ? 'bg-zinc-900 text-white dark:bg-white dark:text-zinc-900 border border-transparent font-semibold'
-                          : 'bg-transparent border border-zinc-200 dark:border-white/10 text-zinc-600 dark:text-zinc-300 hover:text-[var(--text-primary)] hover:bg-black/[0.04] dark:hover:bg-white/[0.06]'
+                          ? 'bg-[#141416] text-white dark:bg-white dark:text-zinc-900 border border-transparent font-semibold'
+                          : 'bg-transparent border border-transparent text-[#52525B] hover:text-[#141416] hover:bg-black/[0.05] dark:border-white/10 dark:text-zinc-300 dark:hover:text-[var(--text-primary)] dark:hover:bg-white/[0.06]'
                       }`}
                     >
                       {mood}
@@ -500,7 +500,7 @@ export default function RoomsPage() {
           {/* Directory Content Section */}
           <div className="max-w-[1280px] mx-auto px-4 sm:px-6 pt-5 pb-4 md:py-7">
             <div className="flex items-center justify-between pb-3 border-b border-[var(--border-subtle)] mb-6">
-              <div className="text-xs text-zinc-600 dark:text-zinc-300 flex items-center gap-1.5 font-mono">
+              <div className="text-xs text-[#52525B] dark:text-zinc-300 flex items-center gap-1.5 font-mono tabular-nums">
                 {activeTab === 'my' ? (
                   <>
                     <span className="font-semibold text-[var(--text-primary)]">
@@ -895,7 +895,7 @@ export default function RoomsPage() {
                               <p className="text-xs text-zinc-600 dark:text-zinc-300 line-clamp-1 mt-0.5">
                                 {tape.subtitle}
                               </p>
-                              <p className="text-[11px] font-mono text-[var(--text-muted)] mt-1">
+                              <p className="text-[11px] font-mono tabular-nums text-[var(--text-muted)] mt-1">
                                 12 tracks, {tape.totalDurationLabel?.match(/\d+m/)?.[0] || '52m'}
                               </p>
                             </div>

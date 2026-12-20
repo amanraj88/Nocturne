@@ -1027,7 +1027,7 @@ export default function RoomPage() {
               <button
                 type="button"
                 onClick={() => setIsSharePassOpen(true)}
-                className="hidden md:inline-flex btn-nocturne-glass h-8 px-3 rounded-lg text-xs font-medium items-center gap-1.5 shrink-0"
+                className="hidden md:inline-flex btn-nocturne-glass btn-nocturne-chrome h-8 px-3 rounded-lg text-xs font-medium items-center gap-1.5 shrink-0"
                 title="Open NOCTURNE Listening Pass"
               >
                 <Share2 className="w-3.5 h-3.5" />
@@ -1039,7 +1039,7 @@ export default function RoomPage() {
                 <button
                   type="button"
                   onClick={() => toggleSaveRoom(currentRoom)}
-                  className="hidden md:inline-flex btn-nocturne-glass w-8 h-8 rounded-lg items-center justify-center shrink-0"
+                  className="hidden md:inline-flex btn-nocturne-glass btn-nocturne-chrome w-8 h-8 rounded-lg items-center justify-center shrink-0"
                   title={isRoomSaved(currentRoom.slug) ? 'Saved in My Rooms' : 'Save room'}
                   aria-label="Save Room"
                 >
@@ -1066,7 +1066,7 @@ export default function RoomPage() {
                       setTimeout(() => setVisibilityNotice(null), 3500);
                     }
                   }}
-                  className="hidden md:inline-flex btn-nocturne-glass h-8 px-2.5 rounded-lg text-xs font-medium items-center gap-1.5 shrink-0 disabled:opacity-50"
+                  className="hidden md:inline-flex btn-nocturne-glass btn-nocturne-chrome h-8 px-2.5 rounded-lg text-xs font-medium items-center gap-1.5 shrink-0 disabled:opacity-50"
                   title={
                     currentRoom.isPublic !== false && !currentRoom.isPrivate
                       ? 'Public, listed when live (click to make private)'
@@ -1100,7 +1100,7 @@ export default function RoomPage() {
               <button
                 type="button"
                 onClick={() => setIsSharePassOpen(true)}
-                className="flex md:hidden btn-nocturne-glass min-h-[38px] min-w-[38px] w-[38px] h-[38px] rounded-xl items-center justify-center active:scale-95 transition-transform shrink-0"
+                className="flex md:hidden btn-nocturne-glass btn-nocturne-chrome min-h-[38px] min-w-[38px] w-[38px] h-[38px] rounded-xl items-center justify-center active:scale-95 transition-transform shrink-0"
                 title="Open Listening Pass"
                 aria-label="Open Listening Pass"
               >
@@ -1115,7 +1115,7 @@ export default function RoomPage() {
               <button
                 type="button"
                 onClick={() => setIsMobileMenuOpen(true)}
-                className="flex md:hidden btn-nocturne-glass min-h-[38px] min-w-[38px] w-[38px] h-[38px] rounded-xl items-center justify-center active:scale-95 transition-transform shrink-0"
+                className="flex md:hidden btn-nocturne-glass btn-nocturne-chrome min-h-[38px] min-w-[38px] w-[38px] h-[38px] rounded-xl items-center justify-center active:scale-95 transition-transform shrink-0"
                 title="Room Options"
                 aria-label="Room Options"
               >
@@ -1135,7 +1135,7 @@ export default function RoomPage() {
                   }}
                   aria-expanded={isHost ? isLeaveMenuOpen : undefined}
                   aria-haspopup={isHost ? 'menu' : undefined}
-                  className="btn-nocturne-glass min-h-[38px] h-[38px] md:min-h-0 md:h-8 px-2.5 sm:px-3 rounded-lg text-xs font-medium inline-flex items-center gap-1 shrink-0"
+                  className="btn-nocturne-glass btn-nocturne-chrome min-h-[38px] h-[38px] md:min-h-0 md:h-8 px-2.5 sm:px-3 rounded-lg text-xs font-medium inline-flex items-center gap-1 shrink-0"
                 >
                   <span>Leave</span>
                   {isHost && <ChevronDown className={`w-3 h-3 transition-transform duration-150 ${isLeaveMenuOpen ? 'rotate-180' : ''}`} />}

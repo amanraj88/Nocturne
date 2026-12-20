@@ -72,49 +72,49 @@ html.light,
 [data-theme='light'] {
   color-scheme: light;
 
-  /* Stitch MCP Hardware Design System Tokens (Light Spec) */
-  --bg-canvas: #F5F3F8;
+  /* Archival Paper & Ink Design System Tokens (Light Mode Only) */
+  --bg-canvas: #F6F5F1;
   --bg-panel: #FFFFFF;
-  --bg-recessed: #ECE9F2;
-  --bg-elevated: #F0EEF6;
+  --bg-recessed: #ECEAE4;
+  --bg-elevated: #F0EEE9;
   --bg-thumb: #FFFFFF;
-  --border-subtle: #E7E3ED;
-  --border-strong: #D5CFDF;
-  --text-primary: #111115;
-  --text-muted: #575366;
-  --accent-coral: #F43F5E;
-  --accent-coral-hover: #E11D48;
-  --accent-violet: #7C3AED;
-  --accent-emerald: #10B981;
+  --border-subtle: rgba(20, 20, 22, 0.08);
+  --border-strong: rgba(20, 20, 22, 0.16);
+  --text-primary: #141416;
+  --text-muted: #52525B;
+  --accent-coral: #E11D48;
+  --accent-coral-hover: #BE123C;
+  --accent-violet: #6D28D9;
+  --accent-emerald: #059669;
 
   /* Light Theme Surfaces & Backgrounds */
-  --color-deep-ink: #F5F3F8;
+  --color-deep-ink: #F6F5F1;
   --color-carbon: #FFFFFF;
-  --color-graphite: #E7E3ED;
-  --color-graphite-subtle: #ECE9F2;
+  --color-graphite: rgba(20, 20, 22, 0.10);
+  --color-graphite-subtle: #ECEAE4;
 
   /* Light Theme Typographic Ink */
-  --color-warm-bone: #111115;
-  --color-ash: #575366;
-  --color-ash-dim: #8A879E;
+  --color-warm-bone: #141416;
+  --color-ash: #52525B;
+  --color-ash-dim: #71717A;
 
   /* Direction B Brand Accents */
-  --color-mineral: #7C3AED;
-  --color-mineral-subtle: rgba(124, 58, 237, 0.10);
-  --color-mineral-glow: rgba(124, 58, 237, 0.25);
+  --color-mineral: #6D28D9;
+  --color-mineral-subtle: rgba(109, 40, 217, 0.08);
+  --color-mineral-glow: rgba(109, 40, 217, 0.18);
 
-  --color-oxide: #F43F5E;
-  --color-oxide-subtle: rgba(244, 63, 94, 0.12);
+  --color-oxide: #E11D48;
+  --color-oxide-subtle: rgba(225, 29, 72, 0.10);
 
   /* Genuine Telemetry / System States */
-  --color-sync: #0284C7;
-  --color-live: #10B981;
-  --color-alert: #E11D48;
+  --color-sync: #0369A1;
+  --color-live: #059669;
+  --color-alert: #BE123C;
 
   /* Hairlines and Focus */
-  --border-hairline: rgba(124, 58, 237, 0.15);
-  --border-graphite: #E4E4EB;
-  --border-focus: #7C3AED;
+  --border-hairline: rgba(20, 20, 22, 0.08);
+  --border-graphite: rgba(20, 20, 22, 0.10);
+  --border-focus: #141416;
 
   /* Backward-Compatible Aliases */
   --color-obsidian: var(--color-deep-ink);
@@ -126,7 +126,7 @@ html.light,
   --color-lavender-subtle: var(--color-mineral-subtle);
   --color-coral: var(--color-oxide);
   --color-coral-subtle: var(--color-oxide-subtle);
-  --color-green: #10B981;
+  --color-green: #059669;
 }
 
 /* Base Viewport & Typography Rules */
@@ -475,6 +475,24 @@ html.light .bg-\[\#FBBF24\]\/10,
 ::-webkit-scrollbar-thumb:hover {
   background: var(--color-mineral);
 }
+html.light ::-webkit-scrollbar,
+[data-theme='light'] ::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+html.light ::-webkit-scrollbar-track,
+[data-theme='light'] ::-webkit-scrollbar-track {
+  background: transparent;
+}
+html.light ::-webkit-scrollbar-thumb,
+[data-theme='light'] ::-webkit-scrollbar-thumb {
+  background: rgba(20, 20, 22, 0.16);
+  border-radius: 9999px;
+}
+html.light ::-webkit-scrollbar-thumb:hover,
+[data-theme='light'] ::-webkit-scrollbar-thumb:hover {
+  background: rgba(20, 20, 22, 0.28);
+}
 
 /* Dynamic Equalizer Bar Animations */
 @keyframes eqBar1 { 0%, 100% { height: 4px; } 50% { height: 16px; } }
@@ -535,13 +553,13 @@ html.light .bg-\[\#FBBF24\]\/10,
 html.light .nocturne-segment-pill,
 [data-theme='light'] .nocturne-segment-pill {
   background: #FFFFFF;
-  border: 1px solid rgba(15, 23, 42, 0.10);
-  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+  border: 1px solid rgba(20, 20, 22, 0.09);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06), 0 3px 8px -4px rgba(0, 0, 0, 0.08);
 }
 
 html.light .nocturne-segment-tab-active,
 [data-theme='light'] .nocturne-segment-tab-active {
-  color: #0F172A !important;
+  color: #141416 !important;
   font-weight: 600;
 }
 
@@ -573,17 +591,30 @@ html.light .btn-nocturne-primary,
 html.light .btn-nocturne-primary:focus-visible,
 [data-theme='light'] .btn-nocturne-primary,
 [data-theme='light'] .btn-nocturne-primary:focus-visible {
-  background: linear-gradient(180deg, #F43F5E 0%, #BE123C 100%);
-  border: 1px solid rgba(136, 19, 55, 0.25);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 8px 22px -6px rgba(190, 18, 60, 0.42);
+  background: #141416;
+  border: 1px solid #141416;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.10), 0 4px 12px -6px rgba(20, 20, 22, 0.28);
   color: #FFFFFF !important;
 }
 
 html.light .btn-nocturne-primary:hover:not(:disabled),
 [data-theme='light'] .btn-nocturne-primary:hover:not(:disabled) {
-  background: linear-gradient(180deg, #FB7185 0%, #E11D48 100%);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4), 0 12px 26px -6px rgba(190, 18, 60, 0.52);
+  background: #27272A;
+  border-color: #27272A;
+  filter: none;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.12), 0 6px 16px -6px rgba(20, 20, 22, 0.34);
   color: #FFFFFF !important;
+}
+
+html.light .btn-nocturne-primary:active:not(:disabled),
+[data-theme='light'] .btn-nocturne-primary:active:not(:disabled) {
+  transform: scale(0.98);
+  background: #141416;
+}
+
+html.light .btn-nocturne-sheen,
+[data-theme='light'] .btn-nocturne-sheen {
+  display: none;
 }
 
 /* Optional inner sheen sweep reflection on Hero primary CTAs */
@@ -670,21 +701,44 @@ html.light .btn-nocturne-glass,
 html.light .btn-nocturne-glass:focus-visible,
 [data-theme='light'] .btn-nocturne-glass,
 [data-theme='light'] .btn-nocturne-glass:focus-visible {
-  background: rgba(255, 255, 255, 0.85);
-  backdrop-filter: blur(12px);
-  border: 1px solid rgba(15, 23, 42, 0.12);
-  box-shadow: inset 0 1px 0 #FFFFFF, 0 2px 8px rgba(15, 23, 42, 0.06);
-  color: #0F172A !important;
+  background: #F0EEE9;
+  backdrop-filter: none;
+  border: 1px solid rgba(20, 20, 22, 0.12);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+  color: #141416 !important;
 }
 
 html.light .btn-nocturne-glass:hover:not(:disabled),
 html.light .group:hover .btn-nocturne-glass:not(:disabled),
 [data-theme='light'] .btn-nocturne-glass:hover:not(:disabled),
 [data-theme='light'] .group:hover .btn-nocturne-glass:not(:disabled) {
-  background: #FFFFFF;
-  border-color: rgba(225, 29, 72, 0.30);
-  box-shadow: inset 0 1px 0 #FFFFFF, 0 4px 12px rgba(15, 23, 42, 0.09);
-  color: #0F172A !important;
+  background: #141416;
+  border-color: #141416;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.14);
+  color: #FFFFFF !important;
+}
+
+html.light .btn-nocturne-ghost:hover:not(:disabled),
+[data-theme='light'] .btn-nocturne-ghost:hover:not(:disabled) {
+  background: rgba(20, 20, 22, 0.06);
+  color: #141416;
+}
+
+/* Calm Light Mode chrome pill (Header & Room top bar utility buttons) */
+html.light .btn-nocturne-chrome,
+[data-theme='light'] .btn-nocturne-chrome {
+  background: rgba(255, 255, 255, 0.85);
+  border-color: rgba(20, 20, 22, 0.10);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+  color: #141416 !important;
+}
+
+html.light .btn-nocturne-chrome:hover:not(:disabled),
+[data-theme='light'] .btn-nocturne-chrome:hover:not(:disabled) {
+  background: #ECEAE4;
+  border-color: rgba(20, 20, 22, 0.16);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+  color: #141416 !important;
 }
 
 /* Tier 3 — Smoked Crimson-Ember Danger Confirmations */

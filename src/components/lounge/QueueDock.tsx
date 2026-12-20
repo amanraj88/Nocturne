@@ -684,7 +684,7 @@ export const QueueDock: React.FC<{ embeddedMobileTab?: boolean }> = ({ embeddedM
             isDraggedRow
               ? 'scale-[1.02] shadow-xl rotate-[0.75deg] z-20 rounded-xl bg-[var(--bg-elevated)] ring-1 ring-[#F43F5E]/45'
               : mobileMode && isMenuOpen
-              ? 'rounded-xl bg-[var(--bg-recessed)]/85 ring-1 ring-[var(--border-subtle)]'
+              ? 'rounded-xl bg-white border border-black/[0.14] shadow-sm dark:border-transparent dark:bg-[var(--bg-recessed)]/85 dark:ring-1 dark:ring-[var(--border-subtle)] dark:shadow-none'
               : mobileMode
               ? 'rounded-lg bg-[var(--bg-panel)]'
               : ''
@@ -747,7 +747,7 @@ export const QueueDock: React.FC<{ embeddedMobileTab?: boolean }> = ({ embeddedM
           }}
           className={`relative px-3 ${
             mobileMode ? 'py-2.5 touch-pan-y' : 'py-2'
-          } flex items-center justify-between gap-2.5 hover:bg-[var(--bg-recessed)]/60 transition-colors group min-w-0 w-full`}
+          } flex items-center justify-between gap-2.5 hover:bg-[#F3F1EC] dark:hover:bg-[var(--bg-recessed)]/60 transition-colors group min-w-0 w-full`}
         >
         <div className="flex items-center gap-2 min-w-0 flex-1 overflow-hidden">
           {canDragReorder && (
@@ -822,7 +822,7 @@ export const QueueDock: React.FC<{ embeddedMobileTab?: boolean }> = ({ embeddedM
             </button>
           )}
           <span
-            className={`font-mono ${
+            className={`font-mono tabular-nums ${
               mobileMode ? 'text-xs' : 'text-[11px]'
             } text-[var(--text-muted)] w-5 shrink-0 text-center`}
           >
@@ -853,7 +853,7 @@ export const QueueDock: React.FC<{ embeddedMobileTab?: boolean }> = ({ embeddedM
 
         <div className="flex items-center gap-1.5 shrink-0">
           <span
-            className={`font-mono ${
+            className={`font-mono tabular-nums ${
               mobileMode ? 'text-xs' : 'text-[11px]'
             } text-[var(--text-muted)] mr-0.5`}
           >
@@ -1857,7 +1857,7 @@ export const QueueDock: React.FC<{ embeddedMobileTab?: boolean }> = ({ embeddedM
         </div>
 
         {/* Full Embedded Queue List */}
-        <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain divide-y divide-[var(--border-subtle)]/50 p-2 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+        <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain divide-y divide-black/[0.06] dark:divide-[var(--border-subtle)]/50 p-2 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
           {upcomingQueue.length === 0 ? (
             <div className="nocturne-empty-rise p-8 text-xs font-mono text-[var(--text-muted)] text-center leading-relaxed">
               Queue is empty. Search above or paste a YouTube link.
@@ -1883,7 +1883,7 @@ export const QueueDock: React.FC<{ embeddedMobileTab?: boolean }> = ({ embeddedM
       <div ref={searchContainerRef} className="relative shrink-0">
       <div className="h-[44px] px-3 flex items-center gap-1.5 border-b border-[var(--border-subtle)] bg-[var(--bg-panel)] shrink-0">
         <form onSubmit={handleInlineAddYouTube} className="flex-1 min-w-0">
-          <div className="w-full h-8 rounded-lg bg-[var(--bg-recessed)] border border-[var(--border-subtle)] focus-within:border-[#8B5CF6]/50 px-2.5 flex items-center gap-2 transition-colors shadow-inner">
+          <div className="w-full h-8 rounded-lg bg-[var(--bg-recessed)] border border-black/[0.12] dark:border-[var(--border-subtle)] focus-within:bg-white dark:focus-within:bg-[var(--bg-recessed)] focus-within:border-[#141416] dark:focus-within:border-[#8B5CF6]/50 px-2.5 flex items-center gap-2 transition-colors shadow-inner">
             <Youtube className="w-3.5 h-3.5 text-rose-500 shrink-0" />
             <input
               type="text"

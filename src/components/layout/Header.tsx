@@ -161,7 +161,7 @@ export const Header: React.FC = () => {
   const isRoomsActive = router.pathname === '/rooms';
 
   return (
-    <header className="sticky top-0 z-50 w-full bg-[var(--bg-canvas)] md:bg-[var(--bg-canvas)]/95 md:backdrop-blur-md border-b border-[var(--border-subtle)] transition-colors duration-200">
+    <header className="sticky top-0 z-50 w-full bg-[#F6F5F1]/85 dark:bg-[var(--bg-canvas)]/95 backdrop-blur-md border-b border-black/[0.08] dark:border-[var(--border-subtle)] transition-colors duration-200">
       <div className="max-w-[1440px] mx-auto px-2.5 sm:px-6 h-[52px] md:h-[58px] flex items-center justify-between gap-1.5 sm:gap-4">
         {/* Left Zone: Brand Wordmark + Segmented Control [ Home | Rooms ] */}
         <div className="flex items-center gap-1.5 sm:gap-3 md:gap-5 min-w-0 shrink-0">
@@ -175,7 +175,7 @@ export const Header: React.FC = () => {
           {/* Clean Pill Navigation [ Home | Rooms ] (hidden on mobile; handled by MobileBottomNav) */}
           <nav
             aria-label="Main Navigation"
-            className="relative hidden md:inline-grid grid-cols-2 items-center p-1 rounded-xl bg-[var(--bg-recessed)] border border-[var(--border-subtle)] shrink-0"
+            className="relative hidden md:inline-grid grid-cols-2 items-center p-1 rounded-xl bg-[#E8E6E0] dark:bg-[var(--bg-recessed)] border border-black/[0.08] dark:border-[var(--border-subtle)] shrink-0"
           >
             {(isHomeActive || isRoomsActive) && (
               <span
@@ -221,7 +221,7 @@ export const Header: React.FC = () => {
               aria-expanded={isPassOpen}
               aria-haspopup="dialog"
               aria-label="Edit display name"
-              className="btn-nocturne-glass inline-flex min-h-[38px] h-[38px] md:min-h-0 md:h-[34px] px-2.5 sm:px-3 rounded-xl text-[11px] sm:text-xs font-medium items-center gap-1.5 max-w-full min-w-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F43F5E]/60"
+              className="btn-nocturne-glass btn-nocturne-chrome inline-flex min-h-[38px] h-[38px] md:min-h-0 md:h-[34px] px-2.5 sm:px-3 rounded-xl text-[11px] sm:text-xs font-medium items-center gap-1.5 max-w-full min-w-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#141416]/30 dark:focus-visible:ring-[#F43F5E]/60"
               title="Open Listener Pass"
             >
               <span className="max-w-[70px] sm:max-w-[150px] truncate">
@@ -439,7 +439,7 @@ export const Header: React.FC = () => {
               const y = isKeyboard ? rect.top + rect.height / 2 : e.clientY;
               toggleTheme({ x, y });
             }}
-            className="btn-nocturne-glass min-h-[38px] min-w-[38px] w-[38px] h-[38px] md:min-h-0 md:min-w-0 md:w-[34px] md:h-[34px] rounded-xl flex items-center justify-center shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F43F5E]/60"
+            className="btn-nocturne-glass btn-nocturne-chrome min-h-[38px] min-w-[38px] w-[38px] h-[38px] md:min-h-0 md:min-w-0 md:w-[34px] md:h-[34px] rounded-xl flex items-center justify-center shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#141416]/30 dark:focus-visible:ring-[#F43F5E]/60"
             aria-label="Switch theme"
             title={isMounted ? `Switch theme (${theme === 'dark' ? 'Dark' : 'Light'})` : 'Switch theme'}
           >

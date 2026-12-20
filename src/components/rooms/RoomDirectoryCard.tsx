@@ -63,7 +63,7 @@ export const RoomDirectoryCard: React.FC<RoomDirectoryCardProps> = ({
         e.currentTarget.style.setProperty('--mouse-y', `${Math.round(e.clientY - rect.top)}px`);
       }}
       style={{ '--stagger-i': staggerIndex } as React.CSSProperties}
-      className="nocturne-spotlight-card nocturne-stagger-item group cursor-pointer w-full max-w-full min-w-0 overflow-hidden box-border rounded-xl bg-[var(--bg-panel)] border border-[#E7E3ED] dark:border-white/10 hover:border-[#D5CFDF] dark:hover:border-white/20 shadow-[inset_0_1px_0_rgba(255,255,255,0.7),0_4px_16px_rgba(17,17,21,0.05)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_8px_24px_rgba(0,0,0,0.35)] hover:shadow-lg hover:-translate-y-0.5 active:scale-[0.99] p-5 flex flex-col justify-between transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F43F5E]/60"
+      className="nocturne-spotlight-card nocturne-stagger-item group cursor-pointer w-full max-w-full min-w-0 overflow-hidden box-border rounded-xl bg-[var(--bg-panel)] border border-black/[0.08] hover:border-black/[0.16] dark:border-white/10 dark:hover:border-white/20 shadow-[0_1px_2px_rgba(0,0,0,0.04),0_6px_16px_-8px_rgba(0,0,0,0.06)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_8px_24px_rgba(0,0,0,0.35)] hover:shadow-md hover:-translate-y-0.5 active:scale-[0.99] p-5 flex flex-col justify-between transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#141416]/30 dark:focus-visible:ring-[#F43F5E]/60"
     >
       <div>
         {/* Status & Category Header */}
@@ -78,7 +78,7 @@ export const RoomDirectoryCard: React.FC<RoomDirectoryCardProps> = ({
               {activeSessionRole === 'host' ? 'HOSTING LIVE' : 'IN ROOM'}
             </span>
           ) : isLive && listenerCount > 0 ? (
-            <span className="text-[11px] font-medium text-[#10B981] flex items-center gap-1.5 font-mono shrink-0">
+            <span className="text-[11px] font-medium text-[#10B981] flex items-center gap-1.5 font-mono tabular-nums shrink-0">
               <span className="w-1.5 h-1.5 rounded-full bg-[#10B981] animate-pulse" />
               {listenerCount} listening
             </span>
@@ -118,7 +118,7 @@ export const RoomDirectoryCard: React.FC<RoomDirectoryCardProps> = ({
 
       {/* Aligned Footer: Track/Listener Metadata + Actions + Action CTA */}
       <div className="mt-5 flex items-center justify-between gap-2 min-w-0">
-        <div className="text-xs text-zinc-600 dark:text-zinc-300 flex items-center gap-1.5 min-w-0 truncate font-mono">
+        <div className="text-xs text-[#52525B] dark:text-zinc-300 flex items-center gap-1.5 min-w-0 truncate font-mono tabular-nums">
           {isLive && <Users className="w-3.5 h-3.5 shrink-0" />}
           <span className="truncate">{footerMeta}</span>
         </div>

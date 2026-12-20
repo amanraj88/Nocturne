@@ -140,10 +140,10 @@ export const LiveLoungesGrid: React.FC = () => {
                 key={cat}
                 type="button"
                 onClick={() => setActiveCategory(cat)}
-                className={`px-3.5 py-1.5 rounded-full text-xs font-medium whitespace-nowrap shrink-0 border transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F43F5E]/60 ${
+                className={`px-3.5 py-1.5 rounded-full text-xs font-medium whitespace-nowrap shrink-0 border transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#141416]/30 dark:focus-visible:ring-[#F43F5E]/60 ${
                   isActive
-                    ? 'nocturne-segment-pill nocturne-segment-tab-active'
-                    : 'bg-transparent border-[var(--border-subtle)] text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-black/[0.04] dark:hover:bg-white/[0.06]'
+                    ? 'bg-[#141416] text-white border-[#141416] font-semibold dark:bg-white/[0.14] dark:border-white/[0.18] dark:text-white'
+                    : 'bg-transparent border-transparent text-[#52525B] hover:text-[#141416] hover:bg-black/[0.05] dark:border-[var(--border-subtle)] dark:text-[var(--text-muted)] dark:hover:text-[var(--text-primary)] dark:hover:bg-white/[0.06]'
                 }`}
               >
                 {cat}
@@ -221,7 +221,7 @@ export const LiveLoungesGrid: React.FC = () => {
                   }
                 }}
                 style={{ '--stagger-i': tapeIdx } as React.CSSProperties}
-                className="nocturne-stagger-item group w-[176px] shrink-0 snap-start text-left rounded-2xl bg-[var(--bg-panel)] border border-[#E7E3ED] dark:border-white/10 hover:border-[#D5CFDF] dark:hover:border-white/20 overflow-hidden hover:-translate-y-0.5 active:scale-[0.97] transition-all duration-200 disabled:opacity-60 shadow-xs"
+                className="nocturne-stagger-item group w-[176px] shrink-0 snap-start text-left rounded-2xl bg-[var(--bg-panel)] border border-black/[0.08] hover:border-black/[0.16] dark:border-white/10 dark:hover:border-white/20 overflow-hidden hover:-translate-y-0.5 active:scale-[0.97] transition-all duration-200 disabled:opacity-60 shadow-[0_1px_2px_rgba(0,0,0,0.04),0_6px_16px_-8px_rgba(0,0,0,0.06)]"
               >
                 <div className="relative px-3 pt-3 pb-2 bg-black/[0.03] dark:bg-white/[0.025] border-b border-black/[0.05] dark:border-white/[0.06] flex flex-col items-start gap-2">
                   <span className="px-2 py-0.5 rounded-full text-[10px] font-medium bg-black/[0.06] dark:bg-white/[0.08] text-zinc-700 dark:text-zinc-200 border border-black/[0.08] dark:border-white/10">
@@ -244,7 +244,7 @@ export const LiveLoungesGrid: React.FC = () => {
                   <p className="text-xs text-zinc-600 dark:text-zinc-300 truncate mt-0.5">
                     {tape.subtitle}
                   </p>
-                  <p className="text-[11px] font-mono text-[var(--text-muted)] mt-1">
+                  <p className="text-[11px] font-mono tabular-nums text-[var(--text-muted)] mt-1">
                     12 tracks, {tape.totalDurationLabel?.match(/\d+m/)?.[0] || '52m'}
                   </p>
                 </div>

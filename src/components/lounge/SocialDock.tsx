@@ -475,7 +475,7 @@ export const SocialDock: React.FC = () => {
             </div>
           )}
 
-          <div className="min-h-[44px] lg:min-h-0 lg:h-10 rounded-lg bg-[var(--bg-recessed)] border border-[var(--border-subtle)] focus-within:border-[#F43F5E]/55 focus-within:shadow-[0_0_0_3px_rgba(244,63,94,0.14)] px-3 flex items-center gap-2 transition-all shadow-inner">
+          <div className="min-h-[44px] lg:min-h-0 lg:h-10 rounded-lg bg-[var(--bg-recessed)] border border-black/[0.12] dark:border-[var(--border-subtle)] focus-within:bg-white dark:focus-within:bg-[var(--bg-recessed)] focus-within:border-[#141416] focus-within:ring-2 focus-within:ring-black/[0.06] dark:focus-within:border-[#F43F5E]/55 dark:focus-within:ring-0 dark:focus-within:shadow-[0_0_0_3px_rgba(244,63,94,0.14)] px-3 flex items-center gap-2 transition-all">
             <input
               ref={chatInputRef}
               type="text"

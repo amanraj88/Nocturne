@@ -51,7 +51,7 @@ export const VinylSlipcover: React.FC<VinylSlipcoverProps> = ({
 
       {/* Album Sleeve with Spine Crease + Diagonal Sheen */}
       <div
-        className={`relative z-10 ${sizeClass} rounded-xl overflow-hidden bg-[#181624] border border-black/10 dark:border-white/15 shadow-md before:content-[''] before:pointer-events-none before:absolute before:inset-y-0 before:left-1.5 before:w-px before:bg-black/15 dark:before:bg-white/25 before:z-10 after:content-[''] after:pointer-events-none after:absolute after:inset-0 after:bg-gradient-to-br after:from-white/20 after:via-transparent after:to-transparent after:z-10`}
+        className={`relative z-10 ${sizeClass} rounded-xl overflow-hidden bg-[#181624] ring-1 ring-inset ring-black/10 dark:border dark:border-white/15 shadow-sm before:content-[''] before:pointer-events-none before:absolute before:inset-y-0 before:left-1.5 before:w-px before:bg-black/15 dark:before:bg-white/25 before:z-10 after:content-[''] after:pointer-events-none after:absolute after:inset-0 after:bg-gradient-to-br after:from-white/20 after:via-transparent after:to-transparent after:z-10`}
       >
         {coverUrl ? (
           <img

@@ -131,7 +131,7 @@ export const HeroSection: React.FC = () => {
         {/* Left Zone (lg:w-[58%] flex flex-col justify-center)            */}
         {/* ============================================================== */}
         <div className="lg:w-[58%] flex flex-col justify-center">
-          <h1 className="font-syne font-bold text-[26px] sm:text-[42px] lg:text-[44px] tracking-[-0.025em] text-[var(--text-primary)] leading-[1.12]">
+          <h1 className="font-syne font-bold text-[26px] sm:text-[42px] lg:text-[44px] tracking-[-0.035em] text-[var(--text-primary)] leading-[1.05]">
             Listen to YouTube together, in real time.
           </h1>
           <p className="mt-2.5 md:mt-3 text-[13px] sm:text-base text-zinc-600 dark:text-zinc-300 max-w-xl leading-relaxed">
@@ -163,7 +163,7 @@ export const HeroSection: React.FC = () => {
             {/* Recessed Inline Join Capsule */}
             <form
               onSubmit={handleJoinSubmit}
-              className="h-12 md:h-11 w-full sm:flex-1 sm:max-w-md rounded-xl bg-white dark:bg-white/[0.04] border border-[#E7E3ED] dark:border-white/10 shadow-xs transition-all duration-200 focus-within:border-[#F43F5E]/55 focus-within:ring-2 focus-within:ring-[#F43F5E]/20 p-1.5 pl-3 flex items-center gap-2"
+              className="h-12 md:h-11 w-full sm:flex-1 sm:max-w-md rounded-xl bg-white dark:bg-white/[0.04] border border-black/[0.14] dark:border-white/10 shadow-[0_1px_2px_rgba(0,0,0,0.03)] transition-all duration-200 focus-within:border-[#141416] focus-within:ring-2 focus-within:ring-black/[0.06] dark:focus-within:border-[#F43F5E]/55 dark:focus-within:ring-[#F43F5E]/20 p-1.5 pl-3 flex items-center gap-2"
             >
               <input
                 type="text"
@@ -232,7 +232,7 @@ export const HeroSection: React.FC = () => {
                   }}
                   className="rounded-2xl bg-[var(--bg-panel)] border border-[#E7E3ED] dark:border-white/10 shadow-sm p-3 flex items-center gap-3 active:scale-[0.99] transition-transform cursor-pointer"
                 >
-                  <div className="relative w-14 h-14 rounded-xl overflow-hidden bg-[#181624] border border-black/10 dark:border-white/10 shrink-0">
+                  <div className="relative w-14 h-14 rounded-xl overflow-hidden bg-[#181624] ring-1 ring-inset ring-black/10 dark:border dark:border-white/10 shadow-sm shrink-0">
                     {coverUrl ? (
                       <img src={coverUrl} alt={formatRoomTitle(room.title, room.slug, room.id)} className="w-full h-full object-cover scale-[1.25]" />
                     ) : (
@@ -272,7 +272,7 @@ export const HeroSection: React.FC = () => {
                 }}
                 className="rounded-2xl bg-[var(--bg-panel)] border border-[#E7E3ED] dark:border-white/10 shadow-sm p-3 flex items-center gap-3 active:scale-[0.99] transition-transform cursor-pointer"
               >
-                <div className="relative w-14 h-14 rounded-xl overflow-hidden bg-[#181624] border border-black/10 dark:border-white/10 shrink-0">
+                <div className="relative w-14 h-14 rounded-xl overflow-hidden bg-[#181624] ring-1 ring-inset ring-black/10 dark:border dark:border-white/10 shadow-sm shrink-0">
                   <img
                     src={defaultTape.tracks[0]?.thumbnailUrl || 'https://i.ytimg.com/vi/A7ZxRs45tTg/hqdefault.jpg'}
                     alt={defaultTape.title}
@@ -288,7 +288,7 @@ export const HeroSection: React.FC = () => {
                   <h3 className="font-syne font-bold text-sm text-[var(--text-primary)] truncate mt-0.5">
                     {defaultTape.title}
                   </h3>
-                  <p className="text-[11px] font-mono text-zinc-600 dark:text-zinc-300/85 truncate">
+                  <p className="text-[11px] font-mono tabular-nums text-[#52525B] dark:text-zinc-300/85 truncate">
                     12 tracks, {defaultTape.totalDurationLabel?.match(/\d+m/)?.[0] || '55m'}
                   </p>
                 </div>
@@ -323,7 +323,7 @@ export const HeroSection: React.FC = () => {
               e.currentTarget.style.setProperty('--mouse-x', `${Math.round(e.clientX - rect.left)}px`);
               e.currentTarget.style.setProperty('--mouse-y', `${Math.round(e.clientY - rect.top)}px`);
             }}
-            className="nocturne-spotlight-card nocturne-card-enter group w-full rounded-xl bg-[var(--bg-panel)] border border-[#E7E3ED] dark:border-white/10 shadow-[inset_0_1px_0_rgba(255,255,255,0.7),0_4px_16px_rgba(17,17,21,0.05)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_12px_32px_rgba(0,0,0,0.4)] p-5 transition-all"
+            className="nocturne-spotlight-card nocturne-card-enter group w-full rounded-xl bg-[var(--bg-panel)] border border-black/[0.08] hover:border-black/[0.16] dark:border-white/10 dark:hover:border-white/20 shadow-[0_1px_2px_rgba(0,0,0,0.04),0_6px_16px_-8px_rgba(0,0,0,0.06)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_12px_32px_rgba(0,0,0,0.4)] p-5 transition-all"
           >
             {isMounted && spotlightRoom ? (() => {
               const room = spotlightRoom;
@@ -396,7 +396,7 @@ export const HeroSection: React.FC = () => {
                       <p className="text-xs text-zinc-600 dark:text-zinc-300 mt-1 truncate">
                         Hosted by {room.host?.name || 'Curator'}
                       </p>
-                      <p className="text-xs font-mono text-zinc-600 dark:text-zinc-300/85 mt-1.5">
+                      <p className="text-xs font-mono tabular-nums text-[#52525B] dark:text-zinc-300/85 mt-1.5">
                         {room.listenerCount > 0 ? `${room.listenerCount} active listeners` : 'Open session'}
                       </p>
                     </div>
@@ -462,7 +462,7 @@ export const HeroSection: React.FC = () => {
                     <p className="text-xs text-zinc-600 dark:text-zinc-300 mt-1 line-clamp-2">
                       {defaultTape.subtitle}
                     </p>
-                    <p className="text-xs font-mono text-zinc-600 dark:text-zinc-300/85 mt-1.5">
+                    <p className="text-xs font-mono tabular-nums text-[#52525B] dark:text-zinc-300/85 mt-1.5">
                       12 tracks, {defaultTape.totalDurationLabel?.match(/\d+m/)?.[0] || '55m'}
                     </p>
                   </div>
