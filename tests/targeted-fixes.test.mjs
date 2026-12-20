@@ -409,7 +409,7 @@ test('BACKGROUND PLAYBACK, FULLSCREEN CHAT OVERLAY, & INSTAGRAM TYPING INDICATOR
   assert.match(vinylStage, /code === 101 \|\| code === 150 \|\| code === 100/);
   assert.match(vinylStage, /lastAutoSkippedTrackKeyRef/);
   assert.match(vinylStage, /skipTrackRef\.current\(/);
-  assert.match(vinylStage, /2000\);/);
+  assert.match(vinylStage, /2600\);/);
 
   // 2. Fullscreen boxless translucent chat overlay & mute toggle persisted in localStorage
   assert.match(vinylStage, /nocturne_fs_chat_overlay_v1/);
@@ -1011,8 +1011,8 @@ test('QUEUE & PLAYBACK AUDIT: double-advance guard, queue reorder persistence, a
   const lounge = readFileSync('src/context/LoungeContext.tsx', 'utf8');
 
   // 2. VinylStage & MiniPlayer protect ENDED and auto-skip on code 2 / restricted codes
-  assert.match(vinyl, /if \(code === 101 \|\| code === 150 \|\| code === 100\)/);
-  assert.match(vinyl, /else if \(code === 2\)[\s\S]*?autoSkipTimeoutRef\.current = setTimeout/);
+  assert.match(vinyl, /if \(code === 101 \|\| code === 150 \|\| code === 100 \|\| code === 2\)/);
+  assert.match(vinyl, /code === 2\)[\s\S]*?autoSkipTimeoutRef\.current = setTimeout/);
   assert.match(mini, /skipTrackRef\.current\(true, \{ fromEnded: true \}\)/);
   assert.match(mini, /onError:/);
   assert.match(lounge, /tabActionsRef\.current\.skipTrack\(true, \{ fromEnded: true \}\)/);
@@ -1491,8 +1491,8 @@ test('CIRCULAR THEME REVEAL, SMART URL/CODE BADGES, MOBILE SWIPE-TO-REMOVE, & EM
   assert.doesNotMatch(pillTriggerSection, /KeyRound/);
 
   // 2. Smart live input recognition in HeroSection & QueueDock
-  assert.match(hero, /✓ Room link detected/);
-  assert.match(hero, /✓ Ready to join/);
+  assert.match(hero, /Invite link detected/);
+  assert.match(hero, /Code entered/);
   assert.match(queueDock, /Playlist/);
   assert.match(queueDock, /Video link/);
 
@@ -2015,4 +2015,39 @@ test('STEP 9 FINAL POLISH: zero Axe mismatches, emerald-800/400 contrast, focusa
 
   // 4. LCP/CLS helpers: ytimg preconnect
   assert.match(doc, /rel="preconnect" href="https:\/\/i\.ytimg\.com"/);
+});
+
+test('STEP 10 MANUS P1 FIXES: receipt parity, deterministic YT errors, neutral join copy, chat Escape & polish', () => {
+  const roomPage = readFileSync('src/pages/room/[id].tsx', 'utf8');
+  const vinylStage = readFileSync('src/components/lounge/VinylStage.tsx', 'utf8');
+  const hero = readFileSync('src/components/home/HeroSection.tsx', 'utf8');
+  const socialDock = readFileSync('src/components/lounge/SocialDock.tsx', 'utf8');
+  const shareModal = readFileSync('src/components/lounge/SharePassModal.tsx', 'utf8');
+  const rooms = readFileSync('src/pages/rooms.tsx', 'utf8');
+  const card = readFileSync('src/components/rooms/RoomDirectoryCard.tsx', 'utf8');
+
+  // 1. Shared buildReceiptTracks() & getCapturedListenedSeconds() for pre/post-end receipt parity
+  assert.match(roomPage, /const buildReceiptTracks = \(\) =>/);
+  assert.match(roomPage, /const getCapturedListenedSeconds = \(\) =>/);
+  assert.match(roomPage, /const capturedTracks = buildReceiptTracks\(\);/);
+
+  // 2. Deterministic YouTube error handling without transient "Skipping to next track..." flash
+  assert.doesNotMatch(vinylStage, /Video restricted by uploader\. Skipping to next track/);
+  assert.match(vinylStage, /Unavailable — Retry or Skip/);
+  assert.match(vinylStage, /if \(!currentYoutubeIdRef\.current \|\| currentYtState === 1\)/);
+
+  // 3. Neutral join microcopy (no false "Ready to join")
+  assert.doesNotMatch(hero, /Ready to join/);
+  assert.match(hero, /Code entered/);
+  assert.match(hero, /Invite link detected/);
+
+  // 4. SocialDock Escape closes inline editor & returns focus to Change button
+  assert.match(socialDock, /changeNameBtnRef/);
+  assert.match(socialDock, /e\.key === 'Escape'/);
+  assert.match(socialDock, /changeNameBtnRef\.current\?\.focus\(\)/);
+
+  // 5. Copy & card de-densification polish
+  assert.match(shareModal, /same track at the same timestamp/);
+  assert.match(rooms, /Save any room to keep its playlist/);
+  assert.doesNotMatch(card, /line-clamp-2/);
 });

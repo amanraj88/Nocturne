@@ -156,6 +156,10 @@ export const SharePassModal: React.FC<SharePassModalProps> = ({
               </div>
             </div>
 
+            <p className="text-xs text-[var(--text-muted)] leading-relaxed">
+              Anyone with this code or link hears the same track at the same timestamp.
+            </p>
+
             {/* Perforated Pass Divider + Room Code */}
             <div className="pt-3 border-t border-dashed border-[var(--border-strong)] flex items-center justify-between gap-2">
               <div className="min-w-0">

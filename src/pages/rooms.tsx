@@ -602,7 +602,7 @@ export default function RoomsPage() {
                     No Saved Rooms Yet
                   </h3>
                   <p className="text-xs text-zinc-600 dark:text-[#9B96A9] max-w-md leading-relaxed">
-                    Create a room or click <strong className="text-[var(--text-primary)]">Save Room</strong> inside any session to keep playlists ready to relaunch.
+                    Save any room to keep its playlist, mood, and link ready to relaunch in one tap from any device with your Listener Pass.
                   </p>
                   <button
                     type="button"

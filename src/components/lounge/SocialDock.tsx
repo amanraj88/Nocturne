@@ -53,6 +53,7 @@ export const SocialDock: React.FC = () => {
   const [keyboardBottom, setKeyboardBottom] = useState(0);
   const chatContainerRef = useRef<HTMLDivElement | null>(null);
   const chatInputRef = useRef<HTMLInputElement | null>(null);
+  const changeNameBtnRef = useRef<HTMLButtonElement | null>(null);
   const emojiPickerRef = useRef<HTMLDivElement | null>(null);
   const typingIdleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -386,8 +387,17 @@ export const SocialDock: React.FC = () => {
                 type="text"
                 value={editNameInput}
                 onChange={(e) => setEditNameInput(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Escape') {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    setEditNameInput(clientName);
+                    setIsEditingName(false);
+                    requestAnimationFrame(() => changeNameBtnRef.current?.focus());
+                  }
+                }}
                 maxLength={24}
-                className="flex-1 bg-[var(--bg-recessed)] border border-[var(--border-subtle)] px-2 py-1 rounded text-base lg:text-xs text-[var(--text-primary)] focus:outline-none focus:border-[#8B5CF6]"
+                className="flex-1 bg-[var(--bg-recessed)] border border-[var(--border-subtle)] px-2 py-1 rounded text-base lg:text-xs text-[var(--text-primary)] focus:outline-none focus:border-[#181512] dark:focus:border-[#F5F2EB]"
                 autoFocus
               />
               <button
@@ -413,6 +423,7 @@ export const SocialDock: React.FC = () => {
                 </strong>
               </span>
               <button
+                ref={changeNameBtnRef}
                 type="button"
                 onClick={() => {
                   setEditNameInput(clientName);

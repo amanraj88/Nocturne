@@ -106,12 +106,9 @@ export const RoomDirectoryCard: React.FC<RoomDirectoryCardProps> = ({
             <h3 className="font-syne font-bold text-base text-[#181512] dark:text-[#F5F2EB] tracking-[-0.02em] truncate">
               {title}
             </h3>
-            <p className="text-xs text-[#5C564E] dark:text-[#ABA49A] mt-1 line-clamp-2 leading-relaxed">
-              {subtitle}
-            </p>
-            {eyebrowText ? (
-              <p className="text-xs text-[#625C54] dark:text-[#968F86] mt-1.5 line-clamp-1 font-mono tabular-nums">
-                {eyebrowText}
+            {subtitle ? (
+              <p className="text-xs text-[#5C564E] dark:text-[#ABA49A] mt-1 line-clamp-1">
+                {subtitle}
               </p>
             ) : null}
           </div>

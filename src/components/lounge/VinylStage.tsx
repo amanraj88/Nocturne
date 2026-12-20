@@ -1077,18 +1077,25 @@ export const VinylStage: React.FC<VinylStageProps> = ({
               const code = event.data;
               console.warn('[NOCTURNE YouTube] Playback error code:', code);
               let targetVideoId = '';
+              let currentYtState = -1;
               try {
                 targetVideoId = event?.target?.getVideoData?.()?.video_id || '';
+                currentYtState = typeof event?.target?.getPlayerState === 'function' ? event.target.getPlayerState() : -1;
               } catch {}
-              if (targetVideoId && currentYoutubeIdRef.current && targetVideoId !== currentYoutubeIdRef.current) {
+              // Ignore transient errors emitted during initial empty/unmounted player setup or while actively playing
+              if (!currentYoutubeIdRef.current || currentYtState === 1) {
                 return;
               }
-              if (code === 101 || code === 150 || code === 100) {
-                setYtErrorNotice('Video restricted by uploader. Skipping to next track...');
-              } else if (code === 2) {
-                setYtErrorNotice('Video unavailable or removed. Skipping to next track...');
+              if (targetVideoId && targetVideoId !== currentYoutubeIdRef.current) {
+                return;
+              }
+              if (!targetVideoId) {
+                return;
+              }
+              if (code === 101 || code === 150 || code === 100 || code === 2) {
+                setYtErrorNotice('Unavailable — Retry or Skip');
               } else {
-                setYtErrorNotice('Playback failed. Skipping to next track...');
+                setYtErrorNotice('Playback unavailable — Retry or Skip');
               }
               const trackKey = currentTrackIdRef.current || currentYoutubeIdRef.current || '';
               if (lastAutoSkippedTrackKeyRef.current !== trackKey) {
@@ -1096,8 +1103,12 @@ export const VinylStage: React.FC<VinylStageProps> = ({
                 if (autoSkipTimeoutRef.current) clearTimeout(autoSkipTimeoutRef.current);
                 autoSkipTimeoutRef.current = setTimeout(() => {
                   autoSkipTimeoutRef.current = null;
+                  if (playerStateRef.current === 1) {
+                    setYtErrorNotice(null);
+                    return;
+                  }
                   skipTrackRef.current(isHostRef.current, { fromEnded: true });
-                }, 2000);
+                }, 2600);
               }
             },
           },

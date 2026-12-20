@@ -106,9 +106,9 @@ export const HeroSection: React.FC = () => {
   const hasRoomLinkMatch = /\/room\/[a-z0-9_-]{3,}/i.test(trimmedJoin);
   const isValidRoomCodeMatch = /^[a-z0-9][a-z0-9_-]{3,}$/i.test(trimmedJoin);
   const joinRecognitionBadge = hasRoomLinkMatch
-    ? '✓ Room link detected'
+    ? 'Invite link detected'
     : isValidRoomCodeMatch
-    ? '✓ Ready to join'
+    ? 'Code entered'
     : null;
 
   return (
@@ -199,9 +199,9 @@ export const HeroSection: React.FC = () => {
   const hasRoomLinkMatch = /\/room\/[a-z0-9_-]{3,}/i.test(trimmedJoin);
   const isValidRoomCodeMatch = /^[a-z0-9][a-z0-9_-]{3,}$/i.test(trimmedJoin);
   const joinRecognitionBadge = hasRoomLinkMatch
-    ? '✓ Room link detected'
+    ? 'Invite link detected'
     : isValidRoomCodeMatch
-    ? '✓ Ready to join'
+    ? 'Code entered'
     : null;
 
   return (
@@ -317,9 +317,9 @@ export const HeroSection: React.FC = () => {
   const hasRoomLinkMatch = /\/room\/[a-z0-9_-]{3,}/i.test(trimmedJoin);
   const isValidRoomCodeMatch = /^[a-z0-9][a-z0-9_-]{3,}$/i.test(trimmedJoin);
   const joinRecognitionBadge = hasRoomLinkMatch
-    ? '✓ Room link detected'
+    ? 'Invite link detected'
     : isValidRoomCodeMatch
-    ? '✓ Ready to join'
+    ? 'Code entered'
     : null;
 
   return (

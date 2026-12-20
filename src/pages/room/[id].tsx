@@ -519,23 +519,33 @@ export default function RoomPage() {
     return remMins > 0 ? `${hrs}h ${remMins}m listened` : `${hrs}h listened`;
   };
 
+  const buildReceiptTracks = () => {
+    const list = [...playedHistory];
+    if (currentTrack) {
+      const currKey = currentTrack.youtubeId || currentTrack.id;
+      if (!list.some((t) => (t.youtubeId || t.id) === currKey)) {
+        list.push(currentTrack);
+      }
+    }
+    return list;
+  };
+
+  const getCapturedListenedSeconds = () =>
+    Math.max(totalListenedSeconds, activeTrackTimerRef.current?.seconds || 0);
+
   const openMidSessionRecap = () => {
-    const tracks =
-      playedHistory.length > 0
-        ? playedHistory
-        : currentTrack
-        ? [currentTrack]
-        : [];
+    const tracks = buildReceiptTracks();
     setIsMobileMenuOpen(false);
     setRecapModalData({
       open: true,
       afterEnd: false,
       tracks,
+      fullQueueTracks: [...queue],
       roomTitle: currentRoom?.title || 'NOCTURNE Session',
       roomSlug: currentRoom?.slug || (typeof id === 'string' ? id : ''),
       hostName: currentRoom?.host?.name || clientName || 'Host',
       listenerCount: Math.max(1, allParticipants.length),
-      durationLabel: formatListeningDuration(totalListenedSeconds),
+      durationLabel: formatListeningDuration(getCapturedListenedSeconds()),
       roomId: currentRoom?.id,
     });
   };
@@ -544,12 +554,8 @@ export default function RoomPage() {
     if (isEndingSession) return;
     setIsEndingSession(true);
     const capturedFullQueue = [...queue];
-    const capturedTracks =
-      playedHistory.length > 0
-        ? playedHistory
-        : currentTrack && (activeTrackTimerRef.current?.seconds || 0) >= 3
-        ? [currentTrack]
-        : [];
+    const capturedTracks = buildReceiptTracks();
+    const capturedDuration = formatListeningDuration(getCapturedListenedSeconds());
     const capturedSnapshot =
       capturedTracks.length > 0 || capturedFullQueue.length > 0
         ? {
@@ -561,7 +567,7 @@ export default function RoomPage() {
             roomSlug: currentRoom?.slug || (typeof id === 'string' ? id : ''),
             hostName: currentRoom?.host?.name || clientName || 'Host',
             listenerCount: Math.max(1, allParticipants.length),
-            durationLabel: formatListeningDuration(totalListenedSeconds),
+            durationLabel: capturedDuration,
             roomId: currentRoom?.id,
           }
         : null;
