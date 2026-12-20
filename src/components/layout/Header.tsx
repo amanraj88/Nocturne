@@ -337,13 +337,13 @@ export const Header: React.FC = () => {
                               className="btn-nocturne-glass min-w-[88px] min-h-[40px] h-10 sm:min-h-[36px] sm:h-9 px-3 rounded-lg text-xs font-medium inline-flex items-center justify-center gap-1.5 shrink-0"
                             >
                               <span key={passCopied ? 'pass-copied' : 'pass-copy'} className="nocturne-icon-swap inline-flex items-center">
-                                {passCopied ? <Check className="w-3.5 h-3.5 text-[#10B981]" /> : <Copy className="w-3.5 h-3.5" />}
+                                {passCopied ? <Check className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
                               </span>
                               <span>{passCopied ? 'Copied ✓' : 'Copy'}</span>
                             </button>
                           </div>
-                          <p className="text-[11px] text-[var(--text-muted)] pl-1 leading-snug">
-                            Saved on this browser. Copy to sync another device.
+                          <p className="text-[12px] text-[#625C54] dark:text-[#968F86] pl-1 leading-snug">
+                            Keeps your name and saved rooms synced across devices.
                           </p>
                         </div>
 
@@ -400,8 +400,8 @@ export const Header: React.FC = () => {
                                 </div>
                                 {syncFeedback && (
                                   <p
-                                    className={`text-[11px] px-0.5 ${
-                                      syncFeedback.ok ? 'text-[#10B981]' : 'text-[#F43F5E]'
+                                    className={`text-[12px] px-0.5 ${
+                                      syncFeedback.ok ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-700 dark:text-rose-300'
                                     }`}
                                   >
                                     {syncFeedback.text}

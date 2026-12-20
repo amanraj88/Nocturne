@@ -278,6 +278,17 @@ export default function RoomPage() {
   }, []);
 
   useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const handleFocusQueue = () => {
+      if (window.innerWidth < 1024) {
+        setMobileTab('queue');
+      }
+    };
+    window.addEventListener('nocturne:focus-queue-search', handleFocusQueue);
+    return () => window.removeEventListener('nocturne:focus-queue-search', handleFocusQueue);
+  }, []);
+
+  useEffect(() => {
     if (router.isReady && typeof id === 'string') {
       setIsLookupTimedOut(false);
       void resolveAndSetRoom(id);
@@ -605,9 +616,9 @@ export default function RoomPage() {
       ? 'bg-gradient-to-br from-[#A78BFA]/80 to-[#7C3AED]/50'
       : 'bg-gradient-to-br from-black/15 to-black/5 dark:from-white/25 dark:to-white/5';
     const discClass = userIsHost
-      ? 'bg-[#1D1622] text-amber-200'
+      ? 'bg-[#F4E9D6] text-amber-800 dark:bg-[#231C14] dark:text-amber-300'
       : userIsAdmin
-      ? 'bg-[#1A162B] text-violet-200'
+      ? 'bg-[#ECE7F8] text-violet-800 dark:bg-[#1E1929] dark:text-violet-300'
       : 'bg-[var(--bg-recessed)] text-[var(--text-primary)]';
     const dim = size === 'md' ? 'w-8 h-8 text-[11px]' : 'w-7 h-7 text-[10px]';
 
@@ -657,14 +668,14 @@ export default function RoomPage() {
       </Head>
 
       {isLeaving ? (
-        <main className="min-h-screen bg-[var(--bg-canvas)] text-[var(--text-primary)] flex items-center justify-center p-4">
+        <div className="min-h-screen bg-[var(--bg-canvas)] text-[var(--text-primary)] flex items-center justify-center p-4">
           <div className="flex flex-col items-center gap-3">
             <span className="w-3 h-3 rounded-full bg-[#8B5CF6] inline-block animate-ping" />
             <p className="text-xs font-mono text-[var(--text-muted)]">Leaving room...</p>
           </div>
-        </main>
+        </div>
       ) : !isMounted || roomLoadState !== 'ready' || !currentRoom?.id ? (
-        <main className="min-h-[calc(100dvh-52px)] bg-[var(--bg-canvas)] text-[var(--text-primary)] flex items-center justify-center px-4 py-12">
+        <div className="min-h-[calc(100dvh-52px)] bg-[var(--bg-canvas)] text-[var(--text-primary)] flex items-center justify-center px-4 py-12">
           <section
             className="w-full max-w-md border border-[var(--border-subtle)] bg-[var(--bg-panel)] p-8 text-center rounded-2xl shadow-xl transition-colors"
             aria-live="polite"
@@ -771,7 +782,7 @@ export default function RoomPage() {
               </div>
             )}
           </section>
-        </main>
+        </div>
       ) : (
         <div className="flex flex-col w-full max-w-full h-[100dvh] max-h-[100dvh] overflow-hidden overscroll-none max-lg:fixed max-lg:inset-0 max-lg:z-30 lg:static lg:h-[100dvh] lg:max-h-[100dvh] lg:overflow-hidden bg-[var(--bg-canvas)] text-[var(--text-primary)] select-none">
           {/* ============================================================== */}
@@ -821,10 +832,10 @@ export default function RoomPage() {
                         key={p.id || idx}
                         className={`inline-block w-[22px] h-[22px] sm:w-[26px] sm:h-[26px] rounded-full ring-2 ring-[var(--bg-canvas)] text-[9px] sm:text-[10px] font-mono font-medium flex items-center justify-center shrink-0 ${
                           idx === 0
-                            ? 'bg-[#181324] border border-amber-400/40 text-amber-300'
+                            ? 'bg-[#F4E9D6] border border-amber-500/40 text-amber-800 dark:bg-[#231C14] dark:border-amber-400/40 dark:text-amber-300'
                             : idx === 1
-                            ? 'bg-[#1E1B2E] border border-violet-500/40 text-violet-300'
-                            : 'bg-[#291B22] border border-rose-500/40 text-rose-300'
+                            ? 'bg-[#ECE7F8] border border-violet-500/40 text-violet-800 dark:bg-[#1E1929] dark:border-violet-400/40 dark:text-violet-300'
+                            : 'bg-[#F5E7E5] border border-rose-500/40 text-rose-800 dark:bg-[#271817] dark:border-rose-400/40 dark:text-rose-300'
                         }`}
                       >
                         {getInitials(p.name)}
@@ -847,7 +858,7 @@ export default function RoomPage() {
                     role="dialog"
                     aria-modal="false"
                     aria-label="Live Room Roster"
-                    className="nocturne-popover-tr absolute right-0 top-full mt-2 w-[320px] z-[120] rounded-2xl overflow-hidden bg-white/95 dark:bg-[#121218]/95 backdrop-blur-xl border border-[var(--border-strong)] shadow-2xl"
+                    className="nocturne-popover-tr absolute right-0 top-full mt-2 w-[320px] z-[120] rounded-2xl overflow-hidden bg-[#FCFBF8]/95 dark:bg-[#141311]/95 backdrop-blur-xl border border-[var(--border-strong)] shadow-2xl"
                   >
                     <div className="relative z-10 p-3.5 space-y-3">
                             {/* Compact Header */}
@@ -987,7 +998,12 @@ export default function RoomPage() {
                             </div>
 
                             {/* Quick "Invite Friends" Footer Action */}
-                            <div className="pt-2.5 border-t border-dashed border-[var(--border-strong)]">
+                            <div className="pt-2.5 border-t border-dashed border-[var(--border-strong)] space-y-2">
+                              {allParticipants.length <= 1 && (
+                                <p className="text-[11px] font-mono text-[var(--text-muted)] text-center leading-snug">
+                                  You&apos;re listening solo — invite friends to listen in sync
+                                </p>
+                              )}
                               <button
                                 type="button"
                                 onClick={() => void handleCopyInvite()}
@@ -998,12 +1014,12 @@ export default function RoomPage() {
                                   className="nocturne-icon-swap inline-flex items-center"
                                 >
                                   {isCopied ? (
-                                    <Check className="w-3.5 h-3.5 text-[#10B981]" />
+                                    <Check className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400" />
                                   ) : (
-                                    <Copy className="w-3.5 h-3.5 text-[#F43F5E]" />
+                                    <Copy className="w-3.5 h-3.5 text-[#B53024] dark:text-[#E55343]" />
                                   )}
                                 </span>
-                                <span>{isCopied ? 'Copied ✓' : 'Copy Invite Link'}</span>
+                                <span>{isCopied ? 'Copied' : 'Copy Invite Link'}</span>
                               </button>
                             </div>
                           </div>
@@ -1099,12 +1115,12 @@ export default function RoomPage() {
                     <Loader2 className="w-3.5 h-3.5 animate-spin" />
                   ) : currentRoom.isPublic !== false && !currentRoom.isPrivate ? (
                     <>
-                      <Globe className="w-3.5 h-3.5 text-emerald-400" />
+                      <Globe className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400" />
                       <span>Public</span>
                     </>
                   ) : (
                     <>
-                      <Lock className="w-3.5 h-3.5 text-amber-400" />
+                      <Lock className="w-3.5 h-3.5 text-amber-700 dark:text-amber-300" />
                       <span>Private</span>
                     </>
                   )}
@@ -1112,7 +1128,7 @@ export default function RoomPage() {
               )}
 
               {visibilityNotice && (
-                <span className="hidden lg:inline-block text-[11px] font-mono text-rose-400 max-w-[200px] truncate">
+                <span className="hidden lg:inline-block text-[11px] font-mono text-rose-700 dark:text-rose-300 max-w-[200px] truncate">
                   {visibilityNotice}
                 </span>
               )}
@@ -1126,7 +1142,7 @@ export default function RoomPage() {
                 aria-label="Open Listening Pass"
               >
                 {isCopied ? (
-                  <Check className="w-4 h-4 text-emerald-400" />
+                  <Check className="w-4 h-4 text-emerald-700 dark:text-emerald-400" />
                 ) : (
                   <Share2 className="w-4 h-4" />
                 )}
@@ -1166,7 +1182,7 @@ export default function RoomPage() {
                   <div
                     role="menu"
                     aria-label="Host exit options"
-                    className="nocturne-popover-tr absolute right-0 top-full mt-2 w-48 rounded-xl dark:bg-[#13131A]/95 bg-white/95 backdrop-blur-xl border border-black/10 dark:border-white/15 shadow-2xl py-1.5 z-50"
+                    className="nocturne-popover-tr absolute right-0 top-full mt-2 w-48 rounded-xl bg-[#FCFBF8]/95 dark:bg-[#141311]/95 backdrop-blur-xl border border-black/10 dark:border-white/15 shadow-2xl py-1.5 z-50"
                   >
                     <button
                       type="button"
@@ -1185,7 +1201,7 @@ export default function RoomPage() {
                       type="button"
                       role="menuitem"
                       onClick={() => void handleSmartEndRoomTrigger()}
-                      className="w-full px-3 py-2 text-left text-xs text-rose-500 dark:text-rose-400 hover:bg-rose-500/15 flex items-center gap-2 transition-colors font-medium"
+                      className="w-full px-3 py-2 text-left text-xs text-[#A8281D] dark:text-[#F26D5E] hover:bg-[#B53024]/10 flex items-center gap-2 transition-colors font-medium"
                     >
                       <Power className="w-3.5 h-3.5 shrink-0" />
                       <span>End Room</span>
@@ -1208,7 +1224,7 @@ export default function RoomPage() {
               <div
                 role="dialog"
                 aria-label="Room Options"
-                className="nocturne-popover-br fixed inset-x-0 bottom-0 rounded-t-2xl bg-white/95 dark:bg-[#13131A]/95 backdrop-blur-2xl border-t border-black/10 dark:border-white/12 p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] space-y-3.5 shadow-2xl z-10 max-h-[85dvh] overflow-y-auto"
+                className="nocturne-popover-br fixed inset-x-0 bottom-0 rounded-t-2xl bg-[#FCFBF8]/95 dark:bg-[#141311]/95 backdrop-blur-2xl border-t border-black/10 dark:border-white/12 p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] space-y-3.5 shadow-2xl z-10 max-h-[85dvh] overflow-y-auto"
               >
                 <div className="w-10 h-1 rounded-full bg-[var(--border-subtle)] mx-auto" />
                 <div className="flex items-center justify-between pb-2 border-b border-[var(--border-subtle)]">
@@ -1262,7 +1278,7 @@ export default function RoomPage() {
                       className="btn-nocturne-glass w-full h-9 px-3 rounded-lg text-xs font-medium flex items-center justify-between"
                     >
                       <span className="flex items-center gap-2">
-                        <CloudRain className="w-3.5 h-3.5 text-indigo-400" />
+                        <CloudRain className="w-3.5 h-3.5 text-indigo-700 dark:text-indigo-300" />
                         Rain Ambience
                       </span>
                       <span className="font-mono text-[11px]">{isRainOn ? 'On' : 'Off'}</span>
@@ -1275,7 +1291,7 @@ export default function RoomPage() {
                       className="btn-nocturne-glass w-full h-9 px-3 rounded-lg text-xs font-medium flex items-center justify-between"
                     >
                       <span className="flex items-center gap-2">
-                        {isFocusChatHidden ? <Eye className="w-3.5 h-3.5 text-emerald-400" /> : <EyeOff className="w-3.5 h-3.5 text-emerald-400" />}
+                        {isFocusChatHidden ? <Eye className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400" /> : <EyeOff className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400" />}
                         DND Focus Mode
                       </span>
                       <span className="font-mono text-[11px]">{isFocusChatHidden ? 'On' : 'Off'}</span>
@@ -1335,8 +1351,8 @@ export default function RoomPage() {
                     <LinkIcon className="w-3.5 h-3.5 text-[#8B5CF6]" />
                     <span className="truncate">{getRoomDisplayUrl(currentRoom.slug || String(id || ''))}</span>
                   </span>
-                  <span className={isCopied ? 'text-emerald-400 font-semibold' : ''}>
-                    {isCopied ? '✓ Copied!' : 'Copy Invite'}
+                  <span className={isCopied ? 'text-emerald-700 dark:text-emerald-400 font-semibold' : ''}>
+                    {isCopied ? 'Copied ✓' : 'Copy Invite'}
                   </span>
                 </button>
 
@@ -1379,9 +1395,9 @@ export default function RoomPage() {
                   >
                     <span className="flex items-center gap-2">
                       {currentRoom.isPublic !== false && !currentRoom.isPrivate ? (
-                        <Globe className="w-3.5 h-3.5 text-emerald-400" />
+                        <Globe className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400" />
                       ) : (
-                        <Lock className="w-3.5 h-3.5 text-amber-400" />
+                        <Lock className="w-3.5 h-3.5 text-amber-700 dark:text-amber-300" />
                       )}
                       <span>Room Visibility</span>
                     </span>
@@ -1396,7 +1412,7 @@ export default function RoomPage() {
                 )}
 
                 {visibilityNotice && (
-                  <p className="text-[11px] font-mono text-rose-400 text-center">{visibilityNotice}</p>
+                  <p className="text-[11px] font-mono text-rose-700 dark:text-rose-300 text-center">{visibilityNotice}</p>
                 )}
               </div>
             </div>
@@ -1415,7 +1431,7 @@ export default function RoomPage() {
                 role="dialog"
                 aria-modal="true"
                 aria-label="End Room Confirmation"
-                className="relative w-full max-w-md rounded-2xl dark:bg-[#13131A]/95 bg-white/95 backdrop-blur-2xl border border-black/10 dark:border-white/12 p-5 shadow-[0_24px_64px_rgba(0,0,0,0.75)] space-y-4 z-10 animate-in zoom-in-95 fade-in duration-150"
+                className="relative w-full max-w-md rounded-2xl bg-[#FCFBF8]/95 dark:bg-[#141311]/95 backdrop-blur-2xl border border-black/10 dark:border-white/12 p-5 shadow-[0_24px_64px_rgba(0,0,0,0.5)] space-y-4 z-10 animate-in zoom-in-95 fade-in duration-150"
               >
                 <div className="flex items-start justify-between gap-3">
                   <div>
@@ -1448,7 +1464,7 @@ export default function RoomPage() {
                     type="button"
                     disabled={isEndingSession}
                     onClick={() => void executeEndRoom()}
-                    className="btn-nocturne-danger min-h-[44px] h-[44px] rounded-xl text-sm sm:text-xs font-semibold disabled:opacity-50 inline-flex items-center justify-center gap-1.5"
+                    className="btn-nocturne-danger min-h-[44px] h-[44px] rounded-xl bg-[#B53024] dark:bg-[#C93628] text-[#FCFBF8] hover:bg-[#9E281E] dark:hover:bg-[#B53024] text-sm sm:text-xs font-semibold disabled:opacity-50 inline-flex items-center justify-center gap-1.5"
                   >
                     {isEndingSession ? (
                       <>
@@ -1467,7 +1483,7 @@ export default function RoomPage() {
           {/* ============================================================== */}
           {/* 2. 2-ZONE MAIN WORKSPACE (Desktop 2-Column / Mobile 2-Zone Tabs) */}
           {/* ============================================================== */}
-          <main className="flex-1 min-h-0 w-full max-w-[1600px] mx-auto flex flex-col lg:flex-row overflow-hidden lg:h-[calc(100dvh-52px)]">
+          <div className="flex-1 min-h-0 w-full max-w-[1600px] mx-auto flex flex-col lg:flex-row overflow-hidden lg:h-[calc(100dvh-52px)]">
             {/* Top / Left Zone — Vinyl Stage + Playback Deck */}
             <section className="w-full lg:flex-1 shrink-0 lg:shrink min-w-0 flex flex-col justify-start lg:justify-between relative overflow-hidden bg-[var(--bg-canvas)]">
               <VinylStage
@@ -1542,7 +1558,7 @@ export default function RoomPage() {
                             : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
                         }`}
                       >
-                        <Users className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                        <Users className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400 shrink-0" />
                         <span className="truncate">People ({allParticipants.length})</span>
                       </button>
                     </div>
@@ -1653,20 +1669,25 @@ export default function RoomPage() {
                             );
                           })}
                         </div>
-                        <div className="shrink-0 p-3 border-t border-[var(--border-subtle)] bg-[var(--bg-panel)] pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+                        <div className="shrink-0 p-3 border-t border-[var(--border-subtle)] bg-[var(--bg-panel)] pb-[max(0.75rem,env(safe-area-inset-bottom))] space-y-2">
+                          {allParticipants.length <= 1 && (
+                            <p className="text-[11px] font-mono text-[var(--text-muted)] text-center leading-snug">
+                              You&apos;re listening solo — invite friends to listen in sync
+                            </p>
+                          )}
                           <button
                             type="button"
                             onClick={() => void handleNativeShare()}
                             className="btn-nocturne-primary min-h-[44px] w-full rounded-xl text-xs font-semibold inline-flex items-center justify-center gap-2 active:scale-[0.98] transition-transform"
                           >
                             <Share2 className="w-4 h-4" />
-                            <span>{isCopied ? 'Invite link copied' : 'Invite Friends'}</span>
+                            <span>{isCopied ? 'Copied ✓' : 'Invite Friends'}</span>
                           </button>
                         </div>
                       </div>
                     ) : isFocusChatHidden ? (
                       <div className="flex-1 flex flex-col items-center justify-center p-6 text-center bg-[var(--bg-panel)]">
-                        <p className="text-xs font-mono font-medium text-emerald-500 dark:text-emerald-400">Focus mode</p>
+                        <p className="text-xs font-mono font-medium text-emerald-700 dark:text-emerald-400">Focus mode</p>
                         <p className="text-xs text-[var(--text-muted)] mt-1.5 max-w-[220px]">
                           Room chat is tucked away while you study.
                         </p>
@@ -1691,7 +1712,7 @@ export default function RoomPage() {
               <QueueDock />
               {isFocusChatHidden ? (
                 <div className="flex-1 flex flex-col items-center justify-center p-6 text-center bg-[var(--bg-panel)]">
-                  <p className="text-xs font-mono font-medium text-emerald-500 dark:text-emerald-400">Focus mode</p>
+                  <p className="text-xs font-mono font-medium text-emerald-700 dark:text-emerald-400">Focus mode</p>
                   <p className="text-xs text-[var(--text-muted)] mt-1.5 max-w-[220px]">
                     Room chat is tucked away while you study.
                   </p>
@@ -1707,7 +1728,7 @@ export default function RoomPage() {
                 <SocialDock />
               )}
             </aside>
-          </main>
+          </div>
         </div>
       )}
 

@@ -245,7 +245,7 @@ export const SocialDock: React.FC = () => {
                     <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[var(--bg-recessed)]/80 border border-[var(--border-subtle)]/70 text-[10px] text-[var(--text-muted)] font-mono">
                       <span
                         className={`w-1.5 h-1.5 rounded-full shrink-0 ${
-                          msg.text.endsWith(' joined') ? 'bg-emerald-400' : 'bg-zinc-500'
+                          msg.text.endsWith(' joined') ? 'bg-emerald-600 dark:bg-emerald-400' : 'bg-zinc-500'
                         }`}
                       />
                       <span className="truncate max-w-[220px]">{cleanText}</span>
@@ -285,7 +285,7 @@ export const SocialDock: React.FC = () => {
 
                     {/* Amber HOST Badge or Violet ADMIN Badge (suppressed on NOCTURNE system user) */}
                     {isHost && userName !== 'NOCTURNE' && !msg.isSystem && (
-                      <span className="rounded-md px-1.5 py-0.5 text-[9px] bg-amber-500/15 text-amber-400 font-mono font-semibold tracking-wide shrink-0">
+                      <span className="rounded-md px-1.5 py-0.5 text-[9px] bg-amber-500/15 text-amber-700 dark:text-amber-300 font-mono font-semibold tracking-wide shrink-0">
                         HOST
                       </span>
                     )}
@@ -306,12 +306,12 @@ export const SocialDock: React.FC = () => {
                     {displayBody}
                   </p>
                   {isFailed && (
-                    <div className="mt-1 flex items-center gap-2 text-[11px] text-rose-400">
+                    <div className="mt-1 flex items-center gap-2 text-[11px] text-rose-700 dark:text-rose-400">
                       <span>(failed to send)</span>
                       <button
                         type="button"
                         onClick={() => void retryChatMessage(msg.id)}
-                        className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-rose-300 font-medium transition-colors"
+                        className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-rose-500/12 hover:bg-rose-500/20 border border-rose-500/30 text-rose-700 dark:text-rose-300 font-medium transition-colors"
                       >
                         <RotateCw className="w-2.5 h-2.5" />
                         <span>Retry</span>
@@ -368,7 +368,7 @@ export const SocialDock: React.FC = () => {
       {/* ================================================================== */}
       <div
         style={keyboardBottom > 80 ? { bottom: `${keyboardBottom}px` } : undefined}
-        className={`shrink-0 p-3 pb-[max(0.5rem,env(safe-area-inset-bottom))] border-t border-black/10 dark:border-white/10 bg-white/95 dark:bg-[#0D0D12]/95 md:backdrop-blur-md ${
+        className={`shrink-0 p-3 pb-[max(0.5rem,env(safe-area-inset-bottom))] border-t border-black/10 dark:border-white/10 bg-[#FCFBF8]/95 dark:bg-[#141311]/95 md:backdrop-blur-md ${
           keyboardBottom > 80
             ? 'max-lg:fixed max-lg:inset-x-0 max-lg:z-50 max-lg:pb-2.5 nocturne-bottom-dock max-lg:shadow-2xl'
             : ''
@@ -430,7 +430,7 @@ export const SocialDock: React.FC = () => {
             <div
               role="dialog"
               aria-label="Emoji Picker"
-              className="absolute bottom-full right-0 mb-2 w-[264px] max-w-[calc(100vw-2rem)] rounded-xl bg-white/95 dark:bg-[#13131A]/95 backdrop-blur-xl border border-black/10 dark:border-white/15 shadow-2xl p-2.5 z-50 animate-in fade-in slide-in-from-bottom-2 duration-150"
+              className="absolute bottom-full right-0 mb-2 w-[264px] max-w-[calc(100vw-2rem)] rounded-xl bg-[#FCFBF8]/95 dark:bg-[#141311]/95 backdrop-blur-xl border border-black/10 dark:border-white/15 shadow-2xl p-2.5 z-50 animate-in fade-in slide-in-from-bottom-2 duration-150"
             >
               {/* Category Tabs */}
               <div className="flex items-center gap-1 pb-2 mb-2 border-b border-[var(--border-subtle)]">

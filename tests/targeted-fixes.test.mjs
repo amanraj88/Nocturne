@@ -333,7 +333,7 @@ test('LISTENER PASS: removes broken Google OAuth trigger and wires passwordless 
   assert.match(header, /Edit display name/);
   assert.match(header, /Link Another Device/);
   assert.match(header, /adoptListenerPass/);
-  assert.match(header, /Saved on this browser\. Copy to sync another device\./);
+  assert.match(header, /Keeps your name and saved rooms synced across devices\./);
 
   // Silent anonymous boot & pass headers wired through APIs
   assert.match(lounge, /initAnonymousAuth\(\)/);
@@ -377,7 +377,7 @@ test('UI POLISH: CreateRoomModal 5 moods & presets, SocialDock interactive emoji
   assert.match(modal, /placeholder="e\.g\. Raat Bhar Padhai"/);
   assert.match(modal, /btn-nocturne-primary/);
   assert.match(modal, /btn-nocturne-glass/);
-  assert.match(modal, /focus:border-\[#F43F5E\]\/55/);
+  assert.match(modal, /focus:border-black\/\[0\.25\]/);
 
   // 2. SocialDock interactive multi-category emoji picker popover
   assert.doesNotMatch(socialDock, /setChatInput\(\(prev\) => prev \+ ' ✨'\)/);
@@ -1276,7 +1276,7 @@ test('LAYER 2 CRAFT & POLISH: turntable inertia/scrubbing, vibe pills, sleeve st
   assert.match(lounge, /sleeveStickers/);
   assert.match(lounge, /sleeve_sticker/);
 
-  assert.match(shareModal, /Room Pass/);
+  assert.match(shareModal, /Room Invite/);
   assert.match(shareModal, /perspective\(900px\)/);
   assert.match(roomPage, /SharePassModal/);
 
@@ -1530,7 +1530,7 @@ test('SEGMENTED PILL SYMMETRY, RESERVED STICKER SLOT, & ZERO LAYOUT JITTER', () 
 
   // 3. No btn-nocturne-ghost border jitter inside segmented tab controls & locked Copy button widths
   assert.doesNotMatch(
-    roomPage.slice(roomPage.indexOf("setMobileTab('queue')"), roomPage.indexOf("setMobileTab('people')") + 350),
+    roomPage.slice(roomPage.lastIndexOf("setMobileTab('queue')"), roomPage.lastIndexOf("setMobileTab('people')") + 350),
     /btn-nocturne-ghost/
   );
   assert.match(header, /min-w-\[88px\]/);
@@ -1621,7 +1621,7 @@ test('STUDIO KEYCARD (Header.tsx): portal backdrop staging, inline name edit, se
   assert.match(header, /tracking-\[0\.18em\]/);
   assert.match(header, /Copied ✓/);
   assert.match(header, /nocturne-icon-swap/);
-  assert.match(header, /Saved on this browser\. Copy to sync another device\./);
+  assert.match(header, /Keeps your name and saved rooms synced across devices\./);
 
   // 4. Collapsible Link Another Device accordion + 16px mobile input font & 40px touch targets
   assert.match(header, /ArrowLeftRight/);
@@ -1807,4 +1807,50 @@ test('STEP 4 LISTENING BAR & PRESS: warm tokens, 4-tier keycaps, pill parity, no
   assert.match(hero, /placeholder="Room code or link"/);
   assert.doesNotMatch(rooms, /Starter mix|starter mix/);
   assert.doesNotMatch(header, /Room Pass/);
+});
+
+test('STEP 5 LIVE ROOM CRAFT: empty onboarding, semantic vermilion, Artwork parity, theme-aware avatars & zero nested mains', () => {
+  const roomPage = readFileSync('src/pages/room/[id].tsx', 'utf8');
+  const vinylStage = readFileSync('src/components/lounge/VinylStage.tsx', 'utf8');
+  const queueDock = readFileSync('src/components/lounge/QueueDock.tsx', 'utf8');
+  const socialDock = readFileSync('src/components/lounge/SocialDock.tsx', 'utf8');
+  const createModal = readFileSync('src/components/lounge/CreateRoomModal.tsx', 'utf8');
+  const shareModal = readFileSync('src/components/lounge/SharePassModal.tsx', 'utf8');
+  const header = readFileSync('src/components/layout/Header.tsx', 'utf8');
+
+  // 1. Zero-dead-end empty stage & QueueDock focus wiring
+  assert.match(vinylStage, /Nothing spinning yet/);
+  assert.match(vinylStage, /nocturne:focus-queue-search/);
+  assert.match(vinylStage, /Load a curated mix/);
+  assert.match(queueDock, /nocturne:focus-queue-search/);
+  assert.match(roomPage, /nocturne:focus-queue-search/);
+
+  // 2. Copy glossary lock: Artwork everywhere, Room Invite (no Room Pass), plain-English visibility copy
+  assert.doesNotMatch(vinylStage, />Cover<|title="Cover View"/);
+  assert.match(vinylStage, /<span>Artwork<\/span>/);
+  assert.match(shareModal, /Room Invite/);
+  assert.doesNotMatch(shareModal, /Room Pass/);
+  assert.match(createModal, /Listed in Discover so anyone can join\./);
+  assert.match(createModal, /Accessible only with the Room Code or Invite Link\./);
+  assert.match(header, /Keeps your name and saved rooms synced across devices\./);
+
+  // 3. Single-listener invite nudge in Roster popover & Mobile People tab
+  const nudgeMatches = roomPage.match(/You&apos;re listening solo — invite friends to listen in sync/g) || [];
+  assert.equal(nudgeMatches.length, 2, 'Solo nudge must appear in both desktop Roster popover and mobile People tab');
+
+  // 4. Touch-safe muted vermilion destructive actions at rest
+  assert.match(roomPage, /text-\[#A8281D\] dark:text-\[#F26D5E\][\s\S]{0,260}End Room/);
+  assert.match(queueDock, /text-\[#A8281D\] dark:text-\[#F26D5E\][\s\S]{0,260}Remove/);
+
+  // 5. Theme-aware avatars & zero nested <main> tags & zero dark:bg-[var(
+  assert.doesNotMatch(roomPage, /<main\b|<\/main>/);
+  assert.doesNotMatch(roomPage, /bg-\[#181324\]|bg-\[#1E1B2E\]|bg-\[#291B22\]|bg-\[#1D1622\]|bg-\[#1A162B\]/);
+  for (const [name, content] of [
+    ['room/[id].tsx', roomPage],
+    ['VinylStage.tsx', vinylStage],
+    ['QueueDock.tsx', queueDock],
+    ['SocialDock.tsx', socialDock],
+  ]) {
+    assert.doesNotMatch(content, /dark:bg-\[var\(/, `${name} must not use Tailwind v3 broken dark:bg-[var( modifier`);
+  }
 });

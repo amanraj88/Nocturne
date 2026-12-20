@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { X, Copy, Check, Share2, Users, Disc } from 'lucide-react';
 import { NocturneCoverFallback } from '@/components/rooms/NocturneCoverFallback';
+import { TrackArtwork } from '@/components/shared/TrackArtwork';
 import { getRoomShareUrl } from '@/lib/utils';
 
 interface SharePassModalProps {
@@ -113,21 +114,21 @@ export const SharePassModal: React.FC<SharePassModalProps> = ({
             {/* Pass Header: Wordmark + Listener Count + Close */}
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <Disc className="w-4 h-4 text-[#F43F5E]" />
+                <Disc className="w-4 h-4 text-[#B53024] dark:text-[#E55343]" />
                 <span className="font-syne text-sm font-bold text-[var(--text-primary)] tracking-tight">
-                  Room Pass
+                  Room Invite
                 </span>
               </div>
               <div className="flex items-center gap-2">
-                <span className="nocturne-segment-pill px-2.5 py-0.5 rounded-full text-[11px] font-mono inline-flex items-center gap-1.5 text-[var(--text-primary)]">
-                  <Users className="w-3 h-3 text-emerald-400" />
+                <span className="nocturne-segment-pill px-2.5 py-0.5 rounded-full text-[12px] font-mono inline-flex items-center gap-1.5 text-[var(--text-primary)]">
+                  <Users className="w-3 h-3 text-emerald-700 dark:text-emerald-400" />
                   <span>{listenerCount}</span>
                 </span>
                 <button
                   type="button"
                   onClick={onClose}
                   className="btn-nocturne-ghost min-h-[42px] min-w-[42px] sm:min-h-0 sm:min-w-0 p-1.5 rounded-lg text-[var(--text-muted)] hover:text-[var(--text-primary)] inline-flex items-center justify-center"
-                  aria-label="Close Listening Pass"
+                  aria-label="Close Room Invite"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -136,17 +137,12 @@ export const SharePassModal: React.FC<SharePassModalProps> = ({
 
             {/* Artwork + Room Identity */}
             <div className="flex items-center gap-3.5">
-              <div className="w-16 h-16 rounded-xl overflow-hidden border border-[var(--border-subtle)] bg-[#181624] shrink-0 shadow-md">
-                {trackCoverUrl ? (
-                  <img
-                    src={trackCoverUrl}
-                    alt={trackTitle || roomTitle}
-                    className="w-full h-full object-cover scale-[1.25]"
-                  />
-                ) : (
-                  <NocturneCoverFallback mood={vibeTag} iconClassName="w-6 h-6 text-rose-200/85" />
-                )}
-              </div>
+              <TrackArtwork
+                src={trackCoverUrl || null}
+                alt={trackTitle || roomTitle}
+                size={64}
+                className="w-16 h-16 shrink-0"
+              />
               <div className="min-w-0 flex-1">
                 <h2 className="font-syne font-bold text-lg text-[var(--text-primary)] truncate">
                   {roomTitle}
@@ -176,9 +172,9 @@ export const SharePassModal: React.FC<SharePassModalProps> = ({
                 className="btn-nocturne-glass min-w-[112px] min-h-[42px] sm:min-h-0 h-[42px] sm:h-8 px-3 rounded-lg text-xs font-medium inline-flex items-center justify-center gap-1.5 shrink-0"
               >
                 <span key={codeCopied ? 'share-code-ok' : 'share-code-copy'} className="nocturne-icon-swap">
-                  {codeCopied ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
+                  {codeCopied ? <Check className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
                 </span>
-                <span>{codeCopied ? 'Copied' : 'Copy Code'}</span>
+                <span>{codeCopied ? 'Copied ✓' : 'Copy Code'}</span>
               </button>
             </div>
 

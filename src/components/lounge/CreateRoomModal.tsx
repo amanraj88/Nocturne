@@ -171,7 +171,7 @@ export const CreateRoomModal: React.FC = () => {
                 maxLength={60}
                 placeholder="e.g. Raat Bhar Padhai"
                 required
-                className="w-full min-h-[44px] h-11 sm:h-10 px-3.5 rounded-lg bg-[var(--bg-recessed)] border border-[var(--border-subtle)] focus:border-[#F43F5E]/55 focus:shadow-[0_0_0_3px_rgba(244,63,94,0.14)] focus:outline-none text-base sm:text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] transition-all"
+                className="w-full min-h-[44px] h-11 sm:h-10 px-3.5 rounded-[10px] bg-[var(--bg-recessed)] border border-[var(--border-subtle)] focus:border-black/[0.25] dark:focus:border-white/[0.25] focus:ring-2 focus:ring-[#181512]/15 dark:focus:ring-[#F5F2EB]/20 focus:outline-none text-base sm:text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] transition-colors"
               />
             </div>
 
@@ -216,26 +216,26 @@ export const CreateRoomModal: React.FC = () => {
                       : 'bg-[var(--bg-recessed)] border-[var(--border-subtle)] text-[var(--text-muted)] hover:text-[var(--text-primary)]'
                   }`}
                 >
-                  <Globe className="w-3.5 h-3.5 text-emerald-400" />
+                  <Globe className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400" />
                   <span>Public</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => setIsPublic(false)}
-                  className={`min-h-[44px] h-11 sm:h-10 px-3 rounded-lg text-xs font-medium transition-colors flex items-center justify-center gap-2 border ${
+                  className={`min-h-[44px] h-11 sm:h-10 px-3 rounded-[10px] text-xs font-medium transition-colors flex items-center justify-center gap-2 border ${
                     !isPublic
-                      ? 'bg-[var(--bg-thumb)] border-[#F43F5E]/55 text-[var(--text-primary)]'
+                      ? 'bg-[var(--bg-thumb)] border-[#181512] dark:border-[#F5F2EB] text-[var(--text-primary)]'
                       : 'bg-[var(--bg-recessed)] border-[var(--border-subtle)] text-[var(--text-muted)] hover:text-[var(--text-primary)]'
                   }`}
                 >
-                  <Lock className="w-3.5 h-3.5 text-amber-400" />
+                  <Lock className="w-3.5 h-3.5 text-amber-700 dark:text-amber-300" />
                   <span>Private</span>
                 </button>
               </div>
-              <p className="mt-1.5 text-[11px] text-[var(--text-muted)]">
+              <p className="mt-1.5 text-[12px] text-[#625C54] dark:text-[#968F86]">
                 {isPublic
-                  ? 'Listed in Rooms and saved to your library.'
-                  : 'Accessible only via invite link and your library.'}
+                  ? 'Listed in Discover so anyone can join.'
+                  : 'Accessible only with the Room Code or Invite Link.'}
               </p>
             </div>
 
@@ -250,7 +250,7 @@ export const CreateRoomModal: React.FC = () => {
                 value={starterYoutubeUrl}
                 onChange={(e) => setStarterYoutubeUrl(e.target.value)}
                 placeholder="Paste a YouTube link to play first..."
-                className="w-full min-h-[44px] h-11 sm:h-10 px-3.5 rounded-lg bg-[var(--bg-recessed)] border border-[var(--border-subtle)] focus:border-[#F43F5E]/55 focus:shadow-[0_0_0_3px_rgba(244,63,94,0.14)] focus:outline-none text-base sm:text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] transition-all"
+                className="w-full min-h-[44px] h-11 sm:h-10 px-3.5 rounded-[10px] bg-[var(--bg-recessed)] border border-[var(--border-subtle)] focus:border-black/[0.25] dark:focus:border-white/[0.25] focus:ring-2 focus:ring-[#181512]/15 dark:focus:ring-[#F5F2EB]/20 focus:outline-none text-base sm:text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] transition-colors"
               />
             </div>
 
