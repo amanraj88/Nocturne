@@ -254,38 +254,42 @@ export const HeroSection: React.FC = () => {
                     void handleLaunchTape();
                   }
                 }}
-                className="rounded-2xl bg-[var(--bg-panel)] border border-[#E7E3ED] dark:border-white/10 shadow-sm p-3 flex items-center gap-3 active:scale-[0.99] transition-transform cursor-pointer"
+                className="rounded-2xl bg-[#FCFBF8] dark:bg-[#141311] border border-black/[0.11] dark:border-white/[0.10] shadow-sm overflow-hidden flex flex-col active:scale-[0.99] transition-transform cursor-pointer"
               >
-                <TrackArtwork
-                  src={defaultTape.coverImage}
-                  alt={defaultTape.title}
-                  size={56}
-                  priority
-                  knownAspect={defaultTape.coverAspect}
-                  className="w-14 h-14 shrink-0"
-                />
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2 text-[12px] font-mono tabular-nums text-[#625C54] dark:text-[#968F86]">
-                    <span>{defaultTape.catalogNumber}</span>
-                    <span className="font-sans font-medium text-[#181512] dark:text-[#F5F2EB]">{defaultTape.mood}</span>
-                  </div>
-                  <h3 className="font-syne font-bold text-sm text-[var(--text-primary)] truncate mt-0.5">
-                    {defaultTape.title}
-                  </h3>
-                  <p className="text-[11px] font-mono tabular-nums text-[#52525B] dark:text-zinc-300/85 truncate">
-                    12 tracks, {defaultTape.totalDurationLabel?.match(/\d+m/)?.[0] || '55m'}
-                  </p>
+                <div className="w-full aspect-[16/9] overflow-hidden bg-[#EAE5DC] dark:bg-[#1D1B18]">
+                  <TrackArtwork
+                    src={defaultTape.coverImage}
+                    alt={defaultTape.title}
+                    aspect="video"
+                    priority
+                    knownAspect={defaultTape.coverAspect}
+                    className="w-full h-full !rounded-none !ring-0 !shadow-none"
+                  />
                 </div>
-                <span className="bg-black/[0.06] hover:bg-black/[0.1] border border-black/10 text-[#111115] dark:bg-white/10 dark:hover:bg-white/15 dark:border-white/15 dark:text-white h-9 px-3.5 rounded-xl text-xs font-medium inline-flex items-center justify-center gap-1.5 shrink-0 transition-colors">
-                  {isLaunching || isCreatingRoom ? (
-                    <>
-                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                      <span>Launching...</span>
-                    </>
-                  ) : (
-                    'Tune In'
-                  )}
-                </span>
+                <div className="p-3.5 flex items-center justify-between gap-3">
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center gap-2 text-[12px] font-mono tabular-nums text-[#625C54] dark:text-[#968F86]">
+                      <span>{defaultTape.catalogNumber}</span>
+                      <span className="font-sans font-medium text-[#181512] dark:text-[#F5F2EB]">{defaultTape.mood}</span>
+                    </div>
+                    <h3 className="font-syne font-bold text-base text-[var(--text-primary)] truncate mt-0.5">
+                      {defaultTape.title}
+                    </h3>
+                    <p className="text-[11px] font-mono tabular-nums text-[#52525B] dark:text-zinc-300/85 truncate">
+                      12 tracks, {defaultTape.totalDurationLabel?.match(/\d+m/)?.[0] || '55m'}
+                    </p>
+                  </div>
+                  <span className="btn-nocturne-primary min-h-[40px] h-10 px-4 rounded-[10px] text-[13px] font-medium inline-flex items-center justify-center gap-1.5 shrink-0">
+                    {isLaunching || isCreatingRoom ? (
+                      <>
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                        <span>Launching...</span>
+                      </>
+                    ) : (
+                      'Tune In'
+                    )}
+                  </span>
+                </div>
               </div>
             )}
             {launchError && (
@@ -405,44 +409,38 @@ export const HeroSection: React.FC = () => {
                 </div>
               );
             })() : (
-              /* Starter Tape #1 Spotlight (when 0 active live rooms) */
-              <div className="group flex flex-col gap-4">
+              /* Featured Mix Hero Slot (wide 16:9 archival artwork when 0 active live rooms) */
+              <div className="group flex flex-col gap-3.5">
                 <div className="flex items-center justify-between">
                   <span className="text-[12px] font-medium text-[#625C54] dark:text-[#968F86] font-mono tabular-nums">
                     {defaultTape.catalogNumber}
                   </span>
-                  <span className="px-2.5 py-0.5 rounded-full text-xs font-medium bg-black/[0.05] dark:bg-white/[0.06] text-zinc-600 dark:text-[#9B96A9]">
+                  <span className="px-2.5 py-0.5 rounded-full text-xs font-medium bg-[#EAE5DC] dark:bg-[#1D1B18] text-[#181512] dark:text-[#F5F2EB] border border-black/[0.08] dark:border-white/[0.10]">
                     {defaultTape.mood}
                   </span>
                 </div>
 
-                <div className="flex items-center gap-3 pr-1">
-                  <VinylSlipcover
-                    coverUrl={defaultTape.coverImage}
-                    title={defaultTape.title}
-                    mood={defaultTape.mood}
-                    sizeClass="w-24 h-24"
-                    knownAspect={defaultTape.coverAspect}
+                <div className="w-full aspect-[16/9] rounded-[10px] overflow-hidden bg-[#EAE5DC] dark:bg-[#1D1B18] ring-1 ring-inset ring-black/[0.08] dark:ring-white/[0.08]">
+                  <TrackArtwork
+                    src={defaultTape.coverImage}
+                    alt={defaultTape.title}
+                    aspect="video"
                     priority
+                    knownAspect={defaultTape.coverAspect}
+                    className="w-full h-full !rounded-none !ring-0 !shadow-none transition-transform duration-300 group-hover:scale-[1.02]"
                   />
+                </div>
 
-                  <div className="flex-1 min-w-0">
-                    <h3 className="font-syne font-bold text-lg text-[var(--text-primary)] truncate leading-snug">
+                <div className="flex items-end justify-between gap-3">
+                  <div className="min-w-0 flex-1">
+                    <h3 className="font-syne font-bold text-xl text-[#181512] dark:text-[#F5F2EB] tracking-[-0.02em] truncate leading-snug">
                       {defaultTape.title}
                     </h3>
-                    <p className="text-xs text-zinc-600 dark:text-zinc-300 mt-1 line-clamp-2">
-                      {defaultTape.subtitle}
-                    </p>
-                    <p className="text-xs font-mono tabular-nums text-[#52525B] dark:text-zinc-300/85 mt-1.5">
+                    <p className="text-xs font-mono tabular-nums text-[#625C54] dark:text-[#968F86] mt-0.5">
                       12 tracks, {defaultTape.totalDurationLabel?.match(/\d+m/)?.[0] || '55m'}
                     </p>
                   </div>
                 </div>
-
-                {/* Quiet editorial track preview */}
-                <p className="text-xs text-zinc-600 dark:text-zinc-300/90 line-clamp-1 leading-relaxed">
-                  {defaultTape.tracks.slice(0, 3).map((t) => `${t.title} (${t.artist})`).join('  /  ')}
-                </p>
 
                 <button
                   type="button"

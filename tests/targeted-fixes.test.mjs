@@ -1277,7 +1277,7 @@ test('LAYER 2 CRAFT & POLISH: turntable inertia/scrubbing, vibe pills, sleeve st
   assert.match(lounge, /sleeve_sticker/);
 
   assert.match(shareModal, /Room Invite/);
-  assert.match(shareModal, /perspective\(900px\)/);
+  assert.match(shareModal, /nocturne-pass-tilt/);
   assert.match(roomPage, /SharePassModal/);
 
   assert.match(css, /\.nocturne-film-grain/);
@@ -2050,4 +2050,32 @@ test('STEP 10 MANUS P1 FIXES: receipt parity, deterministic YT errors, neutral j
   assert.match(shareModal, /same track at the same timestamp/);
   assert.match(rooms, /Save any room to keep its playlist/);
   assert.doesNotMatch(card, /line-clamp-2/);
+});
+
+test('STEP 11 SIGNATURE PASS TILT & FEATURED MIX HERO: CSS-var tilt/foil, zero setState spam, 16:9 slot & disc spin gating', () => {
+  const css = readFileSync('src/styles/globals.css', 'utf8');
+  const header = readFileSync('src/components/layout/Header.tsx', 'utf8');
+  const shareModal = readFileSync('src/components/lounge/SharePassModal.tsx', 'utf8');
+  const hero = readFileSync('src/components/home/HeroSection.tsx', 'utf8');
+  const vinylStage = readFileSync('src/components/lounge/VinylStage.tsx', 'utf8');
+
+  // 1. CSS-variable tilt/foil gated behind (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)
+  assert.match(css, /\.nocturne-pass-tilt/);
+  assert.match(css, /@media \(hover: hover\) and \(pointer: fine\) and \(prefers-reduced-motion: no-preference\)/);
+  assert.match(css, /prefers-reduced-motion: reduce[\s\S]*\.nocturne-pass-tilt[\s\S]*transform: none !important/);
+
+  // 2. Zero React setState spam for tilt coordinates on Header & SharePassModal
+  assert.match(header, /nocturne-pass-tilt/);
+  assert.match(header, /setProperty\('--rx'/);
+  assert.doesNotMatch(header, /setTilt\(/);
+  assert.match(shareModal, /nocturne-pass-tilt/);
+  assert.match(shareModal, /setProperty\('--rx'/);
+  assert.doesNotMatch(shareModal, /setTilt\(/);
+
+  // 3. Wide 16:9 Featured Mix hero slot on /
+  assert.match(hero, /aspect-\[16\/9\]/);
+
+  // 4. Vinyl disc spin strictly gated on isPlayingRef + prefers-reduced-motion
+  assert.match(vinylStage, /const targetVelocity = isPlayingRef\.current \? 20 : 0;/);
+  assert.match(vinylStage, /prefers-reduced-motion: reduce/);
 });

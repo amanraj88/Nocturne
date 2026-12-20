@@ -29,7 +29,6 @@ export const SharePassModal: React.FC<SharePassModalProps> = ({
 }) => {
   const [linkCopied, setLinkCopied] = useState(false);
   const [codeCopied, setCodeCopied] = useState(false);
-  const [tilt, setTilt] = useState({ rx: 0, ry: 0, gx: 50, gy: 50 });
   const cardRef = useRef<HTMLDivElement | null>(null);
 
   const canNativeShare =
@@ -78,14 +77,22 @@ export const SharePassModal: React.FC<SharePassModalProps> = ({
   const handleCardPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
     if (e.pointerType !== 'mouse' || !cardRef.current) return;
     const rect = cardRef.current.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return;
     const px = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
     const py = Math.min(1, Math.max(0, (e.clientY - rect.top) / rect.height));
-    const ry = (px - 0.5) * 10; // capped at +/-5 deg
-    const rx = (0.5 - py) * 10;
-    setTilt({ rx, ry, gx: Math.round(px * 100), gy: Math.round(py * 100) });
+    const ry = ((px - 0.5) * 6).toFixed(2); // clamped ±3 deg
+    const rx = ((0.5 - py) * 6).toFixed(2);
+    cardRef.current.style.setProperty('--rx', `${rx}deg`);
+    cardRef.current.style.setProperty('--ry', `${ry}deg`);
+    cardRef.current.style.setProperty('--shine-x', `${Math.round(px * 100)}%`);
+    cardRef.current.style.setProperty('--shine-y', `${Math.round(py * 100)}%`);
   };
 
-  const resetTilt = () => setTilt({ rx: 0, ry: 0, gx: 50, gy: 50 });
+  const resetTilt = () => {
+    if (!cardRef.current) return;
+    cardRef.current.style.setProperty('--rx', '0deg');
+    cardRef.current.style.setProperty('--ry', '0deg');
+  };
 
   return (
     <div className="fixed inset-0 z-[110] flex items-center justify-center p-4">
@@ -100,15 +107,13 @@ export const SharePassModal: React.FC<SharePassModalProps> = ({
         aria-label="NOCTURNE Listening Pass"
         className="relative z-10 w-full max-w-md space-y-3 animate-in zoom-in-95 fade-in duration-200"
       >
-        {/* 3D-Tilting Studio Boarding Pass Card */}
+        {/* 3D-Tilting Studio Boarding Pass Card (CSS-var gated ±3° tilt + pearl foil) */}
         <div
           ref={cardRef}
           onPointerMove={handleCardPointerMove}
           onPointerLeave={resetTilt}
-          style={{
-            transform: `perspective(900px) rotateX(${tilt.rx}deg) rotateY(${tilt.ry}deg)`,
-          }}
-          className="relative rounded-2xl overflow-hidden max-h-[90dvh] overflow-y-auto bg-[var(--bg-panel)] border border-[var(--border-strong)] shadow-2xl transition-transform duration-200 ease-out will-change-transform"
+          onPointerCancel={resetTilt}
+          className="nocturne-pass-tilt relative rounded-2xl overflow-hidden max-h-[90dvh] overflow-y-auto bg-[var(--bg-panel)] border border-[var(--border-strong)] shadow-2xl"
         >
           <div className="relative z-20 p-5 space-y-4">
             {/* Pass Header: Wordmark + Listener Count + Close */}
