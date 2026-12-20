@@ -2184,3 +2184,28 @@ test('STEP 12 POLISH: 360px min-w-0 containment, locked 16:9 hero, heading-order
   assert.match(lounge, /response\.status === 410/);
   assert.match(mappers, /replace\(\/\^Lounge "\//);
 });
+
+test('LIVE ROOM FIXES: queue touch/active contrast, Video stage pure background, & non-blocking Leave Room', () => {
+  const queueDock = readFileSync('src/components/lounge/QueueDock.tsx', 'utf8');
+  const css = readFileSync('src/styles/globals.css', 'utf8');
+  const vinylStage = readFileSync('src/components/lounge/VinylStage.tsx', 'utf8');
+  const roomPage = readFileSync('src/pages/room/[id].tsx', 'utf8');
+  const lounge = readFileSync('src/context/LoungeContext.tsx', 'utf8');
+
+  // 1. Queue rows use theme-aware hover/active & -webkit-tap-highlight-color: transparent
+  assert.match(css, /\.nocturne-queue-row[\s\S]*-webkit-tap-highlight-color:\s*transparent/);
+  assert.match(queueDock, /nocturne-queue-row/);
+  assert.match(queueDock, /dark:hover:bg-white\/\[0\.06\] dark:active:bg-white\/\[0\.10\]/);
+  assert.doesNotMatch(queueDock, /hover:bg-\[#F3F1EC\]/);
+
+  // 2. Ambient wash & mood overlays strictly gated off in Video mode (!isVideoVisible)
+  assert.match(vinylStage, /\{!isFullscreen && !isVideoVisible && \(/);
+  assert.match(vinylStage, /\{!isFullscreen && !isVideoVisible && resolvedMood && \(/);
+  assert.match(vinylStage, /isFullscreen \|\| isVideoVisible \? 'hidden' : ''/);
+
+  // 3. Non-blocking Leave / End Room with keepalive + AbortController/timeout & isLeavingRef guard
+  assert.match(roomPage, /if \(isLeavingRef\.current\) return;/);
+  assert.match(roomPage, /Promise\.race\(\[\s*leaveRoom\(\)/);
+  assert.match(lounge, /keepalive:\s*true/);
+  assert.match(lounge, /Promise\.race\(\[\s*Promise\.allSettled\(cleanupTasks\)/);
+});

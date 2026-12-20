@@ -5667,11 +5667,19 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
           headers['Authorization'] = `Bearer ${session.access_token}`;
         }
       }
-      await fetch(`/api/rooms/${encodeURIComponent(room.id)}/end`, {
-        method: 'POST',
-        headers,
-        body: JSON.stringify({ isSaved: roomIsSaved }),
-      });
+      const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      const timer = controller ? setTimeout(() => controller.abort(), 1500) : null;
+      try {
+        await fetch(`/api/rooms/${encodeURIComponent(room.id)}/end`, {
+          method: 'POST',
+          headers,
+          body: JSON.stringify({ isSaved: roomIsSaved }),
+          keepalive: true,
+          signal: controller?.signal,
+        });
+      } finally {
+        if (timer) clearTimeout(timer);
+      }
     } catch (e) {}
 
     // 3. Remove from live All Rooms list while keeping Saved Rooms intact
@@ -6275,24 +6283,33 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     setRoomLoadState('ready');
     clearLastVisitedRoom();
 
+    const cleanupTasks: Promise<unknown>[] = [];
     const activeChannel = realtimeChannelRef.current;
     if (activeChannel) {
       realtimeChannelRef.current = null;
-      try {
-        await Promise.resolve(activeChannel.untrack()).catch(() => {});
-      } catch {}
-      try {
-        await Promise.resolve(supabase.removeChannel(activeChannel)).catch(() => {});
-      } catch {}
+      cleanupTasks.push(
+        Promise.resolve(activeChannel.untrack())
+          .catch(() => {})
+          .then(() => Promise.resolve(supabase.removeChannel(activeChannel)).catch(() => {}))
+      );
     }
 
     if (room?.id && authUidRef.current && isSupabaseConfigured()) {
-      try {
-        await supabase.rpc('leave_room_membership', {
-          p_room_id: room.id,
-          p_user_id: authUidRef.current,
-        });
-      } catch (e) {}
+      cleanupTasks.push(
+        Promise.resolve(
+          supabase.rpc('leave_room_membership', {
+            p_room_id: room.id,
+            p_user_id: authUidRef.current,
+          })
+        ).catch(() => {})
+      );
+    }
+
+    if (cleanupTasks.length > 0) {
+      await Promise.race([
+        Promise.allSettled(cleanupTasks),
+        new Promise((resolve) => setTimeout(resolve, 600)),
+      ]);
     }
   }, []);
 

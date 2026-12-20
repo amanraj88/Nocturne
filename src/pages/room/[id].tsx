@@ -86,6 +86,7 @@ export default function RoomPage() {
 
   const [isMounted, setIsMounted] = useState(false);
   const [isLeaving, setIsLeaving] = useState(false);
+  const isLeavingRef = useRef(false);
   const [isLeaveMenuOpen, setIsLeaveMenuOpen] = useState(false);
   const [isEndModalOpen, setIsEndModalOpen] = useState(false);
   const [isEndingSession, setIsEndingSession] = useState(false);
@@ -353,6 +354,7 @@ export default function RoomPage() {
   }, []);
 
   useEffect(() => {
+    if (isLeavingRef.current) return;
     if (router.isReady && typeof id === 'string') {
       setIsLookupTimedOut(false);
       void resolveAndSetRoom(id);
@@ -542,11 +544,16 @@ export default function RoomPage() {
   };
 
   const handleLeaveOnly = async () => {
+    if (isLeavingRef.current) return;
+    isLeavingRef.current = true;
     setIsLeaveMenuOpen(false);
     setIsMobileMenuOpen(false);
     setIsLeaving(true);
     try {
-      await leaveRoom();
+      await Promise.race([
+        leaveRoom(),
+        new Promise((resolve) => setTimeout(resolve, 450)),
+      ]);
     } catch (e) {
       console.warn('[NOCTURNE] Leave room error:', e);
     } finally {
@@ -623,15 +630,20 @@ export default function RoomPage() {
     setIsLeaveMenuOpen(false);
     setIsMobileMenuOpen(false);
     setIsEndModalOpen(false);
+    isLeavingRef.current = true;
     setIsLeaving(true);
     try {
-      await endRoom();
+      await Promise.race([
+        endRoom(),
+        new Promise((resolve) => setTimeout(resolve, 1500)),
+      ]);
     } catch (e) {
       console.warn('[NOCTURNE] End room error:', e);
     } finally {
       clearPersistedReceiptState(receiptRoomKeyRef.current);
       setIsEndingSession(false);
       if (capturedSnapshot) {
+        isLeavingRef.current = false;
         setIsLeaving(false);
         setRecapModalData(capturedSnapshot);
       } else {

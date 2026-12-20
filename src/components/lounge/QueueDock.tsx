@@ -483,7 +483,7 @@ export const QueueDock: React.FC<{ embeddedMobileTab?: boolean }> = ({ embeddedM
               return (
                 <div
                   key={pl.id}
-                  className="px-3 py-2 flex items-center gap-2.5 hover:bg-[var(--bg-recessed)]/60 transition-colors"
+                  className="nocturne-queue-row px-3 py-2 flex items-center gap-2.5 hover:bg-black/[0.04] active:bg-black/[0.08] dark:hover:bg-white/[0.06] dark:active:bg-white/[0.10] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#181512] dark:focus-visible:ring-[#F5F2EB]"
                 >
                   <TrackArtwork
                     src={pl.coverArt || null}
@@ -789,9 +789,9 @@ export const QueueDock: React.FC<{ embeddedMobileTab?: boolean }> = ({ embeddedM
             swipeGestureRef.current = null;
             setSwipeRow((prev) => (prev?.trackId === track.id ? null : prev));
           }}
-          className={`relative px-3 ${
+          className={`nocturne-queue-row relative px-3 ${
             mobileMode ? 'py-2.5 touch-pan-y' : 'py-2'
-          } flex items-center justify-between gap-2.5 hover:bg-[#F3F1EC] dark:hover:bg-[var(--bg-recessed)]/60 transition-colors group min-w-0 w-full`}
+          } flex items-center justify-between gap-2.5 hover:bg-black/[0.04] active:bg-black/[0.08] dark:hover:bg-white/[0.06] dark:active:bg-white/[0.10] transition-colors group min-w-0 w-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#181512] dark:focus-visible:ring-[#F5F2EB]`}
         >
         <div className="flex items-center gap-2 min-w-0 flex-1 overflow-hidden">
           {canDragReorder && (
@@ -1844,7 +1844,7 @@ export const QueueDock: React.FC<{ embeddedMobileTab?: boolean }> = ({ embeddedM
                     return (
                       <div
                         key={result.videoId}
-                        className="px-3 py-2 flex items-center gap-2.5 hover:bg-[var(--bg-recessed)]/70 transition-colors"
+                        className="nocturne-queue-row px-3 py-2 flex items-center gap-2.5 hover:bg-black/[0.04] active:bg-black/[0.08] dark:hover:bg-white/[0.06] dark:active:bg-white/[0.10] transition-colors"
                       >
                         <TrackArtwork
                           src={result.thumbnailUrl}
@@ -2185,7 +2185,7 @@ export const QueueDock: React.FC<{ embeddedMobileTab?: boolean }> = ({ embeddedM
         type="button"
         onClick={() => setIsQueueExpanded(!isQueueExpanded)}
         aria-expanded={isQueueExpanded}
-        className="w-full h-[44px] px-3.5 flex items-center justify-between gap-2 text-left cursor-pointer hover:bg-[var(--bg-elevated)]/60 transition-colors select-none shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#181512] dark:focus-visible:ring-[#F5F2EB]"
+        className="nocturne-queue-row w-full h-[44px] px-3.5 flex items-center justify-between gap-2 text-left cursor-pointer hover:bg-black/[0.04] active:bg-black/[0.08] dark:hover:bg-white/[0.06] dark:active:bg-white/[0.10] transition-colors select-none shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#181512] dark:focus-visible:ring-[#F5F2EB]"
         title={isQueueExpanded ? 'Collapse queue' : 'Expand upcoming queue'}
       >
         <span className="flex items-center gap-2 font-mono text-xs text-[var(--text-primary)] shrink-0">

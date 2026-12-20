@@ -1708,8 +1708,8 @@ export const VinylStage: React.FC<VinylStageProps> = ({
           ? 'px-4 py-4 max-lg:flex-none max-lg:min-h-[220px] max-lg:h-auto'
           : 'px-4 py-3 max-lg:flex-none max-lg:h-[220px] sm:max-lg:h-[260px]'
       }`}>
-        {/* Modern Thumbnail Ambient Aura (GPU-composited + theme-aware scrim) */}
-        {!isFullscreen && (
+        {/* Modern Thumbnail Ambient Aura (Artwork mode only — keeps Video stage pure #0B0A09/#000) */}
+        {!isFullscreen && !isVideoVisible && (
           <div
             aria-hidden="true"
             className="pointer-events-none select-none overflow-hidden absolute inset-0 -z-10"
@@ -1747,20 +1747,20 @@ export const VinylStage: React.FC<VinylStageProps> = ({
           </div>
         )}
 
-        {/* Mood-Tailored Full Stage Atmosphere Tint + Optional Sad Rain Bokeh */}
-        {!isFullscreen && resolvedMood && (
+        {/* Mood-Tailored Full Stage Atmosphere Tint + Optional Sad Rain Bokeh (Artwork mode only) */}
+        {!isFullscreen && !isVideoVisible && resolvedMood && (
           <div
             className="absolute inset-0 pointer-events-none transition-all duration-700 -z-0 opacity-65"
             style={{ background: resolvedMood.backdropGradient }}
           />
         )}
-        {!isFullscreen && resolvedMood?.id === 'Sad' && (
+        {!isFullscreen && !isVideoVisible && resolvedMood?.id === 'Sad' && (
           <div className="absolute inset-0 nocturne-rain-streaks pointer-events-none -z-0 opacity-70" />
         )}
 
         <div
           className={`absolute w-[360px] h-[360px] sm:w-[440px] sm:h-[440px] rounded-full blur-[80px] opacity-20 dark:opacity-25 pointer-events-none transition-all duration-700 -z-0 ${
-            isFullscreen ? 'hidden' : ''
+            isFullscreen || isVideoVisible ? 'hidden' : ''
           }`}
           style={{
             background: trackArtworkUrl
@@ -1775,11 +1775,11 @@ export const VinylStage: React.FC<VinylStageProps> = ({
           ref={containerRef}
           className={`z-10 overflow-hidden bg-black transition-opacity duration-300 ${
             isVideoVisible
-              ? 'relative w-full aspect-video min-h-[205px] opacity-100 flex items-center justify-center' + (isFullscreen ? ' h-full !aspect-auto !max-w-none' : ' max-w-[min(100%,calc((100vh-250px)*16/9))] xl:max-w-[min(100%,calc((100vh-240px)*16/9))] rounded-xl ring-1 ring-black/10 shadow-[0_8px_30px_rgba(0,0,0,0.08)] dark:ring-0 dark:border dark:border-[var(--border-subtle)] dark:shadow-2xl')
+              ? 'relative w-full aspect-video opacity-100 flex items-center justify-center' + (isFullscreen ? ' h-full !aspect-auto !max-w-none' : ' max-w-[min(100%,calc((100vh-250px)*16/9))] xl:max-w-[min(100%,calc((100vh-240px)*16/9))] rounded-xl ring-1 ring-black/10 shadow-[0_8px_30px_rgba(0,0,0,0.08)] dark:ring-0 dark:border dark:border-white/[0.08] dark:shadow-2xl')
               : 'fixed -left-[9999px] top-0 w-[240px] h-[240px] min-h-[205px] opacity-0 pointer-events-none'
           }`}
         >
-          <div id="nocturne-yt-player" className={`min-h-[205px] ${
+          <div id="nocturne-yt-player" className={`${
             isFullscreen && isVideoVisible
               ? 'w-full h-full aspect-video max-h-screen max-w-[177.78vh]'
               : 'w-full h-full'

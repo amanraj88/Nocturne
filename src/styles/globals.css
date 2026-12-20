@@ -1331,6 +1331,10 @@ a,
   }
 }
 
+.nocturne-queue-row {
+  -webkit-tap-highlight-color: transparent;
+}
+
 /* Mobile Floating Bottom Dock Surface (Midnight Vinyl + Archival Sleeve) */
 .nocturne-bottom-dock {
   background-color: #0B0A09;
