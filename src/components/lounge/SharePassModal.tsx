@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { X, Copy, Check, Share2, Users, Disc } from 'lucide-react';
 import { NocturneCoverFallback } from '@/components/rooms/NocturneCoverFallback';
+import { getRoomShareUrl } from '@/lib/utils';
 
 interface SharePassModalProps {
   isOpen: boolean;
@@ -44,10 +45,7 @@ export const SharePassModal: React.FC<SharePassModalProps> = ({
 
   if (!isOpen) return null;
 
-  const shareUrl =
-    typeof window !== 'undefined'
-      ? `${window.location.origin}/room/${roomSlug}`
-      : `https://nocturne.fm/room/${roomSlug}`;
+  const shareUrl = getRoomShareUrl(roomSlug);
 
   const handleCopyLink = async () => {
     try {

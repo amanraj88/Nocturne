@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { X, Copy, Check, BookmarkPlus, ArrowRight, Disc, Receipt, Loader2 } from 'lucide-react';
 import type { Track } from '@/types';
 import type { SavedPlaylistEntry } from '@/lib/savedPlaylists';
+import { getRoomShareUrl } from '@/lib/utils';
 
 interface SessionRecapModalProps {
   isOpen: boolean;
@@ -87,10 +88,7 @@ export const SessionRecapModal: React.FC<SessionRecapModalProps> = ({
   });
 
   const handleCopySetlist = async () => {
-    const shareUrl =
-      typeof window !== 'undefined'
-        ? `${window.location.origin}/room/${roomSlug}`
-        : `https://nocturne.fm/room/${roomSlug}`;
+    const shareUrl = getRoomShareUrl(roomSlug);
     const lines = activeTracks.map(
       (t, i) => `${String(i + 1).padStart(2, '0')}. ${t.title}${t.artist ? ` - ${t.artist}` : ''}`
     );

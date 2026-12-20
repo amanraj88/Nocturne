@@ -116,6 +116,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
                 .update({
                   is_public: !resolvedIsPrivate,
                   is_private: resolvedIsPrivate,
+                  is_saved: true,
                   owner_user_id: createdRow.host_id || null,
                   ...(cleanMood ? { mood: cleanMood } : {}),
                   ...(cleanListenerPass ? { listener_pass: cleanListenerPass } : {}),

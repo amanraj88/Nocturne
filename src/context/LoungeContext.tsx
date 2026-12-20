@@ -50,6 +50,8 @@ interface LoungeContextType {
   currentRoom: Room;
   roomLoadState: 'ready' | 'loading' | 'not-found' | 'error' | 'ended';
   rooms: Room[];
+  isDirectoryLoading: boolean;
+  refreshDirectoryRooms: () => Promise<void>;
   queue: Track[];
   currentTrack: Track | null;
   isPlaying: boolean;
@@ -231,6 +233,7 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   // Persistent anonymous client identity for room participation (deterministic SSR defaults)
   const [clientId, setClientId] = useState<string>('usr-guest');
   const [clientName, setClientName] = useState<string>('Guest 101');
+  const [isIdentityHydrated, setIsIdentityHydrated] = useState<boolean>(false);
   const clientNameRef = useRef<string>(clientName);
   clientNameRef.current = clientName;
   const [sessionNameMap, setSessionNameMap] = useState<Record<string, string>>({});
@@ -288,28 +291,43 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   }, []);
 
   const [rooms, setRooms] = useState<Room[]>([]);
+  const [isDirectoryLoading, setIsDirectoryLoading] = useState<boolean>(true);
+  const inFlightDirectoryPromiseRef = useRef<Promise<void> | null>(null);
 
-  // Periodic active rooms directory refresh
-  useEffect(() => {
-    let isCancelled = false;
-    const fetchActiveDirectory = async () => {
+  const refreshDirectoryRooms = useCallback(async (): Promise<void> => {
+    if (inFlightDirectoryPromiseRef.current) {
+      return inFlightDirectoryPromiseRef.current;
+    }
+    const promise = (async () => {
       try {
         const res = await fetch('/api/rooms');
         if (res.ok) {
           const data = await res.json();
-          if (Array.isArray(data.rooms) && !isCancelled) {
+          if (Array.isArray(data.rooms)) {
             setRooms(data.rooms);
           }
         }
-      } catch (e) {}
-    };
-    void fetchActiveDirectory();
-    const interval = setInterval(fetchActiveDirectory, 15000);
+      } catch {
+        // retain previous directory state on transient error
+      } finally {
+        setIsDirectoryLoading(false);
+        inFlightDirectoryPromiseRef.current = null;
+      }
+    })();
+    inFlightDirectoryPromiseRef.current = promise;
+    return promise;
+  }, []);
+
+  // Periodic active rooms directory refresh (single shared in-flight request)
+  useEffect(() => {
+    void refreshDirectoryRooms();
+    const interval = setInterval(() => {
+      void refreshDirectoryRooms();
+    }, 15000);
     return () => {
-      isCancelled = true;
       clearInterval(interval);
     };
-  }, []);
+  }, [refreshDirectoryRooms]);
 
   // User identity state for Supabase silent anonymous authentication + Listener Pass (deterministic SSR defaults)
   const [authUid, setAuthUid] = useState<string | null>(null);
@@ -368,6 +386,7 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       const stored = sessionStorage.getItem('nocturne_auth_uid');
       if (stored) setAuthUid(stored);
     } catch (e) {}
+    setIsIdentityHydrated(true);
   }, []);
 
   // Silent Supabase anonymous session boot (never surfaces error popups)
@@ -401,84 +420,106 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     };
   }, [healBloatedUserMetadataIfNeeded]);
 
+  const inFlightSavedRoomsRef = useRef<{ key: string; promise: Promise<number> } | null>(null);
+
   const refreshSavedRooms = useCallback(async (passOverride?: string): Promise<number> => {
     if (typeof window === 'undefined') return 0;
-    const local = loadSavedRooms();
     const activePass = passOverride || listenerPassRef.current;
-    try {
-      const headers: Record<string, string> = {};
-      if (clientId) {
-        headers['x-nocturne-client-id'] = clientId;
-      }
-      if (activePass && isValidListenerPass(activePass) && activePass !== 'NCT-0000-0000') {
-        headers['x-nocturne-listener-pass'] = activePass;
-      }
-      if (isSupabaseConfigured()) {
-        const { data: { session } } = await supabase.auth.getSession();
-        if (session?.access_token) {
-          headers['Authorization'] = `Bearer ${session.access_token}`;
+    const isRealClient = Boolean(clientId && clientId !== 'usr-guest');
+    const isRealPass = Boolean(activePass && isValidListenerPass(activePass) && activePass !== 'NCT-0000-0000');
+    if (!passOverride && !isRealClient && !isRealPass) {
+      return loadSavedRooms().length;
+    }
+
+    const requestKey = `${clientId}|${authUidRef.current || ''}|${activePass}`;
+    if (inFlightSavedRoomsRef.current && inFlightSavedRoomsRef.current.key === requestKey) {
+      return inFlightSavedRoomsRef.current.promise;
+    }
+
+    const local = loadSavedRooms();
+    const promise = (async () => {
+      try {
+        const headers: Record<string, string> = {};
+        if (isRealClient) {
+          headers['x-nocturne-client-id'] = clientId;
         }
-      }
-      const query = activePass && activePass !== 'NCT-0000-0000'
-        ? `?pass=${encodeURIComponent(activePass)}`
-        : '';
-      const res = await fetch(`/api/rooms/my${query}`, { headers });
-      if (!res.ok) {
+        if (isRealPass) {
+          headers['x-nocturne-listener-pass'] = activePass;
+        }
+        if (isSupabaseConfigured()) {
+          const { data: { session } } = await supabase.auth.getSession();
+          if (session?.access_token) {
+            headers['Authorization'] = `Bearer ${session.access_token}`;
+          }
+        }
+        const query = isRealPass
+          ? `?pass=${encodeURIComponent(activePass)}`
+          : '';
+        const res = await fetch(`/api/rooms/my${query}`, { headers });
+        if (!res.ok) {
+          setSavedRooms(local);
+          return local.length;
+        }
+        const data = await res.json().catch(() => ({}));
+        const serverList: SavedRoomEntry[] = Array.isArray(data?.rooms)
+          ? data.rooms.map((r: Room) => {
+              const isCuratedMix = STARTER_TAPES.some(
+                (t) =>
+                  t.id === r.slug ||
+                  t.title.trim().toLowerCase() === (r.title || '').trim().toLowerCase()
+              );
+              const activeUserId = authUidRef.current || clientId;
+              const matchesPass = Boolean(
+                isRealPass &&
+                  r.listenerPass &&
+                  r.listenerPass === activePass
+              );
+              const isCreator =
+                !isCuratedMix &&
+                (Boolean(
+                  activeUserId &&
+                    (r.host?.id === activeUserId || r.ownerUserId === activeUserId)
+                ) ||
+                  matchesPass);
+              return {
+                id: r.id,
+                slug: r.slug,
+                title: r.title,
+                mood: r.mood || r.vibeTag,
+                vibeTag: r.vibeTag,
+                isPublic: r.isPublic !== false && !r.isPrivate,
+                trackCount: typeof r.trackCount === 'number' ? r.trackCount : 0,
+                updatedAt: r.updatedAt || new Date().toISOString(),
+                coverUrl: r.artworkUrl,
+                isOwned: isCreator,
+                createdByMe: isCreator,
+                hostId: r.host?.id,
+                hostName: isCuratedMix ? 'Nocturne Curated' : r.host?.name,
+                isCurated: isCuratedMix,
+              };
+            })
+          : [];
+        const merged = mergeServerAndLocalSavedRooms(serverList, local);
+        setSavedRooms(merged);
+        return serverList.length;
+      } catch {
         setSavedRooms(local);
         return local.length;
+      } finally {
+        if (inFlightSavedRoomsRef.current?.key === requestKey) {
+          inFlightSavedRoomsRef.current = null;
+        }
       }
-      const data = await res.json().catch(() => ({}));
-      const serverList: SavedRoomEntry[] = Array.isArray(data?.rooms)
-        ? data.rooms.map((r: Room) => {
-            const isCuratedMix = STARTER_TAPES.some(
-              (t) =>
-                t.id === r.slug ||
-                t.title.trim().toLowerCase() === (r.title || '').trim().toLowerCase()
-            );
-            const activeUserId = authUidRef.current || clientId;
-            const matchesPass = Boolean(
-              activePass &&
-                activePass !== 'NCT-0000-0000' &&
-                r.listenerPass &&
-                r.listenerPass === activePass
-            );
-            const isCreator =
-              !isCuratedMix &&
-              (Boolean(
-                activeUserId &&
-                  (r.host?.id === activeUserId || r.ownerUserId === activeUserId)
-              ) ||
-                matchesPass);
-            return {
-              id: r.id,
-              slug: r.slug,
-              title: r.title,
-              mood: r.mood || r.vibeTag,
-              vibeTag: r.vibeTag,
-              isPublic: r.isPublic !== false && !r.isPrivate,
-              trackCount: typeof r.trackCount === 'number' ? r.trackCount : 0,
-              updatedAt: r.updatedAt || new Date().toISOString(),
-              coverUrl: r.artworkUrl,
-              isOwned: isCreator,
-              createdByMe: isCreator,
-              hostId: r.host?.id,
-              hostName: isCuratedMix ? 'Nocturne Curated' : r.host?.name,
-              isCurated: isCuratedMix,
-            };
-          })
-        : [];
-      const merged = mergeServerAndLocalSavedRooms(serverList, local);
-      setSavedRooms(merged);
-      return serverList.length;
-    } catch {
-      setSavedRooms(local);
-      return local.length;
-    }
+    })();
+
+    inFlightSavedRoomsRef.current = { key: requestKey, promise };
+    return promise;
   }, [clientId]);
 
   useEffect(() => {
+    if (!isIdentityHydrated) return;
     void refreshSavedRooms();
-  }, [refreshSavedRooms, authUid, listenerPass]);
+  }, [isIdentityHydrated, refreshSavedRooms, authUid, listenerPass]);
 
   const [currentRoom, setCurrentRoom] = useState<Room>(EMPTY_ROOM);
   const [roomLoadState, setRoomLoadState] = useState<'ready' | 'loading' | 'not-found' | 'error' | 'ended'>('ready');
@@ -650,6 +691,7 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   }>({ seekTo: () => {}, selectTrack: () => {}, skipTrack: () => {} });
   const roomLoadRequestRef = useRef(0);
   const roomLoadAbortRef = useRef<AbortController | null>(null);
+  const inFlightRoomLoadSlugRef = useRef<string | null>(null);
 
   // Realtime Broadcast & Presence state
   const realtimeChannelRef = useRef<any>(null);
@@ -4972,10 +5014,15 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   const resolveAndSetRoom = useCallback(
     async (slugOrId: string) => {
       if (!slugOrId) return;
+      // Avoid aborting and re-firing when the exact same room lookup is already in-flight
+      if (inFlightRoomLoadSlugRef.current === slugOrId && roomLoadAbortRef.current) {
+        return;
+      }
       const requestId = ++roomLoadRequestRef.current;
       roomLoadAbortRef.current?.abort();
       const controller = new AbortController();
       roomLoadAbortRef.current = controller;
+      inFlightRoomLoadSlugRef.current = slugOrId;
 
       // Check if this room is already the active room (e.g. immediately after createRoom)
       const isAlreadyActive = Boolean(
@@ -5241,7 +5288,10 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         }
       } finally {
         clearTimeout(timeoutId);
-        if (requestId === roomLoadRequestRef.current) roomLoadAbortRef.current = null;
+        if (requestId === roomLoadRequestRef.current) {
+          roomLoadAbortRef.current = null;
+          inFlightRoomLoadSlugRef.current = null;
+        }
       }
     },
     []
@@ -5361,7 +5411,32 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     cleanupPreviousRoomBeforeSwitch(newRoom.id);
     deactivateOrphanedHostRooms(newRoom.id);
 
-    // Rooms start Unsaved by default (opt-in saving only when user clicks Save Room).
+    // Immediately register ownership of newly created rooms in My Rooms (removable anytime via Unsave/Remove).
+    const isCuratedCreate = STARTER_TAPES.some(
+      (t) =>
+        t.id === newRoom.slug ||
+        t.title.trim().toLowerCase() === (newRoom.title || '').trim().toLowerCase()
+    );
+    if (!isCuratedCreate) {
+      const nextSaved = upsertSavedRoom({
+        id: newRoom.id,
+        slug: newRoom.slug,
+        title: newRoom.title,
+        mood: newRoom.mood || newRoom.vibeTag,
+        vibeTag: newRoom.vibeTag,
+        isPublic: newRoom.isPublic !== false && !newRoom.isPrivate,
+        trackCount: 0,
+        updatedAt: newRoom.updatedAt || new Date().toISOString(),
+        coverUrl: newRoom.artworkUrl,
+        isOwned: true,
+        createdByMe: true,
+        hostId: hostUser.id,
+        hostName: hostUser.name,
+        isCurated: false,
+      });
+      setSavedRooms(nextSaved);
+    }
+
     setRooms((prev) => {
       const filtered = prev.filter((r) => r.slug !== newRoom.slug);
       const shouldListPublic = newRoom.isPublic !== false && !newRoom.isPrivate;
@@ -6680,6 +6755,8 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         currentRoom,
         roomLoadState,
         rooms,
+        isDirectoryLoading,
+        refreshDirectoryRooms,
         queue,
         currentTrack,
         isPlaying,

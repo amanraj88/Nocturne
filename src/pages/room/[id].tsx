@@ -11,7 +11,10 @@ import { SharePassModal } from '@/components/lounge/SharePassModal';
 import { SessionRecapModal } from '@/components/lounge/SessionRecapModal';
 import type { Track } from '@/types';
 import { MoodAtmosphereId, VALID_MOOD_IDS, createRainAmbienceController, resolveMoodAtmosphere } from '@/lib/moodAtmospheres';
+import { getRoomDisplayUrl } from '@/lib/utils';
 import {
+  Sun,
+  Moon,
   ChevronLeft,
   ChevronDown,
   Link as LinkIcon,
@@ -55,6 +58,8 @@ export default function RoomPage() {
     authUid,
     clientName,
     setClientName,
+    theme,
+    toggleTheme,
     leaveRoom,
     endRoom,
     isHost,
@@ -299,23 +304,31 @@ export default function RoomPage() {
     setConfirmingPromoteId(null);
   };
 
-  // Close Live Room Roster on Escape (or cancel inline rename first without closing roster)
+  // Close Live Room Roster on Escape (or cancel inline rename first without closing roster) or outside click
   useEffect(() => {
     if (!isAvatarPopoverOpen) return;
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
       if (isEditingNameRef.current) {
         e.preventDefault();
+        e.stopPropagation();
+        isEditingNameRef.current = false;
         setIsEditingName(false);
         return;
       }
-      if (!e.defaultPrevented) {
+      e.preventDefault();
+      closeRoster();
+    };
+    const handlePointerDown = (e: MouseEvent) => {
+      if (popoverRef.current && !popoverRef.current.contains(e.target as Node)) {
         closeRoster();
       }
     };
-    window.addEventListener('keydown', handleKeyDown);
+    window.addEventListener('keydown', handleKeyDown, true);
+    document.addEventListener('mousedown', handlePointerDown);
     return () => {
-      window.removeEventListener('keydown', handleKeyDown);
+      window.removeEventListener('keydown', handleKeyDown, true);
+      document.removeEventListener('mousedown', handlePointerDown);
     };
   }, [isAvatarPopoverOpen]);
 
@@ -790,12 +803,12 @@ export default function RoomPage() {
             </div>
 
             {/* Right Zone: Avatar Stack / Popover + Invite Ticket/Button + Exit Action */}
-            <div className="flex items-center gap-1 sm:gap-3 shrink-0 relative" ref={popoverRef}>
+            <div className="flex items-center gap-1 sm:gap-3 shrink-0 relative">
               {/* Participant Avatar Stack & Live Room Roster Trigger (Desktop lg+ only; mobile uses People tab) */}
-              <div className="relative hidden lg:flex items-center">
+              <div className="relative hidden lg:flex items-center" ref={popoverRef}>
                 <button
                   type="button"
-                  onClick={() => setIsAvatarPopoverOpen(!isAvatarPopoverOpen)}
+                  onClick={() => setIsAvatarPopoverOpen((open) => !open)}
                   aria-expanded={isAvatarPopoverOpen}
                   aria-haspopup="dialog"
                   aria-label="Open Live Room Roster"
@@ -828,24 +841,15 @@ export default function RoomPage() {
                   </span>
                 </button>
 
-                {/* Portaled Live Room Roster Studio Card */}
-                {isMounted &&
-                  isAvatarPopoverOpen &&
-                  typeof document !== 'undefined' &&
-                  createPortal(
-                    <div className="fixed inset-0 z-[110]">
-                      <div
-                        className="fixed inset-0 bg-transparent"
-                        onClick={closeRoster}
-                      />
-                      <div className="relative z-10 max-w-[1600px] mx-auto h-full px-3 sm:px-6 flex items-center justify-center sm:block pointer-events-none">
-                        <div
-                          role="dialog"
-                          aria-modal="true"
-                          aria-label="Live Room Roster"
-                          className="nocturne-popover-tr pointer-events-auto relative w-[calc(100vw-1.5rem)] max-w-[320px] sm:w-[320px] sm:absolute sm:right-6 sm:top-[60px] rounded-2xl overflow-hidden bg-white/95 dark:bg-[#121218]/95 backdrop-blur-xl border border-[var(--border-strong)] shadow-2xl"
-                        >
-                          <div className="relative z-10 p-3.5 space-y-3">
+                {/* Live Room Roster Popover (anchored directly below trigger button) */}
+                {isMounted && isAvatarPopoverOpen && (
+                  <div
+                    role="dialog"
+                    aria-modal="false"
+                    aria-label="Live Room Roster"
+                    className="nocturne-popover-tr absolute right-0 top-full mt-2 w-[320px] z-[120] rounded-2xl overflow-hidden bg-white/95 dark:bg-[#121218]/95 backdrop-blur-xl border border-[var(--border-strong)] shadow-2xl"
+                  >
+                    <div className="relative z-10 p-3.5 space-y-3">
                             {/* Compact Header */}
                             <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-[var(--border-subtle)]">
                               <div className="flex items-center gap-2 min-w-0">
@@ -1004,11 +1008,28 @@ export default function RoomPage() {
                             </div>
                           </div>
                         </div>
-                      </div>
-                    </div>,
-                    document.body
-                  )}
+                )}
               </div>
+
+              {/* In-Room Theme Toggle (Desktop & Tablet >= md) */}
+              <button
+                type="button"
+                onClick={(e) => {
+                  const rect = e.currentTarget.getBoundingClientRect();
+                  const isKeyboard = e.clientX === 0 && e.clientY === 0;
+                  const x = isKeyboard ? rect.left + rect.width / 2 : e.clientX;
+                  const y = isKeyboard ? rect.top + rect.height / 2 : e.clientY;
+                  toggleTheme({ x, y });
+                }}
+                className="hidden md:inline-flex btn-nocturne-glass btn-nocturne-chrome w-8 h-8 rounded-lg items-center justify-center shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#181512] dark:focus-visible:ring-[#F5F2EB]"
+                aria-label="Switch theme"
+                title={isMounted ? `Switch theme (${theme === 'dark' ? 'Dark' : 'Light'})` : 'Switch theme'}
+              >
+                <span className="nocturne-icon-swap inline-flex items-center justify-center">
+                  <Moon className="w-3.5 h-3.5 text-[#7C3AED] inline-block dark:hidden" aria-hidden="true" />
+                  <Sun className="w-3.5 h-3.5 text-[#FBBF24] hidden dark:inline-block" aria-hidden="true" />
+                </span>
+              </button>
 
               {/* Setlist Recap Receipt Trigger (>= md header when track active or played) */}
               {(playedHistory.length > 0 || Boolean(currentTrack)) && (
@@ -1280,6 +1301,30 @@ export default function RoomPage() {
                   </button>
                 )}
 
+                {/* Theme Toggle (Mobile Menu) */}
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    const rect = e.currentTarget.getBoundingClientRect();
+                    const isKeyboard = e.clientX === 0 && e.clientY === 0;
+                    const x = isKeyboard ? rect.left + rect.width / 2 : e.clientX;
+                    const y = isKeyboard ? rect.top + rect.height / 2 : e.clientY;
+                    toggleTheme({ x, y });
+                  }}
+                  className="btn-nocturne-glass w-full h-10 px-3.5 rounded-xl text-xs font-medium flex items-center justify-between"
+                  aria-label="Switch theme"
+                >
+                  <span className="flex items-center gap-2">
+                    <Moon className="w-3.5 h-3.5 text-[#7C3AED] inline-block dark:hidden" aria-hidden="true" />
+                    <Sun className="w-3.5 h-3.5 text-[#FBBF24] hidden dark:inline-block" aria-hidden="true" />
+                    <span>Appearance</span>
+                  </span>
+                  <span className="font-mono text-[11px] text-[var(--text-muted)]">
+                    <span className="inline dark:hidden">Light</span>
+                    <span className="hidden dark:inline">Dark</span>
+                  </span>
+                </button>
+
                 {/* Copy Invite Link */}
                 <button
                   type="button"
@@ -1288,7 +1333,7 @@ export default function RoomPage() {
                 >
                   <span className="flex items-center gap-2 truncate">
                     <LinkIcon className="w-3.5 h-3.5 text-[#8B5CF6]" />
-                    <span className="truncate">nocturne.fm/{currentRoom.slug || id}</span>
+                    <span className="truncate">{getRoomDisplayUrl(currentRoom.slug || String(id || ''))}</span>
                   </span>
                   <span className={isCopied ? 'text-emerald-400 font-semibold' : ''}>
                     {isCopied ? '✓ Copied!' : 'Copy Invite'}

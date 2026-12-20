@@ -69,7 +69,7 @@ test('BUG 2: VinylStage uses active ref and registerYouTubeDuration without stal
   assert.match(vinylStage, /event\.target\.getDuration/);
 
   // Video container must maintain persistent positioning
-  assert.match(vinylStage, /isVideoVisible\s*\?\s*'w-full aspect-video/);
+  assert.match(vinylStage, /isVideoVisible\s*\?\s*'(?:relative )?w-full aspect-video/);
   assert.match(vinylStage, /fixed -left-\[9999px\]/);
 });
 
@@ -1607,7 +1607,7 @@ test('STUDIO KEYCARD (Header.tsx): portal backdrop staging, inline name edit, se
   // 1. Portaled popover with light unblurred mobile dim, unblurred transparent desktop backdrop, & responsive staging
   assert.match(header, /import \{ createPortal \} from 'react-dom'/);
   assert.match(header, /createPortal\(/);
-  assert.match(header, /bg-black\/25 sm:bg-transparent sm:backdrop-blur-none/);
+  assert.match(header, /bg-black\/35 sm:bg-transparent sm:backdrop-blur-none/);
   assert.match(header, /w-\[calc\(100vw-2rem\)\] max-w-\[380px\] sm:w-\[370px\]/);
 
   // 2. Compact header strip & inline editable listener name (no fake stamp / middot overload)
@@ -1640,8 +1640,9 @@ test('LIVE ROOM ROSTER (room/[id].tsx): IN THE ROOM header, live dot, inline Pen
   // 1. Portaled Live Room Roster card with transparent unblurred backdrop, mobile 360px safe sizing & theme parity
   assert.match(roomPage, /import \{ createPortal \} from 'react-dom'/);
   assert.match(roomPage, /aria-label="Live Room Roster"/);
-  assert.match(roomPage, /className="fixed inset-0 bg-transparent"/);
-  assert.match(roomPage, /w-\[calc\(100vw-1\.5rem\)\] max-w-\[320px\] sm:w-\[320px\]/);
+  assert.match(roomPage, /absolute right-0 top-full mt-2 w-\[320px\] z-\[120\]/);
+  assert.match(roomPage, /document\.addEventListener\('mousedown', handlePointerDown\)/);
+  assert.match(roomPage, /w-\[320px\] z-\[120\]/);
   assert.match(roomPage, /nocturne-popover-tr/);
   assert.match(css, /180ms cubic-bezier\(0\.22, 1, 0\.36, 1\)/);
 
@@ -1693,4 +1694,47 @@ test('DARK MODE HEADER ISOLATION: explicit dark header surface/border and Light-
   for (const selector of chromeMatches) {
     assert.match(selector, /html\.light|data-theme='light'/);
   }
+});
+
+test('STEP 2 BLOCKERS: no nocturne.fm, blank videoId iframe guard, mobile vinyl centering, & in-room theme toggle', () => {
+  const vinylStage = readFileSync('src/components/lounge/VinylStage.tsx', 'utf8');
+  const roomPage = readFileSync('src/pages/room/[id].tsx', 'utf8');
+  const header = readFileSync('src/components/layout/Header.tsx', 'utf8');
+  const sharePass = readFileSync('src/components/lounge/SharePassModal.tsx', 'utf8');
+  const recap = readFileSync('src/components/lounge/SessionRecapModal.tsx', 'utf8');
+  const lounge = readFileSync('src/context/LoungeContext.tsx', 'utf8');
+
+  // 1. Zero hardcoded nocturne.fm strings in runtime share/display components
+  assert.doesNotMatch(roomPage, /nocturne\.fm/);
+  assert.doesNotMatch(sharePass, /nocturne\.fm/);
+  assert.doesNotMatch(recap, /nocturne\.fm/);
+  assert.match(roomPage, /getRoomDisplayUrl/);
+  assert.match(sharePass, /getRoomShareUrl/);
+  assert.match(recap, /getRoomShareUrl/);
+
+  // 2. Blank videoId iframe guard & Tap to Unmute guard in VinylStage
+  assert.match(vinylStage, /if \(!activeYtId\) \{\s*return;\s*\}/);
+  assert.match(vinylStage, /viewMode === 'video' && !currentTrack\?\.youtubeId/);
+  assert.match(vinylStage, /No video queued yet/);
+  assert.match(vinylStage, /Boolean\(currentTrack\?\.youtubeId\) && \(showTapToUnmute \|\| isAutoplayMutedFallback\)/);
+
+  // 3. Mobile 360px vinyl sleeve + peeking disc centering offset & out-of-flow hidden YouTube container
+  assert.match(vinylStage, /-translate-x-\[23px\] sm:-translate-x-\[35px\] lg:-translate-x-\[45px\]/);
+  assert.match(vinylStage, /isVideoVisible\s*\?\s*'relative w-full aspect-video/);
+
+  // 4. In-room theme toggle on both desktop bar and mobile room options menu
+  assert.match(roomPage, /toggleTheme\(\{ x, y \}\)/);
+  assert.match(roomPage, /aria-label="Switch theme"/);
+  assert.match(roomPage, /Appearance/);
+
+  // 5. Anchored Roster popover & unified Header identity + above-nav z-index
+  assert.match(roomPage, /absolute right-0 top-full mt-2 w-\[320px\] z-\[120\]/);
+  assert.match(header, /z-\[130\]/);
+  assert.doesNotMatch(header, /Listener #/);
+  assert.match(header, /isEditingNameRef\.current = false/);
+
+  // 6. Identity-hydrated fetch gating & immediate room ownership registration
+  assert.match(lounge, /isIdentityHydrated/);
+  assert.match(lounge, /inFlightSavedRoomsRef/);
+  assert.match(lounge, /inFlightDirectoryPromiseRef/);
 });

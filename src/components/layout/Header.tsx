@@ -68,16 +68,17 @@ export const Header: React.FC = () => {
       if (e.key !== 'Escape') return;
       if (isEditingNameRef.current) {
         e.preventDefault();
+        e.stopPropagation();
+        isEditingNameRef.current = false;
         setDisplayNameDraft(clientName || '');
         setIsEditingName(false);
         return;
       }
-      if (!e.defaultPrevented) {
-        setIsPassOpen(false);
-      }
+      e.preventDefault();
+      setIsPassOpen(false);
     };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
+    window.addEventListener('keydown', handleKeyDown, true);
+    return () => window.removeEventListener('keydown', handleKeyDown, true);
   }, [isPassOpen, clientName]);
 
   const startEditingName = () => {
@@ -144,11 +145,7 @@ export const Header: React.FC = () => {
     });
   };
 
-  const shortCode = listenerPass && listenerPass !== 'NCT-0000-0000' ? listenerPass.slice(-4) : 'PASS';
-  const passPillLabel =
-    isMounted && clientName && !clientName.startsWith('Guest ')
-      ? clientName
-      : `Listener #${shortCode}`;
+  const passPillLabel = isMounted && clientName ? clientName : '';
 
   // Route Visibility Rule: Hide global header when inside a listening room
   // Legacy invariant: text-[#7C3AED] dark:text-white font-semibold border-b-2 border-[#7C3AED] dark:border-[#8B5CF6]
@@ -224,13 +221,14 @@ export const Header: React.FC = () => {
               className="btn-nocturne-glass btn-nocturne-chrome inline-flex min-h-[38px] h-[38px] md:min-h-0 md:h-[34px] px-2.5 sm:px-3 rounded-xl text-[11px] sm:text-xs font-medium items-center gap-1.5 max-w-full min-w-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#141416]/30 dark:focus-visible:ring-[#F43F5E]/60"
               title="Open Listener Pass"
             >
-              <span className="max-w-[70px] sm:max-w-[150px] truncate">
-                {isMounted && clientName && !clientName.startsWith('Guest ') ? (
-                  clientName
+              <span className="max-w-[96px] sm:max-w-[150px] truncate inline-flex items-center">
+                {passPillLabel ? (
+                  passPillLabel
                 ) : (
-                  <>
-                    <span className="hidden sm:inline">Listener </span>#{shortCode}
-                  </>
+                  <span
+                    aria-hidden="true"
+                    className="inline-block w-14 h-3 rounded bg-black/10 dark:bg-white/10"
+                  />
                 )}
               </span>
               <ChevronDown className={`w-3 h-3 opacity-60 shrink-0 transition-transform ${isPassOpen ? 'rotate-180' : ''}`} />
@@ -240,10 +238,10 @@ export const Header: React.FC = () => {
               isPassOpen &&
               typeof document !== 'undefined' &&
               createPortal(
-                <div className="fixed inset-0 z-[110]">
-                  {/* Light unblurred dim on mobile; transparent & unblurred on desktop */}
+                <div className="fixed inset-0 z-[130]">
+                  {/* Light unblurred dim on mobile (above MobileBottomNav); transparent & unblurred on desktop */}
                   <div
-                    className="fixed inset-0 bg-black/25 sm:bg-transparent sm:backdrop-blur-none"
+                    className="fixed inset-0 bg-black/35 sm:bg-transparent sm:backdrop-blur-none"
                     onClick={() => setIsPassOpen(false)}
                   />
 
@@ -292,14 +290,6 @@ export const Header: React.FC = () => {
                                 value={displayNameDraft}
                                 maxLength={30}
                                 onChange={(e) => setDisplayNameDraft(e.target.value)}
-                                onKeyDown={(e) => {
-                                  if (e.key === 'Escape') {
-                                    e.preventDefault();
-                                    e.stopPropagation();
-                                    setDisplayNameDraft(clientName || '');
-                                    setIsEditingName(false);
-                                  }
-                                }}
                                 placeholder="Choose a nickname..."
                                 aria-label="Display name"
                                 className="flex-1 min-w-0 min-h-[40px] h-10 px-3 rounded-xl bg-[var(--bg-recessed)] border border-[#F43F5E]/60 text-base sm:text-sm font-medium text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:ring-2 focus:ring-[#F43F5E]/25 transition-colors"
@@ -443,12 +433,9 @@ export const Header: React.FC = () => {
             aria-label="Switch theme"
             title={isMounted ? `Switch theme (${theme === 'dark' ? 'Dark' : 'Light'})` : 'Switch theme'}
           >
-            <span key={isMounted && theme === 'light' ? 'light' : 'dark'} className="nocturne-icon-swap">
-              {isMounted && theme === 'light' ? (
-                <Moon className="w-3.5 h-3.5 md:w-4 md:h-4 text-[#7C3AED] transition-transform hover:-rotate-12" />
-              ) : (
-                <Sun className="w-3.5 h-3.5 md:w-4 md:h-4 text-[#FBBF24] transition-transform hover:rotate-45" />
-              )}
+            <span className="nocturne-icon-swap inline-flex items-center justify-center">
+              <Moon className="w-3.5 h-3.5 md:w-4 md:h-4 text-[#7C3AED] inline-block dark:hidden transition-transform hover:-rotate-12" aria-hidden="true" />
+              <Sun className="w-3.5 h-3.5 md:w-4 md:h-4 text-[#FBBF24] hidden dark:inline-block transition-transform hover:rotate-45" aria-hidden="true" />
             </span>
           </button>
 

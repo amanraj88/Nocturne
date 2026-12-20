@@ -819,6 +819,12 @@ export const VinylStage: React.FC<VinylStageProps> = ({
         return;
       }
 
+      const activeYtId = currentYoutubeIdRef.current;
+      // Do not mount a blank YouTube iframe when no valid videoId is queued yet.
+      if (!activeYtId) {
+        return;
+      }
+
       const playerContainer = containerRef.current;
       if (!playerContainer) return;
 
@@ -835,7 +841,6 @@ export const VinylStage: React.FC<VinylStageProps> = ({
       }
 
       try {
-        const activeYtId = currentYoutubeIdRef.current;
         const playerConfig: any = {
           height: '100%',
           width: '100%',
@@ -1653,9 +1658,9 @@ export const VinylStage: React.FC<VinylStageProps> = ({
         {/* Invariant: Room Audio • Stereo */}
         <div
           ref={containerRef}
-          className={`relative z-10 overflow-hidden bg-black transition-opacity duration-300 ${
+          className={`z-10 overflow-hidden bg-black transition-opacity duration-300 ${
             isVideoVisible
-              ? 'w-full aspect-video min-h-[205px] opacity-100 flex items-center justify-center' + (isFullscreen ? ' h-full !aspect-auto !max-w-none' : ' max-w-[min(100%,calc((100vh-250px)*16/9))] xl:max-w-[min(100%,calc((100vh-240px)*16/9))] rounded-xl ring-1 ring-black/10 shadow-[0_8px_30px_rgba(0,0,0,0.08)] dark:ring-0 dark:border dark:border-[var(--border-subtle)] dark:shadow-2xl')
+              ? 'relative w-full aspect-video min-h-[205px] opacity-100 flex items-center justify-center' + (isFullscreen ? ' h-full !aspect-auto !max-w-none' : ' max-w-[min(100%,calc((100vh-250px)*16/9))] xl:max-w-[min(100%,calc((100vh-240px)*16/9))] rounded-xl ring-1 ring-black/10 shadow-[0_8px_30px_rgba(0,0,0,0.08)] dark:ring-0 dark:border dark:border-[var(--border-subtle)] dark:shadow-2xl')
               : 'fixed -left-[9999px] top-0 w-[240px] h-[240px] min-h-[205px] opacity-0 pointer-events-none'
           }`}
         >
@@ -1668,10 +1673,23 @@ export const VinylStage: React.FC<VinylStageProps> = ({
           <div className="absolute inset-0 z-20 pointer-events-auto bg-transparent" />
         </div>
 
+        {/* Video Mode Empty Placeholder when no valid YouTube videoId is loaded */}
+        {viewMode === 'video' && !currentTrack?.youtubeId && (
+          <div className="relative z-10 w-full aspect-video min-h-[205px] max-w-[min(100%,calc((100vh-250px)*16/9))] xl:max-w-[min(100%,calc((100vh-240px)*16/9))] rounded-xl border border-black/10 dark:border-white/10 bg-[#EAE5DC] dark:bg-[#141311] flex flex-col items-center justify-center gap-2 px-6 text-center">
+            <Tv className="w-6 h-6 text-[#625C54] dark:text-[#968F86]" aria-hidden="true" />
+            <p className="text-sm font-medium text-[#181512] dark:text-[#F5F2EB]">
+              No video queued yet
+            </p>
+            <p className="text-xs text-[#5C564E] dark:text-[#ABA49A] max-w-xs">
+              Add a YouTube song or playlist to start watching together in sync.
+            </p>
+          </div>
+        )}
+
         {/* Artwork Mode Assembly: Vinyl Sleeve + Turntable Spin Inertia + Interactive Vinyl Scrubbing */}
         {viewMode === 'artwork' && (
           <div className="w-full flex items-center justify-center relative z-10">
-          <div className="relative flex items-center justify-center mx-auto translate-x-0 sm:-translate-x-[35px] lg:-translate-x-[45px]">
+          <div className="relative flex items-center justify-center mx-auto -translate-x-[23px] sm:-translate-x-[35px] lg:-translate-x-[45px]">
             {/* Scrubbing Delta Floating Badge (Host/Admin Drag Scrubbing) */}
             {isHost && vinylScrubDelta !== null && (
               <div className="nocturne-segment-pill nocturne-segment-tab-active pointer-events-none absolute -top-9 left-1/2 -translate-x-1/2 z-30 px-2.5 py-1 rounded-full text-[11px] font-mono tabular-nums shadow-md">
@@ -1800,7 +1818,7 @@ export const VinylStage: React.FC<VinylStageProps> = ({
         )}
 
         {/* Floating Tap to Unmute Pill */}
-        {(showTapToUnmute || isAutoplayMutedFallback) && (
+        {Boolean(currentTrack?.youtubeId) && (showTapToUnmute || isAutoplayMutedFallback) && (
           <div className="absolute bottom-6 left-1/2 -translate-x-1/2 z-40">
             <button
               type="button"

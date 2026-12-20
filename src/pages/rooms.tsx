@@ -50,6 +50,9 @@ const getLiveRoomCover = (room: Room): string | null => {
 export default function RoomsPage() {
   const router = useRouter();
   const {
+    rooms,
+    isDirectoryLoading,
+    refreshDirectoryRooms,
     setIsCreateRoomOpen,
     launchStarterTape,
     savedRooms,
@@ -64,9 +67,8 @@ export default function RoomsPage() {
     authUid,
     clientId,
   } = useLounge();
-  const [rooms, setRooms] = useState<Room[]>([]);
-  const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const loading = isDirectoryLoading && rooms.length === 0;
   const [searchQuery, setSearchQuery] = useState('');
   const [activeTab, setActiveTab] = useState<'discover' | 'my'>('discover');
   const [activeMood, setActiveMood] = useState<'All' | TapeMood>('All');
@@ -208,29 +210,13 @@ export default function RoomsPage() {
   }, [router.isReady, router.query.tab]);
 
   const fetchRooms = async () => {
-    setLoading(true);
     setError(null);
     try {
-      const res = await fetch('/api/rooms');
-      if (!res.ok) {
-        throw new Error('Failed to load active listening rooms.');
-      }
-      const data = await res.json();
-      if (Array.isArray(data.rooms)) {
-        setRooms(data.rooms);
-      } else {
-        setRooms([]);
-      }
+      await refreshDirectoryRooms();
     } catch (err: any) {
       setError(err?.message || 'Error connecting to room directory.');
-    } finally {
-      setLoading(false);
     }
   };
-
-  useEffect(() => {
-    void fetchRooms();
-  }, []);
 
   const activeUserRooms = rooms.filter((r) => !r.isFeatured && r.id && !r.isPrivate && r.isPublic !== false);
 

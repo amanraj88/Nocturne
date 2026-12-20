@@ -5,6 +5,26 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
 
+export function getAppOrigin(): string {
+  if (typeof window !== 'undefined' && window.location?.origin) {
+    return window.location.origin;
+  }
+  const envUrl = process.env.NEXT_PUBLIC_APP_URL?.trim();
+  if (envUrl) {
+    return envUrl.replace(/\/+$/, '');
+  }
+  return 'https://nocturne-listen.vercel.app';
+}
+
+export function getRoomShareUrl(slug: string): string {
+  return `${getAppOrigin()}/room/${slug}`;
+}
+
+export function getRoomDisplayUrl(slug: string): string {
+  const origin = getAppOrigin().replace(/^https?:\/\//i, '');
+  return `${origin}/room/${slug}`;
+}
+
 export function formatTime(seconds: number): string {
   if (!seconds || isNaN(seconds) || seconds < 0) return '00:00';
   const hrs = Math.floor(seconds / 3600);
