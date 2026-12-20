@@ -4,6 +4,7 @@ import { formatTime, parseYouTubeVideoId } from '@/lib/utils';
 import { detectPlaylistUrl, type ExternalMediaKind } from '@/lib/playlistParser';
 import { sampleFreshRoomQueue } from '@/data/starterTapes';
 import { resolveMoodAtmosphere } from '@/lib/moodAtmospheres';
+import { TrackArtwork } from '@/components/shared/TrackArtwork';
 import {
   Youtube,
   ChevronDown,
@@ -442,10 +443,11 @@ export const QueueDock: React.FC<{ embeddedMobileTab?: boolean }> = ({ embeddedM
                   key={pl.id}
                   className="px-3 py-2 flex items-center gap-2.5 hover:bg-[var(--bg-recessed)]/60 transition-colors"
                 >
-                  <img
-                    src={pl.coverArt || '/artwork/noc-01.svg'}
+                  <TrackArtwork
+                    src={pl.coverArt || null}
                     alt={pl.name}
-                    className="w-9 h-9 rounded-md object-cover shrink-0 border border-white/10 bg-[#181624]"
+                    size={36}
+                    className="w-9 h-9 shrink-0"
                   />
                   <div className="min-w-0 flex-1">
                     <p className="text-xs font-medium text-[var(--text-primary)] truncate">
@@ -684,7 +686,7 @@ export const QueueDock: React.FC<{ embeddedMobileTab?: boolean }> = ({ embeddedM
             isDraggedRow
               ? 'scale-[1.02] shadow-xl rotate-[0.75deg] z-20 rounded-xl bg-[var(--bg-elevated)] ring-1 ring-[#F43F5E]/45'
               : mobileMode && isMenuOpen
-              ? 'rounded-xl bg-white border border-black/[0.14] shadow-sm dark:border-transparent dark:bg-[var(--bg-recessed)]/85 dark:ring-1 dark:ring-[var(--border-subtle)] dark:shadow-none'
+              ? 'rounded-xl bg-white border border-black/[0.14] shadow-sm dark:border-transparent dark:bg-[#1D1B18] dark:ring-1 dark:ring-[var(--border-subtle)] dark:shadow-none'
               : mobileMode
               ? 'rounded-lg bg-[var(--bg-panel)]'
               : ''
@@ -828,19 +830,13 @@ export const QueueDock: React.FC<{ embeddedMobileTab?: boolean }> = ({ embeddedM
           >
             {String(idx + 1).padStart(2, '0')}
           </span>
-          <div
-            className={`${
-              mobileMode ? 'w-9 h-9' : 'w-8 h-8'
-            } rounded-md overflow-hidden bg-black shrink-0 border border-white/10 relative`}
-          >
-            {track.albumArt ? (
-              <img src={track.albumArt} alt={track.title} className="w-full h-full object-cover" />
-            ) : (
-              <div className="w-full h-full bg-[#181324] flex items-center justify-center text-[9px] font-mono text-zinc-400">
-                YT
-              </div>
-            )}
-          </div>
+          <TrackArtwork
+            src={track.albumArt || null}
+            videoId={track.youtubeId}
+            alt={track.title}
+            size={mobileMode ? 36 : 32}
+            className={`${mobileMode ? 'w-9 h-9' : 'w-8 h-8'} shrink-0`}
+          />
           <div className="min-w-0 flex-1 overflow-hidden">
             <h4 className="text-xs font-medium text-[var(--text-primary)] truncate min-w-0 flex-1">
               {track.title}
@@ -1792,10 +1788,14 @@ export const QueueDock: React.FC<{ embeddedMobileTab?: boolean }> = ({ embeddedM
                         key={result.videoId}
                         className="px-3 py-2 flex items-center gap-2.5 hover:bg-[var(--bg-recessed)]/70 transition-colors"
                       >
-                        <img
+                        <TrackArtwork
                           src={result.thumbnailUrl}
+                          videoId={result.videoId}
                           alt={result.title}
-                          className="w-12 h-9 rounded-md object-cover shrink-0 border border-white/10 bg-black"
+                          aspect="video"
+                          width={48}
+                          height={27}
+                          className="w-12 shrink-0"
                         />
                         <div className="min-w-0 flex-1">
                           <p className="text-xs font-medium text-[var(--text-primary)] truncate">
@@ -2024,10 +2024,14 @@ export const QueueDock: React.FC<{ embeddedMobileTab?: boolean }> = ({ embeddedM
                     key={result.videoId}
                     className="px-3 py-2 flex items-center gap-2.5 hover:bg-[var(--bg-recessed)]/70 transition-colors"
                   >
-                    <img
+                    <TrackArtwork
                       src={result.thumbnailUrl}
+                      videoId={result.videoId}
                       alt={result.title}
-                      className="w-12 h-9 rounded-md object-cover shrink-0 border border-white/10 bg-black"
+                      aspect="video"
+                      width={48}
+                      height={27}
+                      className="w-12 shrink-0"
                     />
                     <div className="min-w-0 flex-1">
                       <p className="text-xs font-medium text-[var(--text-primary)] truncate">

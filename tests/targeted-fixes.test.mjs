@@ -98,7 +98,7 @@ test('BUG 4: /rooms route renders a complete functional discovery page', () => {
 
   // Must not be an empty redirect
   assert.match(roomsCode, /export default function RoomsPage/);
-  assert.match(roomsCode, /Listening Lounges/);
+  assert.match(roomsCode, /Join a live listening session/);
   assert.match(roomsCode, /CATEGORIES|MOOD_FILTERS/);
   assert.match(roomsCode, /filteredRooms/);
   assert.match(roomsCode, /setIsCreateRoomOpen/);
@@ -171,14 +171,14 @@ test('DESIGN SYSTEM: 3-tier smoked-glass button system & unified / and /rooms di
   assert.match(css, /\.btn-nocturne-featured/);
   assert.match(css, /\.btn-nocturne-glass/);
   assert.match(css, /color:\s*#FFFFFF !important/);
-  assert.match(css, /color:\s*#F4F2F7 !important/);
+  assert.match(css, /color:\s*#F5F2EB !important/);
 
   assert.match(roomsPage, /btn-nocturne-glass/);
   assert.match(roomsPage, /Discover/);
   assert.match(roomsPage, /MOOD_FILTERS/);
   assert.doesNotMatch(roomsPage, /All Lounges/);
   assert.doesNotMatch(roomsPage, /Open Room/);
-  assert.match(cardCode, /Starter mix/);
+  assert.match(cardCode, /catalogNumber/);
   assert.match(cardCode, /sizeClass="w-24 h-24"/);
 });
 
@@ -228,7 +228,7 @@ test('YOUTUBE SEARCH: cached /api/youtube/search endpoint & QueueDock unified se
   assert.match(queueDock, /\/api\/youtube\/search\?q=/);
   assert.match(queueDock, /400\);/);
   assert.match(queueDock, /aria-label="YouTube search results"/);
-  assert.match(queueDock, /w-12 h-9 rounded-md/);
+  assert.match(queueDock, /<TrackArtwork/);
   assert.match(queueDock, /<span>Added<\/span>/);
   assert.match(queueDock, /aria-label="Add YouTube URL"/);
 });
@@ -388,7 +388,7 @@ test('UI POLISH: CreateRoomModal 5 moods & presets, SocialDock interactive emoji
   assert.match(socialDock, /handleInsertEmoji/);
 
   // 3. HeroSection unified outer focus-within rose glow without inner outline
-  assert.match(heroSection, /focus-within:border-\[#F43F5E\]\/55/);
+  assert.match(heroSection, /focus-within:border-black\/\[0\.25\]/);
   assert.match(heroSection, /focus:outline-none focus:ring-0 focus:border-0/);
 });
 
@@ -1200,7 +1200,7 @@ test('TACTILE MICRO-CRAFT: ambient aura, vinyl slipcover cards, sliding tab pill
   assert.match(css, /prefers-reduced-motion:\s*reduce/);
 
   assert.match(slipcover, /group-hover:translate-x-3 group-hover:rotate-45 group-active:translate-x-2/);
-  assert.match(slipcover, /before:inset-y-0 before:left-1\.5/);
+  assert.match(slipcover, /<TrackArtwork/);
 
   assert.match(vinylStage, /from-white\/75 via-white\/65 to-white\/85 dark:from-black\/45 dark:via-black\/30 dark:to-black\/70/);
   assert.match(vinylStage, /viewMode === 'artwork' \? 'translate-x-full' : 'translate-x-0'/);
@@ -1239,7 +1239,7 @@ test('4-TIER BUTTON SYSTEM & THEME-SAFE SEGMENTED PILLS', () => {
   // Unified primary/danger/glass migration across room, queue, and hero
   assert.match(roomPage, /btn-nocturne-danger/);
   assert.doesNotMatch(queueDock, /bg-\[#8B5CF6\] hover:bg-\[#7C3AED\]/);
-  assert.match(hero, /btn-nocturne-sheen/);
+  assert.match(hero, /btn-nocturne-primary/);
 });
 
 test('LAYER 2 CRAFT & POLISH: turntable inertia/scrubbing, vibe pills, sleeve stickers, SharePassModal, grain, spotlight, Pass consolidation, & mood/queue fixes', () => {
@@ -1330,7 +1330,7 @@ test('DEVICE-AWARE MICRO-TRANSITIONS: toggle squash, hold-to-clear, desktop magn
   const roomPage = readFileSync('src/pages/room/[id].tsx', 'utf8');
 
   // 1. Toggle squash & Header nav pill glide
-  assert.match(css, /cubic-bezier\(0\.34,\s*1\.35,\s*0\.64,\s*1\)/);
+  assert.match(css, /cubic-bezier\(0\.22,\s*1,\s*0\.36,\s*1\)/);
   assert.match(css, /\.nocturne-switch-thumb/);
   assert.match(header, /nocturne-segment-pill/);
   assert.match(recapModal, /nocturne-segment-pill/);
@@ -1680,12 +1680,12 @@ test('DARK MODE HEADER ISOLATION: explicit dark header surface/border and Light-
   const vinylStage = readFileSync('src/components/lounge/VinylStage.tsx', 'utf8');
 
   // 1. Header must use explicit hex Dark Mode surface/border (never broken dark:bg-[var(--...)]/opacity)
-  assert.match(header, /bg-\[#F6F5F1\]\/85 dark:bg-\[#09090D\]\/90/);
-  assert.match(header, /border-black\/\[0\.08\] dark:border-white\/\[0\.08\]/);
+  assert.match(header, /bg-\[#F5F2EB\]\/\[0\.92\] dark:bg-\[#0B0A09\]\/\[0\.92\]/);
+  assert.match(header, /border-black\/\[0\.11\] dark:border-white\/\[0\.10\]/);
   assert.doesNotMatch(header, /dark:bg-\[var\(--[^)]+\)\]\//);
 
   // 2. Rooms header & VinylStage footer bar avoid broken var() opacity modifiers
-  assert.match(rooms, /dark:bg-\[#09090D\] dark:md:bg-\[#09090D\]\/95/);
+  assert.match(rooms, /bg-\[#F5F2EB\] dark:bg-\[#0B0A09\]/);
   assert.match(vinylStage, /bg-\[#F6F5F1\]\/95 dark:bg-\[#09090D\]\/95/);
 
   // 3. .btn-nocturne-chrome rules in globals.css must be strictly scoped to Light Mode
@@ -1737,4 +1737,74 @@ test('STEP 2 BLOCKERS: no nocturne.fm, blank videoId iframe guard, mobile vinyl 
   assert.match(lounge, /isIdentityHydrated/);
   assert.match(lounge, /inFlightSavedRoomsRef/);
   assert.match(lounge, /inFlightDirectoryPromiseRef/);
+});
+
+test('STEP 3 CURATED SLEEVE SYSTEM: starter mix catalogNumber, coverImage, no middots, & TrackArtwork', async () => {
+  const { STARTER_TAPES } = await import('../src/data/starterTapes.ts');
+  const artwork = readFileSync('src/components/shared/TrackArtwork.tsx', 'utf8');
+  const card = readFileSync('src/components/rooms/RoomDirectoryCard.tsx', 'utf8');
+  const slipcover = readFileSync('src/components/ui/VinylSlipcover.tsx', 'utf8');
+  const ytSearch = readFileSync('src/lib/server/youtubeSearch.ts', 'utf8');
+
+  // 1. All 6 mixes have NO. 01..NO. 06, explicit maxres coverImage, and zero middots in totalDurationLabel
+  assert.equal(STARTER_TAPES.length, 6);
+  STARTER_TAPES.forEach((tape, idx) => {
+    const expectedCatalog = `NO. ${String(idx + 1).padStart(2, '0')}`;
+    assert.equal(tape.catalogNumber, expectedCatalog);
+    assert.match(tape.coverImage, /^https:\/\/i\.ytimg\.com\/vi\/[a-zA-Z0-9_-]{11}\/maxresdefault\.jpg$/);
+    assert.equal(tape.coverAspect, '16:9');
+    assert.doesNotMatch(tape.totalDurationLabel, /·/);
+  });
+
+  // 2. TrackArtwork handles 16:9 scale-100 vs 4:3 scale-[1.34], naturalWidth <= 120 guard, and rounded-[6px] sleeve framing
+  assert.match(artwork, /rounded-\[6px\]/);
+  assert.match(artwork, /scale-\[1\.34\]/);
+  assert.match(artwork, /scale-100/);
+  assert.match(artwork, /img\.naturalWidth <= 120/);
+  assert.match(artwork, /loading=\{priority \? 'eager' : 'lazy'\}/);
+  assert.match(artwork, /width=\{resolvedWidth\}/);
+  assert.match(artwork, /height=\{resolvedHeight\}/);
+
+  // 3. Consumers wired cleanly & server-side HEAD thumbnail check added
+  assert.match(slipcover, /<TrackArtwork/);
+  assert.doesNotMatch(slipcover, /scale-\[1\.25\]/);
+  assert.match(card, /catalogNumber/);
+  assert.doesNotMatch(card, /Starter mix/);
+  assert.match(ytSearch, /resolveBestYouTubeThumbnail/);
+});
+
+test('STEP 4 LISTENING BAR & PRESS: warm tokens, 4-tier keycaps, pill parity, no nested main/button', () => {
+  const css = readFileSync('src/styles/globals.css', 'utf8');
+  const header = readFileSync('src/components/layout/Header.tsx', 'utf8');
+  const rooms = readFileSync('src/pages/rooms.tsx', 'utf8');
+  const grid = readFileSync('src/components/home/LiveLoungesGrid.tsx', 'utf8');
+  const card = readFileSync('src/components/rooms/RoomDirectoryCard.tsx', 'utf8');
+  const hero = readFileSync('src/components/home/HeroSection.tsx', 'utf8');
+
+  // 1. Warm analog tokens & zero neon pink/red primary button glow/gradient
+  assert.match(css, /--bg-canvas:\s*#0B0A09;/);
+  assert.match(css, /--bg-canvas:\s*#F5F2EB;/);
+  assert.match(header, /bg-\[#F5F2EB\]\/\[0\.92\] dark:bg-\[#0B0A09\]\/\[0\.92\]/);
+  const primarySection = css.slice(
+    css.indexOf('.btn-nocturne-primary,'),
+    css.indexOf('.btn-nocturne-sheen')
+  );
+  assert.doesNotMatch(primarySection, /linear-gradient/);
+  assert.doesNotMatch(primarySection, /rgba\(244,\s*63,\s*94/);
+
+  // 2. No nested <main> in rooms.tsx & no nested role="button" on RoomDirectoryCard
+  assert.doesNotMatch(rooms, /<main[\s>]/);
+  assert.doesNotMatch(card, /role="button"/);
+
+  // 3. Unified mood filter pill styling across / and /rooms + scroll fade mask
+  const expectedActivePill = 'bg-[#181512] text-[#F5F2EB] border-[#181512] dark:bg-[#F5F2EB] dark:text-[#141210] dark:border-[#F5F2EB]';
+  assert.ok(rooms.includes(expectedActivePill), 'rooms.tsx active pill must match unified keycap style');
+  assert.ok(grid.includes(expectedActivePill), 'LiveLoungesGrid.tsx active pill must match unified keycap style');
+  assert.match(rooms, /nocturne-scroll-fade-r/);
+  assert.match(grid, /nocturne-scroll-fade-r/);
+
+  // 4. Shortened mobile join placeholder & zero Starter mix / Room Pass copy
+  assert.match(hero, /placeholder="Room code or link"/);
+  assert.doesNotMatch(rooms, /Starter mix|starter mix/);
+  assert.doesNotMatch(header, /Room Pass/);
 });

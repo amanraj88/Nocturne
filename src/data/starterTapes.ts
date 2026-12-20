@@ -11,22 +11,28 @@ export type TapeMood = 'Romantic' | 'Sad' | 'Party' | 'Study' | 'English';
 
 export interface StarterTape {
   id: string;
+  catalogNumber: string;
   title: string;
   mood: TapeMood;
   category: TapeMood;
   subtitle: string;
   totalDurationLabel: string;
+  coverImage: string;
+  coverAspect: '16:9' | '4:3';
   tracks: StarterTrack[];
 }
 
 export const STARTER_TAPES: StarterTape[] = [
   {
     "id": "ishq-and-late-nights",
+    "catalogNumber": "NO. 01",
     "title": "Ishq & Late Nights",
     "mood": "Romantic",
     "category": "Romantic",
     "subtitle": "Arijit Singh, Mohit Chauhan, Atif Aslam, Pritam & Shreya Ghoshal",
-    "totalDurationLabel": "Total 60m · 12 tracks (from 24 vault)",
+    "totalDurationLabel": "60m  12 tracks (from 24 vault)",
+    "coverImage": "https://i.ytimg.com/vi/vKDsAB1ccn0/maxresdefault.jpg",
+    "coverAspect": "16:9",
     "tracks": [
       {
         "title": "Qaafirana",
@@ -224,11 +230,14 @@ export const STARTER_TAPES: StarterTape[] = [
   },
   {
     "id": "toote-dil-and-rain",
+    "catalogNumber": "NO. 02",
     "title": "Toote Dil & Rain",
     "mood": "Sad",
     "category": "Sad",
     "subtitle": "Arijit Singh, Mohit Chauhan, B Praak, KK & The Local Train",
-    "totalDurationLabel": "Total 59m · 12 tracks (from 24 vault)",
+    "totalDurationLabel": "59m  12 tracks (from 24 vault)",
+    "coverImage": "https://i.ytimg.com/vi/1poXN3jF3Bw/maxresdefault.jpg",
+    "coverAspect": "16:9",
     "tracks": [
       {
         "title": "Agar Tum Saath Ho",
@@ -426,11 +435,14 @@ export const STARTER_TAPES: StarterTape[] = [
   },
   {
     "id": "desi-house-party",
+    "catalogNumber": "NO. 03",
     "title": "Desi House Party",
     "mood": "Party",
     "category": "Party",
     "subtitle": "Yo Yo Honey Singh, Diljit Dosanjh, AP Dhillon, Badshah & Karan Aujla",
-    "totalDurationLabel": "Total 51m · 12 tracks (from 24 vault)",
+    "totalDurationLabel": "51m  12 tracks (from 24 vault)",
+    "coverImage": "https://i.ytimg.com/vi/FRWYs1sKfms/maxresdefault.jpg",
+    "coverAspect": "16:9",
     "tracks": [
       {
         "title": "Subha Hone Na De",
@@ -628,11 +640,14 @@ export const STARTER_TAPES: StarterTape[] = [
   },
   {
     "id": "raat-bhar-padhai",
+    "catalogNumber": "NO. 04",
     "title": "Raat Bhar Padhai",
     "mood": "Study",
     "category": "Study",
     "subtitle": "Anuv Jain, The Local Train, Prateek Kuhad, Ritviz & Amit Trivedi",
-    "totalDurationLabel": "Total 51m · 12 tracks (from 24 vault)",
+    "totalDurationLabel": "51m  12 tracks (from 24 vault)",
+    "coverImage": "https://i.ytimg.com/vi/U77d9912lrw/maxresdefault.jpg",
+    "coverAspect": "16:9",
     "tracks": [
       {
         "title": "Udd Gaye",
@@ -830,11 +845,14 @@ export const STARTER_TAPES: StarterTape[] = [
   },
   {
     "id": "2000s-bollywood-gold",
+    "catalogNumber": "NO. 05",
     "title": "2000s Bollywood Gold",
     "mood": "Romantic",
     "category": "Romantic",
     "subtitle": "KK, Atif Aslam, Mohit Chauhan, Sonu Nigam, Shaan & Pritam",
-    "totalDurationLabel": "Total 56m · 12 tracks (from 24 vault)",
+    "totalDurationLabel": "56m  12 tracks (from 24 vault)",
+    "coverImage": "https://i.ytimg.com/vi/-kI769Xigik/maxresdefault.jpg",
+    "coverAspect": "16:9",
     "tracks": [
       {
         "title": "Zara Sa",
@@ -1032,11 +1050,14 @@ export const STARTER_TAPES: StarterTape[] = [
   },
   {
     "id": "midnight-english-hits",
+    "catalogNumber": "NO. 06",
     "title": "Midnight English Hits",
     "mood": "English",
     "category": "English",
     "subtitle": "The Weeknd, Coldplay, Cigarettes After Sex, Tame Impala & Arctic Monkeys",
-    "totalDurationLabel": "Total 53m · 12 tracks (from 24 vault)",
+    "totalDurationLabel": "53m  12 tracks (from 24 vault)",
+    "coverImage": "https://i.ytimg.com/vi/XXYlFuWEuKI/maxresdefault.jpg",
+    "coverAspect": "16:9",
     "tracks": [
       {
         "title": "Starboy",

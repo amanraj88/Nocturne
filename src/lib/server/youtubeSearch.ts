@@ -234,6 +234,35 @@ async function searchWithYouTubeInnerTube(query: string): Promise<YouTubeSearchR
   }
 }
 
+const thumbCache = new Map<string, { url: string; expiresAt: number }>();
+const THUMB_PROBE_TIMEOUT_MS = 1200;
+
+async function resolveBestYouTubeThumbnail(videoId: string): Promise<string> {
+  const hq = `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`;
+  const cached = thumbCache.get(videoId);
+  if (cached && Date.now() <= cached.expiresAt) {
+    return cached.url;
+  }
+  const maxres = `https://i.ytimg.com/vi/${videoId}/maxresdefault.jpg`;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), THUMB_PROBE_TIMEOUT_MS);
+  try {
+    const res = await fetch(maxres, { method: 'HEAD', signal: controller.signal });
+    const size = Number(res.headers.get('content-length') || 0);
+    const chosen = res.ok && size > 10000 ? maxres : hq;
+    if (thumbCache.size >= 500) {
+      const oldest = thumbCache.keys().next().value;
+      if (oldest !== undefined) thumbCache.delete(oldest);
+    }
+    thumbCache.set(videoId, { url: chosen, expiresAt: Date.now() + CACHE_TTL_MS });
+    return chosen;
+  } catch {
+    return hq;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 export async function searchYouTubeTracks(rawQuery: string): Promise<{
   results: YouTubeSearchResult[];
   cached: boolean;
@@ -271,6 +300,10 @@ export async function searchYouTubeTracks(rawQuery: string): Promise<{
   }
 
   if (results.length > 0) {
+    const resolvedThumbs = await Promise.all(
+      results.map((r) => resolveBestYouTubeThumbnail(r.videoId))
+    );
+    results = results.map((r, i) => ({ ...r, thumbnailUrl: resolvedThumbs[i] }));
     setCachedResults(cacheKey, results);
   }
 

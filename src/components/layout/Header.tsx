@@ -158,13 +158,13 @@ export const Header: React.FC = () => {
   const isRoomsActive = router.pathname === '/rooms';
 
   return (
-    <header className="sticky top-0 z-50 w-full bg-[#F6F5F1]/85 dark:bg-[#09090D]/90 backdrop-blur-md border-b border-black/[0.08] dark:border-white/[0.08] transition-colors duration-200">
+    <header className="sticky top-0 z-50 w-full bg-[#F5F2EB]/[0.92] dark:bg-[#0B0A09]/[0.92] backdrop-blur-md border-b border-black/[0.11] dark:border-white/[0.10] transition-colors duration-200">
       <div className="max-w-[1440px] mx-auto px-2.5 sm:px-6 h-[52px] md:h-[58px] flex items-center justify-between gap-1.5 sm:gap-4">
         {/* Left Zone: Brand Wordmark + Segmented Control [ Home | Rooms ] */}
         <div className="flex items-center gap-1.5 sm:gap-3 md:gap-5 min-w-0 shrink-0">
           <Link
             href="/"
-            className="font-syne font-extrabold text-[14px] sm:text-lg md:text-[19px] tracking-[-0.02em] text-[var(--text-primary)] hover:opacity-90 transition-opacity shrink-0"
+            className="font-syne font-extrabold text-[14px] sm:text-lg md:text-[19px] tracking-[-0.03em] text-[var(--text-primary)] hover:opacity-90 transition-opacity shrink-0"
           >
             NOCTURNE
           </Link>
@@ -172,12 +172,12 @@ export const Header: React.FC = () => {
           {/* Clean Pill Navigation [ Home | Rooms ] (hidden on mobile; handled by MobileBottomNav) */}
           <nav
             aria-label="Main Navigation"
-            className="relative hidden md:inline-grid grid-cols-2 items-center p-1 rounded-xl bg-[#E8E6E0] dark:bg-[#0B0B0F] border border-black/[0.08] dark:border-white/[0.1] shrink-0"
+            className="relative hidden md:inline-grid grid-cols-2 items-center p-1 rounded-full bg-[#EAE5DC] dark:bg-[#1D1B18] border border-black/[0.11] dark:border-white/[0.10] shrink-0"
           >
             {(isHomeActive || isRoomsActive) && (
               <span
                 aria-hidden="true"
-                className={`nocturne-segment-pill pointer-events-none absolute top-1 bottom-1 left-1 z-0 w-[calc(50%-4px)] rounded-lg transform-gpu ${
+                className={`nocturne-segment-pill pointer-events-none absolute top-1 bottom-1 left-1 z-0 w-[calc(50%-4px)] rounded-full transform-gpu ${
                   isRoomsActive ? 'translate-x-full' : 'translate-x-0'
                 }`}
               />
@@ -185,10 +185,10 @@ export const Header: React.FC = () => {
             <Link
               href="/"
               aria-current={isHomeActive ? 'page' : undefined}
-              className={`relative z-10 w-[76px] inline-flex items-center justify-center py-1 text-center text-[13px] font-medium font-inter rounded-lg transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F43F5E]/60 ${
+              className={`relative z-10 w-[76px] inline-flex items-center justify-center py-1 text-center text-[13px] font-medium font-inter rounded-full transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#181512] dark:focus-visible:ring-[#F5F2EB] focus-visible:ring-offset-2 focus-visible:ring-offset-[#EAE5DC] dark:focus-visible:ring-offset-[#1D1B18] ${
                 isHomeActive
                   ? 'nocturne-segment-tab-active'
-                  : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                  : 'text-[#5C564E] dark:text-[#ABA49A] hover:text-[#181512] dark:hover:text-[#F5F2EB]'
               }`}
             >
               Home
@@ -196,10 +196,10 @@ export const Header: React.FC = () => {
             <Link
               href="/rooms"
               aria-current={isRoomsActive ? 'page' : undefined}
-              className={`relative z-10 w-[76px] inline-flex items-center justify-center py-1 text-center text-[13px] font-medium font-inter rounded-lg transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F43F5E]/60 ${
+              className={`relative z-10 w-[76px] inline-flex items-center justify-center py-1 text-center text-[13px] font-medium font-inter rounded-full transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#181512] dark:focus-visible:ring-[#F5F2EB] focus-visible:ring-offset-2 focus-visible:ring-offset-[#EAE5DC] dark:focus-visible:ring-offset-[#1D1B18] ${
                 isRoomsActive
                   ? 'nocturne-segment-tab-active'
-                  : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                  : 'text-[#5C564E] dark:text-[#ABA49A] hover:text-[#181512] dark:hover:text-[#F5F2EB]'
               }`}
             >
               Rooms
@@ -218,7 +218,7 @@ export const Header: React.FC = () => {
               aria-expanded={isPassOpen}
               aria-haspopup="dialog"
               aria-label="Edit display name"
-              className="btn-nocturne-glass btn-nocturne-chrome inline-flex min-h-[38px] h-[38px] md:min-h-0 md:h-[34px] px-2.5 sm:px-3 rounded-xl text-[11px] sm:text-xs font-medium items-center gap-1.5 max-w-full min-w-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#141416]/30 dark:focus-visible:ring-[#F43F5E]/60"
+              className="btn-nocturne-glass btn-nocturne-chrome inline-flex min-h-[38px] h-[38px] md:min-h-0 md:h-9 px-2.5 sm:px-3 rounded-[10px] text-[12px] font-medium items-center gap-1.5 max-w-full min-w-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#181512] dark:focus-visible:ring-[#F5F2EB] focus-visible:ring-offset-2 focus-visible:ring-offset-[#F5F2EB] dark:focus-visible:ring-offset-[#0B0A09]"
               title="Open Listener Pass"
             >
               <span className="max-w-[96px] sm:max-w-[150px] truncate inline-flex items-center">
@@ -429,22 +429,22 @@ export const Header: React.FC = () => {
               const y = isKeyboard ? rect.top + rect.height / 2 : e.clientY;
               toggleTheme({ x, y });
             }}
-            className="btn-nocturne-glass btn-nocturne-chrome min-h-[38px] min-w-[38px] w-[38px] h-[38px] md:min-h-0 md:min-w-0 md:w-[34px] md:h-[34px] rounded-xl flex items-center justify-center shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#141416]/30 dark:focus-visible:ring-[#F43F5E]/60"
+            className="btn-nocturne-glass btn-nocturne-chrome min-h-[38px] min-w-[38px] w-[38px] h-[38px] md:min-h-0 md:min-w-0 md:w-9 md:h-9 rounded-[10px] flex items-center justify-center shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#181512] dark:focus-visible:ring-[#F5F2EB] focus-visible:ring-offset-2 focus-visible:ring-offset-[#F5F2EB] dark:focus-visible:ring-offset-[#0B0A09]"
             aria-label="Switch theme"
             title={isMounted ? `Switch theme (${theme === 'dark' ? 'Dark' : 'Light'})` : 'Switch theme'}
           >
             <span className="nocturne-icon-swap inline-flex items-center justify-center">
-              <Moon className="w-3.5 h-3.5 md:w-4 md:h-4 text-[#7C3AED] inline-block dark:hidden transition-transform hover:-rotate-12" aria-hidden="true" />
-              <Sun className="w-3.5 h-3.5 md:w-4 md:h-4 text-[#FBBF24] hidden dark:inline-block transition-transform hover:rotate-45" aria-hidden="true" />
+              <Moon className="w-3.5 h-3.5 md:w-4 md:h-4 text-[#181512] inline-block dark:hidden transition-transform hover:-rotate-12" aria-hidden="true" />
+              <Sun className="w-3.5 h-3.5 md:w-4 md:h-4 text-[#F5F2EB] hidden dark:inline-block transition-transform hover:rotate-45" aria-hidden="true" />
             </span>
           </button>
 
-          {/* Subtle Secondary Start a Room Button (avoid duplicate above-the-fold CTA on '/', hidden on mobile) */}
-          {(!isHomeActive || isScrolled) && (
+          {/* Subtle Secondary Start a Room Button (avoid duplicate above-the-fold CTA on '/' and '/rooms', hidden on mobile) */}
+          {((!isHomeActive && !isRoomsActive) || isScrolled) && (
             <button
               type="button"
               onClick={() => setIsCreateRoomOpen(true)}
-              className="hidden md:inline-flex h-[34px] px-3.5 btn-nocturne-primary font-inter font-medium text-[13px] rounded-xl items-center justify-center transition-all shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F43F5E]/60"
+              className="hidden md:inline-flex h-9 px-3.5 btn-nocturne-primary font-inter font-medium text-[13px] rounded-[10px] items-center justify-center shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#181512] dark:focus-visible:ring-[#F5F2EB] focus-visible:ring-offset-2 focus-visible:ring-offset-[#F5F2EB] dark:focus-visible:ring-offset-[#0B0A09]"
             >
               <span>Start a Room</span>
             </button>

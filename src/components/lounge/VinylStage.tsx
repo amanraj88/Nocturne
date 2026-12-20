@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useLounge } from '@/context/LoungeContext';
 import { ArtworkRenderer } from '@/components/artwork';
 import { ExpressiveEmoji, EXPRESSIVE_REACTIONS } from '@/components/ui/ExpressiveEmoji';
+import { TrackArtwork } from '@/components/shared/TrackArtwork';
 import { formatTime } from '@/lib/utils';
 import {
   InFlightSeek,
@@ -1728,12 +1729,16 @@ export const VinylStage: React.FC<VinylStageProps> = ({
             </div>
 
             {/* Square Album Artwork Sleeve */}
-            <div className="w-[136px] h-[136px] sm:w-56 sm:h-56 lg:w-72 lg:h-72 rounded-xl border border-black/15 dark:border-white/15 shadow-[0_14px_38px_rgba(0,0,0,0.65)] relative z-10 overflow-hidden bg-[#121218] shrink-0">
+            <div className="w-[136px] h-[136px] sm:w-56 sm:h-56 lg:w-72 lg:h-72 rounded-[6px] ring-1 ring-inset ring-black/[0.10] dark:ring-white/[0.10] shadow-[0_14px_38px_rgba(0,0,0,0.45)] dark:shadow-[0_14px_38px_rgba(0,0,0,0.65)] relative z-10 overflow-hidden bg-[#EAE5DC] dark:bg-[#1D1B18] shrink-0">
               {currentTrack && trackArtworkUrl ? (
-                <img
+                <TrackArtwork
                   src={trackArtworkUrl}
+                  videoId={currentTrack.youtubeId}
                   alt={displayTitle}
-                  className="w-full h-full object-cover scale-[1.35]"
+                  size={288}
+                  priority
+                  isActive={isPlaying}
+                  className="w-full h-full !rounded-none !ring-0 !shadow-none"
                 />
               ) : (
                 <div className="w-full h-full flex items-center justify-center vinyl-grooves relative overflow-hidden select-none">

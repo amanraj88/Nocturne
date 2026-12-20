@@ -9,7 +9,9 @@ interface RoomDirectoryCardProps {
   isLive?: boolean;
   listenerCount?: number;
   categoryLabel: string;
+  catalogNumber?: string;
   coverUrl: string | null;
+  coverAspect?: '16:9' | '4:3';
   footerMeta: React.ReactNode;
   ctaLabel: string;
   activeSessionRole?: 'host' | 'listener' | null;
@@ -28,7 +30,9 @@ export const RoomDirectoryCard: React.FC<RoomDirectoryCardProps> = ({
   isLive = false,
   listenerCount = 0,
   categoryLabel,
+  catalogNumber,
   coverUrl,
+  coverAspect,
   footerMeta,
   ctaLabel,
   activeSessionRole = null,
@@ -47,15 +51,6 @@ export const RoomDirectoryCard: React.FC<RoomDirectoryCardProps> = ({
 
   return (
     <article
-      role="button"
-      tabIndex={0}
-      onClick={handleCardSelect}
-      onKeyDown={(e) => {
-        if (e.key === 'Enter' || e.key === ' ') {
-          e.preventDefault();
-          handleCardSelect();
-        }
-      }}
       onPointerMove={(e) => {
         if (e.pointerType !== 'mouse') return;
         const rect = e.currentTarget.getBoundingClientRect();
@@ -63,52 +58,59 @@ export const RoomDirectoryCard: React.FC<RoomDirectoryCardProps> = ({
         e.currentTarget.style.setProperty('--mouse-y', `${Math.round(e.clientY - rect.top)}px`);
       }}
       style={{ '--stagger-i': staggerIndex } as React.CSSProperties}
-      className="nocturne-spotlight-card nocturne-stagger-item group cursor-pointer w-full max-w-full min-w-0 overflow-hidden box-border rounded-xl bg-[var(--bg-panel)] border border-black/[0.08] hover:border-black/[0.16] dark:border-white/10 dark:hover:border-white/20 shadow-[0_1px_2px_rgba(0,0,0,0.04),0_6px_16px_-8px_rgba(0,0,0,0.06)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_8px_24px_rgba(0,0,0,0.35)] hover:shadow-md hover:-translate-y-0.5 active:scale-[0.99] p-5 flex flex-col justify-between transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#141416]/30 dark:focus-visible:ring-[#F43F5E]/60"
+      className="nocturne-spotlight-card nocturne-stagger-item group relative w-full max-w-full min-w-0 overflow-hidden box-border rounded-[14px] bg-[#FCFBF8] dark:bg-[#141311] border border-black/[0.11] hover:border-black/[0.22] dark:border-white/[0.10] dark:hover:border-white/[0.20] shadow-[0_1px_2px_rgba(24,21,18,0.05)] dark:shadow-none p-5 flex flex-col justify-between transition-colors duration-200 focus-within:ring-2 focus-within:ring-[#181512] dark:focus-within:ring-[#F5F2EB] focus-within:ring-offset-2 focus-within:ring-offset-[#F5F2EB] dark:focus-within:ring-offset-[#0B0A09]"
     >
       <div>
         {/* Status & Category Header */}
         <div className="flex items-center justify-between min-w-0 gap-2">
           {isCurrentActive ? (
-            <span className="text-[11px] font-medium text-[#10B981] flex items-center gap-1.5 font-mono shrink-0">
+            <span className="text-[12px] font-medium text-emerald-700 dark:text-emerald-400 flex items-center gap-1.5 font-mono shrink-0">
               <span className="inline-flex items-end gap-[2px] h-3" aria-hidden="true">
-                <span className="w-[2px] h-2 bg-[#10B981] rounded-full animate-pulse" />
-                <span className="w-[2px] h-3 bg-[#10B981] rounded-full animate-pulse [animation-delay:150ms]" />
-                <span className="w-[2px] h-1.5 bg-[#10B981] rounded-full animate-pulse [animation-delay:300ms]" />
+                <span className="w-[2px] h-2 bg-emerald-700 dark:bg-emerald-400 rounded-full animate-pulse" />
+                <span className="w-[2px] h-3 bg-emerald-700 dark:bg-emerald-400 rounded-full animate-pulse [animation-delay:150ms]" />
+                <span className="w-[2px] h-1.5 bg-emerald-700 dark:bg-emerald-400 rounded-full animate-pulse [animation-delay:300ms]" />
               </span>
-              {activeSessionRole === 'host' ? 'HOSTING LIVE' : 'IN ROOM'}
+              {activeSessionRole === 'host' ? 'Hosting' : 'In room'}
             </span>
           ) : isLive && listenerCount > 0 ? (
-            <span className="text-[11px] font-medium text-[#10B981] flex items-center gap-1.5 font-mono tabular-nums shrink-0">
-              <span className="w-1.5 h-1.5 rounded-full bg-[#10B981] animate-pulse" />
+            <span className="text-[12px] font-medium text-[#B53024] dark:text-[#E55343] flex items-center gap-1.5 font-mono tabular-nums shrink-0">
+              <span className="w-1.5 h-1.5 rounded-full bg-[#B53024] dark:bg-[#E55343] animate-pulse" aria-hidden="true" />
               {listenerCount} listening
             </span>
           ) : isLive ? (
-            <span className="text-[11px] font-medium text-rose-500 dark:text-rose-400 flex items-center gap-1.5 font-mono shrink-0">
-              Live room
+            <span className="text-[12px] font-medium text-[#B53024] dark:text-[#E55343] flex items-center gap-1.5 font-mono shrink-0">
+              <span className="w-1.5 h-1.5 rounded-full bg-[#B53024] dark:bg-[#E55343]" aria-hidden="true" />
+              Live
             </span>
           ) : (
-            <span className="text-[11px] font-medium tracking-wide text-zinc-500 dark:text-[#9B96A9] font-mono shrink-0">
-              Starter mix
+            <span className="text-[12px] font-medium tracking-wide text-[#625C54] dark:text-[#968F86] font-mono tabular-nums shrink-0">
+              {catalogNumber || 'Mix'}
             </span>
           )}
-          <span className="px-2.5 py-0.5 rounded-full text-xs font-medium bg-black/[0.05] dark:bg-white/[0.06] text-zinc-600 dark:text-[#9B96A9] shrink-0">
+          <span className="px-2.5 py-0.5 rounded-full text-xs font-medium bg-[#EAE5DC] dark:bg-[#1D1B18] text-[#181512] dark:text-[#F5F2EB] border border-black/[0.08] dark:border-white/[0.10] shrink-0">
             {categoryLabel}
           </span>
         </div>
 
         {/* 96x96 Tactile Vinyl Slipcover + Peeking Grooved Disc */}
         <div className="mt-4 flex items-center gap-3 min-w-0 w-full pr-1">
-          <VinylSlipcover coverUrl={coverUrl} title={title} mood={categoryLabel} sizeClass="w-24 h-24" />
+          <VinylSlipcover
+            coverUrl={coverUrl}
+            title={title}
+            mood={categoryLabel}
+            sizeClass="w-24 h-24"
+            knownAspect={coverAspect}
+          />
 
           <div className="flex-1 min-w-0 overflow-hidden">
-            <h3 className="font-syne font-bold text-base text-[var(--text-primary)] truncate">
+            <h3 className="font-syne font-bold text-base text-[#181512] dark:text-[#F5F2EB] tracking-[-0.02em] truncate">
               {title}
             </h3>
-            <p className="text-xs text-zinc-600 dark:text-zinc-300 mt-1 line-clamp-2 leading-relaxed">
+            <p className="text-xs text-[#5C564E] dark:text-[#ABA49A] mt-1 line-clamp-2 leading-relaxed">
               {subtitle}
             </p>
             {eyebrowText ? (
-              <p className="text-xs text-zinc-600 dark:text-zinc-300/85 mt-1.5 line-clamp-1 font-mono">
+              <p className="text-xs text-[#625C54] dark:text-[#968F86] mt-1.5 line-clamp-1 font-mono tabular-nums">
                 {eyebrowText}
               </p>
             ) : null}
@@ -116,28 +118,25 @@ export const RoomDirectoryCard: React.FC<RoomDirectoryCardProps> = ({
         </div>
       </div>
 
-      {/* Aligned Footer: Track/Listener Metadata + Actions + Action CTA */}
+      {/* Aligned Footer: Track/Listener Metadata + Actions + Single Semantic CTA */}
       <div className="mt-5 flex items-center justify-between gap-2 min-w-0">
-        <div className="text-xs text-[#52525B] dark:text-zinc-300 flex items-center gap-1.5 min-w-0 truncate font-mono tabular-nums">
+        <div className="text-xs text-[#625C54] dark:text-[#968F86] flex items-center gap-1.5 min-w-0 truncate font-mono tabular-nums">
           {isLive && <Users className="w-3.5 h-3.5 shrink-0" />}
           <span className="truncate">{footerMeta}</span>
         </div>
         <div className="flex items-center gap-1.5 shrink-0">
-          {secondaryActions}
+          {secondaryActions ? <div className="relative z-10 flex items-center gap-1.5">{secondaryActions}</div> : null}
           <button
             type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              onSelect();
-            }}
+            onClick={handleCardSelect}
             disabled={disabled}
-            className={`${ctaClassName} rounded-xl px-4 py-1.5 text-xs font-medium inline-flex items-center justify-center gap-1.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.28)] active:scale-[0.96] transition-all duration-150 disabled:opacity-50 shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F43F5E]/60 ${
-              isCurrentActive ? 'border-emerald-500/40 text-emerald-600 dark:text-emerald-300' : ''
+            className={`${ctaClassName} static after:content-[''] after:absolute after:inset-0 after:z-0 rounded-[10px] h-9 px-3.5 text-[13px] font-medium inline-flex items-center justify-center gap-1.5 active:scale-[0.98] transition-all duration-150 disabled:opacity-45 disabled:cursor-not-allowed shrink-0 focus-visible:outline-none ${
+              isCurrentActive ? 'border-emerald-700/40 dark:border-emerald-400/40 text-emerald-700 dark:text-emerald-400' : ''
             }`}
           >
             {isLoading ? (
               <>
-                <Loader2 className="w-3 h-3 animate-spin text-current" />
+                <Loader2 className="w-3.5 h-3.5 animate-spin text-current" />
                 <span>Launching...</span>
               </>
             ) : isCurrentActive ? (

@@ -155,18 +155,23 @@ Functional, tactile, zero decorative bloat. All non-essential transitions must h
 
 ---
 
-## 6. Archival Mix Cover Registry (Baseline From `src/data/starterTapes.ts`)
+## 6. Curated Mix Sleeve Registry (`src/data/starterTapes.ts` + `<TrackArtwork />`)
 
-All 6 hardcoded mixes currently fall back to YouTube `hqdefault.jpg` thumbnails (which carry baked-in text/view-count banners). Step 3 will replace their cover art with bespoke, text-free `1:1` archival sleeves.
+All 6 curated mixes use verified, real YouTube `1280×720` (`maxresdefault.jpg`) song thumbnails rendered through the shared **`<TrackArtwork />`** component (`src/components/shared/TrackArtwork.tsx`). No custom/AI cover images are placed in `public/covers/`.
 
-| Catalog | Slug (`id`) | Title | Mood | Subtitle / Artists | Current Cover Source (Track 1) |
+- `16:9` thumbnails (`maxresdefault.jpg` / `mqdefault.jpg`) render at `scale-100` (zero over-zooming).
+- `4:3` fallbacks (`sddefault.jpg` / `hqdefault.jpg`) render at `scale-[1.34]` inside `overflow-hidden` to trim letterbox bars.
+- `onLoad` checks `img.naturalWidth <= 120` to catch YouTube grey placeholders and falls back cleanly to `hqdefault.jpg` → warm analog empty sleeve (`#EAE5DC` light / `#1D1B18` dark).
+- Sleeve geometry: `rounded-[6px]`, `ring-1 ring-inset ring-black/[0.10] dark:ring-white/[0.10]`, Light Mode contact shadow `0 1px 3px rgba(24,21,18,0.12)`, subtle rest harmonization (`saturate-[0.88] contrast-[1.03] dark:saturate-[0.85] dark:contrast-[1.05]`), transitioning smoothly on hover or active playback.
+
+| Catalog | Slug (`id`) | Title | Mood | Chosen Real Song | Verified Cover URL (`16:9`, `scale-100`) |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| `NO. 01` | `ishq-and-late-nights` | Ishq & Late Nights | Romantic | Arijit Singh, Mohit Chauhan, Atif Aslam, Pritam & Shreya Ghoshal | `https://i.ytimg.com/vi/0wDvr7vipbI/hqdefault.jpg` |
-| `NO. 02` | `toote-dil-and-rain` | Toote Dil & Rain | Sad | Arijit Singh, Mohit Chauhan, B Praak, KK & The Local Train | `https://i.ytimg.com/vi/sK7riqg2mr4/hqdefault.jpg` |
-| `NO. 03` | `desi-house-party` | Desi House Party | Party | Yo Yo Honey Singh, Diljit Dosanjh, AP Dhillon, Badshah & Karan Aujla | `https://i.ytimg.com/vi/Y7G-tYRzwYY/hqdefault.jpg` |
-| `NO. 04` | `raat-bhar-padhai` | Raat Bhar Padhai | Study | Anuv Jain, The Local Train, Prateek Kuhad, Ritviz & Amit Trivedi | `https://i.ytimg.com/vi/0gosur3db5I/hqdefault.jpg` |
-| `NO. 05` | `2000s-bollywood-gold` | 2000s Bollywood Gold | Romantic | KK, Atif Aslam, Mohit Chauhan, Sonu Nigam, Shaan & Pritam | `https://i.ytimg.com/vi/NvkTqQCift4/hqdefault.jpg` |
-| `NO. 06` | `midnight-english-hits` | Midnight English Hits | English | The Weeknd, Coldplay, Cigarettes After Sex, Tame Impala & Arctic Monkeys | `https://i.ytimg.com/vi/34Na4j8AVgA/hqdefault.jpg` |
+| `NO. 01` | `ishq-and-late-nights` | Ishq & Late Nights | Romantic | Aayat | `https://i.ytimg.com/vi/vKDsAB1ccn0/maxresdefault.jpg` |
+| `NO. 02` | `toote-dil-and-rain` | Toote Dil & Rain | Sad | Mann Bharryaa 2.0 | `https://i.ytimg.com/vi/1poXN3jF3Bw/maxresdefault.jpg` |
+| `NO. 03` | `desi-house-party` | Desi House Party | Party | Love Dose | `https://i.ytimg.com/vi/FRWYs1sKfms/maxresdefault.jpg` |
+| `NO. 04` | `raat-bhar-padhai` | Raat Bhar Padhai | Study | Aaftaab | `https://i.ytimg.com/vi/U77d9912lrw/maxresdefault.jpg` |
+| `NO. 05` | `2000s-bollywood-gold` | 2000s Bollywood Gold | Romantic | Bakhuda Tumhi Ho | `https://i.ytimg.com/vi/-kI769Xigik/maxresdefault.jpg` |
+| `NO. 06` | `midnight-english-hits` | Midnight English Hits | English | Save Your Tears | `https://i.ytimg.com/vi/XXYlFuWEuKI/maxresdefault.jpg` |
 
 ---
 

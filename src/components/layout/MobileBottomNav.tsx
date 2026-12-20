@@ -32,11 +32,11 @@ export const MobileBottomNav: React.FC = () => {
               : 'text-zinc-500 dark:text-zinc-400 hover:text-[var(--text-primary)]'
           }`}
         >
-          <Home className={`w-5 h-5 ${isHomeActive ? 'text-[#F43F5E]' : ''}`} />
+          <Home className={`w-5 h-5 ${isHomeActive ? 'text-[#181512] dark:text-[#F5F2EB]' : ''}`} />
           <span>Home</span>
           <span
             className={`w-1 h-1 rounded-full transition-opacity ${
-              isHomeActive ? 'bg-[#F43F5E] opacity-100' : 'opacity-0'
+              isHomeActive ? 'bg-[#B53024] dark:bg-[#E55343] opacity-100' : 'opacity-0'
             }`}
             aria-hidden="true"
           />
@@ -51,11 +51,11 @@ export const MobileBottomNav: React.FC = () => {
               : 'text-zinc-500 dark:text-zinc-400 hover:text-[var(--text-primary)]'
           }`}
         >
-          <Compass className={`w-5 h-5 ${isRoomsActive ? 'text-[#F43F5E]' : ''}`} />
+          <Compass className={`w-5 h-5 ${isRoomsActive ? 'text-[#181512] dark:text-[#F5F2EB]' : ''}`} />
           <span>Rooms</span>
           <span
             className={`w-1 h-1 rounded-full transition-opacity ${
-              isRoomsActive ? 'bg-[#F43F5E] opacity-100' : 'opacity-0'
+              isRoomsActive ? 'bg-[#B53024] dark:bg-[#E55343] opacity-100' : 'opacity-0'
             }`}
             aria-hidden="true"
           />
@@ -70,11 +70,11 @@ export const MobileBottomNav: React.FC = () => {
               : 'text-zinc-500 dark:text-zinc-400 hover:text-[var(--text-primary)]'
           }`}
         >
-          <Bookmark className={`w-5 h-5 ${isMyRoomsActive ? 'text-[#F43F5E]' : ''}`} />
+          <Bookmark className={`w-5 h-5 ${isMyRoomsActive ? 'text-[#181512] dark:text-[#F5F2EB]' : ''}`} />
           <span>My Rooms</span>
           <span
             className={`w-1 h-1 rounded-full transition-opacity ${
-              isMyRoomsActive ? 'bg-[#F43F5E] opacity-100' : 'opacity-0'
+              isMyRoomsActive ? 'bg-[#B53024] dark:bg-[#E55343] opacity-100' : 'opacity-0'
             }`}
             aria-hidden="true"
           />

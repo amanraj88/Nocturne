@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { useLounge } from '@/context/LoungeContext';
 import { Play, Pause, SkipForward, X, ArrowUpRight, Disc } from 'lucide-react';
+import { TrackArtwork } from '@/components/shared/TrackArtwork';
 
 export const MiniPlayerBar: React.FC = () => {
   const router = useRouter();
@@ -215,13 +216,14 @@ export const MiniPlayerBar: React.FC = () => {
         className="fixed bottom-[76px] md:bottom-4 inset-x-3 sm:left-auto sm:right-5 sm:w-96 z-40 rounded-xl bg-white/95 dark:bg-[#13131A]/95 backdrop-blur-md transform-gpu will-change-transform border border-black/10 dark:border-white/15 shadow-2xl p-2.5 flex items-center gap-2.5 animate-in fade-in slide-in-from-bottom-2 duration-200"
       >
         {/* Artwork Thumbnail */}
-        <div className="w-10 h-10 rounded-lg overflow-hidden bg-[#181324] border border-white/10 shrink-0 flex items-center justify-center">
-          {thumbUrl ? (
-            <img src={thumbUrl} alt={currentTrack.title} className="w-full h-full object-cover" />
-          ) : (
-            <Disc className="w-4 h-4 text-[#FB7185]" />
-          )}
-        </div>
+        <TrackArtwork
+          src={thumbUrl || null}
+          videoId={currentTrack.youtubeId}
+          alt={currentTrack.title}
+          size={40}
+          isActive={isPlaying}
+          className="w-10 h-10 shrink-0"
+        />
 
         {/* Track Title + Live Room Pill */}
         <div className="min-w-0 flex-1">

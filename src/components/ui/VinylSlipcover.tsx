@@ -1,6 +1,6 @@
 import React from 'react';
 import { Loader2 } from 'lucide-react';
-import { NocturneCoverFallback } from '@/components/rooms/NocturneCoverFallback';
+import { TrackArtwork } from '@/components/shared/TrackArtwork';
 
 const MOOD_DISC_ACCENTS: Record<string, string> = {
   Romantic: 'bg-rose-500',
@@ -11,11 +11,11 @@ const MOOD_DISC_ACCENTS: Record<string, string> = {
 };
 
 function resolveMoodAccentClass(mood?: string): string {
-  if (!mood) return 'bg-[#F43F5E]';
+  if (!mood) return 'bg-[#E55343]';
   const entry = Object.entries(MOOD_DISC_ACCENTS).find(([key]) =>
     mood.toLowerCase().includes(key.toLowerCase())
   );
-  return entry ? entry[1] : 'bg-[#8B5CF6]';
+  return entry ? entry[1] : 'bg-[#625C54]';
 }
 
 interface VinylSlipcoverProps {
@@ -24,6 +24,8 @@ interface VinylSlipcoverProps {
   mood?: string;
   sizeClass?: string;
   isLoading?: boolean;
+  knownAspect?: '16:9' | '4:3';
+  priority?: boolean;
 }
 
 export const VinylSlipcover: React.FC<VinylSlipcoverProps> = ({
@@ -32,8 +34,11 @@ export const VinylSlipcover: React.FC<VinylSlipcoverProps> = ({
   mood,
   sizeClass = 'w-24 h-24',
   isLoading = false,
+  knownAspect,
+  priority = false,
 }) => {
   const centerLabelColor = resolveMoodAccentClass(mood);
+  const pxSize = sizeClass.includes('w-20') ? 80 : 96;
 
   return (
     <div className={`relative isolate ${sizeClass} shrink-0 mr-5 sm:mr-6`}>
@@ -49,36 +54,21 @@ export const VinylSlipcover: React.FC<VinylSlipcoverProps> = ({
         </div>
       </div>
 
-      {/* Album Sleeve with Spine Crease + Diagonal Sheen */}
-      <div
-        className={`relative z-10 ${sizeClass} rounded-xl overflow-hidden bg-[#181624] ring-1 ring-inset ring-black/10 dark:border dark:border-white/15 shadow-sm before:content-[''] before:pointer-events-none before:absolute before:inset-y-0 before:left-1.5 before:w-px before:bg-black/15 dark:before:bg-white/25 before:z-10 after:content-[''] after:pointer-events-none after:absolute after:inset-0 after:bg-gradient-to-br after:from-white/20 after:via-transparent after:to-transparent after:z-10`}
+      {/* Sharp LP Album Sleeve via Shared TrackArtwork */}
+      <TrackArtwork
+        src={coverUrl}
+        alt={title}
+        size={pxSize}
+        priority={priority}
+        knownAspect={knownAspect}
+        className={`relative z-10 ${sizeClass}`}
       >
-        {coverUrl ? (
-          <img
-            src={coverUrl}
-            alt={title}
-            onError={(e) => {
-              e.currentTarget.style.display = 'none';
-              if (e.currentTarget.nextElementSibling) {
-                (e.currentTarget.nextElementSibling as HTMLElement).style.display = 'flex';
-              }
-            }}
-            className="w-full h-full object-cover scale-[1.25] transition-transform duration-300 ease-out group-hover:scale-[1.3]"
-          />
-        ) : null}
-        <div
-          style={{ display: coverUrl ? 'none' : 'flex' }}
-          className="w-full h-full items-center justify-center"
-        >
-          <NocturneCoverFallback mood={mood} iconClassName="w-8 h-8 text-rose-200/85" />
-        </div>
-        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-black/15" />
         {isLoading && (
           <div className="absolute inset-0 z-20 bg-black/55 flex items-center justify-center">
             <Loader2 className="w-5 h-5 text-white animate-spin" />
           </div>
         )}
-      </div>
+      </TrackArtwork>
     </div>
   );
 };
