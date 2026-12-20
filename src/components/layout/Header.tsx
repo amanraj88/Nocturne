@@ -217,7 +217,7 @@ export const Header: React.FC = () => {
               onClick={() => setIsPassOpen((open) => !open)}
               aria-expanded={isPassOpen}
               aria-haspopup="dialog"
-              aria-label="Edit display name"
+              aria-label={passPillLabel ? `${passPillLabel}, open Listener Pass` : 'Open Listener Pass'}
               className="btn-nocturne-glass btn-nocturne-chrome inline-flex min-h-[40px] h-10 sm:min-h-0 sm:h-9 px-2.5 sm:px-3 rounded-[10px] text-[12px] font-medium items-center gap-1.5 max-w-full min-w-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#181512] dark:focus-visible:ring-[#F5F2EB] focus-visible:ring-offset-2 focus-visible:ring-offset-[#F5F2EB] dark:focus-visible:ring-offset-[#0B0A09]"
               title="Open Listener Pass"
             >
@@ -317,7 +317,7 @@ export const Header: React.FC = () => {
                                 <Pencil className="w-3.5 h-3.5 text-[var(--text-muted)] group-hover:text-[#F43F5E] transition-colors shrink-0" />
                               </button>
                               {nameSavedBadge && (
-                                <span className="nocturne-icon-swap shrink-0 px-2 py-0.5 rounded-full text-[10px] font-mono font-semibold bg-[#10B981]/15 text-[#10B981] border border-[#10B981]/30">
+                                <span className="nocturne-icon-swap shrink-0 px-2 py-0.5 rounded-full text-[10px] font-mono font-semibold bg-emerald-500/15 text-emerald-800 dark:text-emerald-400 border border-emerald-700/25 dark:border-emerald-400/30">
                                   Saved ✓
                                 </span>
                               )}

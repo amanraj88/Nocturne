@@ -179,7 +179,7 @@ export const HeroSection: React.FC = () => {
               <span className="text-xs text-[var(--text-muted)]">Currently participating in:</span>
               <Link
                 href={`/room/${currentRoom.slug}`}
-                className="text-xs font-medium text-[#8B5CF6] hover:underline inline-flex items-center gap-1"
+                className="text-xs font-medium text-[#181512] dark:text-[#F5F2EB] underline underline-offset-2 decoration-black/30 dark:decoration-white/30 hover:opacity-80 inline-flex items-center gap-1"
               >
                 <span>{formatRoomTitle(currentRoom.title, currentRoom.slug, currentRoom.id) || currentRoom.slug}</span>
                 <ArrowRight className="w-3 h-3" />
@@ -225,9 +225,9 @@ export const HeroSection: React.FC = () => {
                     className="w-14 h-14 shrink-0"
                   />
                   <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-1.5 text-[10px] font-mono text-[#10B981]">
+                    <div className="flex items-center gap-1.5 text-[10px] font-mono text-emerald-800 dark:text-emerald-400">
                       {room.listenerCount > 0 && (
-                        <span className="w-1.5 h-1.5 rounded-full bg-[#10B981] animate-pulse shrink-0" />
+                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-700 dark:bg-emerald-400 animate-pulse shrink-0" />
                       )}
                       <span>{room.listenerCount > 0 ? `${room.listenerCount} listening` : 'Live room'}</span>
                     </div>

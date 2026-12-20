@@ -198,7 +198,10 @@ export const SocialDock: React.FC = () => {
       {/* ================================================================== */}
       <div
         ref={chatContainerRef}
-        className={`flex-1 min-h-0 w-full max-w-full overflow-y-auto overflow-x-hidden overscroll-contain px-3 py-2 space-y-3 custom-scrollbar ${
+        tabIndex={0}
+        role="log"
+        aria-label="Room chat messages"
+        className={`flex-1 min-h-0 w-full max-w-full overflow-y-auto overflow-x-hidden overscroll-contain px-3 py-2 space-y-3 custom-scrollbar focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#181512] dark:focus-visible:ring-[#F5F2EB] focus-visible:ring-inset ${
           keyboardBottom > 80 ? 'max-lg:pb-[120px]' : ''
         }`}
       >
@@ -256,7 +259,7 @@ export const SocialDock: React.FC = () => {
               return (
                 <div key={msg.id} className="w-full max-w-full min-w-0 flex justify-center my-1.5 overflow-hidden">
                   <div className="w-full max-w-full min-w-0 px-2.5 py-1 rounded-md bg-[var(--bg-recessed)] border border-[var(--border-subtle)] text-[11px] text-[var(--text-muted)] flex items-center gap-1.5 shadow-xs font-mono overflow-hidden">
-                    <Music className="w-3.5 h-3.5 text-[#8B5CF6] shrink-0" />
+                    <Music className="w-3.5 h-3.5 text-[#625C54] dark:text-[#ABA49A] shrink-0" />
                     <span className="min-w-0 flex-1 break-words whitespace-normal">{cleanText}</span>
                   </div>
                 </div>
@@ -389,7 +392,7 @@ export const SocialDock: React.FC = () => {
               />
               <button
                 type="submit"
-                className="text-xs text-[#8B5CF6] font-semibold hover:underline shrink-0"
+                className="text-xs text-[#181512] dark:text-[#F5F2EB] underline underline-offset-2 decoration-black/30 dark:decoration-white/30 hover:opacity-80 font-semibold shrink-0"
               >
                 Save
               </button>
@@ -415,7 +418,7 @@ export const SocialDock: React.FC = () => {
                   setEditNameInput(clientName);
                   setIsEditingName(true);
                 }}
-                className="text-[#8B5CF6] hover:underline font-medium ml-2 shrink-0"
+                className="text-[#181512] dark:text-[#F5F2EB] underline underline-offset-2 decoration-black/30 dark:decoration-white/30 hover:opacity-80 font-medium ml-2 shrink-0"
               >
                 Change
               </button>

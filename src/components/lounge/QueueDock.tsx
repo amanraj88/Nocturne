@@ -1584,7 +1584,7 @@ export const QueueDock: React.FC<{ embeddedMobileTab?: boolean }> = ({ embeddedM
     if (isFetchingPlaylist) {
       return (
         <div className="mt-2 p-2.5 rounded-xl bg-[#FCFBF8]/95 dark:bg-[#141311]/95 backdrop-blur-xl border border-[var(--border-subtle)] flex items-center gap-2 text-xs text-[var(--text-muted)]">
-          <Loader2 className="w-3.5 h-3.5 animate-spin text-[#8B5CF6] shrink-0" />
+          <Loader2 className="w-3.5 h-3.5 animate-spin text-[#625C54] dark:text-[#ABA49A] shrink-0" />
           <span>Reading {detectedPlaylist?.displayProvider || 'playlist'} tracks…</span>
         </div>
       );

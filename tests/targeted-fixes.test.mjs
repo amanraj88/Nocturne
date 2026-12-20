@@ -254,7 +254,7 @@ test('PERSISTENT PUBLIC/PRIVATE ROOMS: schema migration, visibility toggle, publ
   assert.match(createModal, /<span>Public<\/span>/);
   assert.match(createModal, /<span>Private<\/span>/);
   assert.match(roomPage, /Save Room/);
-  assert.match(roomPage, /Toggle Room Visibility/);
+  assert.match(roomPage, /toggle room visibility/i);
   assert.match(header, /Listener Pass/);
   assert.match(roomsPage, /My Rooms/);
   assert.match(roomsPage, /'Public'/);
@@ -1978,4 +1978,41 @@ test('STEP 8 A11Y, FONTS & SEO: semantic slider/button, ARIA labels, unused font
     assert.match(src, /name="twitter:card"/, `${name} missing twitter:card`);
     assert.doesNotMatch(src, /nocturne\.fm/, `${name} must not contain nocturne.fm`);
   }
+});
+
+test('STEP 9 FINAL POLISH: zero Axe mismatches, emerald-800/400 contrast, focusable chat log, & ytimg preconnect', () => {
+  const header = readFileSync('src/components/layout/Header.tsx', 'utf8');
+  const hero = readFileSync('src/components/home/HeroSection.tsx', 'utf8');
+  const rooms = readFileSync('src/pages/rooms.tsx', 'utf8');
+  const roomPage = readFileSync('src/pages/room/[id].tsx', 'utf8');
+  const vinylStage = readFileSync('src/components/lounge/VinylStage.tsx', 'utf8');
+  const socialDock = readFileSync('src/components/lounge/SocialDock.tsx', 'utf8');
+  const doc = readFileSync('src/pages/_document.tsx', 'utf8');
+
+  // 1. label-content-name-mismatch fixes include visible text verbatim (no conflicting aria-labels)
+  assert.match(header, /open Listener Pass/);
+  assert.doesNotMatch(roomPage, /aria-label="Open Live Room Roster"/);
+  assert.doesNotMatch(vinylStage, /aria-label="Room mood atmosphere"/);
+  assert.match(roomPage, /toggle room visibility/);
+  assert.match(vinylStage, /aria-label="-10s, seek back"/);
+  assert.match(vinylStage, /aria-label="\+10s, seek forward"/);
+
+  // 2. color-contrast: zero raw text-[#10B981] or text-[#8B5CF6] & warm analog Change button
+  for (const [name, src] of [
+    ['Header.tsx', header],
+    ['HeroSection.tsx', hero],
+    ['rooms.tsx', rooms],
+    ['SocialDock.tsx', socialDock],
+    ['VinylStage.tsx', vinylStage],
+  ]) {
+    assert.doesNotMatch(src, /text-\[#10B981\]|text-\[#8B5CF6\]/, `${name} must not use raw low-contrast emerald/violet text`);
+  }
+  assert.match(hero, /text-emerald-800 dark:text-emerald-400/);
+  assert.match(rooms, /text-emerald-800 dark:text-emerald-400/);
+
+  // 3. scrollable-region-focusable on SocialDock chat log
+  assert.match(socialDock, /tabIndex=\{0\}[\s\S]{0,80}aria-label="Room chat messages"/);
+
+  // 4. LCP/CLS helpers: ytimg preconnect
+  assert.match(doc, /rel="preconnect" href="https:\/\/i\.ytimg\.com"/);
 });

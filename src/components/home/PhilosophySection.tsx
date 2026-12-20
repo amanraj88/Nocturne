@@ -50,7 +50,7 @@ export const PhilosophySection: React.FC = () => {
             <div className="relative z-10">
               <div className="flex items-center justify-between gap-4 mb-6">
                 <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#F3F0FA] dark:bg-[#8B5CF6]/15 text-[#6D28D9] dark:text-[#DDD6FE] text-xs font-mono font-semibold">
-                  <Zap className="w-3.5 h-3.5 text-[#7C3AED] dark:text-[#8B5CF6]" />
+                  <Zap className="w-3.5 h-3.5 text-[#7C3AED] dark:text-[#C4B5FD]" />
                   <span>Synced playback</span>
                 </span>
                 <span className="text-xs font-mono text-[#16A34A] dark:text-[#4ADE80]">
@@ -73,14 +73,14 @@ export const PhilosophySection: React.FC = () => {
                 <div className="flex items-center gap-2">
                   <span className="font-mono text-[#12101F] dark:text-white text-[11px]">Live session</span>
                 </div>
-                <span className="font-mono text-[11px] text-[#7C3AED] dark:text-[#8B5CF6]">Realtime Sync</span>
+                <span className="font-mono text-[11px] text-[#7C3AED] dark:text-[#C4B5FD]">Realtime Sync</span>
               </div>
 
               {/* Waveform graphic & track mockup */}
               <div className="flex items-center gap-4">
                 <div className="w-12 h-12 rounded-xl bg-gradient-to-tr from-[#7C3AED] to-[#F43F5E] dark:from-[#8B5CF6] dark:to-[#FF5C8A] p-[1.5px] shrink-0">
                   <div className="w-full h-full bg-white dark:bg-[#1A1829] rounded-[10px] flex items-center justify-center text-[#7C3AED] dark:text-white">
-                    <Disc3 className="w-6 h-6 animate-spin text-[#7C3AED] dark:text-[#8B5CF6]" style={{ animationDuration: '6s' }} />
+                    <Disc3 className="w-6 h-6 animate-spin text-[#7C3AED] dark:text-[#C4B5FD]" style={{ animationDuration: '6s' }} />
                   </div>
                 </div>
 
@@ -153,7 +153,7 @@ export const PhilosophySection: React.FC = () => {
 
             <div className="mt-6 pt-4 border-t border-[#EDEAF5] dark:border-[#2D2945]/70 flex items-center justify-between text-xs text-[#5E5873] dark:text-[#A19EB5]">
               <span className="flex items-center gap-1.5 text-[#12101F] dark:text-white font-medium">
-                <Music2 className="w-4 h-4 text-[#7C3AED] dark:text-[#8B5CF6]" />
+                <Music2 className="w-4 h-4 text-[#7C3AED] dark:text-[#C4B5FD]" />
                 Collaborative Queue Reordering
               </span>
               <span>Vote-Skip Enabled</span>
@@ -181,7 +181,7 @@ export const PhilosophySection: React.FC = () => {
 
                 <div className="mt-6 flex flex-wrap items-center gap-6 text-xs text-[#6D28D9] dark:text-[#DDD6FE]">
                   <div className="flex items-center gap-2">
-                    <Users className="w-4 h-4 text-[#7C3AED] dark:text-[#8B5CF6]" />
+                    <Users className="w-4 h-4 text-[#7C3AED] dark:text-[#C4B5FD]" />
                     <span>Honest distinct presence counts</span>
                   </div>
                   <div className="flex items-center gap-2">
@@ -197,7 +197,7 @@ export const PhilosophySection: React.FC = () => {
 
               {/* Editorial Quote & Manifesto Card */}
               <div className="lg:col-span-5 rounded-2xl bg-[#F8F7FC] dark:bg-[#12101F] border border-[#EDEAF5] dark:border-[#2D2945] p-6 text-left">
-                <span className="text-3xl font-serif text-[#7C3AED] dark:text-[#8B5CF6] leading-none">“</span>
+                <span className="text-3xl font-serif text-[#7C3AED] dark:text-[#C4B5FD] leading-none">“</span>
                 <p className="font-headline text-sm sm:text-base italic text-[#12101F]/90 dark:text-white/90 leading-relaxed -mt-2">
                   Like leaning over the counter at a late-night Tokyo listening bar, sharing headphones with strangers who speak the exact same musical dialect.
                 </p>

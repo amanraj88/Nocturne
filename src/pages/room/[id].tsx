@@ -854,7 +854,6 @@ export default function RoomPage() {
                   onClick={() => setIsAvatarPopoverOpen((open) => !open)}
                   aria-expanded={isAvatarPopoverOpen}
                   aria-haspopup="dialog"
-                  aria-label="Open Live Room Roster"
                   className="flex items-center hover:opacity-90 transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F43F5E]/60 rounded-lg px-1 py-0.5"
                   title="View active listeners"
                 >
@@ -1141,7 +1140,7 @@ export default function RoomPage() {
                       ? 'Public, listed when live (click to make private)'
                       : 'Private, invite-only (click to make public)'
                   }
-                  aria-label="Toggle Room Visibility"
+                  aria-label={`${currentRoom.isPublic !== false && !currentRoom.isPrivate ? 'Public' : 'Private'}, toggle room visibility`}
                 >
                   {isTogglingVisibility ? (
                     <Loader2 className="w-3.5 h-3.5 animate-spin" />

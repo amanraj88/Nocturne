@@ -595,7 +595,7 @@ export default function RoomsPage() {
                 {renderSavedSetlistsSection()}
                 {filteredSavedRooms.length === 0 ? (
                 <div className="p-10 rounded-xl bg-white dark:bg-[#13131A] border border-black/[0.08] dark:border-white/[0.08] text-center flex flex-col items-center gap-3">
-                  <div className="w-10 h-10 rounded-full bg-[#8B5CF6]/15 flex items-center justify-center text-[#8B5CF6]">
+                  <div className="w-10 h-10 rounded-full bg-[#EAE5DC] dark:bg-[#1D1B18] flex items-center justify-center text-[#5C564E] dark:text-[#ABA49A]">
                     <Bookmark className="w-5 h-5" />
                   </div>
                   <h3 className="font-syne font-bold text-[var(--text-primary)] text-base">
@@ -822,9 +822,9 @@ export default function RoomsPage() {
                               className="w-14 h-14 shrink-0"
                             />
                             <div className="flex-1 min-w-0">
-                              <div className="flex items-center gap-1.5 text-[10px] font-mono text-[#10B981]">
+                              <div className="flex items-center gap-1.5 text-[10px] font-mono text-emerald-800 dark:text-emerald-400">
                                 {room.listenerCount > 0 && (
-                                  <span className="w-1.5 h-1.5 rounded-full bg-[#10B981] animate-pulse shrink-0" />
+                                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-700 dark:bg-emerald-400 animate-pulse shrink-0" />
                                 )}
                                 <span>{room.listenerCount > 0 ? `${room.listenerCount} listening` : 'Live room'}</span>
                               </div>

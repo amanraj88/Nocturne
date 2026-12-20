@@ -118,7 +118,7 @@ export const LiveLoungesGrid: React.FC = () => {
         </div>
 
         {/* Unified Mood Filter Pills (identical active & inactive styling across / and /rooms) */}
-        <div className="nocturne-scroll-fade-r flex flex-nowrap items-center gap-1.5 -mx-4 px-4 md:mx-0 md:px-0 w-[calc(100%+2rem)] md:w-auto max-w-none md:max-w-full min-w-0 overflow-x-auto overscroll-x-contain pb-1 pr-8 md:pr-0 no-scrollbar touch-pan-x">
+        <div className="nocturne-scroll-fade-r min-h-[44px] sm:min-h-[40px] flex flex-nowrap items-center gap-1.5 -mx-4 px-4 md:mx-0 md:px-0 w-[calc(100%+2rem)] md:w-auto max-w-none md:max-w-full min-w-0 overflow-x-auto overscroll-x-contain pb-1 pr-8 md:pr-0 no-scrollbar touch-pan-x">
           {CATEGORIES.map((cat) => {
             const isActive = activeCategory === cat;
             return (

@@ -1592,7 +1592,6 @@ export const VinylStage: React.FC<VinylStageProps> = ({
             <div ref={moodMenuRef} className="relative">
               <button
                 type="button"
-                aria-label="Room mood atmosphere"
                 aria-expanded={isMoodMenuOpen}
                 aria-haspopup="menu"
                 onClick={() => setIsMoodMenuOpen((open) => !open)}
@@ -1890,7 +1889,7 @@ export const VinylStage: React.FC<VinylStageProps> = ({
                   </svg>
                   {/* Center Label */}
                   <div className="absolute w-14 h-14 sm:w-20 sm:h-20 lg:w-24 lg:h-24 rounded-full bg-[#181624] ring-1 ring-black/10 dark:ring-white/15 border border-[#8B5CF6]/40 flex flex-col items-center justify-center shadow-inner">
-                    <span className="text-[7px] sm:text-[8px] lg:text-[9px] font-syne font-bold tracking-wider text-[#8B5CF6] uppercase">
+                    <span className="text-[7px] sm:text-[8px] lg:text-[9px] font-syne font-bold tracking-wider text-[#C4B5FD] uppercase">
                       NOCTURNE
                     </span>
                     <span className="text-[5.5px] sm:text-[6.5px] lg:text-[7.5px] font-mono tracking-widest text-[var(--text-muted)] mt-0.5">
@@ -2130,7 +2129,7 @@ export const VinylStage: React.FC<VinylStageProps> = ({
                 }`}
                 title="Video View"
               >
-                <Tv className="w-3.5 h-3.5 text-[#8B5CF6] shrink-0" />
+                <Tv className="w-3.5 h-3.5 text-[#5C564E] dark:text-[#ABA49A] shrink-0" />
                 <span>Video</span>
               </button>
               <button
@@ -2386,7 +2385,7 @@ export const VinylStage: React.FC<VinylStageProps> = ({
               type="button"
               onClick={() => handleDeltaSeek(-10)}
               disabled={!isHost || !currentTrack}
-              aria-label="Seek back 10 seconds"
+              aria-label="-10s, seek back"
               className="btn-nocturne-ghost min-h-[44px] sm:min-h-0 px-2 sm:px-1.5 h-10 sm:h-8 rounded-lg flex items-center justify-center text-[12px] font-mono tabular-nums font-medium text-[#181512] dark:text-[#F5F2EB] hover:bg-black/[0.05] dark:hover:bg-white/[0.06] disabled:opacity-45 disabled:cursor-not-allowed"
               title={isHost ? 'Seek back 10s (Left Arrow)' : 'Host controls playback'}
             >
@@ -2421,7 +2420,7 @@ export const VinylStage: React.FC<VinylStageProps> = ({
               type="button"
               onClick={() => handleDeltaSeek(10)}
               disabled={!isHost || !currentTrack}
-              aria-label="Seek forward 10 seconds"
+              aria-label="+10s, seek forward"
               className="btn-nocturne-ghost min-h-[44px] sm:min-h-0 px-2 sm:px-1.5 h-10 sm:h-8 rounded-lg flex items-center justify-center text-[12px] font-mono tabular-nums font-medium text-[#181512] dark:text-[#F5F2EB] hover:bg-black/[0.05] dark:hover:bg-white/[0.06] disabled:opacity-45 disabled:cursor-not-allowed"
               title={isHost ? 'Seek forward 10s (Right Arrow)' : 'Host controls playback'}
             >
@@ -2465,7 +2464,7 @@ export const VinylStage: React.FC<VinylStageProps> = ({
                 </select>
               ) : playbackRate !== 1 ? (
                 <span
-                  className="px-1.5 py-0.5 rounded-md bg-[#8B5CF6]/15 border border-[#8B5CF6]/30 text-[10px] sm:text-xs font-mono text-[#8B5CF6] shrink-0"
+                  className="px-1.5 py-0.5 rounded-md bg-[#EAE5DC] dark:bg-[#1D1B18] border border-black/[0.11] dark:border-white/[0.10] text-[10px] sm:text-xs font-mono text-[#181512] dark:text-[#F5F2EB] shrink-0"
                   title="Synced playback speed (Host controlled)"
                 >
                   {playbackRate}x
