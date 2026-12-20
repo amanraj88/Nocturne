@@ -529,6 +529,7 @@ export const SocialDock: React.FC = () => {
                   : 'bg-black/[0.05] dark:bg-white/[0.06] border border-[var(--border-subtle)] text-[var(--text-muted)] opacity-50 cursor-not-allowed'
               }`}
               title="Send Message"
+              aria-label="Send message"
             >
               <Send className="w-3.5 h-3.5" />
             </button>

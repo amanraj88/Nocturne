@@ -7,7 +7,7 @@ import { Room } from '@/types';
 import { STARTER_TAPES, StarterTape, TapeMood } from '@/data/starterTapes';
 import { VinylSlipcover } from '@/components/ui/VinylSlipcover';
 import { TrackArtwork } from '@/components/shared/TrackArtwork';
-import { formatRoomTitle } from '@/lib/utils';
+import { formatRoomTitle, getAppOrigin } from '@/lib/utils';
 import { Search, RefreshCw, AlertCircle, Bookmark, Plus, Link as LinkIcon, Check, Trash2, Loader2, Disc, X } from 'lucide-react';
 import { Footer } from '@/components/layout/Footer';
 import { RoomDirectoryCard } from '@/components/rooms/RoomDirectoryCard';
@@ -305,8 +305,16 @@ export default function RoomsPage() {
         <title>Rooms | NOCTURNE</title>
         <meta
           name="description"
-          content="Explore collaborative listening rooms, join active music sessions, and discover soundscapes."
+          content="Explore collaborative listening rooms, join active music sessions, and discover curated mixes."
         />
+        <meta property="og:title" content="Rooms | NOCTURNE" />
+        <meta
+          property="og:description"
+          content="Explore collaborative listening rooms, join active music sessions, and discover curated mixes."
+        />
+        <meta property="og:type" content="website" />
+        <meta property="og:url" content={`${getAppOrigin()}/rooms`} />
+        <meta name="twitter:card" content="summary" />
       </Head>
 
       <div className="w-full min-h-[100dvh] pb-[calc(5.25rem+env(safe-area-inset-bottom))] md:pb-0 flex flex-col justify-between">

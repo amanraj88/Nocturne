@@ -11,7 +11,7 @@ import { SharePassModal } from '@/components/lounge/SharePassModal';
 import { SessionRecapModal } from '@/components/lounge/SessionRecapModal';
 import type { Track } from '@/types';
 import { MoodAtmosphereId, VALID_MOOD_IDS, createRainAmbienceController, resolveMoodAtmosphere } from '@/lib/moodAtmospheres';
-import { getRoomDisplayUrl } from '@/lib/utils';
+import { getRoomDisplayUrl, getRoomShareUrl } from '@/lib/utils';
 import {
   Sun,
   Moon,
@@ -681,6 +681,21 @@ export default function RoomPage() {
               : 'NOCTURNE shared listening room.'
           }
         />
+        <meta property="og:title" content={pageTitle} />
+        <meta
+          property="og:description"
+          content={
+            roomLoadState === 'ready'
+              ? `Listen together in ${currentRoom.title} on NOCTURNE.`
+              : 'NOCTURNE shared listening room.'
+          }
+        />
+        <meta property="og:type" content="website" />
+        <meta
+          property="og:url"
+          content={getRoomShareUrl(currentRoom?.slug || (typeof id === 'string' ? id : ''))}
+        />
+        <meta name="twitter:card" content="summary" />
       </Head>
 
       {isLeaving ? (
@@ -809,6 +824,7 @@ export default function RoomPage() {
             <div className="flex-1 min-w-0 flex items-center gap-1 sm:gap-3">
               <Link
                 href="/rooms"
+                aria-label="Back to rooms"
                 className="min-h-[40px] min-w-[40px] sm:min-h-0 sm:min-w-0 justify-center sm:justify-start text-xs font-mono text-[var(--text-muted)] hover:text-[var(--text-primary)] flex items-center gap-1 transition-colors shrink-0"
               >
                 <ChevronLeft className="w-4 h-4 sm:w-3.5 sm:h-3.5" />

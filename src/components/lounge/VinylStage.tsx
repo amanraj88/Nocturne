@@ -3,6 +3,7 @@ import { useLounge } from '@/context/LoungeContext';
 import { ArtworkRenderer } from '@/components/artwork';
 import { ExpressiveEmoji, EXPRESSIVE_REACTIONS } from '@/components/ui/ExpressiveEmoji';
 import { TrackArtwork } from '@/components/shared/TrackArtwork';
+import { PlayingEqualizer } from '@/components/shared/PlayingEqualizer';
 import { STARTER_TAPES, sampleFreshRoomQueue } from '@/data/starterTapes';
 import { formatTime } from '@/lib/utils';
 import {
@@ -2094,10 +2095,11 @@ export const VinylStage: React.FC<VinylStageProps> = ({
         {/* Tier 1: Full-width Track Identity on < sm mobile; single horizontal bar on sm+ */}
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5 sm:gap-3 sm:min-h-[40px] sm:h-10">
           <div className="min-w-0 w-full sm:flex-1 overflow-hidden sm:pr-2">
-            <h2 className={`font-syne text-[14px] sm:text-[18px] font-bold tracking-[-0.02em] leading-tight truncate min-w-0 w-full ${
+            <h2 className={`font-syne text-[14px] sm:text-[18px] font-bold tracking-[-0.02em] leading-tight truncate min-w-0 w-full flex items-center gap-2 ${
               isFullscreen ? 'text-white' : 'text-[var(--text-primary)]'
             }`}>
-              {displayTitle}
+              {currentTrack && <PlayingEqualizer isPlaying={isPlaying} />}
+              <span className="truncate">{displayTitle}</span>
             </h2>
             <p className={`text-[11px] sm:text-xs truncate mt-0.5 font-inter ${
               isFullscreen ? 'text-white/60' : 'text-[var(--text-muted)]'
@@ -2254,6 +2256,7 @@ export const VinylStage: React.FC<VinylStageProps> = ({
               <button
                 type="button"
                 onClick={toggleFullscreen}
+                aria-label={isFullscreen ? 'Exit fullscreen' : 'Fullscreen stage'}
                 className="btn-nocturne-glass min-h-[40px] min-w-[40px] w-10 h-10 sm:min-h-0 sm:min-w-0 sm:w-8 sm:h-8 rounded-[10px] flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-all"
                 title={isFullscreen ? 'Exit Fullscreen' : 'Fullscreen Stage'}
               >
@@ -2271,9 +2274,33 @@ export const VinylStage: React.FC<VinylStageProps> = ({
             {formatTime(displayedProgressSeconds)}
           </span>
 
-          {/* Straight Horizontal Timeline Scrubber with Floating Timestamp Preview */}
+          {/* Straight Horizontal Timeline Scrubber with Keyboard Slider Support */}
           <div
             ref={scrubberTrackRef}
+            role="slider"
+            tabIndex={currentTrack && isHost ? 0 : -1}
+            aria-label="Seek playback"
+            aria-valuemin={0}
+            aria-valuemax={Math.max(0, Math.round(durationSeconds || 0))}
+            aria-valuenow={Math.round(currentTrack ? displayedProgressSeconds : 0)}
+            aria-valuetext={formatTime(currentTrack ? displayedProgressSeconds : 0)}
+            aria-disabled={!isHost || !currentTrack}
+            onKeyDown={(e) => {
+              if (!isHost || !currentTrack || durationSeconds <= 0) return;
+              if (e.key === 'ArrowLeft') {
+                e.preventDefault();
+                handleDeltaSeek(-5);
+              } else if (e.key === 'ArrowRight') {
+                e.preventDefault();
+                handleDeltaSeek(5);
+              } else if (e.key === 'Home') {
+                e.preventDefault();
+                seekTo(0, true);
+              } else if (e.key === 'End') {
+                e.preventDefault();
+                seekTo(Math.max(0, Math.floor(durationSeconds) - 1), true);
+              }
+            }}
             onPointerDown={handleScrubPointerDown}
             onPointerMove={(e) => {
               if (durationSeconds <= 0) return;
@@ -2284,7 +2311,7 @@ export const VinylStage: React.FC<VinylStageProps> = ({
             }}
             onPointerLeave={() => setHoverScrubPercent(null)}
             onClick={handleWaveformSeek}
-            className={`flex-1 relative h-6 flex items-center group touch-none ${isHost && currentTrack ? 'cursor-pointer' : 'cursor-default'}`}
+            className={`flex-1 relative h-6 flex items-center group touch-none rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#181512] dark:focus-visible:ring-[#F5F2EB] ${isHost && currentTrack ? 'cursor-pointer' : 'cursor-default'}`}
             title={isHost ? 'Seek playback' : 'Host controls playback position'}
           >
             {(scrubPreviewSeconds !== null || hoverScrubPercent !== null) && durationSeconds > 0 && (() => {

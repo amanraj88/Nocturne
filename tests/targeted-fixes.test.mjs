@@ -1936,3 +1936,46 @@ test('STEP 7 MOTION & RECEIPT PNG: PlayingEqualizer, sliding pills, ambient wash
   // 6. Desktop Play/Pause locked to 44px
   assert.match(vinylStage, /w-\[44px\] h-\[44px\] rounded-full/);
 });
+
+test('STEP 8 A11Y, FONTS & SEO: semantic slider/button, ARIA labels, unused fonts removed & zero nocturne.fm', () => {
+  const doc = readFileSync('src/pages/_document.tsx', 'utf8');
+  const home = readFileSync('src/pages/index.tsx', 'utf8');
+  const rooms = readFileSync('src/pages/rooms.tsx', 'utf8');
+  const roomPage = readFileSync('src/pages/room/[id].tsx', 'utf8');
+  const vinylStage = readFileSync('src/components/lounge/VinylStage.tsx', 'utf8');
+  const queueDock = readFileSync('src/components/lounge/QueueDock.tsx', 'utf8');
+  const socialDock = readFileSync('src/components/lounge/SocialDock.tsx', 'utf8');
+
+  // 1. Accessible Seek playback slider & real <button> for desktop Up Next
+  assert.match(vinylStage, /role="slider"[\s\S]{0,160}aria-label="Seek playback"/);
+  assert.match(vinylStage, /ArrowLeft/);
+  assert.match(vinylStage, /ArrowRight/);
+  assert.match(queueDock, /aria-expanded=\{isQueueExpanded\}/);
+  assert.match(queueDock, /<button[\s\S]{0,120}onClick=\{\(\) => setIsQueueExpanded\(!isQueueExpanded\)\}/);
+  assert.match(queueDock, /upcomingQueue\.length > 0 && currentTrack \? \(\s*<PlayingEqualizer/);
+
+  // 2. Explicit aria-labels on icon-only transport/chat/back controls
+  assert.match(vinylStage, /aria-label=\{isFullscreen \? 'Exit fullscreen' : 'Fullscreen stage'\}/);
+  assert.match(vinylStage, /aria-label="Previous track"/);
+  assert.match(vinylStage, /aria-label=\{isPlaying \? 'Pause' : 'Play'\}/);
+  assert.match(vinylStage, /aria-label="Skip track"/);
+  assert.match(vinylStage, /aria-label=\{isMuted \? 'Unmute' : 'Mute'\}/);
+  assert.match(socialDock, /aria-label="Send message"/);
+  assert.match(roomPage, /href="\/rooms"[\s\S]{0,60}aria-label="Back to rooms"/);
+
+  // 3. Unused Google Fonts removed & warm theme-color tokens
+  assert.doesNotMatch(doc, /Plus\+Jakarta\+Sans|Material\+Symbols/);
+  assert.match(doc, /content="#0B0A09"/);
+  assert.match(doc, /'#F5F2EB'/);
+
+  // 4. OG/Twitter meta tags without nocturne.fm
+  for (const [name, src] of [
+    ['index.tsx', home],
+    ['rooms.tsx', rooms],
+    ['room/[id].tsx', roomPage],
+  ]) {
+    assert.match(src, /property="og:title"/, `${name} missing og:title`);
+    assert.match(src, /name="twitter:card"/, `${name} missing twitter:card`);
+    assert.doesNotMatch(src, /nocturne\.fm/, `${name} must not contain nocturne.fm`);
+  }
+});

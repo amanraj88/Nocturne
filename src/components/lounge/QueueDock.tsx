@@ -2181,16 +2181,18 @@ export const QueueDock: React.FC<{ embeddedMobileTab?: boolean }> = ({ embeddedM
       {/* ================================================================== */}
       {/* ROW 2 (44px): Expandable Up Next Drawer Trigger                     */}
       {/* ================================================================== */}
-      <div
+      <button
+        type="button"
         onClick={() => setIsQueueExpanded(!isQueueExpanded)}
-        className="h-[44px] px-3.5 flex items-center justify-between gap-2 cursor-pointer hover:bg-[var(--bg-elevated)]/60 transition-colors select-none shrink-0"
+        aria-expanded={isQueueExpanded}
+        className="w-full h-[44px] px-3.5 flex items-center justify-between gap-2 text-left cursor-pointer hover:bg-[var(--bg-elevated)]/60 transition-colors select-none shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#181512] dark:focus-visible:ring-[#F5F2EB]"
         title={isQueueExpanded ? 'Collapse queue' : 'Expand upcoming queue'}
       >
         <span className="flex items-center gap-2 font-mono text-xs text-[var(--text-primary)] shrink-0">
-          {currentTrack ? (
+          {upcomingQueue.length > 0 && currentTrack ? (
             <PlayingEqualizer isPlaying={isPlaying} />
           ) : (
-            <span className="w-1.5 h-1.5 rounded-full bg-[#625C54]/60 dark:bg-[#968F86]/60" />
+            <span className="w-1.5 h-1.5 rounded-full bg-[#625C54]/60 dark:bg-[#968F86]/60" aria-hidden="true" />
           )}
           <span className={queueBadgePop ? 'nocturne-badge-pop inline-block' : 'inline-block'}>
             Up Next ({upcomingQueue.length})
@@ -2207,7 +2209,7 @@ export const QueueDock: React.FC<{ embeddedMobileTab?: boolean }> = ({ embeddedM
             }`}
           />
         </div>
-      </div>
+      </button>
 
       {/* ================================================================== */}
       {/* EXPANDABLE FIFO QUEUE SHEET (Opens directly below Row 2)           */}

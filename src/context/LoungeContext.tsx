@@ -584,7 +584,7 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       const meta = document.querySelector('meta[name="color-scheme"]');
       if (meta) meta.setAttribute('content', theme);
       const themeMeta = document.getElementById('theme-color-meta');
-      if (themeMeta) themeMeta.setAttribute('content', theme === 'light' ? '#F8F7FC' : '#0F0E17');
+      if (themeMeta) themeMeta.setAttribute('content', theme === 'light' ? '#F5F2EB' : '#0B0A09');
     }
   }, [theme]);
 
@@ -600,7 +600,7 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       const meta = document.querySelector('meta[name="color-scheme"]');
       if (meta) meta.setAttribute('content', t);
       const themeMeta = document.getElementById('theme-color-meta');
-      if (themeMeta) themeMeta.setAttribute('content', t === 'light' ? '#F8F7FC' : '#0F0E17');
+      if (themeMeta) themeMeta.setAttribute('content', t === 'light' ? '#F5F2EB' : '#0B0A09');
     }
   }, []);
 
