@@ -218,7 +218,7 @@ export const Header: React.FC = () => {
               aria-expanded={isPassOpen}
               aria-haspopup="dialog"
               aria-label="Edit display name"
-              className="btn-nocturne-glass btn-nocturne-chrome inline-flex min-h-[38px] h-[38px] md:min-h-0 md:h-9 px-2.5 sm:px-3 rounded-[10px] text-[12px] font-medium items-center gap-1.5 max-w-full min-w-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#181512] dark:focus-visible:ring-[#F5F2EB] focus-visible:ring-offset-2 focus-visible:ring-offset-[#F5F2EB] dark:focus-visible:ring-offset-[#0B0A09]"
+              className="btn-nocturne-glass btn-nocturne-chrome inline-flex min-h-[40px] h-10 sm:min-h-0 sm:h-9 px-2.5 sm:px-3 rounded-[10px] text-[12px] font-medium items-center gap-1.5 max-w-full min-w-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#181512] dark:focus-visible:ring-[#F5F2EB] focus-visible:ring-offset-2 focus-visible:ring-offset-[#F5F2EB] dark:focus-visible:ring-offset-[#0B0A09]"
               title="Open Listener Pass"
             >
               <span className="max-w-[96px] sm:max-w-[150px] truncate inline-flex items-center">
@@ -429,7 +429,7 @@ export const Header: React.FC = () => {
               const y = isKeyboard ? rect.top + rect.height / 2 : e.clientY;
               toggleTheme({ x, y });
             }}
-            className="btn-nocturne-glass btn-nocturne-chrome min-h-[38px] min-w-[38px] w-[38px] h-[38px] md:min-h-0 md:min-w-0 md:w-9 md:h-9 rounded-[10px] flex items-center justify-center shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#181512] dark:focus-visible:ring-[#F5F2EB] focus-visible:ring-offset-2 focus-visible:ring-offset-[#F5F2EB] dark:focus-visible:ring-offset-[#0B0A09]"
+            className="btn-nocturne-glass btn-nocturne-chrome min-h-[40px] min-w-[40px] w-10 h-10 sm:min-h-0 sm:min-w-0 sm:w-9 sm:h-9 rounded-[10px] flex items-center justify-center shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#181512] dark:focus-visible:ring-[#F5F2EB] focus-visible:ring-offset-2 focus-visible:ring-offset-[#F5F2EB] dark:focus-visible:ring-offset-[#0B0A09]"
             aria-label="Switch theme"
             title={isMounted ? `Switch theme (${theme === 'dark' ? 'Dark' : 'Light'})` : 'Switch theme'}
           >

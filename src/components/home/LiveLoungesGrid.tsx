@@ -110,7 +110,7 @@ export const LiveLoungesGrid: React.FC = () => {
           </h2>
           <Link
             href="/rooms"
-            className="md:hidden text-xs font-medium text-[#181512] dark:text-[#F5F2EB] inline-flex items-center gap-1 shrink-0 min-h-[36px] px-1 active:scale-95 transition-transform"
+            className="md:hidden text-xs font-medium text-[#181512] dark:text-[#F5F2EB] inline-flex items-center gap-1 shrink-0 min-h-[40px] px-1 active:scale-95 transition-transform"
           >
             <span>See all</span>
             <ArrowRight className="w-3.5 h-3.5" />
@@ -126,7 +126,7 @@ export const LiveLoungesGrid: React.FC = () => {
                 key={cat}
                 type="button"
                 onClick={() => setActiveCategory(cat)}
-                className={`min-h-[36px] h-9 px-3.5 rounded-full text-[13px] font-medium whitespace-nowrap shrink-0 border transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#181512] dark:focus-visible:ring-[#F5F2EB] focus-visible:ring-offset-2 focus-visible:ring-offset-[#F5F2EB] dark:focus-visible:ring-offset-[#0B0A09] ${
+                className={`min-h-[40px] h-10 sm:min-h-[36px] sm:h-9 px-3.5 rounded-full text-[13px] font-medium whitespace-nowrap shrink-0 border transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#181512] dark:focus-visible:ring-[#F5F2EB] focus-visible:ring-offset-2 focus-visible:ring-offset-[#F5F2EB] dark:focus-visible:ring-offset-[#0B0A09] ${
                   isActive
                     ? 'bg-[#181512] text-[#F5F2EB] border-[#181512] dark:bg-[#F5F2EB] dark:text-[#141210] dark:border-[#F5F2EB] font-semibold'
                     : 'bg-transparent border-black/[0.11] text-[#5C564E] hover:text-[#181512] hover:bg-black/[0.04] dark:border-white/[0.10] dark:text-[#ABA49A] dark:hover:text-[#F5F2EB] dark:hover:bg-white/[0.06]'

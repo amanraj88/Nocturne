@@ -328,7 +328,7 @@ export default function RoomsPage() {
                       void refreshSavedRooms();
                     }}
                     disabled={loading}
-                    className="btn-nocturne-glass h-9 px-3 rounded-[10px] inline-flex items-center gap-1.5 text-[13px] font-medium disabled:opacity-45 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#181512] dark:focus-visible:ring-[#F5F2EB] focus-visible:ring-offset-2 focus-visible:ring-offset-[#F5F2EB] dark:focus-visible:ring-offset-[#0B0A09]"
+                    className="btn-nocturne-glass min-h-[40px] h-10 sm:min-h-[36px] sm:h-9 px-3 rounded-[10px] inline-flex items-center gap-1.5 text-[13px] font-medium disabled:opacity-45 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#181512] dark:focus-visible:ring-[#F5F2EB] focus-visible:ring-offset-2 focus-visible:ring-offset-[#F5F2EB] dark:focus-visible:ring-offset-[#0B0A09]"
                     title="Refresh directory"
                     aria-label="Refresh directory"
                   >
@@ -338,7 +338,7 @@ export default function RoomsPage() {
                   <button
                     type="button"
                     onClick={() => setIsCreateRoomOpen(true)}
-                    className="btn-nocturne-primary h-9 px-3.5 rounded-[10px] text-[13px] font-medium inline-flex items-center justify-center shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#181512] dark:focus-visible:ring-[#F5F2EB] focus-visible:ring-offset-2 focus-visible:ring-offset-[#F5F2EB] dark:focus-visible:ring-offset-[#0B0A09]"
+                    className="btn-nocturne-primary min-h-[40px] h-10 sm:min-h-[36px] sm:h-9 px-3.5 rounded-[10px] text-[13px] font-medium inline-flex items-center justify-center shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#181512] dark:focus-visible:ring-[#F5F2EB] focus-visible:ring-offset-2 focus-visible:ring-offset-[#F5F2EB] dark:focus-visible:ring-offset-[#0B0A09]"
                   >
                     <span>Start a Room</span>
                   </button>
@@ -357,7 +357,7 @@ export default function RoomsPage() {
                     role="tab"
                     aria-selected={activeTab === 'discover'}
                     onClick={() => setActiveTab('discover')}
-                    className={`min-h-[36px] md:min-h-0 h-9 md:h-8 px-4 rounded-full text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#181512] dark:focus-visible:ring-[#F5F2EB] ${
+                    className={`min-h-[40px] h-10 md:min-h-0 md:h-8 px-4 rounded-full text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#181512] dark:focus-visible:ring-[#F5F2EB] ${
                       activeTab === 'discover'
                         ? 'bg-[#FCFBF8] dark:bg-[#141311] text-[#181512] dark:text-[#F5F2EB] font-semibold shadow-[0_1px_2px_rgba(24,21,18,0.06)]'
                         : 'text-[#5C564E] dark:text-[#ABA49A] hover:text-[#181512] dark:hover:text-[#F5F2EB]'
@@ -370,7 +370,7 @@ export default function RoomsPage() {
                     role="tab"
                     aria-selected={activeTab === 'my'}
                     onClick={() => setActiveTab('my')}
-                    className={`min-h-[36px] md:min-h-0 h-9 md:h-8 px-4 rounded-full text-[13px] font-medium inline-flex items-center gap-1.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#181512] dark:focus-visible:ring-[#F5F2EB] ${
+                    className={`min-h-[40px] h-10 md:min-h-0 md:h-8 px-4 rounded-full text-[13px] font-medium inline-flex items-center gap-1.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#181512] dark:focus-visible:ring-[#F5F2EB] ${
                       activeTab === 'my'
                         ? 'bg-[#FCFBF8] dark:bg-[#141311] text-[#181512] dark:text-[#F5F2EB] font-semibold shadow-[0_1px_2px_rgba(24,21,18,0.06)]'
                         : 'text-[#5C564E] dark:text-[#ABA49A] hover:text-[#181512] dark:hover:text-[#F5F2EB]'
@@ -430,7 +430,7 @@ export default function RoomsPage() {
                           setSearchQuery('');
                           setIsMobileSearchOpen(false);
                         }}
-                        className="min-h-[38px] min-w-[38px] w-9 h-9 rounded-full inline-flex items-center justify-center text-[#625C54] dark:text-[#968F86] hover:text-[#181512] dark:hover:text-[#F5F2EB] shrink-0"
+                        className="min-h-[40px] min-w-[40px] w-10 h-10 rounded-full inline-flex items-center justify-center text-[#625C54] dark:text-[#968F86] hover:text-[#181512] dark:hover:text-[#F5F2EB] shrink-0"
                         aria-label="Collapse search"
                       >
                         <X className="w-4 h-4" />
@@ -458,7 +458,7 @@ export default function RoomsPage() {
                           key={mood}
                           type="button"
                           onClick={() => setActiveMood(mood)}
-                          className={`min-h-[36px] h-9 px-3.5 rounded-full text-[13px] font-medium whitespace-nowrap shrink-0 border transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#181512] dark:focus-visible:ring-[#F5F2EB] focus-visible:ring-offset-2 focus-visible:ring-offset-[#F5F2EB] dark:focus-visible:ring-offset-[#0B0A09] ${
+                          className={`min-h-[40px] h-10 sm:min-h-[36px] sm:h-9 px-3.5 rounded-full text-[13px] font-medium whitespace-nowrap shrink-0 border transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#181512] dark:focus-visible:ring-[#F5F2EB] focus-visible:ring-offset-2 focus-visible:ring-offset-[#F5F2EB] dark:focus-visible:ring-offset-[#0B0A09] ${
                             isActive
                               ? 'bg-[#181512] text-[#F5F2EB] border-[#181512] dark:bg-[#F5F2EB] dark:text-[#141210] dark:border-[#F5F2EB] font-semibold'
                               : 'bg-transparent border-black/[0.11] text-[#5C564E] hover:text-[#181512] hover:bg-black/[0.04] dark:border-white/[0.10] dark:text-[#ABA49A] dark:hover:text-[#F5F2EB] dark:hover:bg-white/[0.06]'

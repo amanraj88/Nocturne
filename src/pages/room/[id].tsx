@@ -793,7 +793,7 @@ export default function RoomPage() {
             <div className="flex-1 min-w-0 flex items-center gap-1 sm:gap-3">
               <Link
                 href="/rooms"
-                className="min-h-[38px] min-w-[32px] sm:min-h-0 sm:min-w-0 justify-center sm:justify-start text-xs font-mono text-[var(--text-muted)] hover:text-[var(--text-primary)] flex items-center gap-1 transition-colors shrink-0"
+                className="min-h-[40px] min-w-[40px] sm:min-h-0 sm:min-w-0 justify-center sm:justify-start text-xs font-mono text-[var(--text-muted)] hover:text-[var(--text-primary)] flex items-center gap-1 transition-colors shrink-0"
               >
                 <ChevronLeft className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
                 <span className="hidden sm:inline">Rooms</span>
@@ -858,7 +858,7 @@ export default function RoomPage() {
                     role="dialog"
                     aria-modal="false"
                     aria-label="Live Room Roster"
-                    className="nocturne-popover-tr absolute right-0 top-full mt-2 w-[320px] z-[120] rounded-2xl overflow-hidden bg-[#FCFBF8]/95 dark:bg-[#141311]/95 backdrop-blur-xl border border-[var(--border-strong)] shadow-2xl"
+                    className="nocturne-popover-tr fixed inset-x-3 top-[58px] sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-2 sm:w-[320px] z-[120] rounded-2xl overflow-hidden bg-[#FCFBF8]/95 dark:bg-[#141311]/95 backdrop-blur-xl border border-[var(--border-strong)] shadow-2xl"
                   >
                     <div className="relative z-10 p-3.5 space-y-3">
                             {/* Compact Header */}
@@ -1137,7 +1137,7 @@ export default function RoomPage() {
               <button
                 type="button"
                 onClick={() => setIsSharePassOpen(true)}
-                className="flex md:hidden btn-nocturne-glass btn-nocturne-chrome min-h-[38px] min-w-[38px] w-[38px] h-[38px] rounded-xl items-center justify-center active:scale-95 transition-transform shrink-0"
+                className="flex md:hidden btn-nocturne-glass btn-nocturne-chrome min-h-[40px] min-w-[40px] w-10 h-10 rounded-xl items-center justify-center active:scale-95 transition-transform shrink-0"
                 title="Open Listening Pass"
                 aria-label="Open Listening Pass"
               >
@@ -1152,7 +1152,7 @@ export default function RoomPage() {
               <button
                 type="button"
                 onClick={() => setIsMobileMenuOpen(true)}
-                className="flex md:hidden btn-nocturne-glass btn-nocturne-chrome min-h-[38px] min-w-[38px] w-[38px] h-[38px] rounded-xl items-center justify-center active:scale-95 transition-transform shrink-0"
+                className="flex md:hidden btn-nocturne-glass btn-nocturne-chrome min-h-[40px] min-w-[40px] w-10 h-10 rounded-xl items-center justify-center active:scale-95 transition-transform shrink-0"
                 title="Room Options"
                 aria-label="Room Options"
               >
@@ -1172,7 +1172,7 @@ export default function RoomPage() {
                   }}
                   aria-expanded={isHost ? isLeaveMenuOpen : undefined}
                   aria-haspopup={isHost ? 'menu' : undefined}
-                  className="btn-nocturne-glass btn-nocturne-chrome min-h-[38px] h-[38px] md:min-h-0 md:h-8 px-2.5 sm:px-3 rounded-lg text-xs font-medium inline-flex items-center gap-1 shrink-0"
+                  className="btn-nocturne-glass btn-nocturne-chrome min-h-[40px] h-10 md:min-h-0 md:h-8 px-2.5 sm:px-3 rounded-lg text-xs font-medium inline-flex items-center gap-1 shrink-0"
                 >
                   <span>Leave</span>
                   {isHost && <ChevronDown className={`w-3 h-3 transition-transform duration-150 ${isLeaveMenuOpen ? 'rotate-180' : ''}`} />}
@@ -1522,7 +1522,7 @@ export default function RoomPage() {
                       <button
                         type="button"
                         onClick={() => setMobileTab('queue')}
-                        className={`relative z-10 h-8 rounded-lg text-xs font-medium flex items-center justify-center gap-1.5 transition-colors duration-150 active:scale-[0.97] [-webkit-tap-highlight-color:transparent] select-none outline-none focus:outline-none focus-visible:outline-none ${
+                        className={`relative z-10 min-h-[40px] h-10 rounded-lg text-xs font-medium flex items-center justify-center gap-1.5 transition-colors duration-150 active:scale-[0.97] [-webkit-tap-highlight-color:transparent] select-none outline-none focus:outline-none focus-visible:outline-none ${
                           mobileTab === 'queue'
                             ? 'nocturne-segment-tab-active'
                             : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
@@ -1534,7 +1534,7 @@ export default function RoomPage() {
                       <button
                         type="button"
                         onClick={() => setMobileTab('chat')}
-                        className={`relative z-10 h-8 rounded-lg text-xs font-medium flex items-center justify-center gap-1.5 transition-colors duration-150 active:scale-[0.97] [-webkit-tap-highlight-color:transparent] select-none outline-none focus:outline-none focus-visible:outline-none ${
+                        className={`relative z-10 min-h-[40px] h-10 rounded-lg text-xs font-medium flex items-center justify-center gap-1.5 transition-colors duration-150 active:scale-[0.97] [-webkit-tap-highlight-color:transparent] select-none outline-none focus:outline-none focus-visible:outline-none ${
                           mobileTab === 'chat'
                             ? 'nocturne-segment-tab-active'
                             : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
@@ -1552,7 +1552,7 @@ export default function RoomPage() {
                       <button
                         type="button"
                         onClick={() => setMobileTab('people')}
-                        className={`relative z-10 h-8 rounded-lg text-xs font-medium flex items-center justify-center gap-1.5 transition-colors duration-150 active:scale-[0.97] [-webkit-tap-highlight-color:transparent] select-none outline-none focus:outline-none focus-visible:outline-none ${
+                        className={`relative z-10 min-h-[40px] h-10 rounded-lg text-xs font-medium flex items-center justify-center gap-1.5 transition-colors duration-150 active:scale-[0.97] [-webkit-tap-highlight-color:transparent] select-none outline-none focus:outline-none focus-visible:outline-none ${
                           mobileTab === 'people'
                             ? 'nocturne-segment-tab-active'
                             : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'

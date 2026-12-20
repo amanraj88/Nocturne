@@ -1461,9 +1461,9 @@ test('UX & MOTION PRINCIPLES: blurred icon crossfade, staggered cascade, focus m
 
   // 4. Fitts's Law mobile hit-area polish + preserved 44px transport row
   assert.match(vinylStage, /h-\[44px\]/);
-  assert.match(vinylStage, /min-h-\[38px\] min-w-\[38px\]/);
-  assert.match(header, /min-h-\[38px\] min-w-\[38px\]/);
-  assert.match(roomPage, /min-h-\[38px\]/);
+  assert.match(vinylStage, /min-h-\[40px\] min-w-\[40px\]/);
+  assert.match(header, /min-h-\[40px\] min-w-\[40px\]/);
+  assert.match(roomPage, /min-h-\[40px\]/);
 });
 
 test('CIRCULAR THEME REVEAL, SMART URL/CODE BADGES, MOBILE SWIPE-TO-REMOVE, & EMPTY-STATE RISE', () => {
@@ -1522,7 +1522,7 @@ test('SEGMENTED PILL SYMMETRY, RESERVED STICKER SLOT, & ZERO LAYOUT JITTER', () 
   assert.equal(equalHomeRooms.length, 2, 'Home and Rooms must share equal fixed w-[76px] width');
 
   // 2. Equal-width Video | Artwork segments + reserved non-shifting Sticker slot + Tier 1 lock + 44px transport bar
-  const modeToggleMatches = vinylStage.match(/w-\[68px\] sm:w-\[90px\]/g) || [];
+  const modeToggleMatches = vinylStage.match(/w-\[82px\] sm:w-\[90px\]/g) || [];
   assert.equal(modeToggleMatches.length, 2, 'Video and Artwork segments must share equal fixed widths');
   assert.match(vinylStage, /sm:min-h-\[40px\] sm:h-10/);
   assert.match(vinylStage, /aria-hidden=\{viewMode !== 'artwork'\}/);
@@ -1596,7 +1596,7 @@ test('DEEP MOBILE UI/UX AUDIT & MOBILE QUEUE REDESIGN: SessionRecapModal 44px bu
 
   // 4. Mobile >= 16px input font sizing (prevents iOS auto-zoom) & 42-44px modal touch controls
   assert.match(socialDock, /text-base lg:text-xs/);
-  assert.match(queueDock, /text-base sm:text-xs/);
+  assert.match(queueDock, /text-\[16px\] md:text-\[13px\]/);
   assert.match(createModal, /text-base sm:text-sm/);
   assert.match(createModal, /min-h-\[44px\]/);
 });
@@ -1640,7 +1640,7 @@ test('LIVE ROOM ROSTER (room/[id].tsx): IN THE ROOM header, live dot, inline Pen
   // 1. Portaled Live Room Roster card with transparent unblurred backdrop, mobile 360px safe sizing & theme parity
   assert.match(roomPage, /import \{ createPortal \} from 'react-dom'/);
   assert.match(roomPage, /aria-label="Live Room Roster"/);
-  assert.match(roomPage, /absolute right-0 top-full mt-2 w-\[320px\] z-\[120\]/);
+  assert.match(roomPage, /fixed inset-x-3 top-\[58px\] sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-2 sm:w-\[320px\] z-\[120\]/);
   assert.match(roomPage, /document\.addEventListener\('mousedown', handlePointerDown\)/);
   assert.match(roomPage, /w-\[320px\] z-\[120\]/);
   assert.match(roomPage, /nocturne-popover-tr/);
@@ -1728,7 +1728,7 @@ test('STEP 2 BLOCKERS: no nocturne.fm, blank videoId iframe guard, mobile vinyl 
   assert.match(roomPage, /Appearance/);
 
   // 5. Anchored Roster popover & unified Header identity + above-nav z-index
-  assert.match(roomPage, /absolute right-0 top-full mt-2 w-\[320px\] z-\[120\]/);
+  assert.match(roomPage, /fixed inset-x-3 top-\[58px\] sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-2 sm:w-\[320px\] z-\[120\]/);
   assert.match(header, /z-\[130\]/);
   assert.doesNotMatch(header, /Listener #/);
   assert.match(header, /isEditingNameRef\.current = false/);
@@ -1853,4 +1853,35 @@ test('STEP 5 LIVE ROOM CRAFT: empty onboarding, semantic vermilion, Artwork pari
   ]) {
     assert.doesNotMatch(content, /dark:bg-\[var\(/, `${name} must not use Tailwind v3 broken dark:bg-[var( modifier`);
   }
+});
+
+test('STEP 6 MOBILE 360×800: >=40px touch targets, >=16px inputs, Stamp parity, concise placeholder & Roster bounds', () => {
+  const header = readFileSync('src/components/layout/Header.tsx', 'utf8');
+  const grid = readFileSync('src/components/home/LiveLoungesGrid.tsx', 'utf8');
+  const rooms = readFileSync('src/pages/rooms.tsx', 'utf8');
+  const roomPage = readFileSync('src/pages/room/[id].tsx', 'utf8');
+  const vinylStage = readFileSync('src/components/lounge/VinylStage.tsx', 'utf8');
+  const queueDock = readFileSync('src/components/lounge/QueueDock.tsx', 'utf8');
+  const socialDock = readFileSync('src/components/lounge/SocialDock.tsx', 'utf8');
+
+  // 1. >= 40px mobile touch targets on controls, pills, tabs, and icon buttons
+  assert.match(header, /min-h-\[40px\] h-10 sm:min-h-0 sm:h-9/);
+  assert.match(header, /min-h-\[40px\] min-w-\[40px\] w-10 h-10/);
+  assert.match(grid, /min-h-\[40px\] h-10 sm:min-h-\[36px\] sm:h-9 px-3\.5/);
+  assert.match(rooms, /min-h-\[40px\] h-10 sm:min-h-\[36px\] sm:h-9 px-3\.5/);
+  assert.match(rooms, /min-h-\[40px\] h-10 md:min-h-0 md:h-8 px-4/);
+  assert.match(vinylStage, /w-\[82px\] sm:w-\[90px\][\s\S]{0,180}min-h-\[40px\]/);
+  assert.match(roomPage, /setMobileTab\('queue'\)[\s\S]{0,120}min-h-\[40px\] h-10/);
+  assert.match(socialDock, /min-h-\[40px\] min-w-\[40px\] w-10 h-10/);
+
+  // 2. >= 16px mobile input font sizing in rooms.tsx & QueueDock.tsx
+  assert.match(rooms, /text-\[16px\] md:text-sm/);
+  assert.match(queueDock, /text-\[16px\] md:text-\[13px\]/);
+  assert.match(queueDock, /text-\[16px\] md:text-xs/);
+
+  // 3. Stamp chrome parity, hidden orphaned sync dot on <sm, concise placeholder & responsive Roster popover
+  assert.match(vinylStage, /btn-nocturne-glass min-h-\[40px\] min-w-\[40px\] w-10 h-10 sm:min-h-0 sm:min-w-0 sm:w-8 sm:h-8 rounded-\[10px\][\s\S]{0,140}<Sticker/);
+  assert.match(vinylStage, /hidden sm:inline-flex items-center gap-1\.5 text-xs font-mono text-emerald-700 dark:text-emerald-400/);
+  assert.match(queueDock, /placeholder="Song or link\.\.\."/);
+  assert.match(roomPage, /fixed inset-x-3 top-\[58px\] sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-2 sm:w-\[320px\]/);
 });

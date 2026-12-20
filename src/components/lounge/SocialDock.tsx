@@ -511,7 +511,7 @@ export const SocialDock: React.FC = () => {
               onClick={() => setIsEmojiPickerOpen((open) => !open)}
               aria-expanded={isEmojiPickerOpen}
               aria-label="Toggle emoji picker"
-              className={`min-h-[38px] min-w-[38px] lg:min-h-0 lg:min-w-0 inline-flex items-center justify-center transition-colors p-1 rounded-md shrink-0 ${
+              className={`min-h-[40px] min-w-[40px] w-10 h-10 lg:min-h-0 lg:min-w-0 lg:w-auto lg:h-auto inline-flex items-center justify-center transition-colors p-1 rounded-md shrink-0 ${
                 isEmojiPickerOpen
                   ? 'text-[#FB7185] bg-[#F43F5E]/15'
                   : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
@@ -523,7 +523,7 @@ export const SocialDock: React.FC = () => {
             <button
               type="submit"
               disabled={!chatInput.trim()}
-              className={`min-h-[38px] min-w-[38px] lg:min-h-0 lg:min-w-0 w-9 h-9 lg:w-7 lg:h-7 rounded-md flex items-center justify-center shrink-0 transition-all duration-150 ${
+              className={`min-h-[40px] min-w-[40px] w-10 h-10 lg:min-h-0 lg:min-w-0 lg:w-7 lg:h-7 rounded-md flex items-center justify-center shrink-0 transition-all duration-150 ${
                 chatInput.trim()
                   ? 'btn-nocturne-primary'
                   : 'bg-black/[0.05] dark:bg-white/[0.06] border border-[var(--border-subtle)] text-[var(--text-muted)] opacity-50 cursor-not-allowed'

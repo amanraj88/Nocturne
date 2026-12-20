@@ -149,7 +149,7 @@ export const HeroSection: React.FC = () => {
             {/* Recessed Inline Join Capsule */}
             <form
               onSubmit={handleJoinSubmit}
-              className="min-h-[44px] h-[44px] md:min-h-0 md:h-10 w-full sm:flex-1 sm:max-w-md rounded-[10px] bg-[#FCFBF8] dark:bg-[#1D1B18] border border-black/[0.11] dark:border-white/[0.10] transition-colors duration-150 focus-within:border-black/[0.25] dark:focus-within:border-white/[0.25] focus-within:ring-2 focus-within:ring-[#181512]/15 dark:focus-within:ring-[#F5F2EB]/20 p-1 pl-3 flex items-center gap-2"
+              className="min-h-[48px] h-[48px] md:min-h-0 md:h-10 w-full sm:flex-1 sm:max-w-md rounded-[10px] bg-[#FCFBF8] dark:bg-[#1D1B18] border border-black/[0.11] dark:border-white/[0.10] transition-colors duration-150 focus-within:border-black/[0.25] dark:focus-within:border-white/[0.25] focus-within:ring-2 focus-within:ring-[#181512]/15 dark:focus-within:ring-[#F5F2EB]/20 p-1 pl-3 flex items-center gap-2"
             >
               <input
                 type="text"
@@ -166,7 +166,7 @@ export const HeroSection: React.FC = () => {
               )}
               <button
                 type="submit"
-                className="btn-nocturne-glass min-h-[34px] h-[34px] sm:min-h-0 sm:h-8 px-3.5 rounded-[8px] text-[13px] font-medium shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#181512] dark:focus-visible:ring-[#F5F2EB]"
+                className="btn-nocturne-glass min-h-[40px] h-10 sm:min-h-0 sm:h-8 px-3.5 rounded-[8px] text-[13px] font-medium shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#181512] dark:focus-visible:ring-[#F5F2EB]"
               >
                 Join
               </button>

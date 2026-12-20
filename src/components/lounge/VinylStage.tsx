@@ -1786,7 +1786,7 @@ export const VinylStage: React.FC<VinylStageProps> = ({
                     type="button"
                     disabled={Boolean(quickAddingId) || isLoadingQuickMix}
                     onClick={() => void handleQuickAddStarterTrack(track)}
-                    className="btn-nocturne-glass min-h-[34px] h-[34px] px-3 rounded-full text-[12px] font-medium inline-flex items-center gap-1.5 disabled:opacity-45 disabled:cursor-not-allowed"
+                    className="btn-nocturne-glass min-h-[40px] h-10 sm:min-h-[34px] sm:h-[34px] px-3 rounded-full text-[12px] font-medium inline-flex items-center gap-1.5 disabled:opacity-45 disabled:cursor-not-allowed"
                     title={`Queue ${track.title} (${mood})`}
                   >
                     <Plus className="w-3 h-3 text-[#625C54] dark:text-[#968F86]" />
@@ -1800,7 +1800,7 @@ export const VinylStage: React.FC<VinylStageProps> = ({
               type="button"
               disabled={isLoadingQuickMix || Boolean(quickAddingId)}
               onClick={() => void handleLoadCuratedMix()}
-              className="btn-nocturne-ghost mt-2.5 h-8 px-3 rounded-[10px] text-[12px] font-medium text-[#5C564E] dark:text-[#ABA49A] hover:text-[#181512] dark:hover:text-[#F5F2EB] disabled:opacity-45"
+              className="btn-nocturne-ghost mt-2.5 min-h-[40px] h-10 sm:min-h-0 sm:h-8 px-3 rounded-[10px] text-[12px] font-medium text-[#5C564E] dark:text-[#ABA49A] hover:text-[#181512] dark:hover:text-[#F5F2EB] disabled:opacity-45"
             >
               {isLoadingQuickMix ? 'Loading mix...' : 'Load a curated mix'}
             </button>
@@ -2103,7 +2103,7 @@ export const VinylStage: React.FC<VinylStageProps> = ({
                   setIsStickerMenuOpen(false);
                   setViewMode('video');
                 }}
-                className={`relative z-10 w-[68px] sm:w-[90px] py-1 rounded-lg font-medium flex items-center justify-center gap-1 sm:gap-1.5 transition-colors duration-150 active:scale-[0.97] min-h-[36px] sm:min-h-[32px] shrink-0 ${
+                className={`relative z-10 w-[82px] sm:w-[90px] py-1 rounded-lg font-medium flex items-center justify-center gap-1 sm:gap-1.5 transition-colors duration-150 active:scale-[0.97] min-h-[40px] sm:min-h-[32px] shrink-0 ${
                   viewMode === 'video'
                     ? 'nocturne-segment-tab-active'
                     : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
@@ -2118,7 +2118,7 @@ export const VinylStage: React.FC<VinylStageProps> = ({
                 onClick={() => {
                   setViewMode('artwork');
                 }}
-                className={`relative z-10 w-[68px] sm:w-[90px] py-1 rounded-lg font-medium flex items-center justify-center gap-1 sm:gap-1.5 transition-colors duration-150 active:scale-[0.97] min-h-[36px] sm:min-h-[32px] shrink-0 ${
+                className={`relative z-10 w-[82px] sm:w-[90px] py-1 rounded-lg font-medium flex items-center justify-center gap-1 sm:gap-1.5 transition-colors duration-150 active:scale-[0.97] min-h-[40px] sm:min-h-[32px] shrink-0 ${
                   viewMode === 'artwork'
                     ? 'nocturne-segment-tab-active'
                     : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
@@ -2134,7 +2134,7 @@ export const VinylStage: React.FC<VinylStageProps> = ({
             {!isFullscreen && (
               <div
                 aria-hidden={viewMode !== 'artwork'}
-                className={`relative shrink-0 min-h-[38px] min-w-[38px] w-[38px] h-[38px] sm:min-h-0 sm:min-w-0 sm:w-8 sm:h-8 transition-opacity duration-150 ${
+                className={`relative shrink-0 min-h-[40px] min-w-[40px] w-10 h-10 sm:min-h-0 sm:min-w-0 sm:w-8 sm:h-8 transition-opacity duration-150 ${
                   viewMode === 'artwork'
                     ? 'opacity-100 pointer-events-auto'
                     : 'opacity-0 pointer-events-none'
@@ -2150,7 +2150,7 @@ export const VinylStage: React.FC<VinylStageProps> = ({
                   aria-expanded={viewMode === 'artwork' ? isStickerMenuOpen : false}
                   aria-label="Stamp artwork sleeve"
                   title="Stamp sleeve sticker"
-                  className="btn-nocturne-ghost min-h-[38px] min-w-[38px] w-[38px] h-[38px] sm:min-h-0 sm:min-w-0 sm:w-8 sm:h-8 rounded-lg flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-primary)] border border-[var(--border-subtle)]"
+                  className="btn-nocturne-glass min-h-[40px] min-w-[40px] w-10 h-10 sm:min-h-0 sm:min-w-0 sm:w-8 sm:h-8 rounded-[10px] flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-primary)]"
                 >
                   <Sticker className="w-4 h-4" />
                 </button>
@@ -2214,10 +2214,10 @@ export const VinylStage: React.FC<VinylStageProps> = ({
                 }}
                 aria-pressed={isCurrentTrackLiked}
                 aria-label={isCurrentTrackLiked ? 'Remove from Liked Songs' : 'Save to Liked Songs'}
-                className={`relative min-h-[38px] min-w-[38px] w-[38px] h-[38px] sm:min-h-0 sm:min-w-0 sm:w-8 sm:h-8 rounded-lg border border-[var(--border-subtle)] flex items-center justify-center active:scale-90 transition-all ${
+                className={`btn-nocturne-glass relative min-h-[40px] min-w-[40px] w-10 h-10 sm:min-h-0 sm:min-w-0 sm:w-8 sm:h-8 rounded-[10px] flex items-center justify-center active:scale-90 transition-all ${
                   isCurrentTrackLiked
                     ? 'bg-rose-500/15 border-rose-500/35 text-[#E11D48]'
-                    : 'bg-[var(--bg-recessed)] text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-white hover:border-rose-500/30'
+                    : 'text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-white hover:border-rose-500/30'
                 }`}
                 title={isCurrentTrackLiked ? 'Remove from Liked Songs' : 'Save to Liked Songs'}
               >
@@ -2236,7 +2236,7 @@ export const VinylStage: React.FC<VinylStageProps> = ({
               <button
                 type="button"
                 onClick={toggleFullscreen}
-                className="min-h-[38px] min-w-[38px] w-[38px] h-[38px] sm:min-h-0 sm:min-w-0 sm:w-8 sm:h-8 rounded-lg border border-[var(--border-subtle)] flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-primary)] bg-[var(--bg-recessed)] transition-all"
+                className="btn-nocturne-glass min-h-[40px] min-w-[40px] w-10 h-10 sm:min-h-0 sm:min-w-0 sm:w-8 sm:h-8 rounded-[10px] flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-all"
                 title={isFullscreen ? 'Exit Fullscreen' : 'Fullscreen Stage'}
               >
                 <span key={isFullscreen ? 'fs-exit' : 'fs-enter'} className="nocturne-icon-swap">
@@ -2461,27 +2461,26 @@ export const VinylStage: React.FC<VinylStageProps> = ({
               </select>
             )}
 
-            {/* Honest Sync Indicator (Zero fake ms telemetry; condensed to dot on narrow <400px mobile) */}
+            {/* Honest Sync Indicator (Hidden on narrow <sm mobile to avoid an unexplained bare dot beside Mute) */}
             {!currentTrack ? (
-              <span className="inline-flex items-center gap-1 sm:gap-1.5 text-[10px] sm:text-xs font-mono text-[var(--text-muted)] shrink-0" title="No track playing">
+              <span className="hidden sm:inline-flex items-center gap-1.5 text-xs font-mono text-[var(--text-muted)] shrink-0" title="No track playing">
                 <span className="w-1.5 h-1.5 rounded-full bg-zinc-500" />
-                <span className="hidden min-[400px]:inline">Idle</span>
+                <span>Idle</span>
               </span>
             ) : currentRoom?.host?.isListening === false ? (
-              <span className="inline-flex items-center gap-1 sm:gap-1.5 text-[10px] sm:text-xs font-mono text-amber-700 dark:text-amber-300 shrink-0" title="Host is currently disconnected">
+              <span className="hidden sm:inline-flex items-center gap-1.5 text-xs font-mono text-amber-700 dark:text-amber-300 shrink-0" title="Host is currently disconnected">
                 <span className="w-1.5 h-1.5 rounded-full bg-amber-700 dark:bg-amber-300" />
-                <span className="hidden sm:inline">Host Offline</span>
-                <span className="hidden min-[400px]:inline sm:hidden">Offline</span>
+                <span>Host Offline</span>
               </span>
             ) : isSeekingDueToSyncRef.current ? (
-              <span className="inline-flex items-center gap-1 sm:gap-1.5 text-[10px] sm:text-xs font-mono text-amber-700 dark:text-amber-300 shrink-0" title="Synchronizing drift">
+              <span className="hidden sm:inline-flex items-center gap-1.5 text-xs font-mono text-amber-700 dark:text-amber-300 shrink-0" title="Synchronizing drift">
                 <span className="w-1.5 h-1.5 rounded-full bg-amber-700 dark:bg-amber-300 animate-pulse" />
-                <span className="hidden min-[400px]:inline">Syncing</span>
+                <span>Syncing</span>
               </span>
             ) : (
-              <span className="inline-flex items-center gap-1 sm:gap-1.5 text-[10px] sm:text-xs font-mono text-emerald-700 dark:text-emerald-400 shrink-0" title="Playback in lockstep">
+              <span className="hidden sm:inline-flex items-center gap-1.5 text-xs font-mono text-emerald-700 dark:text-emerald-400 shrink-0" title="Playback in lockstep">
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-700 dark:bg-emerald-400" />
-                <span className="hidden min-[400px]:inline">Synced</span>
+                <span>Synced</span>
               </span>
             )}
 
@@ -2491,7 +2490,7 @@ export const VinylStage: React.FC<VinylStageProps> = ({
                 type="button"
                 onClick={toggleMute}
                 aria-label={isMuted ? 'Unmute' : 'Mute'}
-                className="min-h-[38px] min-w-[38px] w-[38px] h-[38px] sm:min-h-0 sm:min-w-0 sm:w-7 sm:h-7 flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors shrink-0"
+                className="min-h-[40px] min-w-[40px] w-10 h-10 sm:min-h-0 sm:min-w-0 sm:w-7 sm:h-7 flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors shrink-0"
                 title={isMuted ? 'Unmute' : 'Mute'}
               >
                 <span
