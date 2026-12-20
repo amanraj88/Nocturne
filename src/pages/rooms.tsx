@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import Head from 'next/head';
 import { useRouter } from 'next/router';
 import { useLounge } from '@/context/LoungeContext';
+import { useSlidingPill } from '@/components/shared/useSlidingPill';
 import { Room } from '@/types';
 import { STARTER_TAPES, StarterTape, TapeMood } from '@/data/starterTapes';
 import { VinylSlipcover } from '@/components/ui/VinylSlipcover';
@@ -76,6 +77,8 @@ export default function RoomsPage() {
   const [copiedSlug, setCopiedSlug] = useState<string | null>(null);
   const [isMobileSearchOpen, setIsMobileSearchOpen] = useState(false);
   const mobileSearchInputRef = useRef<HTMLInputElement | null>(null);
+  const directoryTabsRef = useRef<HTMLDivElement | null>(null);
+  const directoryPillStyle = useSlidingPill(directoryTabsRef, activeTab);
 
   useEffect(() => {
     if (isMobileSearchOpen) {
@@ -348,18 +351,24 @@ export default function RoomsPage() {
               {/* Row 1: Discover | My Rooms Tabs (visible on ALL viewports including 360px mobile) + Desktop Search */}
               <div className="mt-6 flex flex-col md:flex-row md:items-center justify-between gap-3 w-full max-w-full min-w-0">
                 <div
+                  ref={directoryTabsRef}
                   role="tablist"
                   aria-label="Room directory views"
-                  className="inline-flex items-center p-1 rounded-full bg-[#EAE5DC] dark:bg-[#1D1B18] border border-black/[0.11] dark:border-white/[0.10] self-start shrink-0"
+                  className="relative inline-flex items-center p-1 rounded-full bg-[#EAE5DC] dark:bg-[#1D1B18] border border-black/[0.11] dark:border-white/[0.10] self-start shrink-0"
                 >
+                  <span
+                    aria-hidden="true"
+                    style={directoryPillStyle}
+                    className="nocturne-segment-pill pointer-events-none absolute top-1 bottom-1 left-0 z-0 rounded-full transform-gpu"
+                  />
                   <button
                     type="button"
                     role="tab"
                     aria-selected={activeTab === 'discover'}
                     onClick={() => setActiveTab('discover')}
-                    className={`min-h-[40px] h-10 md:min-h-0 md:h-8 px-4 rounded-full text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#181512] dark:focus-visible:ring-[#F5F2EB] ${
+                    className={`relative z-10 min-h-[40px] h-10 md:min-h-0 md:h-8 px-4 rounded-full text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#181512] dark:focus-visible:ring-[#F5F2EB] ${
                       activeTab === 'discover'
-                        ? 'bg-[#FCFBF8] dark:bg-[#141311] text-[#181512] dark:text-[#F5F2EB] font-semibold shadow-[0_1px_2px_rgba(24,21,18,0.06)]'
+                        ? 'nocturne-segment-tab-active'
                         : 'text-[#5C564E] dark:text-[#ABA49A] hover:text-[#181512] dark:hover:text-[#F5F2EB]'
                     }`}
                   >
@@ -370,9 +379,9 @@ export default function RoomsPage() {
                     role="tab"
                     aria-selected={activeTab === 'my'}
                     onClick={() => setActiveTab('my')}
-                    className={`min-h-[40px] h-10 md:min-h-0 md:h-8 px-4 rounded-full text-[13px] font-medium inline-flex items-center gap-1.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#181512] dark:focus-visible:ring-[#F5F2EB] ${
+                    className={`relative z-10 min-h-[40px] h-10 md:min-h-0 md:h-8 px-4 rounded-full text-[13px] font-medium inline-flex items-center gap-1.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#181512] dark:focus-visible:ring-[#F5F2EB] ${
                       activeTab === 'my'
-                        ? 'bg-[#FCFBF8] dark:bg-[#141311] text-[#181512] dark:text-[#F5F2EB] font-semibold shadow-[0_1px_2px_rgba(24,21,18,0.06)]'
+                        ? 'nocturne-segment-tab-active'
                         : 'text-[#5C564E] dark:text-[#ABA49A] hover:text-[#181512] dark:hover:text-[#F5F2EB]'
                     }`}
                   >
@@ -544,15 +553,15 @@ export default function RoomsPage() {
             )}
 
             {loading && (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5" aria-busy="true" aria-label="Loading rooms">
                 {[1, 2, 3, 4, 5, 6].map((i) => (
                   <div
                     key={i}
-                    className="rounded-xl bg-white dark:bg-[#13131A] border border-black/[0.08] dark:border-white/[0.08] p-5 flex flex-col gap-4 animate-pulse"
+                    className="rounded-xl bg-[#FCFBF8] dark:bg-[#141311] border border-black/[0.08] dark:border-white/[0.08] p-5 flex flex-col gap-4"
                   >
-                    <div className="h-4 bg-[var(--bg-recessed)] rounded w-1/3" />
-                    <div className="h-24 bg-[var(--bg-recessed)] rounded-xl" />
-                    <div className="h-6 bg-[var(--bg-recessed)] rounded-full w-1/2 ml-auto" />
+                    <div className="h-4 nocturne-shimmer rounded w-1/3" />
+                    <div className="h-24 nocturne-shimmer rounded-xl" />
+                    <div className="h-6 nocturne-shimmer rounded-full w-1/2 ml-auto" />
                   </div>
                 ))}
               </div>

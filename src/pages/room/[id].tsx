@@ -119,7 +119,23 @@ export default function RoomPage() {
   const [mobileTab, setMobileTab] = useState<'queue' | 'chat' | 'people'>('chat');
   const [hasUnreadChat, setHasUnreadChat] = useState(false);
   const [isLookupTimedOut, setIsLookupTimedOut] = useState(false);
+  const [queueBadgePop, setQueueBadgePop] = useState(false);
+  const prevQueueCountRef = useRef<number>(queue.length);
   const prevChatCountRef = useRef<number>(chatMessages.length);
+
+  useEffect(() => {
+    if (queue.length > prevQueueCountRef.current) {
+      setQueueBadgePop(false);
+      const raf = requestAnimationFrame(() => setQueueBadgePop(true));
+      const t = setTimeout(() => setQueueBadgePop(false), 240);
+      prevQueueCountRef.current = queue.length;
+      return () => {
+        cancelAnimationFrame(raf);
+        clearTimeout(t);
+      };
+    }
+    prevQueueCountRef.current = queue.length;
+  }, [queue.length]);
   const [isRainOn, setIsRainOn] = useState(false);
   const rainControllerRef = useRef<ReturnType<typeof createRainAmbienceController> | null>(null);
   const popoverRef = useRef<HTMLDivElement | null>(null);
@@ -1529,7 +1545,7 @@ export default function RoomPage() {
                         }`}
                       >
                         <ListMusic className="w-3.5 h-3.5 text-[#FB7185] shrink-0" />
-                        <span className="truncate">Queue ({upcomingCount})</span>
+                        <span className={`truncate inline-block ${queueBadgePop ? 'nocturne-badge-pop' : ''}`}>Queue ({upcomingCount})</span>
                       </button>
                       <button
                         type="button"

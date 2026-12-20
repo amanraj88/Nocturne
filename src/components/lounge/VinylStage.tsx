@@ -1809,7 +1809,25 @@ export const VinylStage: React.FC<VinylStageProps> = ({
 
         {viewMode === 'artwork' && currentTrack && (
           <div className="w-full flex items-center justify-center relative z-10">
-          <div className="relative flex items-center justify-center mx-auto -translate-x-[23px] sm:-translate-x-[35px] lg:-translate-x-[45px]">
+          {trackArtworkUrl && (
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute -inset-24 z-0 overflow-hidden"
+              style={{
+                maskImage: 'radial-gradient(circle at center, black 25%, transparent 72%)',
+                WebkitMaskImage: 'radial-gradient(circle at center, black 25%, transparent 72%)',
+              }}
+            >
+              <img
+                key={trackArtworkUrl}
+                src={trackArtworkUrl}
+                alt=""
+                aria-hidden="true"
+                className="w-full h-full object-cover blur-[72px] saturate-[1.15] scale-125 opacity-[0.12] dark:opacity-[0.20] transition-opacity duration-500 transform-gpu"
+              />
+            </div>
+          )}
+          <div className="relative z-10 flex items-center justify-center mx-auto -translate-x-[23px] sm:-translate-x-[35px] lg:-translate-x-[45px]">
             {/* Scrubbing Delta Floating Badge (Host/Admin Drag Scrubbing) */}
             {isHost && vinylScrubDelta !== null && (
               <div className="nocturne-segment-pill nocturne-segment-tab-active pointer-events-none absolute -top-9 left-1/2 -translate-x-1/2 z-30 px-2.5 py-1 rounded-full text-[11px] font-mono tabular-nums shadow-md">
@@ -2359,7 +2377,7 @@ export const VinylStage: React.FC<VinylStageProps> = ({
               }}
               disabled={!isHost || !currentTrack}
               aria-label={isPlaying ? 'Pause' : 'Play'}
-              className="btn-nocturne-primary relative z-10 w-[44px] h-[44px] sm:w-[42px] sm:h-[42px] rounded-full flex items-center justify-center active:scale-[0.98] disabled:opacity-45 shrink-0 cursor-pointer disabled:cursor-not-allowed"
+              className="btn-nocturne-primary relative z-10 w-[44px] h-[44px] rounded-full flex items-center justify-center active:scale-[0.98] disabled:opacity-45 shrink-0 cursor-pointer disabled:cursor-not-allowed"
               title={isHost ? (isPlaying ? 'Pause' : 'Play') : 'Host controls playback'}
             >
               <span key={isPlaying ? 'pause' : 'play'} className="nocturne-icon-swap">

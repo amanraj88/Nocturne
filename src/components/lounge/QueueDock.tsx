@@ -5,6 +5,7 @@ import { detectPlaylistUrl, type ExternalMediaKind } from '@/lib/playlistParser'
 import { sampleFreshRoomQueue } from '@/data/starterTapes';
 import { resolveMoodAtmosphere } from '@/lib/moodAtmospheres';
 import { TrackArtwork } from '@/components/shared/TrackArtwork';
+import { PlayingEqualizer } from '@/components/shared/PlayingEqualizer';
 import {
   Youtube,
   ChevronDown,
@@ -239,6 +240,22 @@ export const QueueDock: React.FC<{ embeddedMobileTab?: boolean }> = ({ embeddedM
     : -1;
   const upcomingQueue = currentIdx >= 0 ? queue.slice(currentIdx + 1) : queue;
   const nextTrack = upcomingQueue.length > 0 ? upcomingQueue[0] : null;
+  const [queueBadgePop, setQueueBadgePop] = useState(false);
+  const prevUpcomingCountRef = useRef<number>(upcomingQueue.length);
+
+  useEffect(() => {
+    if (upcomingQueue.length > prevUpcomingCountRef.current) {
+      setQueueBadgePop(false);
+      const raf = requestAnimationFrame(() => setQueueBadgePop(true));
+      const t = setTimeout(() => setQueueBadgePop(false), 240);
+      prevUpcomingCountRef.current = upcomingQueue.length;
+      return () => {
+        cancelAnimationFrame(raf);
+        clearTimeout(t);
+      };
+    }
+    prevUpcomingCountRef.current = upcomingQueue.length;
+  }, [upcomingQueue.length]);
 
   const startClearHold = useCallback(() => {
     if (isQueueActionBusy || clearHoldTimerRef.current) return;
@@ -1804,9 +1821,17 @@ export const QueueDock: React.FC<{ embeddedMobileTab?: boolean }> = ({ embeddedM
               </div>
               <div className="max-h-[220px] overflow-y-auto divide-y divide-[var(--border-subtle)]/50">
                 {isSearching ? (
-                  <div className="px-3 py-4 flex items-center justify-center gap-2 text-xs text-[var(--text-muted)]">
-                    <Loader2 className="w-4 h-4 animate-spin text-[#8B5CF6]" />
-                    <span>Finding playable YouTube tracks…</span>
+                  <div className="p-2.5 space-y-2" aria-busy="true" aria-label="Searching YouTube">
+                    {[1, 2, 3].map((n) => (
+                      <div key={n} className="flex items-center gap-2.5 px-1">
+                        <div className="w-12 h-7 rounded nocturne-shimmer shrink-0" />
+                        <div className="flex-1 min-w-0 space-y-1.5">
+                          <div className="h-3 w-3/4 rounded nocturne-shimmer" />
+                          <div className="h-2.5 w-1/2 rounded nocturne-shimmer" />
+                        </div>
+                        <div className="w-14 h-7 rounded-md nocturne-shimmer shrink-0" />
+                      </div>
+                    ))}
                   </div>
                 ) : searchResults.length === 0 ? (
                   <div className="px-3 py-3 text-center text-xs text-[var(--text-muted)]">
@@ -2053,9 +2078,17 @@ export const QueueDock: React.FC<{ embeddedMobileTab?: boolean }> = ({ embeddedM
 
           <div className="max-h-[296px] overflow-y-auto divide-y divide-[var(--border-subtle)]/50">
             {isSearching ? (
-              <div className="px-3 py-5 flex items-center justify-center gap-2 text-xs text-[var(--text-muted)]">
-                <Loader2 className="w-4 h-4 animate-spin text-[#8B5CF6]" />
-                <span>Finding playable YouTube tracks…</span>
+              <div className="p-2.5 space-y-2" aria-busy="true" aria-label="Searching YouTube">
+                {[1, 2, 3].map((n) => (
+                  <div key={n} className="flex items-center gap-2.5 px-1">
+                    <div className="w-12 h-7 rounded nocturne-shimmer shrink-0" />
+                    <div className="flex-1 min-w-0 space-y-1.5">
+                      <div className="h-3 w-3/4 rounded nocturne-shimmer" />
+                      <div className="h-2.5 w-1/2 rounded nocturne-shimmer" />
+                    </div>
+                    <div className="w-14 h-7 rounded-md nocturne-shimmer shrink-0" />
+                  </div>
+                ))}
               </div>
             ) : searchResults.length === 0 ? (
               <div className="px-3 py-4 text-center text-xs text-[var(--text-muted)]">
@@ -2155,15 +2188,11 @@ export const QueueDock: React.FC<{ embeddedMobileTab?: boolean }> = ({ embeddedM
       >
         <span className="flex items-center gap-2 font-mono text-xs text-[var(--text-primary)] shrink-0">
           {currentTrack ? (
-            <span className="inline-flex items-end gap-[2px] h-3 shrink-0" aria-hidden="true">
-              <span className={`nocturne-eq-bar bg-[#F43F5E] ${isPlaying ? 'is-playing' : ''}`} />
-              <span className={`nocturne-eq-bar bg-[#F43F5E] ${isPlaying ? 'is-playing' : ''}`} />
-              <span className={`nocturne-eq-bar bg-[#F43F5E] ${isPlaying ? 'is-playing' : ''}`} />
-            </span>
+            <PlayingEqualizer isPlaying={isPlaying} />
           ) : (
-            <span className="w-1.5 h-1.5 rounded-full bg-[#8B5CF6]" />
+            <span className="w-1.5 h-1.5 rounded-full bg-[#625C54]/60 dark:bg-[#968F86]/60" />
           )}
-          <span>
+          <span className={queueBadgePop ? 'nocturne-badge-pop inline-block' : 'inline-block'}>
             Up Next ({upcomingQueue.length})
           </span>
         </span>

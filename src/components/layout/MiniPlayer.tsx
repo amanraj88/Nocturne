@@ -4,6 +4,7 @@ import { useRouter } from 'next/router';
 import { useLounge } from '@/context/LoungeContext';
 import { Play, Pause, SkipForward, X, ArrowUpRight, Disc } from 'lucide-react';
 import { TrackArtwork } from '@/components/shared/TrackArtwork';
+import { PlayingEqualizer } from '@/components/shared/PlayingEqualizer';
 
 export const MiniPlayerBar: React.FC = () => {
   const router = useRouter();
@@ -231,6 +232,7 @@ export const MiniPlayerBar: React.FC = () => {
             {currentTrack.title}
           </p>
           <div className="mt-0.5 flex items-center gap-1.5 text-[10px] font-mono text-[var(--text-muted)] truncate">
+            <PlayingEqualizer isPlaying={isPlaying} />
             <span className="truncate">{currentRoom.title}</span>
           </div>
         </div>

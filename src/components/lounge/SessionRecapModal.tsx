@@ -1,8 +1,8 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { X, Copy, Check, BookmarkPlus, ArrowRight, Disc, Receipt, Loader2 } from 'lucide-react';
+import { X, Copy, Check, BookmarkPlus, ArrowRight, Disc, Receipt, Loader2, Download } from 'lucide-react';
 import type { Track } from '@/types';
 import type { SavedPlaylistEntry } from '@/lib/savedPlaylists';
-import { getRoomShareUrl } from '@/lib/utils';
+import { getAppOrigin, getRoomShareUrl } from '@/lib/utils';
 
 interface SessionRecapModalProps {
   isOpen: boolean;
@@ -42,6 +42,7 @@ export const SessionRecapModal: React.FC<SessionRecapModalProps> = ({
   doneLabel = 'Done',
 }) => {
   const [copied, setCopied] = useState(false);
+  const [downloadPhase, setDownloadPhase] = useState<'idle' | 'drawing' | 'saved'>('idle');
   const [savedEntry, setSavedEntry] = useState<SavedPlaylistEntry | null>(null);
   const [savePhase, setSavePhase] = useState<'idle' | 'saving' | 'saved'>('idle');
   const [saveScope, setSaveScope] = useState<'played' | 'full'>('played');
@@ -56,6 +57,7 @@ export const SessionRecapModal: React.FC<SessionRecapModalProps> = ({
       saveTimersRef.current.forEach((t) => clearTimeout(t));
       saveTimersRef.current = [];
       setCopied(false);
+      setDownloadPhase('idle');
       setSavedEntry(null);
       setSavePhase('idle');
       setSaveScope('played');
@@ -107,6 +109,244 @@ export const SessionRecapModal: React.FC<SessionRecapModalProps> = ({
     } catch {}
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
+  };
+
+  const handleDownloadReceiptPng = async () => {
+    if (downloadPhase !== 'idle' || typeof document === 'undefined') return;
+    setDownloadPhase('drawing');
+    try {
+      if (document.fonts?.ready) {
+        await document.fonts.ready.catch(() => {});
+      }
+
+      const isLight =
+        document.documentElement.classList.contains('light') ||
+        document.documentElement.getAttribute('data-theme') === 'light';
+
+      const W = 1080;
+      const H = 1350;
+      const canvas = document.createElement('canvas');
+      canvas.width = W;
+      canvas.height = H;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) throw new Error('Canvas 2D unavailable');
+
+      const palette = isLight
+        ? {
+            bg: '#F5F2EB',
+            card: '#FCFBF8',
+            ink: '#181512',
+            muted: '#625C54',
+            hairline: 'rgba(24, 21, 18, 0.14)',
+            groove: 'rgba(24, 21, 18, 0.045)',
+            grain: 'rgba(24, 21, 18, 0.02)',
+            vermilion: '#B53024',
+          }
+        : {
+            bg: '#0B0A09',
+            card: '#141311',
+            ink: '#F5F2EB',
+            muted: '#968F86',
+            hairline: 'rgba(245, 242, 235, 0.14)',
+            groove: 'rgba(245, 242, 235, 0.045)',
+            grain: 'rgba(245, 242, 235, 0.02)',
+            vermilion: '#E55343',
+          };
+
+      const pad = 72;
+      const cardX = pad;
+      const cardY = pad;
+      const cardW = W - pad * 2;
+      const cardH = H - pad * 2;
+
+      // Outer canvas background
+      ctx.fillStyle = palette.bg;
+      ctx.fillRect(0, 0, W, H);
+
+      // Subtle procedural paper grain lines
+      ctx.fillStyle = palette.grain;
+      for (let y = 0; y < H; y += 6) {
+        if ((y * 17) % 13 < 4) {
+          ctx.fillRect(0, y, W, 1);
+        }
+      }
+
+      // Elevated editorial card
+      ctx.fillStyle = palette.card;
+      ctx.beginPath();
+      ctx.roundRect(cardX, cardY, cardW, cardH, 28);
+      ctx.fill();
+      ctx.strokeStyle = palette.hairline;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      // Clip interior for concentric vinyl groove motif
+      ctx.save();
+      ctx.beginPath();
+      ctx.roundRect(cardX, cardY, cardW, cardH, 28);
+      ctx.clip();
+
+      const gx = cardX + cardW - 110;
+      const gy = cardY + 120;
+      ctx.strokeStyle = palette.groove;
+      ctx.lineWidth = 1.5;
+      for (let r = 80; r <= 340; r += 22) {
+        ctx.beginPath();
+        ctx.arc(gx, gy, r, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      const innerX = cardX + 64;
+      const innerW = cardW - 128;
+
+      const truncateText = (text: string, maxWidth: number): string => {
+        if (!text) return '';
+        if (ctx.measureText(text).width <= maxWidth) return text;
+        let out = text;
+        while (out.length > 0 && ctx.measureText(`${out}...`).width > maxWidth) {
+          out = out.slice(0, -1);
+        }
+        return `${out.trimEnd()}...`;
+      };
+
+      // Top Brand + Receipt header
+      let cursorY = cardY + 86;
+      ctx.fillStyle = palette.ink;
+      ctx.font = '800 32px "Syne", system-ui, -apple-system, sans-serif';
+      ctx.fillText('NOCTURNE', innerX, cursorY);
+
+      ctx.fillStyle = palette.muted;
+      ctx.font = '600 20px "JetBrains Mono", ui-monospace, monospace';
+      ctx.textAlign = 'right';
+      ctx.fillText('SESSION RECEIPT', innerX + innerW, cursorY - 2);
+      ctx.textAlign = 'left';
+
+      // Fine Needle Vermilion hairline accent rule
+      cursorY += 28;
+      ctx.fillStyle = palette.vermilion;
+      ctx.fillRect(innerX, cursorY, innerW, 2);
+
+      // Room title & metadata
+      cursorY += 68;
+      ctx.fillStyle = palette.ink;
+      ctx.font = '700 44px "Syne", system-ui, -apple-system, sans-serif';
+      ctx.fillText(truncateText(roomTitle, innerW), innerX, cursorY);
+
+      cursorY += 38;
+      ctx.fillStyle = palette.muted;
+      ctx.font = '500 22px "Inter", system-ui, -apple-system, sans-serif';
+      ctx.fillText(truncateText(`Hosted by ${hostName}, ${formattedDate}`, innerW), innerX, cursorY);
+
+      cursorY += 42;
+      ctx.font = '500 20px "JetBrains Mono", ui-monospace, monospace';
+      const statsLine = `${activeTracks.length} ${activeTracks.length === 1 ? 'track' : 'tracks'}   ${sessionDurationLabel}   ${listenerCount} ${listenerCount === 1 ? 'listener' : 'listeners'}`;
+      ctx.fillText(statsLine, innerX, cursorY);
+
+      // Dashed divider
+      cursorY += 36;
+      ctx.save();
+      ctx.setLineDash([8, 8]);
+      ctx.strokeStyle = palette.hairline;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(innerX, cursorY);
+      ctx.lineTo(innerX + innerW, cursorY);
+      ctx.stroke();
+      ctx.restore();
+
+      // Tracklist (top 8 tracks cleanly numbered)
+      const exportTracks = activeTracks.slice(0, 8);
+      cursorY += 54;
+      if (exportTracks.length === 0) {
+        ctx.fillStyle = palette.muted;
+        ctx.font = '500 22px "JetBrains Mono", ui-monospace, monospace';
+        ctx.fillText('No tracks played yet', innerX, cursorY);
+      } else {
+        exportTracks.forEach((t, idx) => {
+          const num = String(idx + 1).padStart(2, '0');
+          const dur =
+            t.durationSeconds > 0
+              ? `${Math.floor(t.durationSeconds / 60)}:${String(Math.floor(t.durationSeconds % 60)).padStart(2, '0')}`
+              : '--:--';
+
+          ctx.fillStyle = palette.muted;
+          ctx.font = '600 20px "JetBrains Mono", ui-monospace, monospace';
+          ctx.fillText(num, innerX, cursorY);
+
+          ctx.textAlign = 'right';
+          ctx.fillText(dur, innerX + innerW, cursorY);
+          ctx.textAlign = 'left';
+
+          const textX = innerX + 52;
+          const maxTextW = innerW - 148;
+
+          ctx.fillStyle = palette.ink;
+          ctx.font = '600 24px "Inter", system-ui, -apple-system, sans-serif';
+          ctx.fillText(truncateText(t.title, maxTextW), textX, cursorY);
+
+          if (t.artist) {
+            ctx.fillStyle = palette.muted;
+            ctx.font = '400 18px "Inter", system-ui, -apple-system, sans-serif';
+            ctx.fillText(truncateText(t.artist, maxTextW), textX, cursorY + 26);
+          }
+
+          cursorY += t.artist ? 74 : 56;
+        });
+
+        const remaining = activeTracks.length - exportTracks.length;
+        if (remaining > 0) {
+          ctx.fillStyle = palette.muted;
+          ctx.font = '500 18px "JetBrains Mono", ui-monospace, monospace';
+          ctx.fillText(`+ ${remaining} more ${remaining === 1 ? 'track' : 'tracks'}`, innerX + 52, cursorY + 4);
+        }
+      }
+
+      // Footer anchored cleanly at bottom of card
+      const footerLineY = cardY + cardH - 104;
+      ctx.save();
+      ctx.setLineDash([8, 8]);
+      ctx.strokeStyle = palette.hairline;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(innerX, footerLineY);
+      ctx.lineTo(innerX + innerW, footerLineY);
+      ctx.stroke();
+      ctx.restore();
+
+      const originLabel = getAppOrigin().replace(/^https?:\/\//i, '');
+      ctx.fillStyle = palette.muted;
+      ctx.font = '500 19px "JetBrains Mono", ui-monospace, monospace';
+      ctx.fillText(originLabel, innerX, footerLineY + 48);
+      ctx.textAlign = 'right';
+      ctx.fillText(formattedDate.toUpperCase(), innerX + innerW, footerLineY + 48);
+      ctx.textAlign = 'left';
+
+      const blob = await new Promise<Blob | null>((resolve) =>
+        canvas.toBlob((b) => resolve(b), 'image/png')
+      );
+      if (!blob) throw new Error('Could not export PNG');
+
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      const safeSlug = (roomSlug || roomTitle || 'nocturne')
+        .toLowerCase()
+        .replace(/[^a-z0-9-]+/g, '-')
+        .replace(/^-+|-+$/g, '') || 'nocturne';
+      a.href = url;
+      a.download = `${safeSlug}-receipt.png`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+      setDownloadPhase('saved');
+      const t = setTimeout(() => setDownloadPhase('idle'), 2000);
+      saveTimersRef.current.push(t);
+    } catch {
+      setDownloadPhase('idle');
+      setSaveNotice('Could not generate receipt image.');
+    }
   };
 
   const handleSaveSetlist = () => {
@@ -347,7 +587,7 @@ export const SessionRecapModal: React.FC<SessionRecapModalProps> = ({
             )}
 
             {/* Action Controls */}
-            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+            <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2.5">
               {!savedEntry && activeTracks.length > 0 && (
                 <button
                   type="button"
@@ -373,6 +613,23 @@ export const SessionRecapModal: React.FC<SessionRecapModalProps> = ({
                   )}
                 </button>
               )}
+              <button
+                type="button"
+                onClick={() => void handleDownloadReceiptPng()}
+                disabled={downloadPhase === 'drawing' || activeTracks.length === 0}
+                className="btn-nocturne-glass w-full sm:w-auto sm:flex-1 min-w-[148px] min-h-[44px] h-[44px] px-4 py-2.5 rounded-xl text-sm font-medium inline-flex items-center justify-center gap-1.5 disabled:opacity-45 shrink-0"
+              >
+                <span key={downloadPhase} className="nocturne-icon-swap">
+                  {downloadPhase === 'drawing' ? (
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                  ) : downloadPhase === 'saved' ? (
+                    <Check className="w-4 h-4 text-emerald-700 dark:text-emerald-400" />
+                  ) : (
+                    <Download className="w-4 h-4" />
+                  )}
+                </span>
+                <span>{downloadPhase === 'saved' ? 'Saved ✓' : downloadPhase === 'drawing' ? 'Exporting...' : 'Download Receipt'}</span>
+              </button>
               <button
                 type="button"
                 onClick={() => void handleCopySetlist()}

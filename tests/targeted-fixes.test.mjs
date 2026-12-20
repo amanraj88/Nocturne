@@ -1207,7 +1207,7 @@ test('TACTILE MICRO-CRAFT: ambient aura, vinyl slipcover cards, sliding tab pill
   assert.match(vinylStage, /h-\[44px\] flex flex-nowrap items-center/);
 
   assert.match(roomPage, /translate-x-\[200%\]/);
-  assert.match(queueDock, /nocturne-eq-bar/);
+  assert.match(queueDock, /<PlayingEqualizer isPlaying=\{isPlaying\}/);
   assert.match(socialDock, /btn-nocturne-primary/);
 });
 
@@ -1884,4 +1884,55 @@ test('STEP 6 MOBILE 360×800: >=40px touch targets, >=16px inputs, Stamp parity,
   assert.match(vinylStage, /hidden sm:inline-flex items-center gap-1\.5 text-xs font-mono text-emerald-700 dark:text-emerald-400/);
   assert.match(queueDock, /placeholder="Song or link\.\.\."/);
   assert.match(roomPage, /fixed inset-x-3 top-\[58px\] sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-2 sm:w-\[320px\]/);
+});
+
+test('STEP 7 MOTION & RECEIPT PNG: PlayingEqualizer, sliding pills, ambient wash, shimmers & CORS-safe receipt export', () => {
+  const eq = readFileSync('src/components/shared/PlayingEqualizer.tsx', 'utf8');
+  const css = readFileSync('src/styles/globals.css', 'utf8');
+  const header = readFileSync('src/components/layout/Header.tsx', 'utf8');
+  const rooms = readFileSync('src/pages/rooms.tsx', 'utf8');
+  const roomPage = readFileSync('src/pages/room/[id].tsx', 'utf8');
+  const vinylStage = readFileSync('src/components/lounge/VinylStage.tsx', 'utf8');
+  const queueDock = readFileSync('src/components/lounge/QueueDock.tsx', 'utf8');
+  const miniPlayer = readFileSync('src/components/layout/MiniPlayer.tsx', 'utf8');
+  const recapModal = readFileSync('src/components/lounge/SessionRecapModal.tsx', 'utf8');
+
+  // 1. PlayingEqualizer pure CSS scaleY, isPlaying gating & prefers-reduced-motion
+  assert.match(eq, /data-playing=\{isPlaying \? 'true' : 'false'\}/);
+  assert.match(eq, /nocturne-eq-bar-v2/);
+  assert.match(css, /@keyframes nocturneEqScale1/);
+  assert.match(css, /\.nocturne-eq-bar-v2\.is-playing/);
+  assert.match(css, /prefers-reduced-motion: reduce[\s\S]*\.nocturne-eq-bar-v2\.is-playing/);
+  assert.match(queueDock, /<PlayingEqualizer isPlaying=\{isPlaying\}/);
+  assert.match(miniPlayer, /<PlayingEqualizer isPlaying=\{isPlaying\}/);
+
+  // 2. Sliding pill indicators across all 4 segmented controls
+  assert.match(header, /nocturne-segment-pill/);
+  assert.match(rooms, /useSlidingPill/);
+  assert.match(rooms, /nocturne-segment-pill/);
+  assert.match(vinylStage, /nocturne-segment-pill/);
+  assert.match(roomPage, /nocturne-segment-pill/);
+
+  // 3. Zero CORS canvas scraping on YouTube artwork + ambient wash is pure CSS GPU blur
+  assert.match(vinylStage, /blur-\[72px\] saturate-\[1\.15\]/);
+  assert.doesNotMatch(vinylStage, /getImageData|crossOrigin=/);
+  assert.doesNotMatch(recapModal, /getImageData|drawImage|crossOrigin=/);
+
+  // 4. Shimmers & badge pop
+  assert.match(css, /\.nocturne-shimmer/);
+  assert.match(css, /\.nocturne-badge-pop/);
+  assert.match(rooms, /nocturne-shimmer/);
+  assert.match(queueDock, /nocturne-shimmer/);
+  assert.match(queueDock, /nocturne-badge-pop/);
+  assert.match(roomPage, /nocturne-badge-pop/);
+
+  // 5. SessionRecapModal pure-vector PNG export (toBlob, getAppOrigin, zero nocturne.fm)
+  assert.match(recapModal, /canvas\.toBlob/);
+  assert.match(recapModal, /getAppOrigin\(\)/);
+  assert.match(recapModal, /document\.fonts\?\.ready/);
+  assert.match(recapModal, /Download Receipt/);
+  assert.doesNotMatch(recapModal, /nocturne\.fm/);
+
+  // 6. Desktop Play/Pause locked to 44px
+  assert.match(vinylStage, /w-\[44px\] h-\[44px\] rounded-full/);
 });

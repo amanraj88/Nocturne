@@ -900,6 +900,9 @@ html.light .btn-nocturne-ghost:hover:not(:disabled),
 
 @media (prefers-reduced-motion: reduce) {
   .nocturne-eq-bar.is-playing,
+  .nocturne-eq-bar-v2.is-playing,
+  .nocturne-badge-pop,
+  .nocturne-shimmer,
   .nocturne-beat-pulse,
   .nocturne-typing-dot,
   .nocturne-rain-streaks,
@@ -915,9 +918,70 @@ html.light .btn-nocturne-ghost:hover:not(:disabled),
   .animate-liquid-heart-ring {
     animation: none !important;
   }
-  .nocturne-eq-bar.is-playing {
-    transform: scaleY(0.75);
+  .nocturne-eq-bar.is-playing,
+  .nocturne-eq-bar-v2.is-playing {
+    transform: scaleY(0.65);
   }
+  .nocturne-segment-pill {
+    transition: none !important;
+  }
+}
+
+/* ================================================================
+   Step 7: 3-Bar Needle Vermilion Equalizer, Badge Pop & Shimmer
+   ================================================================ */
+@keyframes nocturneEqScale1 {
+  0%, 100% { transform: scaleY(0.28); }
+  50% { transform: scaleY(0.95); }
+}
+@keyframes nocturneEqScale2 {
+  0%, 100% { transform: scaleY(0.88); }
+  45% { transform: scaleY(0.32); }
+}
+@keyframes nocturneEqScale3 {
+  0%, 100% { transform: scaleY(0.45); }
+  55% { transform: scaleY(1); }
+}
+
+.nocturne-eq-bar-v2 {
+  transform: scaleY(0.25);
+  will-change: transform;
+}
+.nocturne-eq-bar-v2.is-playing:nth-child(1) {
+  animation: nocturneEqScale1 920ms cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+.nocturne-eq-bar-v2.is-playing:nth-child(2) {
+  animation: nocturneEqScale2 780ms cubic-bezier(0.4, 0, 0.2, 1) infinite 110ms;
+}
+.nocturne-eq-bar-v2.is-playing:nth-child(3) {
+  animation: nocturneEqScale3 1040ms cubic-bezier(0.4, 0, 0.2, 1) infinite 200ms;
+}
+
+@keyframes nocturneBadgePop {
+  0% { transform: scale(1); }
+  45% { transform: scale(1.15); }
+  100% { transform: scale(1); }
+}
+
+.nocturne-badge-pop {
+  animation: nocturneBadgePop 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes nocturneShimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+
+.nocturne-shimmer {
+  background: linear-gradient(90deg, #1D1B18 25%, #26231F 50%, #1D1B18 75%);
+  background-size: 200% 100%;
+  animation: nocturneShimmer 1.6s ease-in-out infinite;
+}
+
+html.light .nocturne-shimmer,
+[data-theme='light'] .nocturne-shimmer {
+  background: linear-gradient(90deg, #EAE5DC 25%, #F5F2EB 50%, #EAE5DC 75%);
+  background-size: 200% 100%;
 }
 
 /* ================================================================
@@ -926,11 +990,11 @@ html.light .btn-nocturne-ghost:hover:not(:disabled),
 @keyframes nocturnePopoverIn {
   from {
     opacity: 0;
-    transform: scale(0.94);
+    transform: translateY(4px) scale(0.98);
   }
   to {
     opacity: 1;
-    transform: scale(1);
+    transform: translateY(0) scale(1);
   }
 }
 
