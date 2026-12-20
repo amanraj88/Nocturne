@@ -324,7 +324,7 @@ export default function RoomsPage() {
       <div className="w-full min-h-[100dvh] pb-[calc(5.25rem+env(safe-area-inset-bottom))] md:pb-0 flex flex-col justify-between">
         <main className="flex-1">
           {/* Directory Header Stage */}
-          <section className="border-b border-[var(--border-subtle)] bg-[var(--bg-canvas)] md:bg-[var(--bg-canvas)]/95 md:backdrop-blur-md py-4 sm:py-9 transition-colors">
+          <section className="border-b border-[var(--border-subtle)] bg-[#F6F5F1] md:bg-[#F6F5F1]/95 dark:bg-[#09090D] dark:md:bg-[#09090D]/95 md:backdrop-blur-md py-4 sm:py-9 transition-colors">
             <div className="max-w-[1280px] mx-auto px-4 sm:px-6">
               <div className="flex items-center justify-between gap-3">
                 <div>

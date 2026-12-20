@@ -161,7 +161,7 @@ export const Header: React.FC = () => {
   const isRoomsActive = router.pathname === '/rooms';
 
   return (
-    <header className="sticky top-0 z-50 w-full bg-[#F6F5F1]/85 dark:bg-[var(--bg-canvas)]/95 backdrop-blur-md border-b border-black/[0.08] dark:border-[var(--border-subtle)] transition-colors duration-200">
+    <header className="sticky top-0 z-50 w-full bg-[#F6F5F1]/85 dark:bg-[#09090D]/90 backdrop-blur-md border-b border-black/[0.08] dark:border-white/[0.08] transition-colors duration-200">
       <div className="max-w-[1440px] mx-auto px-2.5 sm:px-6 h-[52px] md:h-[58px] flex items-center justify-between gap-1.5 sm:gap-4">
         {/* Left Zone: Brand Wordmark + Segmented Control [ Home | Rooms ] */}
         <div className="flex items-center gap-1.5 sm:gap-3 md:gap-5 min-w-0 shrink-0">
@@ -175,7 +175,7 @@ export const Header: React.FC = () => {
           {/* Clean Pill Navigation [ Home | Rooms ] (hidden on mobile; handled by MobileBottomNav) */}
           <nav
             aria-label="Main Navigation"
-            className="relative hidden md:inline-grid grid-cols-2 items-center p-1 rounded-xl bg-[#E8E6E0] dark:bg-[var(--bg-recessed)] border border-black/[0.08] dark:border-[var(--border-subtle)] shrink-0"
+            className="relative hidden md:inline-grid grid-cols-2 items-center p-1 rounded-xl bg-[#E8E6E0] dark:bg-[#0B0B0F] border border-black/[0.08] dark:border-white/[0.1] shrink-0"
           >
             {(isHomeActive || isRoomsActive) && (
               <span

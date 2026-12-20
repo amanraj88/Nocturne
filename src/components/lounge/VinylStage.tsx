@@ -1928,7 +1928,7 @@ export const VinylStage: React.FC<VinylStageProps> = ({
                   ? 'opacity-100 translate-y-0 pointer-events-auto'
                   : 'opacity-0 translate-y-2 pointer-events-none'
               }`
-            : 'relative z-30 max-w-[840px] border-t border-[var(--border-subtle)] px-3 sm:px-6 py-2 sm:py-3 gap-1 sm:gap-2 bg-[var(--bg-canvas)]/95'
+            : 'relative z-30 max-w-[840px] border-t border-[var(--border-subtle)] px-3 sm:px-6 py-2 sm:py-3 gap-1 sm:gap-2 bg-[#F6F5F1]/95 dark:bg-[#09090D]/95'
         }`}
       >
         {/* Tier 1: Full-width Track Identity on < sm mobile; single horizontal bar on sm+ */}

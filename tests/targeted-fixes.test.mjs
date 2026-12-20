@@ -1671,3 +1671,26 @@ test('LIVE ROOM ROSTER (room/[id].tsx): IN THE ROOM header, live dot, inline Pen
   assert.match(roomPage, /Make Admin/);
   assert.match(roomPage, /Make Host/);
 });
+
+test('DARK MODE HEADER ISOLATION: explicit dark header surface/border and Light-scoped .btn-nocturne-chrome', () => {
+  const header = readFileSync('src/components/layout/Header.tsx', 'utf8');
+  const css = readFileSync('src/styles/globals.css', 'utf8');
+  const rooms = readFileSync('src/pages/rooms.tsx', 'utf8');
+  const vinylStage = readFileSync('src/components/lounge/VinylStage.tsx', 'utf8');
+
+  // 1. Header must use explicit hex Dark Mode surface/border (never broken dark:bg-[var(--...)]/opacity)
+  assert.match(header, /bg-\[#F6F5F1\]\/85 dark:bg-\[#09090D\]\/90/);
+  assert.match(header, /border-black\/\[0\.08\] dark:border-white\/\[0\.08\]/);
+  assert.doesNotMatch(header, /dark:bg-\[var\(--[^)]+\)\]\//);
+
+  // 2. Rooms header & VinylStage footer bar avoid broken var() opacity modifiers
+  assert.match(rooms, /dark:bg-\[#09090D\] dark:md:bg-\[#09090D\]\/95/);
+  assert.match(vinylStage, /bg-\[#F6F5F1\]\/95 dark:bg-\[#09090D\]\/95/);
+
+  // 3. .btn-nocturne-chrome rules in globals.css must be strictly scoped to Light Mode
+  const chromeMatches = css.match(/[^}\n]*\.btn-nocturne-chrome[^\{]*\{/g) || [];
+  assert.ok(chromeMatches.length >= 2, 'Expected base and hover .btn-nocturne-chrome rules in globals.css');
+  for (const selector of chromeMatches) {
+    assert.match(selector, /html\.light|data-theme='light'/);
+  }
+});

@@ -1758,7 +1758,7 @@ export const QueueDock: React.FC<{ embeddedMobileTab?: boolean }> = ({ embeddedM
             <div
               role="listbox"
               aria-label="YouTube search results"
-              className="nocturne-popover-tl mt-2 rounded-xl bg-[var(--bg-panel)]/95 backdrop-blur-xl border border-[var(--border-subtle)] shadow-2xl overflow-hidden"
+              className="nocturne-popover-tl mt-2 rounded-xl bg-white/95 dark:bg-[#121218]/95 backdrop-blur-xl border border-[var(--border-subtle)] shadow-2xl overflow-hidden"
             >
               <div className="px-3 py-1.5 border-b border-[var(--border-subtle)] flex items-center justify-between gap-2 bg-[var(--bg-recessed)]/60">
                 <span className="text-[10px] font-mono uppercase tracking-wider text-[var(--text-muted)] truncate">
@@ -1989,7 +1989,7 @@ export const QueueDock: React.FC<{ embeddedMobileTab?: boolean }> = ({ embeddedM
         <div
           role="listbox"
           aria-label="YouTube search results"
-          className="nocturne-popover-tl absolute left-3 right-3 top-[46px] z-[90] rounded-xl bg-[var(--bg-panel)]/95 backdrop-blur-xl border border-[var(--border-subtle)] shadow-2xl overflow-hidden"
+          className="nocturne-popover-tl absolute left-3 right-3 top-[46px] z-[90] rounded-xl bg-white/95 dark:bg-[#121218]/95 backdrop-blur-xl border border-[var(--border-subtle)] shadow-2xl overflow-hidden"
         >
           <div className="px-3 py-1.5 border-b border-[var(--border-subtle)] flex items-center justify-between gap-2 bg-[var(--bg-recessed)]/60">
             <span className="text-[10px] font-mono uppercase tracking-wider text-[var(--text-muted)] truncate">
