@@ -143,13 +143,13 @@ export const SessionRecapModal: React.FC<SessionRecapModalProps> = ({
             vermilion: '#B53024',
           }
         : {
-            bg: '#0B0A09',
-            card: '#141311',
-            ink: '#F5F2EB',
-            muted: '#968F86',
-            hairline: 'rgba(245, 242, 235, 0.14)',
-            groove: 'rgba(245, 242, 235, 0.045)',
-            grain: 'rgba(245, 242, 235, 0.02)',
+            bg: '#000000',
+            card: '#0F0F10',
+            ink: '#F5F5F4',
+            muted: '#A1A1AA',
+            hairline: 'rgba(245, 245, 244, 0.14)',
+            groove: 'rgba(245, 245, 244, 0.045)',
+            grain: 'rgba(245, 245, 244, 0.02)',
             vermilion: '#E55343',
           };
 

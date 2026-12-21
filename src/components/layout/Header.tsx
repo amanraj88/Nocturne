@@ -158,7 +158,7 @@ export const Header: React.FC = () => {
   const isRoomsActive = router.pathname === '/rooms';
 
   return (
-    <header className="sticky top-0 z-50 w-full bg-[#F5F2EB]/[0.92] dark:bg-[#0B0A09]/[0.92] backdrop-blur-md border-b border-black/[0.11] dark:border-white/[0.10] transition-colors duration-200">
+    <header className="sticky top-0 z-50 w-full bg-[#F5F2EB]/[0.92] dark:bg-[#000000]/[0.92] backdrop-blur-md border-b border-black/[0.11] dark:border-[#242426] transition-colors duration-200">
       <div className="max-w-[1440px] mx-auto px-2.5 sm:px-6 h-[52px] md:h-[58px] flex items-center justify-between gap-1.5 sm:gap-4">
         {/* Left Zone: Brand Wordmark + Segmented Control [ Home | Rooms ] */}
         <div className="flex items-center gap-1.5 sm:gap-3 md:gap-5 min-w-0 shrink-0">
@@ -218,7 +218,7 @@ export const Header: React.FC = () => {
               aria-expanded={isPassOpen}
               aria-haspopup="dialog"
               aria-label={passPillLabel ? `${passPillLabel}, open Listener Pass` : 'Open Listener Pass'}
-              className="btn-nocturne-glass btn-nocturne-chrome inline-flex min-h-[40px] h-10 sm:min-h-0 sm:h-9 px-2.5 sm:px-3 rounded-[10px] text-[12px] font-medium items-center gap-1.5 max-w-full min-w-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#181512] dark:focus-visible:ring-[#F5F2EB] focus-visible:ring-offset-2 focus-visible:ring-offset-[#F5F2EB] dark:focus-visible:ring-offset-[#0B0A09]"
+              className="btn-nocturne-glass btn-nocturne-chrome inline-flex min-h-[40px] h-10 sm:min-h-0 sm:h-9 px-2.5 sm:px-3 rounded-[10px] text-[12px] font-medium items-center gap-1.5 max-w-full min-w-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#181512] dark:focus-visible:ring-[#F5F2EB] focus-visible:ring-offset-2 focus-visible:ring-offset-[#F5F2EB] dark:focus-visible:ring-offset-[#000000]"
               title="Open Listener Pass"
             >
               <span className="max-w-[96px] sm:max-w-[150px] truncate inline-flex items-center">
@@ -454,7 +454,7 @@ export const Header: React.FC = () => {
               const y = isKeyboard ? rect.top + rect.height / 2 : e.clientY;
               toggleTheme({ x, y });
             }}
-            className="btn-nocturne-glass btn-nocturne-chrome min-h-[40px] min-w-[40px] w-10 h-10 sm:min-h-0 sm:min-w-0 sm:w-9 sm:h-9 rounded-[10px] flex items-center justify-center shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#181512] dark:focus-visible:ring-[#F5F2EB] focus-visible:ring-offset-2 focus-visible:ring-offset-[#F5F2EB] dark:focus-visible:ring-offset-[#0B0A09]"
+            className="btn-nocturne-glass btn-nocturne-chrome min-h-[40px] min-w-[40px] w-10 h-10 sm:min-h-0 sm:min-w-0 sm:w-9 sm:h-9 rounded-[10px] flex items-center justify-center shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#181512] dark:focus-visible:ring-[#F5F2EB] focus-visible:ring-offset-2 focus-visible:ring-offset-[#F5F2EB] dark:focus-visible:ring-offset-[#000000]"
             aria-label="Switch theme"
             title={isMounted ? `Switch theme (${theme === 'dark' ? 'Dark' : 'Light'})` : 'Switch theme'}
           >
@@ -469,7 +469,7 @@ export const Header: React.FC = () => {
             <button
               type="button"
               onClick={() => setIsCreateRoomOpen(true)}
-              className="hidden md:inline-flex h-9 px-3.5 btn-nocturne-primary font-inter font-medium text-[13px] rounded-[10px] items-center justify-center shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#181512] dark:focus-visible:ring-[#F5F2EB] focus-visible:ring-offset-2 focus-visible:ring-offset-[#F5F2EB] dark:focus-visible:ring-offset-[#0B0A09]"
+              className="hidden md:inline-flex h-9 px-3.5 btn-nocturne-primary font-inter font-medium text-[13px] rounded-[10px] items-center justify-center shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#181512] dark:focus-visible:ring-[#F5F2EB] focus-visible:ring-offset-2 focus-visible:ring-offset-[#F5F2EB] dark:focus-visible:ring-offset-[#000000]"
             >
               <span>Start a Room</span>
             </button>

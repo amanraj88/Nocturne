@@ -141,7 +141,7 @@ export const HeroSection: React.FC = () => {
                   ? { transform: `translate3d(${startRoomPull.x}px, ${startRoomPull.y}px, 0)` }
                   : undefined
               }
-              className="btn-nocturne-primary min-h-[44px] md:min-h-0 md:h-10 px-5 w-full sm:w-auto rounded-[10px] font-medium text-sm inline-flex items-center justify-center shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#181512] dark:focus-visible:ring-[#F5F2EB] focus-visible:ring-offset-2 focus-visible:ring-offset-[#F5F2EB] dark:focus-visible:ring-offset-[#0B0A09] disabled:opacity-45 disabled:cursor-not-allowed"
+              className="btn-nocturne-primary min-h-[44px] md:min-h-0 md:h-10 px-5 w-full sm:w-auto rounded-[10px] font-medium text-sm inline-flex items-center justify-center shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#181512] dark:focus-visible:ring-[#F5F2EB] focus-visible:ring-offset-2 focus-visible:ring-offset-[#F5F2EB] dark:focus-visible:ring-offset-[#000000] disabled:opacity-45 disabled:cursor-not-allowed"
             >
               <span>Start a Room</span>
             </button>
@@ -149,7 +149,7 @@ export const HeroSection: React.FC = () => {
             {/* Recessed Inline Join Capsule */}
             <form
               onSubmit={handleJoinSubmit}
-              className="min-h-[48px] h-[48px] md:min-h-0 md:h-10 w-full sm:flex-1 sm:max-w-md rounded-[10px] bg-[#FCFBF8] dark:bg-[#1D1B18] border border-black/[0.11] dark:border-white/[0.10] transition-colors duration-150 focus-within:border-black/[0.25] dark:focus-within:border-white/[0.25] focus-within:ring-2 focus-within:ring-[#181512]/15 dark:focus-within:ring-[#F5F2EB]/20 p-1 pl-3 flex items-center gap-2"
+              className="min-h-[48px] h-[48px] md:min-h-0 md:h-10 w-full sm:flex-1 sm:max-w-md rounded-[10px] bg-[#FCFBF8] dark:bg-[#0A0A0B] border border-black/[0.11] dark:border-white/[0.10] transition-colors duration-150 focus-within:border-black/[0.25] dark:focus-within:border-white/[0.25] focus-within:ring-2 focus-within:ring-[#181512]/15 dark:focus-within:ring-[#F5F2EB]/20 p-1 pl-3 flex items-center gap-2"
             >
               <input
                 type="text"
@@ -199,9 +199,9 @@ export const HeroSection: React.FC = () => {
                   void handleLaunchTape();
                 }
               }}
-              className="rounded-2xl bg-[#FCFBF8] dark:bg-[#141311] border border-black/[0.11] dark:border-white/[0.10] shadow-sm overflow-hidden flex flex-col active:scale-[0.99] transition-transform cursor-pointer"
+              className="rounded-2xl bg-[#FCFBF8] dark:bg-[#0F0F10] border border-black/[0.11] dark:border-white/[0.10] shadow-sm overflow-hidden flex flex-col active:scale-[0.99] transition-transform cursor-pointer"
             >
-              <div className="w-full aspect-[16/9] overflow-hidden bg-[#EAE5DC] dark:bg-[#1D1B18]">
+              <div className="w-full aspect-[16/9] overflow-hidden bg-[#EAE5DC] dark:bg-[#0A0A0B]">
                 <TrackArtwork
                   src={defaultTape.coverImage}
                   alt={defaultTape.title}
@@ -255,7 +255,7 @@ export const HeroSection: React.FC = () => {
               e.currentTarget.style.setProperty('--mouse-x', `${Math.round(e.clientX - rect.left)}px`);
               e.currentTarget.style.setProperty('--mouse-y', `${Math.round(e.clientY - rect.top)}px`);
             }}
-            className="nocturne-spotlight-card nocturne-card-enter group w-full rounded-[14px] bg-[#FCFBF8] dark:bg-[#141311] border border-black/[0.11] hover:border-black/[0.22] dark:border-white/[0.10] dark:hover:border-white/[0.20] shadow-[0_1px_2px_rgba(24,21,18,0.05)] dark:shadow-none p-5 transition-colors"
+            className="nocturne-spotlight-card nocturne-card-enter group w-full rounded-[14px] bg-[#FCFBF8] dark:bg-[#0F0F10] border border-black/[0.11] hover:border-black/[0.22] dark:border-white/[0.10] dark:hover:border-white/[0.20] shadow-[0_1px_2px_rgba(24,21,18,0.05)] dark:shadow-none p-5 transition-colors"
           >
             {/* Featured Mix Hero Slot (wide 16:9 archival artwork) */}
             <div className="group flex flex-col gap-3.5">
@@ -263,12 +263,12 @@ export const HeroSection: React.FC = () => {
                 <span className="text-[12px] font-medium text-[#625C54] dark:text-[#968F86] font-mono tabular-nums">
                   {defaultTape.catalogNumber}
                 </span>
-                <span className="px-2.5 py-0.5 rounded-full text-xs font-medium bg-[#EAE5DC] dark:bg-[#1D1B18] text-[#181512] dark:text-[#F5F2EB] border border-black/[0.08] dark:border-white/[0.10]">
+                <span className="px-2.5 py-0.5 rounded-full text-xs font-medium bg-[#EAE5DC] dark:bg-[#0A0A0B] text-[#181512] dark:text-[#F5F2EB] border border-black/[0.08] dark:border-white/[0.10]">
                   {defaultTape.mood}
                 </span>
               </div>
 
-              <div className="w-full aspect-[16/9] rounded-[10px] overflow-hidden bg-[#EAE5DC] dark:bg-[#1D1B18] ring-1 ring-inset ring-black/[0.08] dark:ring-white/[0.08]">
+              <div className="w-full aspect-[16/9] rounded-[10px] overflow-hidden bg-[#EAE5DC] dark:bg-[#0A0A0B] ring-1 ring-inset ring-black/[0.08] dark:ring-white/[0.08]">
                 <TrackArtwork
                   src={defaultTape.coverImage}
                   alt={defaultTape.title}

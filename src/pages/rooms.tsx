@@ -320,7 +320,7 @@ export default function RoomsPage() {
       <div className="w-full min-h-[100dvh] pb-[calc(5.25rem+env(safe-area-inset-bottom))] md:pb-0 flex flex-col justify-between">
         <div className="flex-1">
           {/* De-crowded Directory Header & Filter Bar */}
-          <section className="border-b border-black/[0.11] dark:border-white/[0.10] bg-[#F5F2EB] dark:bg-[#0B0A09] py-6 sm:py-9 transition-colors">
+          <section className="border-b border-black/[0.11] dark:border-[#242426] bg-[#F5F2EB] dark:bg-[#000000] py-6 sm:py-9 transition-colors">
             <div className="max-w-[1280px] mx-auto px-4 sm:px-6">
               <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
                 <div className="min-w-0">
@@ -340,7 +340,7 @@ export default function RoomsPage() {
                       void refreshSavedRooms();
                     }}
                     disabled={loading}
-                    className="btn-nocturne-glass min-h-[40px] h-10 sm:min-h-[36px] sm:h-9 px-3 rounded-[10px] inline-flex items-center gap-1.5 text-[13px] font-medium disabled:opacity-45 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#181512] dark:focus-visible:ring-[#F5F2EB] focus-visible:ring-offset-2 focus-visible:ring-offset-[#F5F2EB] dark:focus-visible:ring-offset-[#0B0A09]"
+                    className="btn-nocturne-glass min-h-[40px] h-10 sm:min-h-[36px] sm:h-9 px-3 rounded-[10px] inline-flex items-center gap-1.5 text-[13px] font-medium disabled:opacity-45 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#181512] dark:focus-visible:ring-[#F5F2EB] focus-visible:ring-offset-2 focus-visible:ring-offset-[#F5F2EB] dark:focus-visible:ring-offset-[#000000]"
                     title="Refresh directory"
                     aria-label="Refresh directory"
                   >
@@ -350,7 +350,7 @@ export default function RoomsPage() {
                   <button
                     type="button"
                     onClick={() => setIsCreateRoomOpen(true)}
-                    className="btn-nocturne-primary min-h-[40px] h-10 sm:min-h-[36px] sm:h-9 px-3.5 rounded-[10px] text-[13px] font-medium inline-flex items-center justify-center shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#181512] dark:focus-visible:ring-[#F5F2EB] focus-visible:ring-offset-2 focus-visible:ring-offset-[#F5F2EB] dark:focus-visible:ring-offset-[#0B0A09]"
+                    className="btn-nocturne-primary min-h-[40px] h-10 sm:min-h-[36px] sm:h-9 px-3.5 rounded-[10px] text-[13px] font-medium inline-flex items-center justify-center shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#181512] dark:focus-visible:ring-[#F5F2EB] focus-visible:ring-offset-2 focus-visible:ring-offset-[#F5F2EB] dark:focus-visible:ring-offset-[#000000]"
                   >
                     <span>Start a Room</span>
                   </button>
@@ -476,7 +476,7 @@ export default function RoomsPage() {
                           key={mood}
                           type="button"
                           onClick={() => setActiveMood(mood)}
-                          className={`min-h-[40px] h-10 sm:min-h-[36px] sm:h-9 px-3.5 rounded-full text-[13px] font-medium whitespace-nowrap shrink-0 border transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#181512] dark:focus-visible:ring-[#F5F2EB] focus-visible:ring-offset-2 focus-visible:ring-offset-[#F5F2EB] dark:focus-visible:ring-offset-[#0B0A09] ${
+                          className={`min-h-[40px] h-10 sm:min-h-[36px] sm:h-9 px-3.5 rounded-full text-[13px] font-medium whitespace-nowrap shrink-0 border transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#181512] dark:focus-visible:ring-[#F5F2EB] focus-visible:ring-offset-2 focus-visible:ring-offset-[#F5F2EB] dark:focus-visible:ring-offset-[#000000] ${
                             isActive
                               ? 'bg-[#181512] text-[#F5F2EB] border-[#181512] dark:bg-[#F5F2EB] dark:text-[#141210] dark:border-[#F5F2EB] font-semibold'
                               : 'bg-transparent border-black/[0.11] text-[#5C564E] hover:text-[#181512] hover:bg-black/[0.04] dark:border-white/[0.10] dark:text-[#ABA49A] dark:hover:text-[#F5F2EB] dark:hover:bg-white/[0.06]'
@@ -499,7 +499,7 @@ export default function RoomsPage() {
                       key={mood}
                       type="button"
                       onClick={() => setActiveMood(mood)}
-                      className={`min-h-[36px] h-9 px-3.5 rounded-full text-[13px] font-medium whitespace-nowrap shrink-0 border transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#181512] dark:focus-visible:ring-[#F5F2EB] focus-visible:ring-offset-2 focus-visible:ring-offset-[#F5F2EB] dark:focus-visible:ring-offset-[#0B0A09] ${
+                      className={`min-h-[36px] h-9 px-3.5 rounded-full text-[13px] font-medium whitespace-nowrap shrink-0 border transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#181512] dark:focus-visible:ring-[#F5F2EB] focus-visible:ring-offset-2 focus-visible:ring-offset-[#F5F2EB] dark:focus-visible:ring-offset-[#000000] ${
                         isActive
                           ? 'bg-[#181512] text-[#F5F2EB] border-[#181512] dark:bg-[#F5F2EB] dark:text-[#141210] dark:border-[#F5F2EB] font-semibold'
                           : 'bg-transparent border-black/[0.11] text-[#5C564E] hover:text-[#181512] hover:bg-black/[0.04] dark:border-white/[0.10] dark:text-[#ABA49A] dark:hover:text-[#F5F2EB] dark:hover:bg-white/[0.06]'
@@ -869,7 +869,7 @@ export default function RoomsPage() {
                               }
                             }}
                             style={{ '--stagger-i': tapeIdx } as React.CSSProperties}
-                            className="nocturne-stagger-item group text-left rounded-2xl bg-[var(--bg-panel)] border border-[#E7E3ED] dark:border-white/10 hover:border-[#D5CFDF] dark:hover:border-white/20 overflow-hidden hover:-translate-y-0.5 active:scale-[0.97] transition-all duration-200 disabled:opacity-60 shadow-xs"
+                            className="group text-left rounded-2xl bg-[var(--bg-panel)] border border-[#E7E3ED] dark:border-white/10 hover:border-[#D5CFDF] dark:hover:border-white/20 overflow-hidden hover:-translate-y-0.5 active:scale-[0.97] transition-all duration-200 disabled:opacity-60 shadow-xs"
                           >
                             <div className="relative px-3 pt-2.5 pb-2 bg-black/[0.03] dark:bg-white/[0.025] border-b border-black/[0.05] dark:border-white/[0.06] flex flex-col items-start gap-2">
                               <div className="w-full flex items-center justify-between gap-1.5">

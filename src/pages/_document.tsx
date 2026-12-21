@@ -5,7 +5,7 @@ export default function Document() {
     <Html lang="en" className="overflow-x-clip" data-quality="high" suppressHydrationWarning>
       <Head>
         <meta name="color-scheme" content="light dark" />
-        <meta name="theme-color" content="#0B0A09" id="theme-color-meta" />
+        <meta name="theme-color" content="#000000" id="theme-color-meta" />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
         <link rel="preconnect" href="https://i.ytimg.com" />
@@ -32,7 +32,7 @@ export default function Document() {
                   var metaScheme = document.querySelector('meta[name="color-scheme"]');
                   if (metaScheme) metaScheme.setAttribute('content', theme);
                   var metaTheme = document.getElementById('theme-color-meta');
-                  if (metaTheme) metaTheme.setAttribute('content', theme === 'light' ? '#F5F2EB' : '#0B0A09');
+                  if (metaTheme) metaTheme.setAttribute('content', theme === 'light' ? '#F5F2EB' : '#000000');
                 } catch (e) {}
               })();
             `,

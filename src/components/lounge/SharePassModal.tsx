@@ -3,6 +3,7 @@ import { X, Copy, Check, Share2, Users, Disc } from 'lucide-react';
 import { NocturneCoverFallback } from '@/components/rooms/NocturneCoverFallback';
 import { TrackArtwork } from '@/components/shared/TrackArtwork';
 import { getRoomShareUrl } from '@/lib/utils';
+import { useLounge } from '@/context/LoungeContext';
 
 interface SharePassModalProps {
   isOpen: boolean;
@@ -27,6 +28,7 @@ export const SharePassModal: React.FC<SharePassModalProps> = ({
   trackTitle,
   trackCoverUrl,
 }) => {
+  const { playbackStatus } = useLounge();
   const [linkCopied, setLinkCopied] = useState(false);
   const [codeCopied, setCodeCopied] = useState(false);
   const cardRef = useRef<HTMLDivElement | null>(null);
@@ -156,7 +158,17 @@ export const SharePassModal: React.FC<SharePassModalProps> = ({
                   Hosted by {hostName}
                 </p>
                 <p className="text-[11px] font-mono text-[var(--text-primary)]/85 truncate mt-1">
-                  {trackTitle ? `Playing: ${trackTitle}` : vibeTag || 'Synchronized Audio Room'}
+                  {trackTitle
+                    ? playbackStatus === 'playing'
+                      ? `Playing: ${trackTitle}`
+                      : playbackStatus === 'muted'
+                      ? `Muted: ${trackTitle}`
+                      : playbackStatus === 'loading'
+                      ? `Loading: ${trackTitle}`
+                      : playbackStatus === 'unavailable'
+                      ? `Unavailable: ${trackTitle}`
+                      : `Paused: ${trackTitle}`
+                    : vibeTag || 'Synchronized Audio Room'}
                 </p>
               </div>
             </div>

@@ -1454,7 +1454,6 @@ test('UX & MOTION PRINCIPLES: blurred icon crossfade, staggered cascade, focus m
   assert.match(css, /@keyframes nocturneFadeSlideUp/);
   assert.match(css, /\.nocturne-stagger-item/);
   assert.match(css, /min\(var\(--stagger-i,\s*0\),\s*8\)\s*\*\s*28ms/);
-  assert.match(card, /nocturne-stagger-item/);
   assert.match(grid, /nocturne-stagger-item/);
   assert.match(roomsPage, /nocturne-stagger-item/);
   assert.match(queueDock, /nocturne-stagger-item/);
@@ -2208,4 +2207,20 @@ test('LIVE ROOM FIXES: queue touch/active contrast, Video stage pure background,
   assert.match(roomPage, /Promise\.race\(\[\s*leaveRoom\(\)/);
   assert.match(lounge, /keepalive:\s*true/);
   assert.match(lounge, /Promise\.race\(\[\s*Promise\.allSettled\(cleanupTasks\)/);
+});
+
+test('STEP 14: unified playbackStatus, advancing-only receipt clock, 404 vs timeout guard, & full-opacity cards', () => {
+  const lounge = readFileSync('src/context/LoungeContext.tsx', 'utf8');
+  const vinyl = readFileSync('src/components/lounge/VinylStage.tsx', 'utf8');
+  const share = readFileSync('src/components/lounge/SharePassModal.tsx', 'utf8');
+  const roomPage = readFileSync('src/pages/room/[id].tsx', 'utf8');
+  const card = readFileSync('src/components/rooms/RoomDirectoryCard.tsx', 'utf8');
+
+  assert.match(lounge, /export type PlaybackStatus = 'idle' \| 'loading' \| 'playing' \| 'muted' \| 'paused' \| 'unavailable'/);
+  assert.match(vinyl, /setPlaybackStatus\(isMutedNow \? 'muted' : advancingNow \? 'playing' : 'loading'\)/);
+  assert.match(share, /playbackStatus === 'loading'/);
+  assert.match(share, /Loading: \$\{trackTitle\}/);
+  assert.match(roomPage, /!isPlaybackAdvancing \|\| \(playbackStatus !== 'playing' && playbackStatus !== 'muted'\)/);
+  assert.match(roomPage, /if \(roomLoadState !== 'loading'\) \{\s*setIsLookupTimedOut\(false\);\s*return;\s*\}/);
+  assert.doesNotMatch(card, /nocturne-stagger-item/);
 });

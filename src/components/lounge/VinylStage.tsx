@@ -77,6 +77,9 @@ export const VinylStage: React.FC<VinylStageProps> = ({
     queue,
     currentTrack,
     isPlaying,
+    playbackStatus,
+    setPlaybackStatus,
+    setIsPlaybackAdvancing,
     playbackRate,
     setPlaybackRate,
     lastSeekSignal,
@@ -503,6 +506,7 @@ export const VinylStage: React.FC<VinylStageProps> = ({
 
       setIsAutoplayMutedFallback(true);
       setShowTapToUnmute(true);
+      setPlaybackStatus('muted');
     }, 2500);
 
     autoplayUnblockedPromptTimerRef.current = setTimeout(() => {
@@ -902,6 +906,8 @@ export const VinylStage: React.FC<VinylStageProps> = ({
                 loadedYoutubeIdRef.current = activeYtId;
                 trackLoadStartedAtRef.current = Date.now();
                 setIsTrackLoading(true);
+                setIsPlaybackAdvancing(false);
+                setPlaybackStatus('loading');
                 const liveTargetSec = resolveFreshTrackStartSeconds({
                   requestedSeconds: Math.max(
                     0,
@@ -949,12 +955,18 @@ export const VinylStage: React.FC<VinylStageProps> = ({
                 setYtErrorNotice(null);
                 setYouTubePlaybackBlockedRef.current(false);
                 const player = event.target || ytPlayerInstanceRef.current;
+                let isMutedNow = false;
                 try {
-                  if (typeof player?.isMuted === 'function' && !player.isMuted()) {
+                  isMutedNow = typeof player?.isMuted === 'function' ? Boolean(player.isMuted()) : false;
+                  if (!isMutedNow) {
                     setIsAutoplayMutedFallback(false);
                     setShowTapToUnmute(false);
                   }
                 } catch {}
+                const liveCurTime = player && typeof player.getCurrentTime === 'function' ? Number(player.getCurrentTime() || 0) : 0;
+                const advancingNow = liveCurTime > 0;
+                setIsPlaybackAdvancing(advancingNow);
+                setPlaybackStatus(isMutedNow ? 'muted' : advancingNow ? 'playing' : 'loading');
                 try {
                   player?.setPlaybackRate?.(playbackRateRef.current);
                   const liveQuality = player?.getPlaybackQuality?.();
@@ -1064,11 +1076,15 @@ export const VinylStage: React.FC<VinylStageProps> = ({
                 }
               } else if (state === window.YT.PlayerState.PAUSED) {
                 setIsTrackLoading(false);
+                setIsPlaybackAdvancing(false);
+                setPlaybackStatus('paused');
                 // Do not flash "Autoplay blocked" on transient PAUSED events during track cue/load;
                 // the 2500ms autoplay watchdog handles genuine stalls.
                 syncYouTubePlaybackStateRef.current(false);
               } else if (state === window.YT.PlayerState.CUED) {
                 setIsTrackLoading(false);
+                setIsPlaybackAdvancing(false);
+                if (!isPlayingRef.current) setPlaybackStatus('paused');
               } else if (state === window.YT.PlayerState.ENDED) {
                 if (!isPlayerReadyRef.current || Date.now() - trackLoadStartedAtRef.current < 1500) {
                   return;
@@ -1122,6 +1138,8 @@ export const VinylStage: React.FC<VinylStageProps> = ({
                 return;
               }
               setIsTrackLoading(false);
+              setIsPlaybackAdvancing(false);
+              setPlaybackStatus('unavailable');
               if (code === 101 || code === 150 || code === 100 || code === 2) {
                 setYtErrorNotice('Unavailable — Retry or Skip');
               } else {
@@ -1184,6 +1202,13 @@ export const VinylStage: React.FC<VinylStageProps> = ({
     const player = ytPlayerInstanceRef.current;
     if (!currentTrack?.youtubeId) {
       setIsTrackLoading(false);
+      setIsPlaybackAdvancing(false);
+      if (!currentTrack) {
+        setPlaybackStatus('idle');
+      } else if (currentTrack.audioUrl) {
+        setPlaybackStatus(isPlaying ? 'playing' : 'paused');
+        setIsPlaybackAdvancing(Boolean(isPlaying));
+      }
       return;
     }
     if (!player) return;
@@ -1195,6 +1220,8 @@ export const VinylStage: React.FC<VinylStageProps> = ({
         loadedYoutubeIdRef.current = targetYtId;
         trackLoadStartedAtRef.current = Date.now();
         setIsTrackLoading(true);
+        setIsPlaybackAdvancing(false);
+        setPlaybackStatus(isPlaying ? 'loading' : 'paused');
         const startSec = resolveFreshTrackStartSeconds({
           requestedSeconds: progressSecondsRef.current || 0,
           durationSeconds: currentTrack.durationSeconds,
@@ -1262,6 +1289,17 @@ export const VinylStage: React.FC<VinylStageProps> = ({
 
         const curTime = player.getCurrentTime?.();
         if (typeof curTime !== 'number' || !isFinite(curTime)) return;
+        const prevObserved = lastObservedPlayerTimeRef.current;
+        const isAdvancing = curTime > 0 || curTime > prevObserved;
+        const isMutedNow = typeof player.isMuted === 'function' ? Boolean(player.isMuted()) : false;
+        setIsPlaybackAdvancing(isAdvancing);
+        if (isAdvancing) {
+          setIsTrackLoading(false);
+          setPlaybackStatus(isMutedNow ? 'muted' : 'playing');
+        } else if (isMutedNow) {
+          setIsTrackLoading(false);
+          setPlaybackStatus('muted');
+        }
 
         const targetSeconds = progressSecondsRef.current;
         const tick = evaluatePlayerTick({
@@ -1823,7 +1861,7 @@ export const VinylStage: React.FC<VinylStageProps> = ({
             <button
               type="button"
               onClick={handleOpenAddSong}
-              className="btn-nocturne-primary mt-4 min-h-[40px] h-10 px-5 rounded-[10px] text-sm font-medium inline-flex items-center justify-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#181512] dark:focus-visible:ring-[#F5F2EB] focus-visible:ring-offset-2 focus-visible:ring-offset-[#F5F2EB] dark:focus-visible:ring-offset-[#0B0A09]"
+              className="btn-nocturne-primary mt-4 min-h-[40px] h-10 px-5 rounded-[10px] text-sm font-medium inline-flex items-center justify-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#181512] dark:focus-visible:ring-[#F5F2EB] focus-visible:ring-offset-2 focus-visible:ring-offset-[#F5F2EB] dark:focus-visible:ring-offset-[#000000]"
             >
               <Plus className="w-4 h-4" />
               <span>Add a song</span>

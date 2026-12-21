@@ -58,7 +58,7 @@ export const RoomDirectoryCard: React.FC<RoomDirectoryCardProps> = ({
         e.currentTarget.style.setProperty('--mouse-y', `${Math.round(e.clientY - rect.top)}px`);
       }}
       style={{ '--stagger-i': staggerIndex } as React.CSSProperties}
-      className="nocturne-spotlight-card nocturne-stagger-item group relative w-full max-w-full min-w-0 overflow-hidden box-border rounded-[14px] bg-[#FCFBF8] dark:bg-[#141311] border border-black/[0.11] hover:border-black/[0.22] dark:border-white/[0.10] dark:hover:border-white/[0.20] shadow-[0_1px_2px_rgba(24,21,18,0.05)] dark:shadow-none p-5 flex flex-col justify-between transition-colors duration-200 focus-within:ring-2 focus-within:ring-[#181512] dark:focus-within:ring-[#F5F2EB] focus-within:ring-offset-2 focus-within:ring-offset-[#F5F2EB] dark:focus-within:ring-offset-[#0B0A09]"
+      className="nocturne-spotlight-card group relative w-full max-w-full min-w-0 overflow-hidden box-border rounded-[14px] bg-[#FCFBF8] dark:bg-[#0F0F10] border border-black/[0.11] hover:border-black/[0.22] dark:border-[#242426] dark:hover:border-white/[0.20] shadow-[0_1px_2px_rgba(24,21,18,0.05)] dark:shadow-none p-5 flex flex-col justify-between transition-colors duration-200 focus-within:ring-2 focus-within:ring-[#181512] dark:focus-within:ring-[#F5F5F4] focus-within:ring-offset-2 focus-within:ring-offset-[#F5F2EB] dark:focus-within:ring-offset-[#000000]"
     >
       <div>
         {/* Status & Category Header */}

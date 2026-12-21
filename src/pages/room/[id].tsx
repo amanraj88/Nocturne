@@ -60,6 +60,8 @@ export default function RoomPage() {
     chatMessages,
     currentTrack,
     isPlaying,
+    playbackStatus,
+    isPlaybackAdvancing,
     clientId,
     authUid,
     clientName,
@@ -119,6 +121,10 @@ export default function RoomPage() {
   const prevTrackedTrackRef = useRef<{ key: string; track: Track; playedSeconds: number } | null>(null);
   const isPlayingLiveRef = useRef<boolean>(isPlaying);
   isPlayingLiveRef.current = isPlaying;
+  const playbackStatusLiveRef = useRef(playbackStatus);
+  playbackStatusLiveRef.current = playbackStatus;
+  const isPlaybackAdvancingLiveRef = useRef(isPlaybackAdvancing);
+  isPlaybackAdvancingLiveRef.current = isPlaybackAdvancing;
   const [recapModalData, setRecapModalData] = useState<{
     open: boolean;
     afterEnd: boolean;
@@ -272,9 +278,15 @@ export default function RoomPage() {
   }, [currentTrack]);
 
   useEffect(() => {
-    if (!currentTrack || !isPlaying) return;
+    if (!currentTrack || !isPlaying || !isPlaybackAdvancing || (playbackStatus !== 'playing' && playbackStatus !== 'muted')) return;
     const timer = setInterval(() => {
-      if (!isPlayingLiveRef.current) return;
+      if (
+        !isPlayingLiveRef.current ||
+        !isPlaybackAdvancingLiveRef.current ||
+        (playbackStatusLiveRef.current !== 'playing' && playbackStatusLiveRef.current !== 'muted')
+      ) {
+        return;
+      }
       setTotalListenedSeconds((s) => {
         const nextTotal = s + 1;
         totalListenedSecondsRef.current = nextTotal;
@@ -317,7 +329,7 @@ export default function RoomPage() {
       }
     }, 1000);
     return () => clearInterval(timer);
-  }, [currentTrack, isPlaying]);
+  }, [currentTrack, isPlaying, playbackStatus, isPlaybackAdvancing]);
 
   useEffect(() => {
     if (!router.isReady || userOverrodeMoodRef.current) return;
@@ -362,16 +374,13 @@ export default function RoomPage() {
   }, [router.isReady, id, resolveAndSetRoom]);
 
   useEffect(() => {
-    if (roomLoadState === 'ready' && currentRoom?.id) {
+    if (roomLoadState !== 'loading') {
       setIsLookupTimedOut(false);
-      return;
-    }
-    if (roomLoadState !== 'loading' && isMounted && currentRoom?.id) {
       return;
     }
     const timer = window.setTimeout(() => {
       setIsLookupTimedOut(true);
-    }, 6000);
+    }, 9500);
     return () => window.clearTimeout(timer);
   }, [roomLoadState, isMounted, currentRoom?.id, id]);
 

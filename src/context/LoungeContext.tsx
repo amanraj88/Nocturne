@@ -46,6 +46,8 @@ import {
   shouldIgnoreDuplicateEndAdvance,
 } from '@/lib/queueReconciliation';
 
+export type PlaybackStatus = 'idle' | 'loading' | 'playing' | 'muted' | 'paused' | 'unavailable';
+
 interface LoungeContextType {
   currentRoom: Room;
   roomLoadState: 'ready' | 'loading' | 'not-found' | 'error' | 'ended';
@@ -55,6 +57,10 @@ interface LoungeContextType {
   queue: Track[];
   currentTrack: Track | null;
   isPlaying: boolean;
+  playbackStatus: PlaybackStatus;
+  setPlaybackStatus: (status: PlaybackStatus) => void;
+  isPlaybackAdvancing: boolean;
+  setIsPlaybackAdvancing: (advancing: boolean) => void;
   playbackRate: number;
   setPlaybackRate: (rate: number) => void;
   playbackAnchor: PlaybackTimelineAnchor;
@@ -745,6 +751,8 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   const [isQueueFinished, setIsQueueFinished] = useState(false);
   const isQueueFinishedRef = useRef(isQueueFinished);
   isQueueFinishedRef.current = isQueueFinished;
+  const [playbackStatus, setPlaybackStatus] = useState<PlaybackStatus>('idle');
+  const [isPlaybackAdvancing, setIsPlaybackAdvancing] = useState(false);
 
   const releaseRoomCreationLock = useCallback(() => {
     isCreatingRoomRef.current = false;
@@ -3521,6 +3529,8 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     setPhysicalDuration(targetTrack.durationSeconds || null);
     setIsPlaying(shouldPlay);
     isPlayingRef.current = shouldPlay;
+    setIsPlaybackAdvancing(false);
+    setPlaybackStatus(hasPlayableSource ? (shouldPlay ? 'loading' : 'paused') : 'idle');
     setAudioError(hasPlayableSource ? null : 'This queue item has no playable audio source.');
 
     const nextAnchor: PlaybackTimelineAnchor = {
@@ -5289,7 +5299,7 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
           } catch (e) {}
         }
       } catch (error) {
-        if (controller.signal.aborted || requestId !== roomLoadRequestRef.current) return;
+        if (requestId !== roomLoadRequestRef.current) return;
         console.error('Unable to load listening room:', error);
         if (isAlreadyActive && currentRoomRef.current?.id) {
           setRoomLoadState('ready');
@@ -5476,6 +5486,8 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     currentTrackIndexRef.current = 0;
     setIsPlaying(false);
     isPlayingRef.current = false;
+    setIsPlaybackAdvancing(false);
+    setPlaybackStatus('idle');
     setIsQueueFinished(false);
     isQueueFinishedRef.current = false;
     pendingPlayStateRef.current = null;
@@ -5693,6 +5705,8 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     try { ytPlayerRef.current?.pauseVideo?.(); } catch (e) {}
     setIsPlaying(false);
     isPlayingRef.current = false;
+    setIsPlaybackAdvancing(false);
+    setPlaybackStatus('idle');
     setProgressSeconds(0);
     progressSecondsRef.current = 0;
     setPhysicalDuration(null);
@@ -6247,6 +6261,8 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     }
     setIsPlaying(false);
     isPlayingRef.current = false;
+    setIsPlaybackAdvancing(false);
+    setPlaybackStatus('idle');
     setCurrentRoom(EMPTY_ROOM);
     currentRoomRef.current = EMPTY_ROOM;
     if (audioRef.current) {
@@ -6787,6 +6803,10 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         queue,
         currentTrack,
         isPlaying,
+        playbackStatus,
+        setPlaybackStatus,
+        isPlaybackAdvancing,
+        setIsPlaybackAdvancing,
         playbackRate,
         setPlaybackRate,
         playbackAnchor,

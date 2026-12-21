@@ -11,33 +11,34 @@ html.dark,
 [data-theme='dark'] {
   color-scheme: dark;
 
-  /* Listening Bar & Press — Midnight Vinyl (Dark Default) */
-  --bg-canvas: #0B0A09;
-  --bg-panel: #141311;
-  --bg-recessed: #1D1B18;
-  --bg-elevated: #1D1B18;
-  --bg-thumb: #1D1B18;
-  --border-subtle: rgba(245, 242, 235, 0.10);
-  --border-strong: rgba(245, 242, 235, 0.20);
-  --text-primary: #F5F2EB;
-  --text-secondary: #ABA49A;
-  --text-muted: #968F86;
+  /* Listening Bar & Press — True OLED Black (Dark Default) */
+  --bg-canvas: #000000;
+  --bg-surface: #0F0F10;
+  --bg-panel: #0F0F10;
+  --bg-recessed: #0A0A0B;
+  --bg-elevated: #0F0F10;
+  --bg-thumb: #0A0A0B;
+  --border-subtle: #242426;
+  --border-strong: rgba(245, 245, 244, 0.20);
+  --text-primary: #F5F5F4;
+  --text-secondary: #A1A1AA;
+  --text-muted: #A1A1AA;
   --accent-signal: #E55343;
   --accent-coral: #E55343;
   --accent-coral-hover: #C93628;
-  --accent-violet: #ABA49A;
+  --accent-violet: #A1A1AA;
   --accent-emerald: #10B981;
 
   /* Surfaces & Backgrounds */
-  --color-deep-ink: #0B0A09;
-  --color-carbon: #141311;
-  --color-graphite: rgba(245, 242, 235, 0.10);
-  --color-graphite-subtle: #1D1B18;
+  --color-deep-ink: #000000;
+  --color-carbon: #0F0F10;
+  --color-graphite: #242426;
+  --color-graphite-subtle: #0A0A0B;
 
   /* Typographic Ink */
-  --color-warm-bone: #F5F2EB;
-  --color-ash: #ABA49A;
-  --color-ash-dim: #968F86;
+  --color-warm-bone: #F5F5F4;
+  --color-ash: #A1A1AA;
+  --color-ash-dim: #A1A1AA;
 
   /* Semantic Signal Tokens */
   --color-mineral: #ABA49A;
@@ -1337,8 +1338,8 @@ a,
 
 /* Mobile Floating Bottom Dock Surface (Midnight Vinyl + Archival Sleeve) */
 .nocturne-bottom-dock {
-  background-color: #0B0A09;
-  border-top: 1px solid rgba(245, 242, 235, 0.10);
+  background-color: #000000;
+  border-top: 1px solid #242426;
   box-shadow: none;
 }
 
