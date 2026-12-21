@@ -1687,12 +1687,12 @@ test('DARK MODE HEADER ISOLATION: explicit dark header surface/border and Light-
   const vinylStage = readFileSync('src/components/lounge/VinylStage.tsx', 'utf8');
 
   // 1. Header must use explicit hex Dark Mode surface/border (never broken dark:bg-[var(--...)]/opacity)
-  assert.match(header, /bg-\[#F5F2EB\]\/\[0\.92\] dark:bg-\[#0B0A09\]\/\[0\.92\]/);
-  assert.match(header, /border-black\/\[0\.11\] dark:border-white\/\[0\.10\]/);
+  assert.match(header, /bg-\[#F5F2EB\]\/\[0\.92\] dark:bg-\[#000000\]\/\[0\.92\]/);
+  assert.match(header, /border-black\/\[0\.11\] dark:border-\[#242426\]/);
   assert.doesNotMatch(header, /dark:bg-\[var\(--[^)]+\)\]\//);
 
   // 2. Rooms header & VinylStage footer bar avoid broken var() opacity modifiers
-  assert.match(rooms, /bg-\[#F5F2EB\] dark:bg-\[#0B0A09\]/);
+  assert.match(rooms, /bg-\[#F5F2EB\] dark:bg-\[#000000\]/);
   assert.match(vinylStage, /bg-\[#F6F5F1\]\/95 dark:bg-\[#09090D\]\/95/);
 
   // 3. .btn-nocturne-chrome rules in globals.css must be strictly scoped to Light Mode
@@ -1789,9 +1789,9 @@ test('STEP 4 LISTENING BAR & PRESS: warm tokens, 4-tier keycaps, pill parity, no
   const hero = readFileSync('src/components/home/HeroSection.tsx', 'utf8');
 
   // 1. Warm analog tokens & zero neon pink/red primary button glow/gradient
-  assert.match(css, /--bg-canvas:\s*#0B0A09;/);
+  assert.match(css, /--bg-canvas:\s*#000000;/);
   assert.match(css, /--bg-canvas:\s*#F5F2EB;/);
-  assert.match(header, /bg-\[#F5F2EB\]\/\[0\.92\] dark:bg-\[#0B0A09\]\/\[0\.92\]/);
+  assert.match(header, /bg-\[#F5F2EB\]\/\[0\.92\] dark:bg-\[#000000\]\/\[0\.92\]/);
   const primarySection = css.slice(
     css.indexOf('.btn-nocturne-primary,'),
     css.indexOf('.btn-nocturne-sheen')
@@ -1972,7 +1972,7 @@ test('STEP 8 A11Y, FONTS & SEO: semantic slider/button, ARIA labels, unused font
 
   // 3. Unused Google Fonts removed & warm theme-color tokens
   assert.doesNotMatch(doc, /Plus\+Jakarta\+Sans|Material\+Symbols/);
-  assert.match(doc, /content="#0B0A09"/);
+  assert.match(doc, /content="#000000"/);
   assert.match(doc, /'#F5F2EB'/);
 
   // 4. OG/Twitter meta tags without nocturne.fm
@@ -2223,4 +2223,28 @@ test('STEP 14: unified playbackStatus, advancing-only receipt clock, 404 vs time
   assert.match(roomPage, /!isPlaybackAdvancing \|\| \(playbackStatus !== 'playing' && playbackStatus !== 'muted'\)/);
   assert.match(roomPage, /if \(roomLoadState !== 'loading'\) \{\s*setIsLookupTimedOut\(false\);\s*return;\s*\}/);
   assert.doesNotMatch(card, /nocturne-stagger-item/);
+});
+
+test('OLED BLACK & UNIQUE-ID IDENTITY: pure #000000 tokens + zero display-name equality checks for You/Host', () => {
+  const css = readFileSync('src/styles/globals.css', 'utf8');
+  const doc = readFileSync('src/pages/_document.tsx', 'utf8');
+  const recap = readFileSync('src/components/lounge/SessionRecapModal.tsx', 'utf8');
+  const lounge = readFileSync('src/context/LoungeContext.tsx', 'utf8');
+  const roomPage = readFileSync('src/pages/room/[id].tsx', 'utf8');
+  const queueDock = readFileSync('src/components/lounge/QueueDock.tsx', 'utf8');
+
+  // 1. True OLED Black palette tokens
+  assert.match(css, /--bg-canvas:\s*#000000;/);
+  assert.match(css, /--bg-surface:\s*#0F0F10;/);
+  assert.match(css, /--bg-recessed:\s*#0A0A0B;/);
+  assert.match(css, /--border-subtle:\s*#242426;/);
+  assert.match(css, /--text-primary:\s*#F5F5F4;/);
+  assert.match(css, /--text-muted:\s*#A1A1AA;/);
+  assert.match(doc, /content="#000000"/);
+  assert.match(recap, /bg:\s*'#000000'[\s\S]{0,80}card:\s*'#0F0F10'[\s\S]{0,80}ink:\s*'#F5F5F4'[\s\S]{0,80}muted:\s*'#A1A1AA'/);
+
+  // 2. Zero display-name identity checks (You / Host / Admin) when two users share a name
+  assert.doesNotMatch(roomPage, /p\.name === clientName|m\.name === clientName/);
+  assert.doesNotMatch(queueDock, /host\.name === clientName/);
+  assert.doesNotMatch(lounge, /host\.name === clientName|m\.name === clientName|targetUserName === clientNameRef/);
 });

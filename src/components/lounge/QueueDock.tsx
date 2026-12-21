@@ -196,7 +196,7 @@ export const QueueDock: React.FC<{ embeddedMobileTab?: boolean }> = ({ embeddedM
   // Role check: Host / Admin vs Member
   const isHost = Boolean(
     contextIsHost ||
-    (currentRoom?.host?.id && (currentRoom.host.id === clientId || currentRoom.host.name === clientName))
+    (currentRoom?.host?.id && currentRoom.host.id === clientId)
   );
   const canControlQueue = Boolean(isHost || contextCanControlPlayback);
 

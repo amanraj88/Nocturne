@@ -675,7 +675,7 @@ export default function RoomPage() {
     const list = [...members];
     const selfIds = new Set([authUid, clientId].filter(Boolean));
     // Ensure current user is in participants list
-    if (!list.some((m) => (m.id && selfIds.has(m.id)) || (clientName && m.name === clientName))) {
+    if (!list.some((m) => Boolean(m.id && selfIds.has(m.id)))) {
       list.push({
         id: authUid || clientId,
         name: clientName,
@@ -999,8 +999,7 @@ export default function RoomPage() {
                               {allParticipants.map((p, idx) => {
                                 const isSelf =
                                   (Boolean(authUid) && p.id === authUid) ||
-                                  p.id === clientId ||
-                                  (Boolean(clientName) && p.name === clientName);
+                                  p.id === clientId;
                                 const userIsHost = p.role === 'host' || p.id === currentRoom.host?.id;
                                 const userIsAdmin = !userIsHost && (p.role === 'cohost' || p.role === 'admin');
 
@@ -1681,8 +1680,7 @@ export default function RoomPage() {
                           {allParticipants.map((p, idx) => {
                             const isSelf =
                               (Boolean(authUid) && p.id === authUid) ||
-                              p.id === clientId ||
-                              (Boolean(clientName) && p.name === clientName);
+                              p.id === clientId;
                             const userIsHost = p.role === 'host' || p.id === currentRoom.host?.id;
                             const userIsAdmin = !userIsHost && (p.role === 'cohost' || p.role === 'admin');
 

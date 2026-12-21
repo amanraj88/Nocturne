@@ -590,7 +590,7 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       const meta = document.querySelector('meta[name="color-scheme"]');
       if (meta) meta.setAttribute('content', theme);
       const themeMeta = document.getElementById('theme-color-meta');
-      if (themeMeta) themeMeta.setAttribute('content', theme === 'light' ? '#F5F2EB' : '#0B0A09');
+      if (themeMeta) themeMeta.setAttribute('content', theme === 'light' ? '#F5F2EB' : '#000000');
     }
   }, [theme]);
 
@@ -606,7 +606,7 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       const meta = document.querySelector('meta[name="color-scheme"]');
       if (meta) meta.setAttribute('content', t);
       const themeMeta = document.getElementById('theme-color-meta');
-      if (themeMeta) themeMeta.setAttribute('content', t === 'light' ? '#F5F2EB' : '#0B0A09');
+      if (themeMeta) themeMeta.setAttribute('content', t === 'light' ? '#F5F2EB' : '#000000');
     }
   }, []);
 
@@ -1294,7 +1294,7 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         isHost ||
           membersRef.current.some(
             (m) =>
-              (m.id === activeUserId || m.id === clientId || (clientNameRef.current && m.name === clientNameRef.current)) &&
+              (m.id === activeUserId || m.id === clientId) &&
               (m.role === 'cohost' || m.role === 'admin')
           ) ||
           (activeUserId && promotedRolesRef.current.has(activeUserId)) ||
@@ -2069,8 +2069,7 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
             const nextRole: 'cohost' | 'listener' = payload.role === 'cohost' || payload.role === 'admin' ? 'cohost' : 'listener';
             const matchesSelf =
               targetId === effectiveUid ||
-              targetId === clientId ||
-              (payload.targetUserName && clientNameRef.current && payload.targetUserName === clientNameRef.current);
+              targetId === clientId;
             if (nextRole === 'cohost') {
               promotedRolesRef.current.set(targetId, 'cohost');
               if (matchesSelf) {
@@ -3102,7 +3101,7 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     const myId = authUidRef.current || clientId;
     const isRoomHost = Boolean(
       currentRoomRef.current?.host?.id &&
-      (currentRoomRef.current.host.id === myId || currentRoomRef.current.host.name === clientNameRef.current)
+      currentRoomRef.current.host.id === myId
     );
     if (isRoomHost) return;
 
@@ -3155,10 +3154,10 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       const room = currentRoomRef.current;
       const effectiveMyId = authUidRef.current || clientId;
       const callerCanControl = Boolean(
-        (room?.host?.id && (room.host.id === effectiveMyId || room.host.name === clientNameRef.current)) ||
+        (room?.host?.id && room.host.id === effectiveMyId) ||
         membersRef.current.some(
           (m) =>
-            (m.id === effectiveMyId || m.id === clientId || (clientNameRef.current && m.name === clientNameRef.current)) &&
+            (m.id === effectiveMyId || m.id === clientId) &&
             (m.role === 'cohost' || m.role === 'admin')
         )
       );
@@ -4466,14 +4465,13 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       currentRoomRef.current?.host?.id &&
       (currentRoomRef.current.host.id === activeUid ||
         currentRoomRef.current.host.id === clientId ||
-        currentRoomRef.current.host.name === clientNameRef.current ||
         (currentRoomRef.current.listenerPass &&
           listenerPassRef.current !== 'NCT-0000-0000' &&
           currentRoomRef.current.listenerPass === listenerPassRef.current))
     );
     const adminCheck = membersRef.current.some(
       (m) =>
-        (m.id === activeUid || m.id === clientId || (clientNameRef.current && m.name === clientNameRef.current)) &&
+        (m.id === activeUid || m.id === clientId) &&
         (m.role === 'cohost' || m.role === 'admin')
     );
     return hostCheck || adminCheck;
@@ -4702,7 +4700,7 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       const stickyRole =
         promotedRolesRef.current.get(senderUid) || promotedRolesRef.current.get(clientId);
       const memberRole = membersRef.current.find(
-        (m) => m.id === senderUid || m.id === clientId || (clientNameRef.current && m.name === clientNameRef.current)
+        (m) => m.id === senderUid || m.id === clientId
       )?.role;
       const isAdminSender = !isHostSender && (
         stickyRole === 'cohost' || stickyRole === 'admin' || memberRole === 'cohost' || memberRole === 'admin'
@@ -5744,7 +5742,7 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         return { success: false, error: 'No active room' };
       }
       const effectiveMyId = authUidRef.current || clientId;
-      const callerIsHost = room.host?.id === effectiveMyId || room.host?.name === clientName;
+      const callerIsHost = room.host?.id === effectiveMyId || (Boolean(clientId) && room.host?.id === clientId);
 
       if (!callerIsHost) {
         return { success: false, error: 'Only the current room host can promote someone else.' };
@@ -5867,7 +5865,7 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       const effectiveMyId = authUidRef.current || clientId;
       const callerIsHost =
         room.host?.id === effectiveMyId ||
-        room.host?.name === clientName ||
+        (Boolean(clientId) && room.host?.id === clientId) ||
         Boolean(
           room.listenerPass &&
             listenerPassRef.current !== 'NCT-0000-0000' &&
@@ -6131,7 +6129,6 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       canControlPlayback ||
       (room?.host?.id &&
         (room.host.id === (authUidRef.current || clientId) ||
-          room.host.name === clientName ||
           (room.listenerPass &&
             listenerPass !== 'NCT-0000-0000' &&
             room.listenerPass === listenerPass)))
@@ -6374,7 +6371,8 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   const isHost = Boolean(
     currentRoom?.host?.id &&
     (currentRoom.host.id === (authUid || clientId) ||
-      currentRoom.host.name === clientName ||
+      (Boolean(authUid) && currentRoom.host.id === authUid) ||
+      (Boolean(clientId) && currentRoom.host.id === clientId) ||
       (currentRoom.listenerPass &&
         listenerPass !== 'NCT-0000-0000' &&
         currentRoom.listenerPass === listenerPass))
@@ -6385,8 +6383,7 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     (m) =>
       m.id === effectiveIdentity ||
       (authUid && m.id === authUid) ||
-      (clientId && m.id === clientId) ||
-      (clientName && m.name === clientName)
+      (clientId && m.id === clientId)
   );
   const selfStickyRole =
     (authUid ? promotedRolesRef.current.get(authUid) : undefined) ||
