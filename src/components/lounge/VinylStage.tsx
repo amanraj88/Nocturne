@@ -1,5 +1,8 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { motion } from 'framer-motion';
+import NumberFlow from '@number-flow/react';
 import { useLounge } from '@/context/LoungeContext';
+import { useMediaSession } from '@/hooks/useMediaSession';
 import { ArtworkRenderer } from '@/components/artwork';
 import { ExpressiveEmoji, EXPRESSIVE_REACTIONS } from '@/components/ui/ExpressiveEmoji';
 import { TrackArtwork } from '@/components/shared/TrackArtwork';
@@ -79,6 +82,7 @@ export const VinylStage: React.FC<VinylStageProps> = ({
     isPlaying,
     playbackStatus,
     setPlaybackStatus,
+    isPlaybackAdvancing,
     setIsPlaybackAdvancing,
     playbackRate,
     setPlaybackRate,
@@ -161,6 +165,11 @@ export const VinylStage: React.FC<VinylStageProps> = ({
   const [isPomodoroRunning, setIsPomodoroRunning] = useState(false);
   const [stageReactionBursts, setStageReactionBursts] = useState<Array<{ id: string; emoji: string; offset: number }>>([]);
   const [hoverScrubPercent, setHoverScrubPercent] = useState<number | null>(null);
+  const [bufferedPercent, setBufferedPercent] = useState<number>(0);
+  const [playDetentFlash, setPlayDetentFlash] = useState(false);
+  const [skipKick, setSkipKick] = useState<{ dir: 'back' | 'fwd'; key: number } | null>(null);
+  const playDetentTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const skipKickTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [isStickerMenuOpen, setIsStickerMenuOpen] = useState(false);
   const [isMoodMenuOpen, setIsMoodMenuOpen] = useState(false);
   const moodMenuRef = useRef<HTMLDivElement | null>(null);
@@ -582,6 +591,9 @@ export const VinylStage: React.FC<VinylStageProps> = ({
       lastObservedPlayerTimeRef.current = target;
       softCatchUpRateRef.current = null;
       seekByDeltaRef.current(deltaSeconds);
+      setSkipKick((prev) => ({ dir: deltaSeconds < 0 ? 'back' : 'fwd', key: (prev?.key || 0) + 1 }));
+      if (skipKickTimerRef.current) clearTimeout(skipKickTimerRef.current);
+      skipKickTimerRef.current = setTimeout(() => setSkipKick(null), 260);
     },
     [isHost, durationSeconds]
   );
@@ -734,14 +746,78 @@ export const VinylStage: React.FC<VinylStageProps> = ({
   };
 
   // Fullscreen toggle handler
-  const toggleFullscreen = () => {
+  const toggleFullscreen = useCallback(() => {
     if (!stageRootRef.current) return;
     if (!document.fullscreenElement) {
       stageRootRef.current.requestFullscreen?.().then(() => setIsFullscreen(true)).catch(() => {});
     } else {
       document.exitFullscreen?.().then(() => setIsFullscreen(false)).catch(() => {});
     }
-  };
+  }, []);
+
+  useEffect(() => {
+    const handleFsEvent = () => toggleFullscreen();
+    const handleDetentEvent = () => {
+      setPlayDetentFlash(true);
+      if (playDetentTimerRef.current) clearTimeout(playDetentTimerRef.current);
+      playDetentTimerRef.current = setTimeout(() => setPlayDetentFlash(false), 120);
+    };
+    window.addEventListener('nocturne:toggle-fullscreen', handleFsEvent);
+    window.addEventListener('nocturne:play-detent', handleDetentEvent);
+    return () => {
+      window.removeEventListener('nocturne:toggle-fullscreen', handleFsEvent);
+      window.removeEventListener('nocturne:play-detent', handleDetentEvent);
+      if (playDetentTimerRef.current) clearTimeout(playDetentTimerRef.current);
+      if (skipKickTimerRef.current) clearTimeout(skipKickTimerRef.current);
+    };
+  }, [toggleFullscreen]);
+
+  // Sample buffered range fraction cleanly while playing
+  useEffect(() => {
+    if (!currentTrack?.youtubeId) {
+      setBufferedPercent(0);
+      return;
+    }
+    const timer = setInterval(() => {
+      const player = ytPlayerInstanceRef.current;
+      if (player && typeof player.getVideoLoadedFraction === 'function') {
+        try {
+          const frac = player.getVideoLoadedFraction();
+          if (typeof frac === 'number' && Number.isFinite(frac)) {
+            setBufferedPercent(Math.max(0, Math.min(100, frac * 100)));
+          }
+        } catch {}
+      }
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [currentTrack?.youtubeId]);
+
+  useMediaSession({
+    enabled: Boolean(currentRoom?.id),
+    title: currentTrack?.title,
+    artist: currentTrack?.artist,
+    artworkUrl:
+      currentTrack?.albumArt ||
+      (currentTrack?.youtubeId
+        ? `https://i.ytimg.com/vi/${currentTrack.youtubeId}/hqdefault.jpg`
+        : undefined),
+    playbackStatus,
+    isPlaybackAdvancing,
+    onPlay: () => {
+      if (isHostRef.current && !isPlayingRef.current) togglePlay();
+    },
+    onPause: () => {
+      if (isHostRef.current && isPlayingRef.current) togglePlay();
+    },
+    onSeekBackward: (offset) => handleDeltaSeek(-offset),
+    onSeekForward: (offset) => handleDeltaSeek(offset),
+    onSeekTo: (t) => {
+      if (isHostRef.current) commitSeekSeconds(t);
+    },
+    duration: durationSeconds,
+    position: progressSeconds,
+    playbackRate,
+  });
 
   useEffect(() => {
     const handleFsChange = () => setIsFullscreen(Boolean(document.fullscreenElement));
@@ -2084,9 +2160,9 @@ export const VinylStage: React.FC<VinylStageProps> = ({
                 setShowTapToUnmute(false);
                 setYouTubePlaybackBlocked(false);
               }}
-              className="btn-nocturne-primary px-4 py-2 text-xs font-semibold rounded-full shadow-xl flex items-center gap-2 transition-all"
+              className="btn-nocturne-primary nocturne-pressable px-4 py-2 text-xs font-semibold rounded-full shadow-xl flex items-center gap-2 transition-opacity duration-[180ms]"
             >
-              <Volume2 className="w-3.5 h-3.5" />
+              <Volume2 className="w-3.5 h-3.5 nocturne-live-pulse" aria-hidden="true" />
               Tap to Unmute
             </button>
           </div>
@@ -2195,7 +2271,15 @@ export const VinylStage: React.FC<VinylStageProps> = ({
               isFullscreen ? 'text-white' : 'text-[var(--text-primary)]'
             }`}>
               {currentTrack && <PlayingEqualizer isPlaying={isPlaying} />}
-              <span className="truncate">{displayTitle}</span>
+              <motion.span
+                key={currentTrack?.id || 'idle-title'}
+                initial={{ opacity: 0, y: 6 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.28, ease: [0.23, 1, 0.32, 1] }}
+                className="truncate"
+              >
+                {displayTitle}
+              </motion.span>
             </h2>
             <p className={`text-[11px] sm:text-xs truncate mt-0.5 font-inter ${
               isFullscreen ? 'text-white/60' : 'text-[var(--text-muted)]'
@@ -2205,44 +2289,54 @@ export const VinylStage: React.FC<VinylStageProps> = ({
           </div>
 
           <div className="flex items-center justify-between sm:justify-end gap-1.5 sm:gap-2.5 shrink-0 w-full sm:w-auto">
-            {/* Contextual Segmented Control [ 🎬 Video | 🖼 Cover / Artwork ] with locked equal-width cells */}
+            {/* Contextual Segmented Control [ Video | Artwork ] with shared layoutId pill */}
             <div className="relative grid grid-cols-2 bg-[var(--bg-recessed)] border border-[var(--border-subtle)] p-0.5 rounded-xl text-xs shrink-0">
-              <span
-                aria-hidden="true"
-                className={`nocturne-segment-pill pointer-events-none absolute top-0.5 bottom-0.5 left-0.5 z-0 w-[calc(50%-2px)] rounded-lg transform-gpu ${
-                  viewMode === 'artwork' ? 'translate-x-full' : 'translate-x-0'
-                }`}
-              />
               <button
                 type="button"
                 onClick={() => {
                   setIsStickerMenuOpen(false);
                   setViewMode('video');
                 }}
-                className={`relative z-10 w-[82px] sm:w-[90px] py-1 rounded-lg font-medium flex items-center justify-center gap-1 sm:gap-1.5 transition-colors duration-150 active:scale-[0.97] min-h-[40px] sm:min-h-[32px] shrink-0 ${
+                className={`nocturne-pressable relative z-10 w-[82px] sm:w-[90px] py-1 rounded-lg font-medium flex items-center justify-center gap-1 sm:gap-1.5 transition-colors duration-150 min-h-[40px] sm:min-h-[32px] shrink-0 ${
                   viewMode === 'video'
                     ? 'nocturne-segment-tab-active'
                     : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
                 }`}
                 title="Video View"
               >
-                <Tv className="w-3.5 h-3.5 text-[#5C564E] dark:text-[#ABA49A] shrink-0" />
-                <span>Video</span>
+                {viewMode === 'video' && (
+                  <motion.span
+                    layoutId="stage-mode-pill"
+                    transition={{ duration: 0.22, ease: [0.23, 1, 0.32, 1] }}
+                    aria-hidden="true"
+                    className="nocturne-segment-pill pointer-events-none absolute inset-0 z-0 rounded-lg"
+                  />
+                )}
+                <Tv className="relative z-10 w-3.5 h-3.5 text-[#5C564E] dark:text-[#ABA49A] shrink-0" />
+                <span className="relative z-10">Video</span>
               </button>
               <button
                 type="button"
                 onClick={() => {
                   setViewMode('artwork');
                 }}
-                className={`relative z-10 w-[82px] sm:w-[90px] py-1 rounded-lg font-medium flex items-center justify-center gap-1 sm:gap-1.5 transition-colors duration-150 active:scale-[0.97] min-h-[40px] sm:min-h-[32px] shrink-0 ${
+                className={`nocturne-pressable relative z-10 w-[82px] sm:w-[90px] py-1 rounded-lg font-medium flex items-center justify-center gap-1 sm:gap-1.5 transition-colors duration-150 min-h-[40px] sm:min-h-[32px] shrink-0 ${
                   viewMode === 'artwork'
                     ? 'nocturne-segment-tab-active'
                     : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
                 }`}
                 title="Artwork View"
               >
-                <ImageIcon className="w-3.5 h-3.5 text-[#5C564E] dark:text-[#ABA49A] shrink-0" />
-                <span>Artwork</span>
+                {viewMode === 'artwork' && (
+                  <motion.span
+                    layoutId="stage-mode-pill"
+                    transition={{ duration: 0.22, ease: [0.23, 1, 0.32, 1] }}
+                    aria-hidden="true"
+                    className="nocturne-segment-pill pointer-events-none absolute inset-0 z-0 rounded-lg"
+                  />
+                )}
+                <ImageIcon className="relative z-10 w-3.5 h-3.5 text-[#5C564E] dark:text-[#ABA49A] shrink-0" />
+                <span className="relative z-10">Artwork</span>
               </button>
             </div>
 
@@ -2353,10 +2447,10 @@ export const VinylStage: React.FC<VinylStageProps> = ({
                 type="button"
                 onClick={toggleFullscreen}
                 aria-label={isFullscreen ? 'Exit fullscreen' : 'Fullscreen stage'}
-                className="btn-nocturne-glass min-h-[40px] min-w-[40px] w-10 h-10 sm:min-h-0 sm:min-w-0 sm:w-8 sm:h-8 rounded-[10px] flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-all"
+                className="btn-nocturne-glass nocturne-pressable nocturne-fs-btn min-h-[40px] min-w-[40px] w-10 h-10 sm:min-h-0 sm:min-w-0 sm:w-8 sm:h-8 rounded-[10px] flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-primary)]"
                 title={isFullscreen ? 'Exit Fullscreen' : 'Fullscreen Stage'}
               >
-                <span key={isFullscreen ? 'fs-exit' : 'fs-enter'} className="nocturne-icon-swap">
+                <span key={isFullscreen ? 'fs-exit' : 'fs-enter'} className="nocturne-icon-blur-swap">
                   {isFullscreen ? <Minimize2 className="w-3.5 h-3.5" /> : <Maximize2 className="w-3.5 h-3.5" />}
                 </span>
               </button>
@@ -2364,13 +2458,13 @@ export const VinylStage: React.FC<VinylStageProps> = ({
           </div>
         </div>
 
-        {/* Tier 2 (52px): Flat Progress Scrubber & Monospace Timestamps */}
-        <div className="h-9 sm:h-10 flex items-center gap-2 sm:gap-3">
-          <span className="font-mono text-[11px] sm:text-xs text-[var(--text-muted)] tabular-nums shrink-0 w-9 sm:w-11">
+        {/* Tier 2 (52px): Flat Progress Scrubber (>= 36px hit zone) & Monospace Timestamps */}
+        <div className="h-10 sm:h-11 flex items-center gap-2 sm:gap-3">
+          <span className="nocturne-tabular font-mono text-[11px] sm:text-xs text-[var(--text-muted)] tabular-nums shrink-0 w-9 sm:w-11">
             {formatTime(displayedProgressSeconds)}
           </span>
 
-          {/* Straight Horizontal Timeline Scrubber with Keyboard Slider Support */}
+          {/* Straight Horizontal Timeline Scrubber with >=36px Hit Zone & Keyboard Slider Support */}
           <div
             ref={scrubberTrackRef}
             role="slider"
@@ -2407,7 +2501,7 @@ export const VinylStage: React.FC<VinylStageProps> = ({
             }}
             onPointerLeave={() => setHoverScrubPercent(null)}
             onClick={handleWaveformSeek}
-            className={`flex-1 relative h-6 flex items-center group touch-none rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#181512] dark:focus-visible:ring-[#F5F2EB] ${isHost && currentTrack ? 'cursor-pointer' : 'cursor-default'}`}
+            className={`flex-1 relative min-h-[36px] h-10 flex items-center group touch-none rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#181512] dark:focus-visible:ring-[#F5F2EB] ${isHost && currentTrack ? 'cursor-pointer' : 'cursor-default'}`}
             title={isHost ? 'Seek playback' : 'Host controls playback position'}
           >
             {(scrubPreviewSeconds !== null || hoverScrubPercent !== null) && durationSeconds > 0 && (() => {
@@ -2422,28 +2516,38 @@ export const VinylStage: React.FC<VinylStageProps> = ({
               return (
                 <div
                   style={{ left: `${previewPct}%` }}
-                  className="nocturne-segment-pill nocturne-segment-tab-active pointer-events-none absolute bottom-full mb-1.5 -translate-x-1/2 px-2 py-0.5 rounded-md text-[10px] font-mono tabular-nums shadow-md z-30"
+                  className="nocturne-segment-pill nocturne-segment-tab-active nocturne-tabular pointer-events-none absolute bottom-full mb-1 -translate-x-1/2 px-2 py-0.5 rounded-md text-[10px] font-mono tabular-nums shadow-md z-30 transition-opacity duration-150 delay-[250ms]"
                 >
                   {formatTime(previewSec)}
                 </div>
               );
             })()}
-            <div className={`w-full h-[3px] rounded-full relative overflow-hidden ${currentTrack ? 'bg-black/[0.12] dark:bg-white/[0.14]' : 'bg-black/[0.10] dark:bg-white/[0.12]'}`}>
+            <div className={`w-full h-[3px] group-hover:scale-y-[2] origin-center transition-transform duration-150 rounded-full relative overflow-hidden ${currentTrack ? 'bg-black/[0.12] dark:bg-white/[0.14]' : 'bg-black/[0.10] dark:bg-white/[0.12]'}`}>
+              {currentTrack && bufferedPercent > 0 && (
+                <div
+                  className="absolute inset-y-0 left-0 bg-black/[0.14] dark:bg-white/[0.16] rounded-full transition-[width] duration-300"
+                  style={{ width: `${bufferedPercent}%` }}
+                />
+              )}
               <div
-                className={`h-full rounded-full transition-[width] duration-150 ease-linear ${
+                className={`relative z-10 h-full rounded-full transition-[width] duration-150 ease-linear ${
                   currentTrack ? 'bg-[#B53024] dark:bg-[#E55343]' : 'bg-black/[0.22] dark:bg-white/[0.22]'
                 }`}
                 style={{ width: `${currentTrack ? progressPercent : 0}%` }}
               />
             </div>
 
-            {/* Precision Vertical Stylus Needle Cap (strictly neutral when empty/idle, Needle Vermilion when track active) */}
+            {/* Precision Thumb (scales 0 -> 1 on hover/focus/drag) */}
             <div
               className="absolute -translate-x-1/2 flex flex-col items-center pointer-events-none transition-[left] duration-150 ease-linear"
               style={{ left: `${currentTrack ? progressPercent : 0}%` }}
             >
               <span
-                className={`w-[3px] h-3.5 rounded-[1px] transition-transform group-hover:scale-y-110 ${
+                className={`w-3 h-3 rounded-full transition-transform duration-150 ${
+                  scrubPreviewSeconds !== null
+                    ? 'scale-100'
+                    : 'scale-0 group-hover:scale-100 group-focus-visible:scale-100'
+                } ${
                   currentTrack
                     ? 'bg-[#B53024] dark:bg-[#E55343]'
                     : 'bg-[#625C54]/55 dark:bg-[#968F86]/55'
@@ -2452,7 +2556,7 @@ export const VinylStage: React.FC<VinylStageProps> = ({
             </div>
           </div>
 
-          <span className="font-mono text-[11px] sm:text-xs text-[var(--text-muted)] tabular-nums shrink-0 w-9 sm:w-11 text-right">
+          <span className="nocturne-tabular font-mono text-[11px] sm:text-xs text-[var(--text-muted)] tabular-nums shrink-0 w-9 sm:w-11 text-right">
             {formatTime(durationSeconds)}
           </span>
         </div>
@@ -2483,10 +2587,16 @@ export const VinylStage: React.FC<VinylStageProps> = ({
               onClick={() => handleDeltaSeek(-10)}
               disabled={!isHost || !currentTrack}
               aria-label="-10s, seek back"
-              className="btn-nocturne-ghost min-h-[44px] sm:min-h-0 px-2 sm:px-1.5 h-10 sm:h-8 rounded-lg flex items-center justify-center text-[12px] font-mono tabular-nums font-medium text-[#181512] dark:text-[#F5F2EB] hover:bg-black/[0.05] dark:hover:bg-white/[0.06] disabled:opacity-45 disabled:cursor-not-allowed"
+              className="nocturne-pressable btn-nocturne-ghost relative min-h-[44px] sm:min-h-0 px-2 sm:px-1.5 h-10 sm:h-8 rounded-lg flex items-center justify-center text-[12px] font-mono tabular-nums font-medium text-[#181512] dark:text-[#F5F2EB] hover:bg-black/[0.05] dark:hover:bg-white/[0.06] disabled:opacity-45 disabled:cursor-not-allowed"
               title={isHost ? 'Seek back 10s (Left Arrow)' : 'Host controls playback'}
             >
-              -10s
+              <span
+                className={`inline-block transition-transform duration-[180ms] ease-[var(--ease-out)] ${
+                  skipKick?.dir === 'back' ? '-rotate-[15deg]' : 'rotate-0'
+                }`}
+              >
+                -10s
+              </span>
             </button>
 
             {/* Circular Primary Keycap Play/Pause Button (Strictly 42px+) */}
@@ -2500,10 +2610,12 @@ export const VinylStage: React.FC<VinylStageProps> = ({
               }}
               disabled={!isHost || !currentTrack}
               aria-label={isPlaying ? 'Pause' : 'Play'}
-              className="btn-nocturne-primary relative z-10 w-[44px] h-[44px] rounded-full flex items-center justify-center active:scale-[0.98] disabled:opacity-45 shrink-0 cursor-pointer disabled:cursor-not-allowed"
+              className={`btn-nocturne-primary relative z-10 w-[44px] h-[44px] rounded-full flex items-center justify-center active:scale-[0.94] transition-transform duration-[140ms] disabled:opacity-45 shrink-0 cursor-pointer disabled:cursor-not-allowed ${
+                playDetentFlash ? 'scale-[0.94]' : ''
+              }`}
               title={isHost ? (isPlaying ? 'Pause' : 'Play') : 'Host controls playback'}
             >
-              <span key={isPlaying ? 'pause' : 'play'} className="nocturne-icon-swap">
+              <span key={isPlaying ? 'pause' : 'play'} className="nocturne-icon-blur-swap">
                 {isPlaying ? (
                   <Pause className="w-4 h-4 fill-current" />
                 ) : (
@@ -2518,10 +2630,16 @@ export const VinylStage: React.FC<VinylStageProps> = ({
               onClick={() => handleDeltaSeek(10)}
               disabled={!isHost || !currentTrack}
               aria-label="+10s, seek forward"
-              className="btn-nocturne-ghost min-h-[44px] sm:min-h-0 px-2 sm:px-1.5 h-10 sm:h-8 rounded-lg flex items-center justify-center text-[12px] font-mono tabular-nums font-medium text-[#181512] dark:text-[#F5F2EB] hover:bg-black/[0.05] dark:hover:bg-white/[0.06] disabled:opacity-45 disabled:cursor-not-allowed"
+              className="nocturne-pressable btn-nocturne-ghost relative min-h-[44px] sm:min-h-0 px-2 sm:px-1.5 h-10 sm:h-8 rounded-lg flex items-center justify-center text-[12px] font-mono tabular-nums font-medium text-[#181512] dark:text-[#F5F2EB] hover:bg-black/[0.05] dark:hover:bg-white/[0.06] disabled:opacity-45 disabled:cursor-not-allowed"
               title={isHost ? 'Seek forward 10s (Right Arrow)' : 'Host controls playback'}
             >
-              +10s
+              <span
+                className={`inline-block transition-transform duration-[180ms] ease-[var(--ease-out)] ${
+                  skipKick?.dir === 'fwd' ? 'rotate-[15deg]' : 'rotate-0'
+                }`}
+              >
+                +10s
+              </span>
             </button>
 
             {/* Skip Track Button */}
@@ -2543,28 +2661,37 @@ export const VinylStage: React.FC<VinylStageProps> = ({
 
           {/* Right: Speed, Quality, Honest Sync Indicator + Local Elastic Volume Slider */}
           <div className="flex items-center gap-1.5 sm:gap-3 min-w-0 ml-auto">
-            {/* Synced Playback Speed Pill */}
+            {/* Synced Playback Speed Cycler Pill (<NumberFlow>) */}
             {currentTrack && (
               isHost ? (
-                <select
+                <button
+                  type="button"
                   aria-label="Playback speed"
-                  value={playbackRate}
-                  onChange={(e) => setPlaybackRate(Number(e.target.value))}
-                  className="hidden md:inline-flex h-7 px-1.5 rounded-md bg-[var(--bg-recessed)] border border-[var(--border-subtle)] text-[10px] sm:text-xs font-mono text-[var(--text-primary)] cursor-pointer focus:outline-none focus:border-[#8B5CF6]"
-                  title="Synced playback speed"
+                  onClick={() => {
+                    const rates = [0.75, 1, 1.25, 1.5, 2];
+                    const idx = rates.indexOf(playbackRate);
+                    const nextRate = rates[(idx + 1) % rates.length];
+                    setPlaybackRate(nextRate);
+                  }}
+                  className="nocturne-pressable nocturne-tabular hidden md:inline-flex items-center justify-center min-w-[54px] h-7 px-2 rounded-md bg-[var(--bg-recessed)] border border-[var(--border-subtle)] text-xs font-mono text-[var(--text-primary)] cursor-pointer hover:border-black/[0.22] dark:hover:border-white/[0.22]"
+                  title="Cycle synced playback speed"
                 >
-                  {[0.75, 1, 1.25, 1.5, 2].map((rate) => (
-                    <option key={rate} value={rate}>
-                      {rate}x
-                    </option>
-                  ))}
-                </select>
+                  <NumberFlow
+                    value={playbackRate}
+                    suffix="x"
+                    format={{ minimumFractionDigits: 0, maximumFractionDigits: 2 }}
+                  />
+                </button>
               ) : playbackRate !== 1 ? (
                 <span
-                  className="px-1.5 py-0.5 rounded-md bg-[#EAE5DC] dark:bg-[#1D1B18] border border-black/[0.11] dark:border-white/[0.10] text-[10px] sm:text-xs font-mono text-[#181512] dark:text-[#F5F2EB] shrink-0"
+                  className="nocturne-tabular min-w-[54px] inline-flex items-center justify-center px-2 py-0.5 rounded-md bg-[#EAE5DC] dark:bg-[#1D1B18] border border-black/[0.11] dark:border-white/[0.10] text-xs font-mono text-[#181512] dark:text-[#F5F2EB] shrink-0"
                   title="Synced playback speed (Host controlled)"
                 >
-                  {playbackRate}x
+                  <NumberFlow
+                    value={playbackRate}
+                    suffix="x"
+                    format={{ minimumFractionDigits: 0, maximumFractionDigits: 2 }}
+                  />
                 </span>
               ) : null
             )}

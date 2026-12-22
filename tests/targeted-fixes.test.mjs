@@ -796,7 +796,7 @@ test('UNIFIED ROOM LIFECYCLE, OPT-IN SAVING, REUSABLE PLAYLISTS, MINIMIZED BADGE
   assert.doesNotMatch(queueDock, /aria-label="Save Playlist"/);
 
   // 4. Merged Leave / End Room dropdown, compact icon-only bookmark, smart End Room skip, & dormant relaunch
-  assert.match(roomPage, /title=\{isRoomSaved\(currentRoom\.slug\) \? 'Saved in My Rooms' : 'Save room'\}/);
+  assert.match(roomPage, /content=\{isRoomSaved\(currentRoom\.slug\) \? 'Saved in My Rooms' : 'Save room'\}/);
   assert.match(roomPage, /aria-label="Host exit options"/);
   assert.match(roomPage, /Leave Room/);
   assert.match(roomPage, /End Room/);
@@ -1213,7 +1213,7 @@ test('TACTILE MICRO-CRAFT: ambient aura, vinyl slipcover cards, sliding tab pill
   assert.match(slipcover, /<TrackArtwork/);
 
   assert.match(vinylStage, /from-white\/75 via-white\/65 to-white\/85 dark:from-black\/45 dark:via-black\/30 dark:to-black\/70/);
-  assert.match(vinylStage, /viewMode === 'artwork' \? 'translate-x-full' : 'translate-x-0'/);
+  assert.match(vinylStage, /layoutId="stage-mode-pill"/);
   assert.match(vinylStage, /h-\[44px\] flex flex-nowrap items-center/);
 
   assert.match(roomPage, /translate-x-\[200%\]/);
@@ -1599,7 +1599,7 @@ test('DEEP MOBILE UI/UX AUDIT & MOBILE QUEUE REDESIGN: SessionRecapModal 44px bu
   assert.match(queueDock, /z-\[90\]/);
 
   // 3. Mobile header room title readability (without redundant Live pill) & VinylStage track title full-width row on mobile
-  assert.match(roomPage, /min-w-\[84px\] flex-1/);
+  assert.match(roomPage, /min-w-\[60px\]/);
   assert.doesNotMatch(roomPage, />Live<\/span>/);
   assert.match(vinylStage, /flex-col sm:flex-row sm:items-center sm:justify-between/);
   assert.match(vinylStage, /h-\[44px\]/);
@@ -1837,7 +1837,7 @@ test('STEP 5 LIVE ROOM CRAFT: empty onboarding, semantic vermilion, Artwork pari
 
   // 2. Copy glossary lock: Artwork everywhere, Room Invite (no Room Pass), plain-English visibility copy
   assert.doesNotMatch(vinylStage, />Cover<|title="Cover View"/);
-  assert.match(vinylStage, /<span>Artwork<\/span>/);
+  assert.match(vinylStage, /<span[^>]*>Artwork<\/span>/);
   assert.match(shareModal, /Room Invite/);
   assert.doesNotMatch(shareModal, /Room Pass/);
   assert.match(createModal, /Listed in directory/);
@@ -2401,4 +2401,40 @@ test('PHASE 2B: /rooms directory, CreateRoom Dialog/Drawer + VirtualKeyboardProv
   assert.match(roomPage, /9500/);
   assert.match(roomPage, /totalListenedSeconds/);
   assert.match(roomPage, /playbackStatus/);
+});
+
+test('PHASE 3A: Top Bar, useMediaSession, ListenerAvatarGroup, VinylStage polish, scoped hotkeys, & zero TW v3 in src/', () => {
+  const mediaSession = readFileSync('src/hooks/useMediaSession.ts', 'utf8');
+  const avatarGroup = readFileSync('src/components/lounge/ListenerAvatarGroup.tsx', 'utf8');
+  const shortcutsModal = readFileSync('src/components/lounge/KeyboardShortcutsModal.tsx', 'utf8');
+  const vinylStage = readFileSync('src/components/lounge/VinylStage.tsx', 'utf8');
+  const roomPage = readFileSync('src/pages/room/[id].tsx', 'utf8');
+
+  // 1. useMediaSession invariants
+  assert.match(mediaSession, /ms\.setActionHandler\(action,\s*handler\)/);
+  assert.match(mediaSession, /setSafe\('play',\s*null\)/);
+  assert.match(mediaSession, /setSafe\('pause',\s*null\)/);
+  assert.match(mediaSession, /isPlaybackAdvancing\s*&&\s*\(playbackStatus === 'playing' \|\| playbackStatus === 'muted'\)/);
+
+  // 2. ListenerAvatarGroup immutable-ID identity
+  assert.match(avatarGroup, /key=\{p\.id\}/);
+  assert.match(avatarGroup, /p\.id === selfAuthUid\) \|\| p\.id === selfClientId/);
+  assert.doesNotMatch(avatarGroup, /p\.name ===|clientName/);
+  assert.match(avatarGroup, /layoutId="listener-avatar-tooltip"/);
+
+  // 3. KeyboardShortcutsModal & scoped hotkeys
+  assert.match(shortcutsModal, /from '@base-ui\/react\/dialog'/);
+  assert.match(roomPage, /useHotkeys\(/);
+  assert.match(roomPage, /enabled:\s*hotkeysEnabled/);
+  assert.match(roomPage, /!anyModalOpen/);
+  assert.match(roomPage, /<Tooltip\b/);
+
+  // 4. VinylStage polish: NumberFlow, stage-mode-pill, >=36px scrub bar, useMediaSession
+  assert.match(vinylStage, /from '@number-flow\/react'/);
+  assert.match(vinylStage, /layoutId="stage-mode-pill"/);
+  assert.match(vinylStage, /min-h-\[36px\]/);
+  assert.match(vinylStage, /useMediaSession\(/);
+
+  // 5. Zero raw-var /opacity TW v3 silent-drop classes in room/[id].tsx
+  assert.doesNotMatch(roomPage, /\[var\(--[^)]+\)\]\//);
 });

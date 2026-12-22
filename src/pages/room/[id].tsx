@@ -3,7 +3,13 @@ import { createPortal } from 'react-dom';
 import Head from 'next/head';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
+import { useHotkeys } from 'react-hotkeys-hook';
+import { AnimatePresence, motion } from 'framer-motion';
+import { toast } from 'sonner';
 import { useLounge } from '@/context/LoungeContext';
+import { Tooltip } from '@/components/ui/Tooltip';
+import { ListenerAvatarGroup } from '@/components/lounge/ListenerAvatarGroup';
+import { KeyboardShortcutsModal } from '@/components/lounge/KeyboardShortcutsModal';
 import { VinylStage } from '@/components/lounge/VinylStage';
 import { QueueDock } from '@/components/lounge/QueueDock';
 import { SocialDock } from '@/components/lounge/SocialDock';
@@ -41,6 +47,7 @@ import {
   MoreHorizontal,
   CloudRain,
   Sparkles,
+  Keyboard,
   ListMusic,
   Eye,
   EyeOff,
@@ -87,6 +94,9 @@ export default function RoomPage() {
     queuePlaylistStatus,
     lastImportedPlaylistName,
     setIsCreateRoomOpen,
+    togglePlay,
+    seekByDelta,
+    toggleMute,
   } = useLounge();
 
   const [isMounted, setIsMounted] = useState(false);
@@ -110,6 +120,11 @@ export default function RoomPage() {
   const [isFocusChatHidden, setIsFocusChatHidden] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isSharePassOpen, setIsSharePassOpen] = useState(false);
+  const [isShortcutsOpen, setIsShortcutsOpen] = useState(false);
+  const shortcutsBtnRef = useRef<HTMLButtonElement | null>(null);
+  const [arrivalFlashName, setArrivalFlashName] = useState<string | null>(null);
+  const prevParticipantIdsRef = useRef<Set<string> | null>(null);
+  const arrivalFlashTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [playedHistory, setPlayedHistory] = useState<Track[]>([]);
   const [totalListenedSeconds, setTotalListenedSeconds] = useState(0);
   const totalListenedSecondsRef = useRef(0);
@@ -550,7 +565,8 @@ export default function RoomPage() {
 
   const handleCopyInvite = async () => {
     if (typeof window === 'undefined' || typeof document === 'undefined') return;
-    const url = `${window.location.origin}/room/${currentRoom.slug || id}`;
+    const rawSlug = currentRoom.slug || (typeof id === 'string' ? id : '');
+    const url = `${window.location.origin}/room/${encodeURIComponent(rawSlug)}`;
     let copied = false;
     try {
       if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
@@ -577,6 +593,7 @@ export default function RoomPage() {
     }
     if (copied) {
       setIsCopied(true);
+      toast.success('Invite link copied');
       setTimeout(() => setIsCopied(false), 2000);
     }
   };
@@ -809,6 +826,125 @@ export default function RoomPage() {
     }
     return null;
   };
+
+  const anyModalOpen =
+    isShortcutsOpen ||
+    isSharePassOpen ||
+    Boolean(recapModalData?.open) ||
+    isEndModalOpen ||
+    isMobileMenuOpen;
+  const hotkeysEnabled = Boolean(roomLoadState === 'ready' && currentRoom?.id && !anyModalOpen);
+
+  useHotkeys(
+    'space',
+    (e) => {
+      e.preventDefault();
+      if (isHost) {
+        togglePlay();
+        window.dispatchEvent(new CustomEvent('nocturne:play-detent'));
+      }
+    },
+    { enabled: hotkeysEnabled, preventDefault: true },
+    [hotkeysEnabled, isHost, togglePlay]
+  );
+
+  useHotkeys(
+    'left',
+    (e) => {
+      e.preventDefault();
+      if (isHost) seekByDelta(-10);
+    },
+    { enabled: hotkeysEnabled, preventDefault: true },
+    [hotkeysEnabled, isHost, seekByDelta]
+  );
+
+  useHotkeys(
+    'right',
+    (e) => {
+      e.preventDefault();
+      if (isHost) seekByDelta(10);
+    },
+    { enabled: hotkeysEnabled, preventDefault: true },
+    [hotkeysEnabled, isHost, seekByDelta]
+  );
+
+  useHotkeys(
+    'm',
+    () => {
+      toggleMute();
+    },
+    { enabled: hotkeysEnabled },
+    [hotkeysEnabled, toggleMute]
+  );
+
+  useHotkeys(
+    'f',
+    () => {
+      window.dispatchEvent(new CustomEvent('nocturne:toggle-fullscreen'));
+    },
+    { enabled: hotkeysEnabled },
+    [hotkeysEnabled]
+  );
+
+  useHotkeys(
+    'slash',
+    (e) => {
+      e.preventDefault();
+      window.dispatchEvent(new CustomEvent('nocturne:focus-queue-search'));
+    },
+    { enabled: hotkeysEnabled, preventDefault: true },
+    [hotkeysEnabled]
+  );
+
+  useHotkeys(
+    'shift+/',
+    (e) => {
+      e.preventDefault();
+      setIsShortcutsOpen((o) => !o);
+    },
+    {
+      enabled: Boolean(
+        roomLoadState === 'ready' &&
+          currentRoom?.id &&
+          !isSharePassOpen &&
+          !recapModalData?.open &&
+          !isEndModalOpen
+      ),
+      preventDefault: true,
+    },
+    [roomLoadState, currentRoom?.id, isSharePassOpen, recapModalData?.open, isEndModalOpen]
+  );
+
+  // Arrival flash when a new immutable participant ID joins (skip initial hydration)
+  useEffect(() => {
+    if (roomLoadState !== 'ready' || !currentRoom?.id) {
+      prevParticipantIdsRef.current = null;
+      return;
+    }
+    const currentIds = new Set(allParticipants.map((p) => p.id));
+    if (prevParticipantIdsRef.current === null) {
+      prevParticipantIdsRef.current = currentIds;
+      return;
+    }
+    const newlyJoined = allParticipants.find(
+      (p) =>
+        !prevParticipantIdsRef.current!.has(p.id) &&
+        p.id !== clientId &&
+        (!authUid || p.id !== authUid)
+    );
+    prevParticipantIdsRef.current = currentIds;
+    if (newlyJoined) {
+      setArrivalFlashName(newlyJoined.name);
+      if (arrivalFlashTimerRef.current) clearTimeout(arrivalFlashTimerRef.current);
+      arrivalFlashTimerRef.current = setTimeout(() => setArrivalFlashName(null), 2400);
+    }
+  }, [allParticipants, roomLoadState, currentRoom?.id, clientId, authUid]);
+
+  useEffect(() => {
+    return () => {
+      if (arrivalFlashTimerRef.current) clearTimeout(arrivalFlashTimerRef.current);
+    };
+  }, []);
 
   return (
     <>
@@ -1078,22 +1214,44 @@ export default function RoomPage() {
           {/* 1. DEDICATED ROOM TOP BAR (48px mobile / 52px desktop)         */}
           {/* ============================================================== */}
           <header className="h-[48px] lg:h-[52px] w-full bg-[var(--bg-canvas)] border-b border-[var(--border-subtle)] px-2.5 sm:px-4 lg:px-6 flex items-center justify-between gap-1.5 sm:gap-3.5 shrink-0 z-30">
-            {/* Left Zone: Back Link + Divider + Room Title + Live Capsule */}
+            {/* Left Zone: Back Link + Divider + Room Title (click-to-copy) + Mood Pill */}
             <div className="flex-1 min-w-0 flex items-center gap-1 sm:gap-3">
               <Link
                 href="/rooms"
                 aria-label="Back to rooms"
-                className="min-h-[40px] min-w-[40px] sm:min-h-0 sm:min-w-0 justify-center sm:justify-start text-xs font-mono text-[var(--text-muted)] hover:text-[var(--text-primary)] flex items-center gap-1 transition-colors shrink-0"
+                className="nocturne-pressable nocturne-back-link min-h-[40px] min-w-[40px] sm:min-h-0 sm:min-w-0 justify-center sm:justify-start text-xs font-mono text-[var(--text-muted)] hover:text-[var(--text-primary)] flex items-center gap-1 transition-colors shrink-0"
               >
-                <ChevronLeft className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
+                <ChevronLeft className="w-4 h-4 sm:w-3.5 sm:h-3.5" aria-hidden="true" />
                 <span className="hidden sm:inline">Rooms</span>
               </Link>
 
               <span className="hidden sm:inline-block h-3.5 w-[1px] bg-[var(--border-subtle)] shrink-0" />
 
-              <h1 className="font-syne text-[13px] sm:text-sm lg:text-base font-bold text-[var(--text-primary)] tracking-[-0.02em] truncate min-w-[84px] flex-1 sm:flex-initial sm:max-w-[220px] lg:max-w-[320px]">
-                {currentRoom.title}
-              </h1>
+              <Tooltip content={isCopied ? 'Invite link copied' : 'Copy invite link'} side="bottom">
+                <button
+                  type="button"
+                  onClick={() => void handleCopyInvite()}
+                  aria-label={`Copy invite link for ${currentRoom.title}`}
+                  className="nocturne-pressable inline-flex items-center gap-1.5 min-w-0 flex-1 sm:flex-initial sm:max-w-[260px] lg:max-w-[360px] rounded-md px-1 py-0.5 -ml-1 hover:bg-black/[0.04] dark:hover:bg-white/[0.06] transition-colors text-left"
+                >
+                  <h1 className="font-syne text-[13px] sm:text-sm lg:text-base font-bold text-[var(--text-primary)] tracking-[-0.02em] truncate min-w-[60px]">
+                    {currentRoom.title}
+                  </h1>
+                  <span
+                    key={isCopied ? 'title-copied' : 'title-copy'}
+                    className="nocturne-icon-blur-swap hidden sm:inline-flex items-center gap-1 min-w-[62px] text-[11px] font-mono shrink-0"
+                  >
+                    {isCopied ? (
+                      <>
+                        <Check className="w-3 h-3 text-emerald-700 dark:text-emerald-400" aria-hidden="true" />
+                        <span className="text-emerald-700 dark:text-emerald-400">Copied</span>
+                      </>
+                    ) : (
+                      <Copy className="w-3 h-3 text-[var(--text-muted)] opacity-60" aria-hidden="true" />
+                    )}
+                  </span>
+                </button>
+              </Tooltip>
 
               {/* Compact Single-Word Mood Pill (Desktop & Tablet sm+; mobile puts Mood inside ⋯ sheet) */}
               {resolvedMobileMood && (
@@ -1101,45 +1259,35 @@ export default function RoomPage() {
                   {resolvedMobileMood}
                 </span>
               )}
+
+              <AnimatePresence>
+                {arrivalFlashName && (
+                  <motion.span
+                    initial={{ opacity: 0, y: 3 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0 }}
+                    transition={{ duration: 0.2, ease: [0.23, 1, 0.32, 1] }}
+                    className="hidden md:inline-flex items-center px-2 py-0.5 rounded-full bg-emerald-500/12 border border-emerald-700/20 dark:border-emerald-400/25 text-[11px] font-mono text-emerald-700 dark:text-emerald-400 shrink-0"
+                  >
+                    + {arrivalFlashName} joined
+                  </motion.span>
+                )}
+              </AnimatePresence>
             </div>
 
             {/* Right Zone: Avatar Stack / Popover + Invite Ticket/Button + Exit Action */}
-            <div className="flex items-center gap-1 sm:gap-3 shrink-0 relative">
+            <div className="flex items-center gap-1 sm:gap-2.5 shrink-0 relative">
               {/* Participant Avatar Stack & Live Room Roster Trigger (Desktop lg+ only; mobile uses People tab) */}
               <div className="relative hidden lg:flex items-center" ref={popoverRef}>
-                <button
-                  type="button"
-                  onClick={() => setIsAvatarPopoverOpen((open) => !open)}
-                  aria-expanded={isAvatarPopoverOpen}
-                  aria-haspopup="dialog"
-                  className="flex items-center hover:opacity-90 transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F43F5E]/60 rounded-lg px-1 py-0.5"
-                  title="View active listeners"
-                >
-                  <div className="flex -space-x-1.5 overflow-hidden items-center">
-                    {allParticipants.slice(0, 3).map((p, idx) => (
-                      <span
-                        key={p.id || idx}
-                        className={`inline-block w-[22px] h-[22px] sm:w-[26px] sm:h-[26px] rounded-full ring-2 ring-[var(--bg-canvas)] text-[9px] sm:text-[10px] font-mono font-medium flex items-center justify-center shrink-0 ${
-                          idx === 0
-                            ? 'bg-[#F4E9D6] border border-amber-500/40 text-amber-800 dark:bg-[#231C14] dark:border-amber-400/40 dark:text-amber-300'
-                            : idx === 1
-                            ? 'bg-[#ECE7F8] border border-violet-500/40 text-violet-800 dark:bg-[#1E1929] dark:border-violet-400/40 dark:text-violet-300'
-                            : 'bg-[#F5E7E5] border border-rose-500/40 text-rose-800 dark:bg-[#271817] dark:border-rose-400/40 dark:text-rose-300'
-                        }`}
-                      >
-                        {getInitials(p.name)}
-                      </span>
-                    ))}
-                    {allParticipants.length > 3 && (
-                      <span className="inline-block w-[22px] h-[22px] sm:w-[26px] sm:h-[26px] rounded-full ring-2 ring-[var(--bg-canvas)] bg-[var(--bg-recessed)] border border-[var(--border-subtle)] text-[9px] font-mono font-semibold text-[var(--text-muted)] flex items-center justify-center shrink-0">
-                        +{allParticipants.length - 3}
-                      </span>
-                    )}
-                  </div>
-                  <span className="text-[11px] sm:text-xs font-mono text-[var(--text-muted)] hover:text-[var(--text-primary)] ml-1.5 sm:ml-2 transition-colors">
-                    {allParticipants.length} <span className="hidden sm:inline">listening </span>▾
-                  </span>
-                </button>
+                <ListenerAvatarGroup
+                  participants={allParticipants}
+                  hostId={currentRoom.host?.id}
+                  selfClientId={clientId}
+                  selfAuthUid={authUid}
+                  isOpen={isAvatarPopoverOpen}
+                  onToggle={() => setIsAvatarPopoverOpen((open) => !open)}
+                  getInitials={getInitials}
+                />
 
                 {/* Live Room Roster Popover (anchored directly below trigger button) */}
                 {isMounted && isAvatarPopoverOpen && (
@@ -1189,7 +1337,7 @@ export default function RoomPage() {
                                   <div
                                     key={p.id}
                                     style={{ '--stagger-i': idx } as React.CSSProperties}
-                                    className="nocturne-stagger-item flex items-center justify-between p-1.5 rounded-xl hover:bg-[var(--bg-recessed)]/75 transition-colors text-xs gap-2"
+                                    className="nocturne-stagger-item flex items-center justify-between p-1.5 rounded-xl hover:bg-black/[0.04] dark:hover:bg-white/[0.06] transition-colors text-xs gap-2"
                                   >
                                     <div className="flex items-center gap-2.5 min-w-0 flex-1">
                                       {renderRosterAvatar(p.name, userIsHost, userIsAdmin, 'sm')}
@@ -1316,103 +1464,127 @@ export default function RoomPage() {
               </div>
 
               {/* In-Room Theme Toggle (Desktop & Tablet >= md) */}
-              <button
-                type="button"
-                onClick={(e) => {
-                  const rect = e.currentTarget.getBoundingClientRect();
-                  const isKeyboard = e.clientX === 0 && e.clientY === 0;
-                  const x = isKeyboard ? rect.left + rect.width / 2 : e.clientX;
-                  const y = isKeyboard ? rect.top + rect.height / 2 : e.clientY;
-                  toggleTheme({ x, y });
-                }}
-                className="hidden md:inline-flex btn-nocturne-glass btn-nocturne-chrome w-8 h-8 rounded-lg items-center justify-center shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#181512] dark:focus-visible:ring-[#F5F2EB]"
-                aria-label="Switch theme"
-                title={isMounted ? `Switch theme (${theme === 'dark' ? 'Dark' : 'Light'})` : 'Switch theme'}
+              <Tooltip
+                content={isMounted ? (theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode') : 'Switch theme'}
+                side="bottom"
               >
-                <span className="nocturne-icon-swap inline-flex items-center justify-center">
-                  <Moon className="w-3.5 h-3.5 text-[#7C3AED] inline-block dark:hidden" aria-hidden="true" />
-                  <Sun className="w-3.5 h-3.5 text-[#FBBF24] hidden dark:inline-block" aria-hidden="true" />
-                </span>
-              </button>
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    const rect = e.currentTarget.getBoundingClientRect();
+                    const isKeyboard = e.clientX === 0 && e.clientY === 0;
+                    const x = isKeyboard ? rect.left + rect.width / 2 : e.clientX;
+                    const y = isKeyboard ? rect.top + rect.height / 2 : e.clientY;
+                    toggleTheme({ x, y });
+                  }}
+                  className="nocturne-pressable hidden md:inline-flex btn-nocturne-glass btn-nocturne-chrome w-8 h-8 rounded-lg items-center justify-center shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#181512] dark:focus-visible:ring-[#F5F2EB]"
+                  aria-label="Switch theme"
+                >
+                  <span className="nocturne-icon-blur-swap inline-flex items-center justify-center">
+                    <Moon className="w-3.5 h-3.5 text-[#7C3AED] inline-block dark:hidden" aria-hidden="true" />
+                    <Sun className="w-3.5 h-3.5 text-[#FBBF24] hidden dark:inline-block" aria-hidden="true" />
+                  </span>
+                </button>
+              </Tooltip>
+
+              {/* Keyboard Shortcuts Cheat-Sheet Trigger (>= md) */}
+              <Tooltip content="Keyboard shortcuts (?)" side="bottom">
+                <button
+                  ref={shortcutsBtnRef}
+                  type="button"
+                  onClick={() => setIsShortcutsOpen(true)}
+                  aria-label="Keyboard shortcuts"
+                  className="nocturne-pressable hidden md:inline-flex btn-nocturne-glass btn-nocturne-chrome w-8 h-8 rounded-lg items-center justify-center shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#181512] dark:focus-visible:ring-[#F5F2EB]"
+                >
+                  <Keyboard className="w-3.5 h-3.5" aria-hidden="true" />
+                </button>
+              </Tooltip>
 
               {/* Setlist Recap Receipt Trigger (>= md header when track active or played) */}
               {(playedHistory.length > 0 || Boolean(currentTrack)) && (
-                <button
-                  type="button"
-                  onClick={openMidSessionRecap}
-                  className="hidden md:inline-flex btn-nocturne-ghost min-h-[38px] md:min-h-0 h-8 px-2.5 rounded-lg text-xs font-medium items-center gap-1.5 text-[var(--text-muted)] hover:text-[var(--text-primary)] shrink-0"
-                  title="Tonight's Setlist Receipt"
-                >
-                  <Receipt className="w-3.5 h-3.5 text-[#F43F5E]" />
-                  <span>Recap</span>
-                </button>
+                <Tooltip content="Tonight's Setlist Receipt" side="bottom">
+                  <button
+                    type="button"
+                    onClick={openMidSessionRecap}
+                    className="nocturne-pressable hidden md:inline-flex btn-nocturne-ghost min-h-[38px] md:min-h-0 h-8 px-2.5 rounded-lg text-xs font-medium items-center gap-1.5 text-[var(--text-muted)] hover:text-[var(--text-primary)] shrink-0"
+                  >
+                    <Receipt className="w-3.5 h-3.5 text-[#F43F5E]" />
+                    <span>Recap</span>
+                  </button>
+                </Tooltip>
               )}
 
               {/* Single Consolidated Listening Pass Button (Desktop & Tablet >= md) */}
-              <button
-                type="button"
-                onClick={() => setIsSharePassOpen(true)}
-                className="hidden md:inline-flex btn-nocturne-glass btn-nocturne-chrome h-8 px-3 rounded-lg text-xs font-medium items-center gap-1.5 shrink-0"
-                title="Open NOCTURNE Listening Pass"
-              >
-                <Share2 className="w-3.5 h-3.5" />
-                <span>Pass</span>
-              </button>
+              <Tooltip content="Open NOCTURNE Listening Pass" side="bottom">
+                <button
+                  type="button"
+                  onClick={() => setIsSharePassOpen(true)}
+                  className="nocturne-pressable hidden md:inline-flex btn-nocturne-glass btn-nocturne-chrome h-8 px-3 rounded-lg text-xs font-medium items-center gap-1.5 shrink-0"
+                >
+                  <Share2 className="w-3.5 h-3.5" />
+                  <span>Pass</span>
+                </button>
+              </Tooltip>
 
               {/* Compact Icon-Only Bookmark Toggle (>= md inline) */}
               {currentRoom?.slug && (
-                <button
-                  type="button"
-                  onClick={() => toggleSaveRoom(currentRoom)}
-                  className="hidden md:inline-flex btn-nocturne-glass btn-nocturne-chrome w-8 h-8 rounded-lg items-center justify-center shrink-0"
-                  title={isRoomSaved(currentRoom.slug) ? 'Saved in My Rooms' : 'Save room'}
-                  aria-label="Save Room"
-                >
-                  {isRoomSaved(currentRoom.slug) ? (
-                    <BookmarkCheck className="w-4 h-4 text-[#FB7185] fill-[#FB7185]/25" />
-                  ) : (
-                    <Bookmark className="w-4 h-4" />
-                  )}
-                </button>
+                <Tooltip content={isRoomSaved(currentRoom.slug) ? 'Saved in My Rooms' : 'Save room'} side="bottom">
+                  <button
+                    type="button"
+                    onClick={() => toggleSaveRoom(currentRoom)}
+                    className="nocturne-pressable hidden md:inline-flex btn-nocturne-glass btn-nocturne-chrome w-8 h-8 rounded-lg items-center justify-center shrink-0"
+                    aria-label="Save Room"
+                  >
+                    {isRoomSaved(currentRoom.slug) ? (
+                      <BookmarkCheck className="w-4 h-4 text-[#FB7185] fill-[#FB7185]/25" />
+                    ) : (
+                      <Bookmark className="w-4 h-4" />
+                    )}
+                  </button>
+                </Tooltip>
               )}
 
               {/* Host Public / Private Visibility Toggle (non-featured rooms, >= md inline) */}
               {isHost && currentRoom?.id && !currentRoom?.isFeatured && (
-                <button
-                  type="button"
-                  disabled={isTogglingVisibility}
-                  onClick={async () => {
-                    setIsTogglingVisibility(true);
-                    setVisibilityNotice(null);
-                    const result = await toggleRoomVisibility(currentRoom.id);
-                    setIsTogglingVisibility(false);
-                    if (!result.success && result.error) {
-                      setVisibilityNotice(result.error);
-                      setTimeout(() => setVisibilityNotice(null), 3500);
-                    }
-                  }}
-                  className="hidden md:inline-flex btn-nocturne-glass btn-nocturne-chrome h-8 px-2.5 rounded-lg text-xs font-medium items-center gap-1.5 shrink-0 disabled:opacity-50"
-                  title={
+                <Tooltip
+                  content={
                     currentRoom.isPublic !== false && !currentRoom.isPrivate
                       ? 'Public, listed when live (click to make private)'
                       : 'Private, invite-only (click to make public)'
                   }
-                  aria-label={`${currentRoom.isPublic !== false && !currentRoom.isPrivate ? 'Public' : 'Private'}, toggle room visibility`}
+                  side="bottom"
                 >
-                  {isTogglingVisibility ? (
-                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                  ) : currentRoom.isPublic !== false && !currentRoom.isPrivate ? (
-                    <>
-                      <Globe className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400" />
-                      <span>Public</span>
-                    </>
-                  ) : (
-                    <>
-                      <Lock className="w-3.5 h-3.5 text-amber-700 dark:text-amber-300" />
-                      <span>Private</span>
-                    </>
-                  )}
-                </button>
+                  <button
+                    type="button"
+                    disabled={isTogglingVisibility}
+                    onClick={async () => {
+                      setIsTogglingVisibility(true);
+                      setVisibilityNotice(null);
+                      const result = await toggleRoomVisibility(currentRoom.id);
+                      setIsTogglingVisibility(false);
+                      if (!result.success && result.error) {
+                        setVisibilityNotice(result.error);
+                        setTimeout(() => setVisibilityNotice(null), 3500);
+                      }
+                    }}
+                    className="nocturne-pressable hidden md:inline-flex btn-nocturne-glass btn-nocturne-chrome h-8 px-2.5 rounded-lg text-xs font-medium items-center gap-1.5 shrink-0 disabled:opacity-50"
+                    aria-label={`${currentRoom.isPublic !== false && !currentRoom.isPrivate ? 'Public' : 'Private'}, toggle room visibility`}
+                  >
+                    {isTogglingVisibility ? (
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    ) : currentRoom.isPublic !== false && !currentRoom.isPrivate ? (
+                      <>
+                        <Globe className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400" />
+                        <span>Public</span>
+                      </>
+                    ) : (
+                      <>
+                        <Lock className="w-3.5 h-3.5 text-amber-700 dark:text-amber-300" />
+                        <span>Private</span>
+                      </>
+                    )}
+                  </button>
+                </Tooltip>
               )}
 
               {visibilityNotice && (
@@ -1795,7 +1967,7 @@ export default function RoomPage() {
               return (
                 <section className="lg:hidden flex-1 min-h-0 flex flex-col bg-[var(--bg-panel)] border-t border-[var(--border-subtle)] overflow-hidden">
                   {/* 3-Tab Bar: Queue (N) | Chat (unread dot) | People (N) with theme-safe sliding indicator */}
-                  <div className="px-2.5 py-1.5 border-b border-[var(--border-subtle)] bg-[var(--bg-recessed)]/60 shrink-0">
+                  <div className="px-2.5 py-1.5 border-b border-[var(--border-subtle)] bg-[#EAE5DC] dark:bg-[#0A0A0B] shrink-0">
                     <div className="relative grid grid-cols-3 bg-[var(--bg-recessed)] border border-[var(--border-subtle)] p-1 rounded-xl items-center">
                       <span
                         aria-hidden="true"
@@ -1870,7 +2042,7 @@ export default function RoomPage() {
                               <div
                                 key={p.id}
                                 style={{ '--stagger-i': idx } as React.CSSProperties}
-                                className="nocturne-stagger-item flex items-center justify-between gap-2 p-2.5 rounded-xl bg-[var(--bg-recessed)]/70 border border-[var(--border-subtle)]"
+                                className="nocturne-stagger-item flex items-center justify-between gap-2 p-2.5 rounded-xl bg-[#EAE5DC] dark:bg-[#0A0A0B] border border-[var(--border-subtle)]"
                               >
                                 <div className="flex items-center gap-2.5 min-w-0 flex-1">
                                   {renderRosterAvatar(p.name, userIsHost, userIsAdmin, 'md')}
@@ -2029,6 +2201,12 @@ export default function RoomPage() {
         vibeTag={currentRoom.vibeTag}
         trackTitle={currentTrack?.title}
         trackCoverUrl={currentTrack?.albumArt || currentRoom.artworkUrl || null}
+      />
+
+      <KeyboardShortcutsModal
+        open={isShortcutsOpen}
+        onOpenChange={setIsShortcutsOpen}
+        finalFocus={shortcutsBtnRef}
       />
 
       {recapModalData && (

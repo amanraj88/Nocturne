@@ -1522,7 +1522,9 @@ html.light .nocturne-art-outline,
   .nocturne-dialog-backdrop,
   .nocturne-dialog-popup,
   .nocturne-drawer-backdrop,
-  .nocturne-drawer-popup {
+  .nocturne-drawer-popup,
+  .nocturne-fs-btn svg,
+  .nocturne-back-link svg {
     transition: none !important;
   }
 }
@@ -1635,6 +1637,24 @@ html.light .nocturne-art-outline,
 .nocturne-drawer-popup[data-starting-style],
 .nocturne-drawer-popup[data-ending-style] {
   transform: translateY(100%);
+}
+
+/* ================================================================
+   Phase 3A: Back Link, Fullscreen Bracket Nudge, & Scrub Bar
+   ================================================================ */
+.nocturne-back-link svg,
+.nocturne-fs-btn svg {
+  transition: transform 180ms var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .nocturne-back-link:hover svg {
+    transform: translateX(-2px);
+  }
+
+  .nocturne-fs-btn:hover svg {
+    transform: scale(1.08);
+  }
 }
 
 @keyframes nocturneErrorShake {
