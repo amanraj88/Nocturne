@@ -1,5 +1,8 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { X, Copy, Check, BookmarkPlus, ArrowRight, Disc, Receipt, Loader2, Download } from 'lucide-react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { Dialog } from '@base-ui/react/dialog';
+import NumberFlow from '@number-flow/react';
+import { toast } from 'sonner';
+import { X, Copy, Check, BookmarkPlus, ArrowRight, Disc, Receipt, Loader2, Download, RotateCcw } from 'lucide-react';
 import type { Track } from '@/types';
 import type { SavedPlaylistEntry } from '@/lib/savedPlaylists';
 import { getAppOrigin, getRoomShareUrl } from '@/lib/utils';
@@ -7,6 +10,7 @@ import { getAppOrigin, getRoomShareUrl } from '@/lib/utils';
 interface SessionRecapModalProps {
   isOpen: boolean;
   onClose: () => void;
+  finalFocus?: React.RefObject<HTMLElement | null>;
   roomTitle: string;
   roomSlug: string;
   hostName: string;
@@ -23,9 +27,12 @@ interface SessionRecapModalProps {
   doneLabel?: string;
 }
 
+const TEAR_THRESHOLD_PX = 72;
+
 export const SessionRecapModal: React.FC<SessionRecapModalProps> = ({
   isOpen,
   onClose,
+  finalFocus,
   roomTitle,
   roomSlug,
   hostName,
@@ -48,14 +55,36 @@ export const SessionRecapModal: React.FC<SessionRecapModalProps> = ({
   const [saveScope, setSaveScope] = useState<'played' | 'full'>('played');
   const [saveNotice, setSaveNotice] = useState<string | null>(null);
   const [isLaunchingSetlist, setIsLaunchingSetlist] = useState(false);
-  const [tilt, setTilt] = useState({ rx: 0, ry: 0, gx: 50, gy: 50 });
-  const cardRef = useRef<HTMLDivElement | null>(null);
+  const [isStubTorn, setIsStubTorn] = useState(false);
+  const [isStubSpringing, setIsStubSpringing] = useState(false);
+  const [stubAnnouncement, setStubAnnouncement] = useState('');
+
+  const stubRef = useRef<HTMLButtonElement | null>(null);
+  const activePointerIdRef = useRef<number | null>(null);
+  const dragStartYRef = useRef<number>(0);
+  const currentPullRef = useRef<number>(0);
+  const rafRef = useRef<number | null>(null);
   const saveTimersRef = useRef<Array<ReturnType<typeof setTimeout>>>([]);
+
+  const applyStubTransform = useCallback((pullPx: number) => {
+    const el = stubRef.current;
+    if (!el) return;
+    const progress = Math.min(1, pullPx / TEAR_THRESHOLD_PX);
+    el.style.setProperty('--stub-y', `${pullPx.toFixed(1)}px`);
+    el.style.setProperty('--stub-rot', `${(progress * 1.4).toFixed(2)}deg`);
+    el.style.setProperty('--stub-op', `${(1 - progress * 0.25).toFixed(2)}`);
+  }, []);
 
   useEffect(() => {
     if (!isOpen) {
       saveTimersRef.current.forEach((t) => clearTimeout(t));
       saveTimersRef.current = [];
+      if (rafRef.current !== null) {
+        cancelAnimationFrame(rafRef.current);
+        rafRef.current = null;
+      }
+      activePointerIdRef.current = null;
+      currentPullRef.current = 0;
       setCopied(false);
       setDownloadPhase('idle');
       setSavedEntry(null);
@@ -63,20 +92,21 @@ export const SessionRecapModal: React.FC<SessionRecapModalProps> = ({
       setSaveScope('played');
       setSaveNotice(null);
       setIsLaunchingSetlist(false);
+      setIsStubTorn(false);
+      setIsStubSpringing(false);
+      setStubAnnouncement('');
+      applyStubTransform(0);
       return;
     }
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', onKeyDown);
     return () => {
-      window.removeEventListener('keydown', onKeyDown);
       saveTimersRef.current.forEach((t) => clearTimeout(t));
       saveTimersRef.current = [];
+      if (rafRef.current !== null) {
+        cancelAnimationFrame(rafRef.current);
+        rafRef.current = null;
+      }
     };
-  }, [isOpen, onClose]);
-
-  if (!isOpen) return null;
+  }, [isOpen, applyStubTransform]);
 
   const showScopeToggle = Boolean(fullQueueTracks && fullQueueTracks.length > tracks.length);
   const activeTracks =
@@ -90,6 +120,7 @@ export const SessionRecapModal: React.FC<SessionRecapModalProps> = ({
   });
 
   const handleCopySetlist = async () => {
+    if (activeTracks.length === 0) return;
     const shareUrl = getRoomShareUrl(roomSlug);
     const lines = activeTracks.map(
       (t, i) => `${String(i + 1).padStart(2, '0')}. ${t.title}${t.artist ? ` - ${t.artist}` : ''}`
@@ -108,11 +139,12 @@ export const SessionRecapModal: React.FC<SessionRecapModalProps> = ({
       await navigator.clipboard?.writeText(body);
     } catch {}
     setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+    const t = setTimeout(() => setCopied(false), 2000);
+    saveTimersRef.current.push(t);
   };
 
   const handleDownloadReceiptPng = async () => {
-    if (downloadPhase !== 'idle' || typeof document === 'undefined') return;
+    if (downloadPhase !== 'idle' || activeTracks.length === 0 || typeof document === 'undefined') return;
     setDownloadPhase('drawing');
     try {
       if (document.fonts?.ready) {
@@ -341,12 +373,91 @@ export const SessionRecapModal: React.FC<SessionRecapModalProps> = ({
       setTimeout(() => URL.revokeObjectURL(url), 1000);
 
       setDownloadPhase('saved');
-      const t = setTimeout(() => setDownloadPhase('idle'), 2000);
+      setStubAnnouncement('Receipt saved');
+      const t = setTimeout(() => setDownloadPhase('idle'), 1800);
       saveTimersRef.current.push(t);
     } catch {
       setDownloadPhase('idle');
       setSaveNotice('Could not generate receipt image.');
+      toast.error('Could not generate receipt image.');
     }
+  };
+
+  const commitTearStub = () => {
+    if (isStubTorn || activeTracks.length === 0) return;
+    if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+      try {
+        navigator.vibrate(12);
+      } catch {}
+    }
+    setIsStubSpringing(false);
+    setIsStubTorn(true);
+    setStubAnnouncement('Receipt torn');
+    void handleDownloadReceiptPng();
+  };
+
+  const handleStubPointerDown = (e: React.PointerEvent<HTMLButtonElement>) => {
+    if (isStubTorn || activeTracks.length === 0) return;
+    if (e.button !== 0 && e.pointerType === 'mouse') return;
+    if (activePointerIdRef.current !== null) return;
+    activePointerIdRef.current = e.pointerId;
+    dragStartYRef.current = e.clientY;
+    currentPullRef.current = 0;
+    setIsStubSpringing(false);
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId);
+    } catch {}
+  };
+
+  const handleStubPointerMove = (e: React.PointerEvent<HTMLButtonElement>) => {
+    if (activePointerIdRef.current !== e.pointerId || isStubTorn) return;
+    const rawDelta = Math.max(0, e.clientY - dragStartYRef.current);
+    const dampedPull =
+      rawDelta <= TEAR_THRESHOLD_PX
+        ? rawDelta
+        : Math.min(110, TEAR_THRESHOLD_PX + (rawDelta - TEAR_THRESHOLD_PX) * 0.25);
+    currentPullRef.current = rawDelta;
+    if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
+    rafRef.current = requestAnimationFrame(() => {
+      applyStubTransform(dampedPull);
+      rafRef.current = null;
+    });
+  };
+
+  const finishStubPointer = (e: React.PointerEvent<HTMLButtonElement>) => {
+    if (activePointerIdRef.current !== e.pointerId) return;
+    activePointerIdRef.current = null;
+    try {
+      if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+        e.currentTarget.releasePointerCapture(e.pointerId);
+      }
+    } catch {}
+    if (rafRef.current !== null) {
+      cancelAnimationFrame(rafRef.current);
+      rafRef.current = null;
+    }
+    const pulled = currentPullRef.current;
+    currentPullRef.current = 0;
+    if (pulled >= TEAR_THRESHOLD_PX) {
+      commitTearStub();
+    } else {
+      setIsStubSpringing(true);
+      applyStubTransform(0);
+    }
+  };
+
+  const handleStubKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>) => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      commitTearStub();
+    }
+  };
+
+  const handleReprintStub = () => {
+    setIsStubTorn(false);
+    setIsStubSpringing(false);
+    applyStubTransform(0);
+    setStubAnnouncement('Receipt stub ready');
   };
 
   const handleSaveSetlist = () => {
@@ -388,280 +499,376 @@ export const SessionRecapModal: React.FC<SessionRecapModalProps> = ({
     }
   };
 
-  const handleCardPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (e.pointerType !== 'mouse' || !cardRef.current) return;
-    const rect = cardRef.current.getBoundingClientRect();
-    const px = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
-    const py = Math.min(1, Math.max(0, (e.clientY - rect.top) / rect.height));
-    const ry = (px - 0.5) * 10; // capped +/-5 deg
-    const rx = (0.5 - py) * 10;
-    setTilt({ rx, ry, gx: Math.round(px * 100), gy: Math.round(py * 100) });
-  };
-
-  const resetTilt = () => setTilt({ rx: 0, ry: 0, gx: 50, gy: 50 });
-
   return (
-    <div className="fixed inset-0 z-[120] flex items-center justify-center p-4">
-      <div
-        className="fixed inset-0 bg-black/50 backdrop-blur-sm nocturne-modal-backdrop"
-        onClick={onClose}
-      />
+    <Dialog.Root
+      open={isOpen}
+      onOpenChange={(nextOpen) => {
+        if (!nextOpen) onClose();
+      }}
+    >
+      <Dialog.Portal>
+        <Dialog.Backdrop className="fixed inset-0 z-[120] bg-black/50 backdrop-blur-sm nocturne-dialog-backdrop" />
 
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-label="Tonight's Setlist Receipt"
-        className="relative z-10 w-full max-w-md animate-in zoom-in-95 fade-in duration-200"
-      >
-        {/* 3D-Tilting Archival Paper / Carbon-Vellum Studio Receipt */}
-        <div
-          ref={cardRef}
-          onPointerMove={handleCardPointerMove}
-          onPointerLeave={resetTilt}
-          style={{
-            transform: `perspective(900px) rotateX(${tilt.rx}deg) rotateY(${tilt.ry}deg)`,
-          }}
-          className="nocturne-receipt-card relative rounded-2xl overflow-hidden max-h-[90dvh] overflow-y-auto transition-transform duration-200 ease-out will-change-transform"
+        <Dialog.Popup
+          finalFocus={finalFocus}
+          aria-label="Tonight's Setlist Receipt"
+          className="nocturne-dialog-popup fixed left-1/2 top-1/2 z-[121] -translate-x-1/2 -translate-y-1/2 w-[calc(100vw-2rem)] max-w-md outline-none"
         >
-          {/* Top Perforated Studio Edge */}
-          <div className="nocturne-receipt-divider relative z-20 mx-5 pt-4 pb-3 border-b border-dashed flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2 min-w-0">
-              <Receipt className="w-3.5 h-3.5 text-[#F43F5E] shrink-0" />
-              <span className="font-mono text-[11px] font-semibold tracking-tight truncate">
-                Session Receipt
-              </span>
-            </div>
-            <button
-              type="button"
-              onClick={onClose}
-              className="btn-nocturne-ghost min-h-[42px] min-w-[42px] sm:min-h-0 sm:min-w-0 p-1.5 rounded-lg opacity-75 hover:opacity-100 inline-flex items-center justify-center shrink-0"
-              aria-label="Close session receipt"
-            >
-              <X className="w-4 h-4" />
-            </button>
-          </div>
-
-          <div className="relative z-20 p-5 space-y-4">
-            {/* Session Header Block */}
-            <div>
-              <h2 className="font-syne font-bold text-lg leading-snug truncate">
-                {roomTitle}
-              </h2>
-              <p className="nocturne-receipt-muted text-xs mt-0.5 truncate">
-                Hosted by {hostName}, {formattedDate}
-              </p>
-              <div className="nocturne-receipt-muted mt-2 flex flex-wrap items-center gap-x-3.5 gap-y-1 font-mono text-[11px]">
-                <span>{tracks.length} {tracks.length === 1 ? 'track played' : 'tracks played'}</span>
-                <span>{sessionDurationLabel}</span>
-                <span>{listenerCount} {listenerCount === 1 ? 'listener' : 'listeners'}</span>
-              </div>
-            </div>
-
-            {/* Numbered Liner-Notes Tracklist */}
-            <div className="nocturne-receipt-divider border-t border-b border-dashed py-3">
-              {visibleTracks.length === 0 ? (
-                <p className="nocturne-receipt-muted py-4 text-center font-mono text-xs">
-                  No tracks played yet
-                </p>
-              ) : (
-                <ol className="max-h-56 overflow-y-auto pr-1 space-y-2 custom-scrollbar">
-                  {visibleTracks.map((track, idx) => (
-                    <li
-                      key={`${track.id}-${idx}`}
-                      style={{ '--stagger-i': idx } as React.CSSProperties}
-                      className="nocturne-stagger-item flex items-baseline justify-between gap-2 text-xs"
-                    >
-                      <div className="flex items-baseline gap-2 min-w-0 flex-1">
-                        <span className="nocturne-receipt-muted font-mono text-[11px] shrink-0 w-5">
-                          {String(idx + 1).padStart(2, '0')}
-                        </span>
-                        <div className="min-w-0 flex-1">
-                          <span className="font-medium block truncate">{track.title}</span>
-                          {track.artist && (
-                            <span className="nocturne-receipt-muted text-[10px] block truncate">
-                              {track.artist}
-                            </span>
-                          )}
-                        </div>
-                      </div>
-                      <span className="nocturne-receipt-muted font-mono text-[10px] shrink-0">
-                        {track.durationSeconds > 0
-                          ? `${Math.floor(track.durationSeconds / 60)}:${String(Math.floor(track.durationSeconds % 60)).padStart(2, '0')}`
-                          : '--:--'}
-                      </span>
-                    </li>
-                  ))}
-                  {extraCount > 0 && (
-                    <li className="nocturne-receipt-muted pt-1 font-mono text-[11px] text-center">
-                      +{extraCount} more {extraCount === 1 ? 'track' : 'tracks'}
-                    </li>
-                  )}
-                </ol>
-              )}
-            </div>
-
-            {/* Confirmation State After Saving Setlist */}
-            {savedEntry && (
-              <div className="nocturne-segment-pill rounded-xl p-3 space-y-2.5">
-                <div className="flex items-center justify-between gap-2 text-xs">
-                  <span className="inline-flex items-center gap-1.5 font-semibold text-emerald-700 dark:text-emerald-400">
-                    <Check className="w-3.5 h-3.5 shrink-0" />
-                    <span>Saved to My Setlists</span>
-                  </span>
-                  {onViewInRooms && (
-                    <button
-                      type="button"
-                      onClick={onViewInRooms}
-                      className="btn-nocturne-glass min-h-[44px] h-[44px] px-4 py-2.5 rounded-xl text-sm font-medium inline-flex items-center justify-center shrink-0"
-                    >
-                      View in Rooms
-                    </button>
-                  )}
-                </div>
-                {onStartRoomWithSetlist && (
-                  <button
-                    type="button"
-                    onClick={() => void handleLaunchSaved()}
-                    disabled={isLaunchingSetlist || isLaunchingRoom}
-                    className="btn-nocturne-primary w-full min-h-[44px] h-[44px] px-4 py-2.5 rounded-xl text-sm font-medium inline-flex items-center justify-center gap-1.5 disabled:opacity-60 shrink-0"
-                  >
-                    {isLaunchingSetlist || isLaunchingRoom ? (
-                      <>
-                        <Loader2 className="w-4 h-4 animate-spin" />
-                        <span>Launching...</span>
-                      </>
-                    ) : (
-                      <span>Start Room with Setlist →</span>
-                    )}
-                  </button>
-                )}
-              </div>
-            )}
-
-            {saveNotice && !savedEntry && (
-              <p className="nocturne-receipt-muted text-[11px] font-mono text-center">
-                {saveNotice}
-              </p>
-            )}
-
-            {/* Optional Scope Selector: Played Only vs Full Queue */}
-            {showScopeToggle && !savedEntry && fullQueueTracks && (
-              <div
-                role="tablist"
-                aria-label="Setlist scope"
-                className="relative grid grid-cols-2 bg-black/[0.04] dark:bg-white/[0.05] border border-black/10 dark:border-white/10 p-0.5 rounded-xl text-[11px] font-mono"
-              >
+          {/* Thermal Printer Housing + Receipt Paper */}
+          <div className="nocturne-receipt-card relative rounded-2xl overflow-hidden max-h-[90dvh] flex flex-col">
+            {/* Recessed Thermal Printer Slot */}
+            <div className="nocturne-printer-slot shrink-0 px-5 pt-3 pb-2.5 flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 min-w-0">
                 <span
                   aria-hidden="true"
-                  className={`nocturne-segment-pill pointer-events-none absolute top-0.5 bottom-0.5 left-0.5 z-0 w-[calc(50%-2px)] rounded-lg transform-gpu ${
-                    saveScope === 'full' ? 'translate-x-full' : 'translate-x-0'
-                  }`}
+                  className="w-1.5 h-1.5 rounded-full bg-[#B53024] dark:bg-[#E55343] shrink-0"
                 />
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={saveScope === 'played'}
-                  onClick={() => setSaveScope('played')}
-                  className={`relative z-10 min-h-[38px] h-[38px] rounded-lg font-medium flex items-center justify-center transition-colors ${
-                    saveScope === 'played'
-                      ? 'nocturne-segment-tab-active'
-                      : 'nocturne-receipt-muted hover:opacity-100'
-                  }`}
-                >
-                  Played ({tracks.length})
-                </button>
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={saveScope === 'full'}
-                  onClick={() => setSaveScope('full')}
-                  className={`relative z-10 min-h-[38px] h-[38px] rounded-lg font-medium flex items-center justify-center transition-colors ${
-                    saveScope === 'full'
-                      ? 'nocturne-segment-tab-active'
-                      : 'nocturne-receipt-muted hover:opacity-100'
-                  }`}
-                >
-                  Full Queue ({fullQueueTracks.length})
-                </button>
+                <Receipt className="w-3.5 h-3.5 text-[#B53024] dark:text-[#E55343] shrink-0" aria-hidden="true" />
+                <span className="font-mono text-[11px] font-semibold tracking-tight truncate">
+                  Session Receipt
+                </span>
               </div>
-            )}
-
-            {/* Action Controls */}
-            <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2.5">
-              {!savedEntry && activeTracks.length > 0 && (
-                <button
-                  type="button"
-                  onClick={handleSaveSetlist}
-                  disabled={savePhase !== 'idle'}
-                  className="btn-nocturne-primary w-full sm:w-auto sm:flex-1 min-w-[132px] min-h-[44px] h-[44px] px-4 py-2.5 rounded-xl text-sm font-medium inline-flex items-center justify-center gap-1.5 transition-all duration-200 disabled:opacity-85 shrink-0"
-                >
-                  {savePhase === 'saving' ? (
-                    <span key="recap-saving" className="nocturne-icon-swap gap-1.5">
-                      <Loader2 className="w-4 h-4 animate-spin shrink-0" />
-                      <span>Saving...</span>
-                    </span>
-                  ) : savePhase === 'saved' ? (
-                    <span key="recap-saved" className="nocturne-icon-swap gap-1.5">
-                      <Check className="w-4 h-4 shrink-0" />
-                      <span>Saved ✓</span>
-                    </span>
-                  ) : (
-                    <span key="recap-idle" className="nocturne-icon-swap gap-1.5">
-                      <BookmarkPlus className="w-4 h-4 shrink-0" />
-                      <span>Save Setlist</span>
-                    </span>
-                  )}
-                </button>
-              )}
-              <button
-                type="button"
-                onClick={() => void handleDownloadReceiptPng()}
-                disabled={downloadPhase === 'drawing' || activeTracks.length === 0}
-                className="btn-nocturne-glass w-full sm:w-auto sm:flex-1 min-w-[148px] min-h-[44px] h-[44px] px-4 py-2.5 rounded-xl text-sm font-medium inline-flex items-center justify-center gap-1.5 disabled:opacity-45 shrink-0"
+              <Dialog.Close
+                render={
+                  <button
+                    type="button"
+                    className="btn-nocturne-ghost min-h-[42px] min-w-[42px] sm:min-h-0 sm:min-w-0 p-1.5 rounded-lg opacity-80 hover:opacity-100 inline-flex items-center justify-center shrink-0"
+                    aria-label="Close session receipt"
+                  />
+                }
               >
-                <span key={downloadPhase} className="nocturne-icon-swap">
-                  {downloadPhase === 'drawing' ? (
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                  ) : downloadPhase === 'saved' ? (
-                    <Check className="w-4 h-4 text-emerald-700 dark:text-emerald-400" />
-                  ) : (
-                    <Download className="w-4 h-4" />
-                  )}
-                </span>
-                <span>{downloadPhase === 'saved' ? 'Saved ✓' : downloadPhase === 'drawing' ? 'Exporting...' : 'Download Receipt'}</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => void handleCopySetlist()}
-                disabled={activeTracks.length === 0}
-                className="btn-nocturne-glass w-full sm:w-auto sm:flex-1 min-w-[124px] min-h-[44px] h-[44px] px-4 py-2.5 rounded-xl text-sm font-medium inline-flex items-center justify-center gap-1.5 disabled:opacity-45 shrink-0"
-              >
-                <span key={copied ? 'recap-copied' : 'recap-copy'} className="nocturne-icon-swap">
-                  {copied ? <Check className="w-4 h-4 text-emerald-700 dark:text-emerald-400" /> : <Copy className="w-4 h-4" />}
-                </span>
-                <span>{copied ? 'Copied ✓' : 'Copy Setlist'}</span>
-              </button>
-              <button
-                type="button"
-                onClick={onDone}
-                className="btn-nocturne-glass w-full sm:w-auto min-w-[84px] min-h-[44px] h-[44px] px-4 py-2.5 rounded-xl text-sm font-medium inline-flex items-center justify-center gap-1.5 shrink-0"
-              >
-                <span>{doneLabel}</span>
-                <ArrowRight className="w-4 h-4" />
-              </button>
+                <X className="w-4 h-4" />
+              </Dialog.Close>
             </div>
 
-            {/* Bottom Minimal Session Footer */}
-            <div className="nocturne-receipt-divider pt-2.5 border-t border-dashed flex items-center justify-between font-mono text-[10px] nocturne-receipt-muted">
-              <span className="inline-flex items-center gap-1.5">
-                <Disc className="w-3 h-3 text-[#F43F5E]" />
-                <span>Session summary</span>
-              </span>
-              <span>/{roomSlug}</span>
+            {/* Printed Receipt Paper Body */}
+            <div className="nocturne-receipt-paper overflow-y-auto nocturne-scrollbar p-5 space-y-4">
+              {/* Step 0: Session Header Block */}
+              <div
+                className="nocturne-receipt-section"
+                style={{ '--print-step': 0 } as React.CSSProperties}
+              >
+                <Dialog.Title render={<h2 className="font-syne font-bold text-lg leading-snug truncate" />}>
+                  {roomTitle}
+                </Dialog.Title>
+                <p className="nocturne-receipt-muted text-xs mt-0.5 truncate">
+                  Hosted by {hostName}, {formattedDate}
+                </p>
+              </div>
+
+              {/* Step 1: Numeric Stats with NumberFlow Rollover */}
+              <div
+                className="nocturne-receipt-section nocturne-receipt-muted flex flex-wrap items-center gap-x-3.5 gap-y-1 font-mono text-[11px]"
+                style={{ '--print-step': 1 } as React.CSSProperties}
+              >
+                <span className="inline-flex items-center gap-1 nocturne-tabular">
+                  <NumberFlow value={tracks.length} respectMotionPreference className="nocturne-tabular" />
+                  <span>{tracks.length === 1 ? 'track played' : 'tracks played'}</span>
+                </span>
+                <span className="nocturne-tabular">{sessionDurationLabel}</span>
+                <span className="inline-flex items-center gap-1 nocturne-tabular">
+                  <NumberFlow value={listenerCount} respectMotionPreference className="nocturne-tabular" />
+                  <span>{listenerCount === 1 ? 'listener' : 'listeners'}</span>
+                </span>
+              </div>
+
+              {/* Step 2: Numbered Liner-Notes Tracklist */}
+              <div
+                className="nocturne-receipt-section nocturne-receipt-divider border-t border-b border-dashed py-3"
+                style={{ '--print-step': 2 } as React.CSSProperties}
+              >
+                {visibleTracks.length === 0 ? (
+                  <p className="nocturne-receipt-muted py-4 text-center font-mono text-xs">
+                    No tracks played yet
+                  </p>
+                ) : (
+                  <ol
+                    style={{ touchAction: 'pan-y' }}
+                    className="max-h-56 overflow-y-auto pr-1 space-y-2 nocturne-scrollbar"
+                  >
+                    {visibleTracks.map((track, idx) => (
+                      <li
+                        key={`${track.id}-${idx}`}
+                        className="flex items-baseline justify-between gap-2 text-xs"
+                      >
+                        <div className="flex items-baseline gap-2 min-w-0 flex-1">
+                          <span className="nocturne-receipt-muted font-mono text-[11px] nocturne-tabular shrink-0 w-5">
+                            {String(idx + 1).padStart(2, '0')}
+                          </span>
+                          <div className="min-w-0 flex-1">
+                            <span className="font-medium block truncate">{track.title}</span>
+                            {track.artist && (
+                              <span className="nocturne-receipt-muted text-[10px] block truncate">
+                                {track.artist}
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                        <span className="nocturne-receipt-muted font-mono text-[10px] nocturne-tabular shrink-0">
+                          {track.durationSeconds > 0
+                            ? `${Math.floor(track.durationSeconds / 60)}:${String(Math.floor(track.durationSeconds % 60)).padStart(2, '0')}`
+                            : '--:--'}
+                        </span>
+                      </li>
+                    ))}
+                    {extraCount > 0 && (
+                      <li className="nocturne-receipt-muted pt-1 font-mono text-[11px] text-center">
+                        +{extraCount} more {extraCount === 1 ? 'track' : 'tracks'}
+                      </li>
+                    )}
+                  </ol>
+                )}
+              </div>
+
+              {/* Step 3: Save Confirmation, Scope, Action Controls & Footer */}
+              <div
+                className="nocturne-receipt-section space-y-4"
+                style={{ '--print-step': 3 } as React.CSSProperties}
+              >
+                {savedEntry && (
+                  <div className="nocturne-segment-pill rounded-xl p-3 space-y-2.5">
+                    <div className="flex items-center justify-between gap-2 text-xs">
+                      <span className="inline-flex items-center gap-1.5 font-semibold text-emerald-700 dark:text-emerald-400">
+                        <Check className="w-3.5 h-3.5 shrink-0" />
+                        <span>Saved to My Setlists</span>
+                      </span>
+                      {onViewInRooms && (
+                        <button
+                          type="button"
+                          onClick={onViewInRooms}
+                          className="btn-nocturne-glass min-h-[44px] h-[44px] px-4 py-2.5 rounded-xl text-sm font-medium inline-flex items-center justify-center shrink-0"
+                        >
+                          View in Rooms
+                        </button>
+                      )}
+                    </div>
+                    {onStartRoomWithSetlist && (
+                      <button
+                        type="button"
+                        onClick={() => void handleLaunchSaved()}
+                        disabled={isLaunchingSetlist || isLaunchingRoom}
+                        className="btn-nocturne-primary w-full min-h-[44px] h-[44px] px-4 py-2.5 rounded-xl text-sm font-medium inline-flex items-center justify-center gap-1.5 disabled:opacity-60 shrink-0"
+                      >
+                        {isLaunchingSetlist || isLaunchingRoom ? (
+                          <>
+                            <Loader2 className="w-4 h-4 animate-spin" />
+                            <span>Launching...</span>
+                          </>
+                        ) : (
+                          <span>Start Room with Setlist →</span>
+                        )}
+                      </button>
+                    )}
+                  </div>
+                )}
+
+                {saveNotice && !savedEntry && (
+                  <p className="nocturne-receipt-muted text-[11px] font-mono text-center">
+                    {saveNotice}
+                  </p>
+                )}
+
+                {showScopeToggle && !savedEntry && fullQueueTracks && (
+                  <div
+                    role="tablist"
+                    aria-label="Setlist scope"
+                    className="relative grid grid-cols-2 bg-black/[0.04] dark:bg-white/[0.05] border border-black/10 dark:border-white/10 p-0.5 rounded-xl text-[11px] font-mono"
+                  >
+                    <span
+                      aria-hidden="true"
+                      className={`nocturne-segment-pill pointer-events-none absolute top-0.5 bottom-0.5 left-0.5 z-0 w-[calc(50%-2px)] rounded-lg transform-gpu ${
+                        saveScope === 'full' ? 'translate-x-full' : 'translate-x-0'
+                      }`}
+                    />
+                    <button
+                      type="button"
+                      role="tab"
+                      aria-selected={saveScope === 'played'}
+                      onClick={() => setSaveScope('played')}
+                      className={`relative z-10 min-h-[38px] h-[38px] rounded-lg font-medium flex items-center justify-center transition-colors ${
+                        saveScope === 'played'
+                          ? 'nocturne-segment-tab-active'
+                          : 'nocturne-receipt-muted hover:opacity-100'
+                      }`}
+                    >
+                      Played ({tracks.length})
+                    </button>
+                    <button
+                      type="button"
+                      role="tab"
+                      aria-selected={saveScope === 'full'}
+                      onClick={() => setSaveScope('full')}
+                      className={`relative z-10 min-h-[38px] h-[38px] rounded-lg font-medium flex items-center justify-center transition-colors ${
+                        saveScope === 'full'
+                          ? 'nocturne-segment-tab-active'
+                          : 'nocturne-receipt-muted hover:opacity-100'
+                      }`}
+                    >
+                      Full Queue ({fullQueueTracks.length})
+                    </button>
+                  </div>
+                )}
+
+                {/* Action Controls */}
+                <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2.5">
+                  {!savedEntry && activeTracks.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={handleSaveSetlist}
+                      disabled={savePhase !== 'idle'}
+                      className="nocturne-pressable btn-nocturne-primary w-full sm:w-auto sm:flex-1 min-w-[132px] min-h-[44px] h-[44px] px-4 py-2.5 rounded-xl text-sm font-medium inline-flex items-center justify-center gap-1.5 transition-colors duration-200 disabled:opacity-85 shrink-0"
+                    >
+                      {savePhase === 'saving' ? (
+                        <span key="recap-saving" className="nocturne-icon-blur-swap inline-flex items-center gap-1.5">
+                          <Loader2 className="w-4 h-4 animate-spin shrink-0" />
+                          <span>Saving...</span>
+                        </span>
+                      ) : savePhase === 'saved' ? (
+                        <span key="recap-saved" className="nocturne-icon-blur-swap inline-flex items-center gap-1.5">
+                          <Check className="w-4 h-4 shrink-0" />
+                          <span>Saved ✓</span>
+                        </span>
+                      ) : (
+                        <span key="recap-idle" className="nocturne-icon-blur-swap inline-flex items-center gap-1.5">
+                          <BookmarkPlus className="w-4 h-4 shrink-0" />
+                          <span>Save Setlist</span>
+                        </span>
+                      )}
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => void handleDownloadReceiptPng()}
+                    aria-disabled={downloadPhase !== 'idle' || activeTracks.length === 0}
+                    className={`nocturne-pressable btn-nocturne-glass w-full sm:w-auto sm:flex-1 min-w-[164px] min-h-[44px] h-[44px] px-4 py-2.5 rounded-xl text-sm font-medium inline-flex items-center justify-center gap-1.5 shrink-0 ${
+                      downloadPhase !== 'idle' || activeTracks.length === 0 ? 'opacity-65' : ''
+                    }`}
+                  >
+                    <span
+                      key={downloadPhase}
+                      className="nocturne-icon-blur-swap inline-flex items-center justify-center gap-1.5"
+                    >
+                      {downloadPhase === 'drawing' ? (
+                        <Loader2 className="w-4 h-4 animate-spin shrink-0" aria-hidden="true" />
+                      ) : downloadPhase === 'saved' ? (
+                        <Check className="w-4 h-4 text-emerald-700 dark:text-emerald-400 shrink-0" aria-hidden="true" />
+                      ) : (
+                        <Download className="w-4 h-4 shrink-0" aria-hidden="true" />
+                      )}
+                      <span>
+                        {downloadPhase === 'saved'
+                          ? 'Saved ✓'
+                          : downloadPhase === 'drawing'
+                          ? 'Downloading…'
+                          : 'Download PNG'}
+                      </span>
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void handleCopySetlist()}
+                    aria-disabled={activeTracks.length === 0}
+                    className={`nocturne-pressable btn-nocturne-glass w-full sm:w-auto sm:flex-1 min-w-[124px] min-h-[44px] h-[44px] px-4 py-2.5 rounded-xl text-sm font-medium inline-flex items-center justify-center gap-1.5 shrink-0 ${
+                      activeTracks.length === 0 ? 'opacity-50' : ''
+                    }`}
+                  >
+                    <span
+                      key={copied ? 'recap-copied' : 'recap-copy'}
+                      className="nocturne-icon-blur-swap inline-flex items-center justify-center gap-1.5"
+                    >
+                      {copied ? (
+                        <Check className="w-4 h-4 text-emerald-700 dark:text-emerald-400 shrink-0" aria-hidden="true" />
+                      ) : (
+                        <Copy className="w-4 h-4 shrink-0" aria-hidden="true" />
+                      )}
+                      <span>{copied ? 'Copied ✓' : 'Copy Setlist'}</span>
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={onDone}
+                    className="nocturne-pressable btn-nocturne-glass w-full sm:w-auto min-w-[84px] min-h-[44px] h-[44px] px-4 py-2.5 rounded-xl text-sm font-medium inline-flex items-center justify-center gap-1.5 shrink-0"
+                  >
+                    <span>{doneLabel}</span>
+                    <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                  </button>
+                </div>
+
+                {/* Bottom Minimal Session Footer */}
+                <div className="nocturne-receipt-divider pt-2.5 border-t border-dashed flex items-center justify-between font-mono text-[10px] nocturne-receipt-muted">
+                  <span className="inline-flex items-center gap-1.5">
+                    <Disc className="w-3 h-3 text-[#B53024] dark:text-[#E55343]" aria-hidden="true" />
+                    <span>Session summary</span>
+                  </span>
+                  <span>/{roomSlug}</span>
+                </div>
+
+                {/* Isolated Zigzag Perforation + Pull-to-Tear Bottom Stub */}
+                <div className="pt-1">
+                  <div className="w-full overflow-hidden text-black/15 dark:text-white/15" aria-hidden="true">
+                    <svg
+                      viewBox="0 0 360 10"
+                      preserveAspectRatio="none"
+                      className="w-full h-2.5 block"
+                    >
+                      <polyline
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="1.25"
+                        strokeDasharray="3 3"
+                        points="0,5 12,1 24,9 36,1 48,9 60,1 72,9 84,1 96,9 108,1 120,9 132,1 144,9 156,1 168,9 180,1 192,9 204,1 216,9 228,1 240,9 252,1 264,9 276,1 288,9 300,1 312,9 324,1 336,9 348,1 360,5"
+                      />
+                    </svg>
+                  </div>
+
+                  {isStubTorn ? (
+                    <div className="mt-2 rounded-xl border border-dashed border-black/15 dark:border-white/15 px-3 py-2.5 flex items-center justify-between gap-2 text-xs font-mono">
+                      <span className="inline-flex items-center gap-1.5 text-emerald-700 dark:text-emerald-400">
+                        <Check className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                        <span>Receipt torn &amp; saved</span>
+                      </span>
+                      <button
+                        type="button"
+                        onClick={handleReprintStub}
+                        className="nocturne-pressable inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-black/15 dark:border-white/15 text-[11px] hover:bg-black/5 dark:hover:bg-white/5"
+                      >
+                        <RotateCcw className="w-3 h-3" aria-hidden="true" />
+                        <span>Reprint stub</span>
+                      </button>
+                    </div>
+                  ) : (
+                    <button
+                      ref={stubRef}
+                      type="button"
+                      data-testid="receipt-tear-stub"
+                      aria-disabled={activeTracks.length === 0}
+                      aria-label="Pull down or press Enter to tear receipt stub and download PNG"
+                      style={{ touchAction: 'none' }}
+                      onPointerDown={handleStubPointerDown}
+                      onPointerMove={handleStubPointerMove}
+                      onPointerUp={finishStubPointer}
+                      onPointerCancel={finishStubPointer}
+                      onKeyDown={handleStubKeyDown}
+                      className={`nocturne-receipt-stub ${
+                        isStubSpringing ? 'nocturne-receipt-stub--spring' : ''
+                      } mt-2 w-full min-h-[44px] rounded-xl border border-dashed border-black/20 dark:border-white/20 bg-black/[0.03] dark:bg-white/[0.03] px-3 py-2.5 flex items-center justify-between gap-2 font-mono text-[11px] nocturne-receipt-muted select-none cursor-grab active:cursor-grabbing focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#181512] dark:focus-visible:ring-[#F5F2EB] ${
+                        activeTracks.length === 0 ? 'opacity-50 cursor-not-allowed' : ''
+                      }`}
+                    >
+                      <span>Pull down to tear &amp; save</span>
+                      <span className="text-[10px] uppercase tracking-wider">Tear stub ↓</span>
+                    </button>
+                  )}
+
+                  <span className="sr-only" aria-live="polite">
+                    {stubAnnouncement}
+                  </span>
+                </div>
+              </div>
             </div>
           </div>
-        </div>
-      </div>
-    </div>
+        </Dialog.Popup>
+      </Dialog.Portal>
+    </Dialog.Root>
   );
 };

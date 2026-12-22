@@ -125,6 +125,7 @@ export default function RoomPage() {
   const [isShortcutsOpen, setIsShortcutsOpen] = useState(false);
   const shortcutsBtnRef = useRef<HTMLButtonElement | null>(null);
   const passBtnRef = useRef<HTMLButtonElement | null>(null);
+  const recapBtnRef = useRef<HTMLButtonElement | null>(null);
   const leaveBtnRef = useRef<HTMLButtonElement | null>(null);
   const [arrivalFlashName, setArrivalFlashName] = useState<string | null>(null);
   const prevParticipantIdsRef = useRef<Set<string> | null>(null);
@@ -1508,6 +1509,7 @@ export default function RoomPage() {
               {(playedHistory.length > 0 || Boolean(currentTrack)) && (
                 <Tooltip content="Tonight's Setlist Receipt" side="bottom">
                   <button
+                    ref={recapBtnRef}
                     type="button"
                     onClick={openMidSessionRecap}
                     className="nocturne-pressable hidden md:inline-flex btn-nocturne-ghost min-h-[38px] md:min-h-0 h-8 px-2.5 rounded-lg text-xs font-medium items-center gap-1.5 text-[var(--text-muted)] hover:text-[var(--text-primary)] shrink-0"
@@ -1768,6 +1770,7 @@ export default function RoomPage() {
                 {/* Mid-Session Setlist Recap (Mobile Menu) */}
                 {(playedHistory.length > 0 || Boolean(currentTrack)) && (
                   <button
+                    ref={recapBtnRef}
                     type="button"
                     onClick={openMidSessionRecap}
                     className="btn-nocturne-glass w-full h-10 px-3.5 rounded-xl text-xs font-medium flex items-center justify-between"
@@ -2212,50 +2215,49 @@ export default function RoomPage() {
         finalFocus={shortcutsBtnRef}
       />
 
-      {recapModalData && (
-        <SessionRecapModal
-          isOpen={recapModalData.open}
-          onClose={() => {
-            const wasAfterEnd = recapModalData.afterEnd;
+      <SessionRecapModal
+        isOpen={Boolean(recapModalData?.open)}
+        finalFocus={!recapModalData?.afterEnd ? recapBtnRef : undefined}
+        onClose={() => {
+          const wasAfterEnd = recapModalData?.afterEnd;
+          setRecapModalData(null);
+          if (wasAfterEnd) void router.replace('/rooms');
+        }}
+        onDone={() => {
+          const wasAfterEnd = recapModalData?.afterEnd;
+          setRecapModalData(null);
+          if (wasAfterEnd) void router.replace('/rooms');
+        }}
+        doneLabel={recapModalData?.afterEnd ? 'Back to Rooms' : 'Done'}
+        roomTitle={recapModalData?.roomTitle || 'NOCTURNE Session'}
+        roomSlug={recapModalData?.roomSlug || (typeof id === 'string' ? id : '')}
+        hostName={recapModalData?.hostName || 'Host'}
+        listenerCount={recapModalData?.listenerCount ?? 1}
+        sessionDurationLabel={recapModalData?.durationLabel || '0m 00s'}
+        tracks={recapModalData?.tracks || []}
+        fullQueueTracks={recapModalData?.fullQueueTracks}
+        canSave={Boolean(authUid || clientId)}
+        onSaveSetlist={(selectedTracks) =>
+          saveCurrentQueueAsPlaylist(
+            recapModalData?.roomTitle || 'NOCTURNE Session',
+            undefined,
+            selectedTracks,
+            recapModalData?.roomId
+          )
+        }
+        isLaunchingRoom={isCreatingRoom}
+        onStartRoomWithSetlist={async (savedEntry) => {
+          const launched = await launchSavedPlaylistRoom(savedEntry);
+          if (launched?.slug) {
             setRecapModalData(null);
-            if (wasAfterEnd) void router.replace('/rooms');
-          }}
-          onDone={() => {
-            const wasAfterEnd = recapModalData.afterEnd;
-            setRecapModalData(null);
-            if (wasAfterEnd) void router.replace('/rooms');
-          }}
-          doneLabel={recapModalData.afterEnd ? 'Back to Rooms' : 'Done'}
-          roomTitle={recapModalData.roomTitle}
-          roomSlug={recapModalData.roomSlug}
-          hostName={recapModalData.hostName}
-          listenerCount={recapModalData.listenerCount}
-          sessionDurationLabel={recapModalData.durationLabel}
-          tracks={recapModalData.tracks}
-          fullQueueTracks={recapModalData.fullQueueTracks}
-          canSave={Boolean(authUid || clientId)}
-          onSaveSetlist={(selectedTracks) =>
-            saveCurrentQueueAsPlaylist(
-              recapModalData.roomTitle,
-              undefined,
-              selectedTracks,
-              recapModalData.roomId
-            )
+            void router.push(`/room/${launched.slug}`);
           }
-          isLaunchingRoom={isCreatingRoom}
-          onStartRoomWithSetlist={async (savedEntry) => {
-            const launched = await launchSavedPlaylistRoom(savedEntry);
-            if (launched?.slug) {
-              setRecapModalData(null);
-              void router.push(`/room/${launched.slug}`);
-            }
-          }}
-          onViewInRooms={() => {
-            setRecapModalData(null);
-            void router.push('/rooms?tab=my-rooms');
-          }}
-        />
-      )}
+        }}
+        onViewInRooms={() => {
+          setRecapModalData(null);
+          void router.push('/rooms?tab=my-rooms');
+        }}
+      />
     </>
   );
 }

@@ -1448,7 +1448,7 @@ test('UX & MOTION PRINCIPLES: blurred icon crossfade, staggered cascade, focus m
   assert.match(css, /@media \(prefers-reduced-motion:\s*reduce\)[\s\S]*\.nocturne-modal-backdrop/);
   assert.match(vinylStage, /nocturne-icon-swap/);
   assert.match(queueDock, /nocturne-icon-swap/);
-  assert.match(recapModal, /nocturne-icon-swap/);
+  assert.match(recapModal, /nocturne-icon-(blur-)?swap/);
   assert.match(shareModal, /nocturne-icon-(?:blur-)?swap/);
   assert.match(header, /nocturne-icon-swap/);
 
@@ -1459,13 +1459,13 @@ test('UX & MOTION PRINCIPLES: blurred icon crossfade, staggered cascade, focus m
   assert.match(grid, /nocturne-stagger-item/);
   assert.match(roomsPage, /nocturne-stagger-item/);
   assert.match(queueDock, /nocturne-stagger-item/);
-  assert.match(recapModal, /nocturne-stagger-item/);
+  assert.match(recapModal, /nocturne-(?:stagger-item|receipt-section)/);
 
   // 3. Stage-the-Focus modal backdrop blur
   assert.match(css, /@keyframes nocturneBackdropDim/);
   assert.match(css, /\.nocturne-modal-backdrop/);
   assert.match(shareModal, /nocturne-(?:dialog|modal)-backdrop/);
-  assert.match(recapModal, /nocturne-modal-backdrop/);
+  assert.match(recapModal, /nocturne-(?:dialog|modal)-backdrop/);
   assert.match(createModal, /nocturne-dialog-backdrop/);
 
   // 4. Fitts's Law mobile hit-area polish + preserved 44px transport row
@@ -1940,7 +1940,7 @@ test('STEP 7 MOTION & RECEIPT PNG: PlayingEqualizer, sliding pills, ambient wash
   assert.match(recapModal, /canvas\.toBlob/);
   assert.match(recapModal, /getAppOrigin\(\)/);
   assert.match(recapModal, /document\.fonts\?\.ready/);
-  assert.match(recapModal, /Download Receipt/);
+  assert.match(recapModal, /Download PNG/);
   assert.doesNotMatch(recapModal, /nocturne\.fm/);
 
   // 6. Desktop Play/Pause locked to 44px
@@ -2508,4 +2508,42 @@ test('PHASE 4A: SharePassModal Listener Pass (Base UI Dialog, rAF tilt, QR flip,
   assert.match(roomPage, /\{isHost && \(\s*<BaseDialog\.Root open=\{isEndModalOpen\}/);
   assert.match(roomPage, /<TearButton[\s\S]*?onConfirm=\{executeEndRoom\}/);
   assert.match(roomPage, /finalFocus=\{passBtnRef\}/);
+});
+
+test('PHASE 4B: SessionRecapModal Receipt Printer (Base UI Dialog, NumberFlow, pan-y scroll vs isolated tear stub, TW v3)', () => {
+  const recapModal = readFileSync('src/components/lounge/SessionRecapModal.tsx', 'utf8');
+  const roomPage = readFileSync('src/pages/room/[id].tsx', 'utf8');
+  const globalsCss = readFileSync('src/styles/globals.css', 'utf8');
+
+  // 1. Base UI Dialog with render prop and finalFocus
+  assert.match(recapModal, /from '@base-ui\/react\/dialog'/);
+  assert.match(recapModal, /render=\{/);
+  assert.match(recapModal, /finalFocus=\{finalFocus\}/);
+  assert.match(roomPage, /ref=\{recapBtnRef\}/);
+  assert.match(roomPage, /finalFocus=\{!recapModalData\?\.afterEnd \? recapBtnRef : undefined\}/);
+
+  // 2. NumberFlow rollover & thermal printer slot / reveal
+  assert.match(recapModal, /from '@number-flow\/react'/);
+  assert.match(recapModal, /<NumberFlow value=\{tracks\.length\}/);
+  assert.match(recapModal, /<NumberFlow value=\{listenerCount\}/);
+  assert.match(recapModal, /nocturne-printer-slot/);
+  assert.match(recapModal, /nocturne-receipt-section/);
+  assert.match(globalsCss, /@media \(prefers-reduced-motion:\s*reduce\)[\s\S]*?\.nocturne-receipt-paper/);
+
+  // 3. touch-action: pan-y on track scroll container vs touch-action: none strictly on bottom tear stub
+  assert.match(recapModal, /<ol[\s\S]*?touchAction:\s*'pan-y'/);
+  assert.doesNotMatch(recapModal, /Dialog\.Backdrop[^>]*(touch-none|touchAction:\s*'none')/);
+  assert.match(recapModal, /data-testid="receipt-tear-stub"[\s\S]*?touchAction:\s*'none'/);
+  assert.match(recapModal, /activePointerIdRef/);
+  assert.match(recapModal, /navigator\.vibrate\(12\)/);
+  assert.match(recapModal, /onKeyDown=\{handleStubKeyDown\}/);
+  assert.match(recapModal, /aria-live="polite"/);
+
+  // 4. Download PNG inline state + Dark/Light export palette + receipt clock preserved
+  assert.match(recapModal, /nocturne-icon-blur-swap/);
+  assert.match(recapModal, /Downloading…/);
+  assert.match(recapModal, /Saved ✓/);
+  assert.match(recapModal, /#F5F2EB/);
+  assert.match(recapModal, /#0F0F10/);
+  assert.match(roomPage, /getCapturedListenedSeconds/);
 });
