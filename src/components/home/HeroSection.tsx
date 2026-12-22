@@ -1,13 +1,15 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
+import { AnimatePresence, motion } from 'framer-motion';
 import { useLounge } from '@/context/LoungeContext';
 import { Room } from '@/types';
 import { STARTER_TAPES } from '@/data/starterTapes';
 import { VinylSlipcover } from '@/components/ui/VinylSlipcover';
 import { TrackArtwork } from '@/components/shared/TrackArtwork';
 import { formatRoomTitle } from '@/lib/utils';
-import { Disc, Loader2, ArrowRight } from 'lucide-react';
+import { extractRoomCode } from '@/lib/roomCode';
+import { Disc, Loader2, ArrowRight, X } from 'lucide-react';
 import { NocturneCoverFallback } from '@/components/rooms/NocturneCoverFallback';
 
 const getLiveRoomCover = (room: Room): string | null => {
@@ -39,10 +41,28 @@ export const HeroSection: React.FC = () => {
   const { currentRoom, isHost, rooms, setIsCreateRoomOpen, launchStarterTape, isCreatingRoom } = useLounge();
   const [isMounted, setIsMounted] = useState(false);
   const [joinInput, setJoinInput] = useState('');
+  const [joinError, setJoinError] = useState<string | null>(null);
+  const [isShaking, setIsShaking] = useState(false);
+  const shakeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [isLaunching, setIsLaunching] = useState(false);
   const [launchError, setLaunchError] = useState<string | null>(null);
   const [startRoomPull, setStartRoomPull] = useState({ x: 0, y: 0 });
   const [tuneInPull, setTuneInPull] = useState({ x: 0, y: 0 });
+
+  const triggerShake = () => {
+    setIsShaking(false);
+    if (shakeTimerRef.current) clearTimeout(shakeTimerRef.current);
+    requestAnimationFrame(() => {
+      setIsShaking(true);
+      shakeTimerRef.current = setTimeout(() => setIsShaking(false), 300);
+    });
+  };
+
+  useEffect(() => {
+    return () => {
+      if (shakeTimerRef.current) clearTimeout(shakeTimerRef.current);
+    };
+  }, []);
 
   const supportsFinePointerHover = () =>
     typeof window !== 'undefined' &&
@@ -73,15 +93,27 @@ export const HeroSection: React.FC = () => {
 
   const handleJoinSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!joinInput.trim()) return;
-    let slug = joinInput.trim();
-    if (slug.includes('/room/')) {
-      slug = slug.split('/room/').pop()?.split('?')[0].split('#')[0] || '';
-    } else if (slug.includes('/')) {
-      slug = slug.split('/').filter(Boolean).pop()?.split('?')[0].split('#')[0] || '';
+    const slug = extractRoomCode(joinInput);
+    if (!slug) {
+      setJoinError('Enter a valid NOCTURNE room code or invite link.');
+      triggerShake();
+      return;
     }
-    if (slug) {
-      void router.push(`/room/${encodeURIComponent(slug)}`);
+    setJoinError(null);
+    void router.push(`/room/${encodeURIComponent(slug)}`);
+  };
+
+  const handleJoinPaste = (e: React.ClipboardEvent<HTMLInputElement>) => {
+    const pasted = e.clipboardData.getData('text');
+    if (!pasted || !pasted.trim()) return;
+    const extracted = extractRoomCode(pasted);
+    e.preventDefault();
+    if (extracted) {
+      setJoinInput(extracted);
+      setJoinError(null);
+    } else {
+      setJoinError('Invalid room link or code.');
+      triggerShake();
     }
   };
 
@@ -103,8 +135,9 @@ export const HeroSection: React.FC = () => {
   };
 
   const trimmedJoin = joinInput.trim();
-  const hasRoomLinkMatch = /\/room\/[a-z0-9_-]{3,}/i.test(trimmedJoin);
-  const isValidRoomCodeMatch = /^[a-z0-9][a-z0-9_-]{3,}$/i.test(trimmedJoin);
+  const extractedPreviewSlug = extractRoomCode(trimmedJoin);
+  const hasRoomLinkMatch = Boolean(extractedPreviewSlug) && /\/room\//i.test(trimmedJoin);
+  const isValidRoomCodeMatch = Boolean(extractedPreviewSlug) && extractedPreviewSlug.length >= 4 && !hasRoomLinkMatch;
   const joinRecognitionBadge = hasRoomLinkMatch
     ? 'Invite link detected'
     : isValidRoomCodeMatch
@@ -141,36 +174,75 @@ export const HeroSection: React.FC = () => {
                   ? { transform: `translate3d(${startRoomPull.x}px, ${startRoomPull.y}px, 0)` }
                   : undefined
               }
-              className="btn-nocturne-primary min-h-[44px] md:min-h-0 md:h-10 px-5 w-full sm:w-auto rounded-[10px] font-medium text-sm inline-flex items-center justify-center shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#181512] dark:focus-visible:ring-[#F5F2EB] focus-visible:ring-offset-2 focus-visible:ring-offset-[#F5F2EB] dark:focus-visible:ring-offset-[#000000] disabled:opacity-45 disabled:cursor-not-allowed"
+              className="btn-nocturne-primary nocturne-pressable nocturne-cta-arrow min-h-[44px] md:min-h-0 md:h-10 px-5 w-full sm:w-auto rounded-[10px] font-medium text-sm inline-flex items-center justify-center gap-2 shrink-0 shadow-[inset_0_1px_0_rgba(255,255,255,0.45)] active:shadow-[inset_0_2px_4px_rgba(0,0,0,0.2)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#181512] dark:focus-visible:ring-[#F5F2EB] focus-visible:ring-offset-2 focus-visible:ring-offset-[#F5F2EB] dark:focus-visible:ring-offset-[#000000] disabled:opacity-45 disabled:cursor-not-allowed"
             >
               <span>Start a Room</span>
+              <ArrowRight className="nocturne-arrow-nudge w-4 h-4 shrink-0" aria-hidden="true" />
             </button>
 
             {/* Recessed Inline Join Capsule */}
-            <form
-              onSubmit={handleJoinSubmit}
-              className="min-h-[48px] h-[48px] md:min-h-0 md:h-10 w-full sm:flex-1 sm:max-w-md rounded-[10px] bg-[#FCFBF8] dark:bg-[#0A0A0B] border border-black/[0.11] dark:border-white/[0.10] transition-colors duration-150 focus-within:border-black/[0.25] dark:focus-within:border-white/[0.25] focus-within:ring-2 focus-within:ring-[#181512]/15 dark:focus-within:ring-[#F5F2EB]/20 p-1 pl-3 flex items-center gap-2"
-            >
-              <input
-                type="text"
-                value={joinInput}
-                onChange={(e) => setJoinInput(e.target.value)}
-                placeholder="Room code or link"
-                aria-label="Room code or invite link"
-                className="flex-1 min-w-0 bg-transparent border-0 shadow-none ring-0 outline-none focus:outline-none focus:ring-0 focus:border-0 text-[16px] md:text-sm text-[#181512] dark:text-[#F5F2EB] placeholder:text-[#625C54] dark:placeholder:text-[#968F86] p-0"
-              />
-              {joinRecognitionBadge && (
-                <span className="nocturne-icon-swap hidden min-[400px]:inline-flex shrink-0 px-2 py-0.5 rounded-full text-[12px] font-mono font-medium bg-emerald-500/12 text-emerald-700 dark:text-emerald-400 border border-emerald-700/20 dark:border-emerald-400/25 whitespace-nowrap">
-                  {joinRecognitionBadge}
-                </span>
-              )}
-              <button
-                type="submit"
-                className="btn-nocturne-glass min-h-[40px] h-10 sm:min-h-0 sm:h-8 px-3.5 rounded-[8px] text-[13px] font-medium shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#181512] dark:focus-visible:ring-[#F5F2EB]"
+            <div className="w-full sm:flex-1 sm:max-w-md">
+              <form
+                onSubmit={handleJoinSubmit}
+                className={`min-h-[48px] h-[48px] md:min-h-0 md:h-10 w-full rounded-[10px] bg-[#FCFBF8] dark:bg-[#0A0A0B] border transition-colors duration-150 focus-within:ring-2 p-1 pl-3 flex items-center gap-1.5 ${
+                  isShaking ? 'nocturne-error-shake' : ''
+                } ${
+                  joinError
+                    ? 'border-[#B53024] dark:border-[#E55343] focus-within:border-[#B53024] dark:focus-within:border-[#E55343] focus-within:ring-[#B53024]/20 dark:focus-within:ring-[#E55343]/25'
+                    : 'border-black/[0.11] dark:border-white/[0.10] focus-within:border-black/[0.25] dark:focus-within:border-white/[0.25] focus-within:ring-[#181512]/15 dark:focus-within:ring-[#F5F2EB]/20'
+                }`}
               >
-                Join
-              </button>
-            </form>
+                <input
+                  type="text"
+                  value={joinInput}
+                  onChange={(e) => {
+                    setJoinInput(e.target.value);
+                    if (joinError) setJoinError(null);
+                  }}
+                  onPaste={handleJoinPaste}
+                  placeholder="Room code or link"
+                  aria-label="Room code or invite link"
+                  aria-invalid={Boolean(joinError) || undefined}
+                  className="flex-1 min-w-0 bg-transparent border-0 shadow-none ring-0 outline-none focus:outline-none focus:ring-0 focus:border-0 text-[16px] md:text-sm text-[#181512] dark:text-[#F5F2EB] placeholder:text-[#625C54] dark:placeholder:text-[#968F86] p-0"
+                />
+                <AnimatePresence initial={false}>
+                  {joinInput.length > 0 && (
+                    <motion.button
+                      key="clear-room-code"
+                      type="button"
+                      initial={{ opacity: 0, scale: 0.95 }}
+                      animate={{ opacity: 1, scale: 1 }}
+                      exit={{ opacity: 0, scale: 0.95 }}
+                      transition={{ duration: 0.14, ease: [0.23, 1, 0.32, 1] }}
+                      onClick={() => {
+                        setJoinInput('');
+                        setJoinError(null);
+                      }}
+                      aria-label="Clear room code"
+                      className="nocturne-pressable min-w-[40px] min-h-[40px] md:min-w-[32px] md:min-h-[32px] w-10 h-10 md:w-8 md:h-8 rounded-lg inline-flex items-center justify-center text-[#625C54] dark:text-[#968F86] hover:text-[#181512] dark:hover:text-[#F5F2EB] shrink-0"
+                    >
+                      <X className="w-3.5 h-3.5" aria-hidden="true" />
+                    </motion.button>
+                  )}
+                </AnimatePresence>
+                {joinRecognitionBadge && (
+                  <span className="nocturne-icon-swap hidden min-[400px]:inline-flex shrink-0 px-2 py-0.5 rounded-full text-[12px] font-mono font-medium bg-emerald-500/12 text-emerald-700 dark:text-emerald-400 border border-emerald-700/20 dark:border-emerald-400/25 whitespace-nowrap">
+                    {joinRecognitionBadge}
+                  </span>
+                )}
+                <button
+                  type="submit"
+                  className="nocturne-pressable btn-nocturne-glass min-h-[40px] h-10 sm:min-h-0 sm:h-8 px-3.5 rounded-[8px] text-[13px] font-medium shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#181512] dark:focus-visible:ring-[#F5F2EB]"
+                >
+                  Join
+                </button>
+              </form>
+              {joinError && (
+                <p role="alert" className="mt-1.5 text-xs text-[#B53024] dark:text-[#E55343]">
+                  {joinError}
+                </p>
+              )}
+            </div>
           </div>
 
           {/* Active room resume link if user previously joined a room */}
@@ -199,19 +271,19 @@ export const HeroSection: React.FC = () => {
                   void handleLaunchTape();
                 }
               }}
-              className="rounded-2xl bg-[#FCFBF8] dark:bg-[#0F0F10] border border-black/[0.11] dark:border-white/[0.10] shadow-sm overflow-hidden flex flex-col active:scale-[0.99] transition-transform cursor-pointer"
+              className="nocturne-card-pressable nocturne-card-hover rounded-[20px] p-2 bg-[#FCFBF8] dark:bg-[#0F0F10] border border-black/[0.11] dark:border-white/[0.10] shadow-sm overflow-hidden flex flex-col cursor-pointer"
             >
-              <div className="w-full aspect-[16/9] overflow-hidden bg-[#EAE5DC] dark:bg-[#0A0A0B]">
+              <div className="w-full aspect-[16/9] rounded-[12px] overflow-hidden bg-[#EAE5DC] dark:bg-[#0A0A0B]">
                 <TrackArtwork
                   src={defaultTape.coverImage}
                   alt={defaultTape.title}
                   aspect="video"
                   priority
                   knownAspect={defaultTape.coverAspect}
-                  className="w-full h-full !rounded-none !ring-0 !shadow-none"
+                  className="nocturne-card-artwork w-full h-full !rounded-none !ring-0 !shadow-none"
                 />
               </div>
-              <div className="p-3.5 flex items-center justify-between gap-3">
+              <div className="p-2.5 pt-3 flex items-center justify-between gap-3">
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2 text-[12px] font-mono tabular-nums text-[#625C54] dark:text-[#968F86]">
                     <span>{defaultTape.catalogNumber}</span>
@@ -220,7 +292,7 @@ export const HeroSection: React.FC = () => {
                   <h2 className="font-syne font-bold text-base text-[var(--text-primary)] truncate mt-0.5">
                     {defaultTape.title}
                   </h2>
-                  <p className="text-[11px] font-mono tabular-nums text-[#52525B] dark:text-zinc-300/85 truncate">
+                  <p className="cursor-default text-[11px] font-mono tabular-nums text-[#52525B] dark:text-zinc-300/85 truncate">
                     12 tracks, {defaultTape.totalDurationLabel?.match(/\d+m/)?.[0] || '55m'}
                   </p>
                 </div>
@@ -255,7 +327,7 @@ export const HeroSection: React.FC = () => {
               e.currentTarget.style.setProperty('--mouse-x', `${Math.round(e.clientX - rect.left)}px`);
               e.currentTarget.style.setProperty('--mouse-y', `${Math.round(e.clientY - rect.top)}px`);
             }}
-            className="nocturne-spotlight-card nocturne-card-enter group w-full rounded-[14px] bg-[#FCFBF8] dark:bg-[#0F0F10] border border-black/[0.11] hover:border-black/[0.22] dark:border-white/[0.10] dark:hover:border-white/[0.20] shadow-[0_1px_2px_rgba(24,21,18,0.05)] dark:shadow-none p-5 transition-colors"
+            className="nocturne-spotlight-card nocturne-card-enter nocturne-card-pressable nocturne-card-hover group w-full rounded-[24px] bg-[#FCFBF8] dark:bg-[#0F0F10] border border-black/[0.11] hover:border-black/[0.22] dark:border-white/[0.10] dark:hover:border-white/[0.20] shadow-[0_1px_2px_rgba(24,21,18,0.05)] dark:shadow-none p-4 transition-colors duration-150"
           >
             {/* Featured Mix Hero Slot (wide 16:9 archival artwork) */}
             <div className="group flex flex-col gap-3.5">
@@ -268,14 +340,14 @@ export const HeroSection: React.FC = () => {
                 </span>
               </div>
 
-              <div className="w-full aspect-[16/9] rounded-[10px] overflow-hidden bg-[#EAE5DC] dark:bg-[#0A0A0B] ring-1 ring-inset ring-black/[0.08] dark:ring-white/[0.08]">
+              <div className="w-full aspect-[16/9] rounded-[8px] overflow-hidden bg-[#EAE5DC] dark:bg-[#0A0A0B] ring-1 ring-inset ring-black/[0.08] dark:ring-white/[0.08]">
                 <TrackArtwork
                   src={defaultTape.coverImage}
                   alt={defaultTape.title}
                   aspect="video"
                   priority
                   knownAspect={defaultTape.coverAspect}
-                  className="w-full h-full !rounded-none !ring-0 !shadow-none transition-transform duration-300 group-hover:scale-[1.02]"
+                  className="nocturne-card-artwork w-full h-full !rounded-none !ring-0 !shadow-none"
                 />
               </div>
 
@@ -284,7 +356,7 @@ export const HeroSection: React.FC = () => {
                   <h2 className="font-syne font-bold text-xl text-[#181512] dark:text-[#F5F2EB] tracking-[-0.02em] truncate leading-snug">
                     {defaultTape.title}
                   </h2>
-                  <p className="text-xs font-mono tabular-nums text-[#625C54] dark:text-[#968F86] mt-0.5">
+                  <p className="cursor-default text-xs font-mono tabular-nums text-[#625C54] dark:text-[#968F86] mt-0.5">
                     12 tracks, {defaultTape.totalDurationLabel?.match(/\d+m/)?.[0] || '55m'}
                   </p>
                 </div>

@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
+import { motion } from 'framer-motion';
 import { Loader2, ArrowRight } from 'lucide-react';
 import { useLounge } from '@/context/LoungeContext';
 import { Room } from '@/types';
@@ -118,24 +119,39 @@ export const LiveLoungesGrid: React.FC = () => {
         </div>
 
         {/* Unified Mood Filter Pills (identical active & inactive styling across / and /rooms) */}
-        <div className="nocturne-scroll-fade-r min-h-[44px] sm:min-h-[40px] flex flex-nowrap items-center gap-1.5 w-full max-w-full md:w-auto min-w-0 overflow-x-auto overscroll-x-contain pb-1 pr-6 md:pr-0 no-scrollbar touch-pan-x">
-          {CATEGORIES.map((cat) => {
-            const isActive = activeCategory === cat;
-            return (
-              <button
-                key={cat}
-                type="button"
-                onClick={() => setActiveCategory(cat)}
-                className={`min-h-[40px] h-10 sm:min-h-[36px] sm:h-9 px-3.5 rounded-full text-[13px] font-medium whitespace-nowrap shrink-0 border transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#181512] dark:focus-visible:ring-[#F5F2EB] focus-visible:ring-offset-2 focus-visible:ring-offset-[#F5F2EB] dark:focus-visible:ring-offset-[#000000] ${
-                  isActive
-                    ? 'bg-[#181512] text-[#F5F2EB] border-[#181512] dark:bg-[#F5F2EB] dark:text-[#141210] dark:border-[#F5F2EB] font-semibold'
-                    : 'bg-transparent border-black/[0.11] text-[#5C564E] hover:text-[#181512] hover:bg-black/[0.04] dark:border-white/[0.10] dark:text-[#ABA49A] dark:hover:text-[#F5F2EB] dark:hover:bg-white/[0.06]'
-                }`}
-              >
-                {cat}
-              </button>
-            );
-          })}
+        <div className="relative w-full max-w-full md:w-auto min-w-0">
+          <div className="min-h-[44px] sm:min-h-[40px] flex flex-nowrap items-center gap-1.5 w-full max-w-full md:w-auto min-w-0 overflow-x-auto overscroll-x-contain pb-1 pr-7 md:pr-0 no-scrollbar touch-pan-x">
+            {CATEGORIES.map((cat) => {
+              const isActive = activeCategory === cat;
+              return (
+                <button
+                  key={cat}
+                  type="button"
+                  onClick={() => setActiveCategory(cat)}
+                  className={`nocturne-pressable relative min-h-[40px] h-10 sm:min-h-[36px] sm:h-9 px-3.5 rounded-full text-[13px] font-medium whitespace-nowrap shrink-0 border transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#181512] dark:focus-visible:ring-[#F5F2EB] focus-visible:ring-offset-2 focus-visible:ring-offset-[#F5F2EB] dark:focus-visible:ring-offset-[#000000] ${
+                    isActive
+                      ? 'border-transparent text-[#F5F2EB] dark:text-[#141210] font-semibold'
+                      : 'bg-transparent border-black/[0.11] text-[#5C564E] hover:text-[#181512] hover:bg-black/[0.04] dark:border-white/[0.10] dark:text-[#ABA49A] dark:hover:text-[#F5F2EB] dark:hover:bg-white/[0.06]'
+                  }`}
+                >
+                  {isActive && (
+                    <motion.span
+                      layoutId="home-mood-pill"
+                      transition={{ duration: 0.22, ease: [0.23, 1, 0.32, 1] }}
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-0 rounded-full bg-[#181512] dark:bg-[#F5F2EB]"
+                    />
+                  )}
+                  <span className="relative z-10">{cat}</span>
+                </button>
+              );
+            })}
+          </div>
+          <div
+            aria-hidden="true"
+            className="pointer-events-none md:hidden absolute right-0 top-0 bottom-0 w-7"
+            style={{ background: 'linear-gradient(to right, transparent, var(--bg-canvas))' }}
+          />
         </div>
       </div>
 
@@ -168,7 +184,7 @@ export const LiveLoungesGrid: React.FC = () => {
                   key={room.id}
                   type="button"
                   onClick={() => void router.push(`/room/${room.slug}`)}
-                  className="shrink-0 rounded-full bg-[var(--bg-panel)] border border-[#E7E3ED] dark:border-white/10 px-3.5 py-2 inline-flex items-center gap-2 text-xs font-medium text-[var(--text-primary)] active:scale-95 transition-transform shadow-xs"
+                  className="shrink-0 rounded-full bg-[var(--bg-panel)] border border-[#E7E3ED] dark:border-white/10 px-3.5 py-2 inline-flex items-center gap-2 text-xs font-medium text-[var(--text-primary)] active:scale-95 transition-transform shadow-sm"
                 >
                   <span className="w-2 h-2 rounded-full bg-[#B53024] dark:bg-[#E55343] animate-pulse shrink-0" />
                   <span className="max-w-[140px] truncate font-semibold">
@@ -206,7 +222,7 @@ export const LiveLoungesGrid: React.FC = () => {
                   }
                 }}
                 style={{ '--stagger-i': tapeIdx } as React.CSSProperties}
-                className="nocturne-stagger-item group w-[176px] shrink-0 snap-start text-left rounded-2xl bg-[var(--bg-panel)] border border-black/[0.08] hover:border-black/[0.16] dark:border-white/10 dark:hover:border-white/20 overflow-hidden hover:-translate-y-0.5 active:scale-[0.97] transition-all duration-200 disabled:opacity-60 shadow-[0_1px_2px_rgba(0,0,0,0.04),0_6px_16px_-8px_rgba(0,0,0,0.06)]"
+                className="nocturne-stagger-item nocturne-card-pressable nocturne-card-hover group w-[176px] shrink-0 snap-start text-left rounded-[16px] bg-[var(--bg-panel)] border border-black/[0.08] hover:border-black/[0.16] dark:border-white/10 dark:hover:border-white/20 overflow-hidden disabled:opacity-60 shadow-[0_1px_2px_rgba(0,0,0,0.04),0_6px_16px_-8px_rgba(0,0,0,0.06)]"
               >
                 <div className="relative px-3 pt-3 pb-2 bg-black/[0.03] dark:bg-white/[0.025] border-b border-black/[0.05] dark:border-white/[0.06] flex flex-col items-start gap-2">
                   <div className="w-full flex items-center justify-between gap-1.5">
@@ -222,7 +238,7 @@ export const LiveLoungesGrid: React.FC = () => {
                       coverUrl={cover}
                       title={tape.title}
                       mood={tape.mood}
-                      sizeClass="w-24 h-24"
+                      sizeClass="w-24 h-24 nocturne-card-artwork"
                       knownAspect={tape.coverAspect}
                       isLoading={isLoadingThis}
                     />
@@ -232,10 +248,10 @@ export const LiveLoungesGrid: React.FC = () => {
                   <h3 className="font-syne font-bold text-sm text-[var(--text-primary)] truncate">
                     {tape.title}
                   </h3>
-                  <p className="text-xs text-zinc-600 dark:text-zinc-300 truncate mt-0.5">
+                  <p className="cursor-default text-xs text-zinc-600 dark:text-zinc-300 truncate mt-0.5">
                     {tape.subtitle}
                   </p>
-                  <p className="text-[11px] font-mono tabular-nums text-[var(--text-muted)] mt-1">
+                  <p className="cursor-default text-[11px] font-mono tabular-nums text-[var(--text-muted)] mt-1">
                     12 tracks, {tape.totalDurationLabel?.match(/\d+m/)?.[0] || '52m'}
                   </p>
                 </div>

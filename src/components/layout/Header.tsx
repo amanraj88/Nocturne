@@ -2,7 +2,10 @@ import React, { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
+import { motion } from 'framer-motion';
 import { useLounge } from '@/context/LoungeContext';
+import { Tooltip } from '@/components/ui/Tooltip';
+import { LetterSwap } from '@/components/ui/LetterSwap';
 import { Sun, Moon, KeyRound, Copy, Check, RefreshCw, X, ChevronDown, Pencil, ArrowLeftRight } from 'lucide-react';
 
 export const Header: React.FC = () => {
@@ -20,6 +23,8 @@ export const Header: React.FC = () => {
 
   const [isMounted, setIsMounted] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
+  const [isScrolledForCta, setIsScrolledForCta] = useState(false);
+  const [isCreateRoomPending, setIsCreateRoomPending] = useState(false);
   const [isPassOpen, setIsPassOpen] = useState(false);
   const [isEditingName, setIsEditingName] = useState(false);
   const isEditingNameRef = useRef(false);
@@ -38,11 +43,35 @@ export const Header: React.FC = () => {
 
   useEffect(() => {
     setIsMounted(true);
-    const onScroll = () => setIsScrolled(window.scrollY > 180);
+    const onScroll = () => {
+      setIsScrolled(window.scrollY > 12);
+      setIsScrolledForCta(window.scrollY > 180);
+    };
     onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
+
+  useEffect(() => {
+    let pendingTimer: ReturnType<typeof setTimeout> | null = null;
+    const handleStart = () => {
+      if (pendingTimer) clearTimeout(pendingTimer);
+      pendingTimer = setTimeout(() => setIsCreateRoomPending(true), 150);
+    };
+    const handleDone = () => {
+      if (pendingTimer) clearTimeout(pendingTimer);
+      setIsCreateRoomPending(false);
+    };
+    router.events.on('routeChangeStart', handleStart);
+    router.events.on('routeChangeComplete', handleDone);
+    router.events.on('routeChangeError', handleDone);
+    return () => {
+      if (pendingTimer) clearTimeout(pendingTimer);
+      router.events.off('routeChangeStart', handleStart);
+      router.events.off('routeChangeComplete', handleDone);
+      router.events.off('routeChangeError', handleDone);
+    };
+  }, [router.events]);
 
   useEffect(() => {
     if (isPassOpen) {
@@ -158,15 +187,25 @@ export const Header: React.FC = () => {
   const isRoomsActive = router.pathname === '/rooms';
 
   return (
-    <header className="sticky top-0 z-50 w-full bg-[#F5F2EB]/[0.92] dark:bg-[#000000]/[0.92] backdrop-blur-md border-b border-black/[0.11] dark:border-[#242426] transition-colors duration-200">
+    <header
+      className={`sticky top-0 z-50 w-full transition-colors duration-200 ${
+        isScrolled
+          ? 'bg-[#F5F2EB]/[0.92] dark:bg-[#000000]/[0.92] backdrop-blur-md border-b border-black/[0.11] dark:border-[#242426]'
+          : 'bg-[#F5F2EB] dark:bg-[#000000] border-b-0'
+      }`}
+    >
       <div className="max-w-[1440px] mx-auto px-2.5 sm:px-6 h-[52px] md:h-[58px] flex items-center justify-between gap-1.5 sm:gap-4">
         {/* Left Zone: Brand Wordmark + Segmented Control [ Home | Rooms ] */}
         <div className="flex items-center gap-1.5 sm:gap-3 md:gap-5 min-w-0 shrink-0">
           <Link
             href="/"
-            className="font-syne font-extrabold text-[14px] sm:text-lg md:text-[19px] tracking-[-0.03em] text-[var(--text-primary)] hover:opacity-90 transition-opacity shrink-0"
+            className="nocturne-wordmark nocturne-pressable inline-flex items-center font-syne font-extrabold text-[14px] sm:text-lg md:text-[19px] tracking-[-0.03em] text-[var(--text-primary)] hover:opacity-90 transition-opacity shrink-0"
           >
-            NOCTURNE
+            <span>NOCTURNE</span>
+            <span
+              aria-hidden="true"
+              className="nocturne-wordmark-dot inline-block w-1.5 h-1.5 rounded-full bg-[#B53024] dark:bg-[#E55343] ml-1"
+            />
           </Link>
 
           {/* Clean Pill Navigation [ Home | Rooms ] (hidden on mobile; handled by MobileBottomNav) */}
@@ -174,35 +213,43 @@ export const Header: React.FC = () => {
             aria-label="Main Navigation"
             className="relative hidden md:inline-grid grid-cols-2 items-center p-1 rounded-full bg-[#EAE5DC] dark:bg-[#1D1B18] border border-black/[0.11] dark:border-white/[0.10] shrink-0"
           >
-            {(isHomeActive || isRoomsActive) && (
-              <span
-                aria-hidden="true"
-                className={`nocturne-segment-pill pointer-events-none absolute top-1 bottom-1 left-1 z-0 w-[calc(50%-4px)] rounded-full transform-gpu ${
-                  isRoomsActive ? 'translate-x-full' : 'translate-x-0'
-                }`}
-              />
-            )}
             <Link
               href="/"
               aria-current={isHomeActive ? 'page' : undefined}
-              className={`relative z-10 w-[76px] inline-flex items-center justify-center py-1 text-center text-[13px] font-medium font-inter rounded-full transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#181512] dark:focus-visible:ring-[#F5F2EB] focus-visible:ring-offset-2 focus-visible:ring-offset-[#EAE5DC] dark:focus-visible:ring-offset-[#1D1B18] ${
+              className={`nocturne-pressable relative z-10 w-[76px] inline-flex items-center justify-center py-1 text-center text-[13px] font-medium font-inter rounded-full transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#181512] dark:focus-visible:ring-[#F5F2EB] focus-visible:ring-offset-2 focus-visible:ring-offset-[#EAE5DC] dark:focus-visible:ring-offset-[#1D1B18] ${
                 isHomeActive
                   ? 'nocturne-segment-tab-active'
                   : 'text-[#5C564E] dark:text-[#ABA49A] hover:text-[#181512] dark:hover:text-[#F5F2EB]'
               }`}
             >
-              Home
+              {isHomeActive && (
+                <motion.span
+                  layoutId="nav-active-underline"
+                  transition={{ duration: 0.22, ease: [0.23, 1, 0.32, 1] }}
+                  aria-hidden="true"
+                  className="nocturne-segment-pill pointer-events-none absolute inset-0 z-0 rounded-full"
+                />
+              )}
+              <LetterSwap label="Home" className="relative z-10" />
             </Link>
             <Link
               href="/rooms"
               aria-current={isRoomsActive ? 'page' : undefined}
-              className={`relative z-10 w-[76px] inline-flex items-center justify-center py-1 text-center text-[13px] font-medium font-inter rounded-full transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#181512] dark:focus-visible:ring-[#F5F2EB] focus-visible:ring-offset-2 focus-visible:ring-offset-[#EAE5DC] dark:focus-visible:ring-offset-[#1D1B18] ${
+              className={`nocturne-pressable relative z-10 w-[76px] inline-flex items-center justify-center py-1 text-center text-[13px] font-medium font-inter rounded-full transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#181512] dark:focus-visible:ring-[#F5F2EB] focus-visible:ring-offset-2 focus-visible:ring-offset-[#EAE5DC] dark:focus-visible:ring-offset-[#1D1B18] ${
                 isRoomsActive
                   ? 'nocturne-segment-tab-active'
                   : 'text-[#5C564E] dark:text-[#ABA49A] hover:text-[#181512] dark:hover:text-[#F5F2EB]'
               }`}
             >
-              Rooms
+              {isRoomsActive && (
+                <motion.span
+                  layoutId="nav-active-underline"
+                  transition={{ duration: 0.22, ease: [0.23, 1, 0.32, 1] }}
+                  aria-hidden="true"
+                  className="nocturne-segment-pill pointer-events-none absolute inset-0 z-0 rounded-full"
+                />
+              )}
+              <LetterSwap label="Rooms" className="relative z-10" />
             </Link>
           </nav>
         </div>
@@ -332,7 +379,7 @@ export const Header: React.FC = () => {
                               <button
                                 type="button"
                                 onClick={startEditingName}
-                                className="group inline-flex items-center gap-2 min-w-0 max-w-full py-1 px-1.5 -ml-1.5 rounded-lg hover:bg-[var(--bg-recessed)]/70 transition-colors text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F43F5E]/60"
+                                className="group inline-flex items-center gap-2 min-w-0 max-w-full py-1 px-1.5 -ml-1.5 rounded-lg hover:bg-black/[0.04] dark:hover:bg-white/[0.06] transition-colors text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F43F5E]/60"
                                 aria-label="Edit display name inline"
                               >
                                 <span className="text-xl font-semibold tracking-tight text-[var(--text-primary)] truncate">
@@ -377,7 +424,7 @@ export const Header: React.FC = () => {
                             type="button"
                             onClick={() => setIsLinkDeviceOpen((prev) => !prev)}
                             aria-expanded={isLinkDeviceOpen}
-                            className="w-full min-h-[40px] px-2 -mx-0.5 rounded-lg flex items-center justify-between gap-2 text-xs font-medium text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-recessed)]/60 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F43F5E]/60"
+                            className="w-full min-h-[40px] px-2 -mx-0.5 rounded-lg flex items-center justify-between gap-2 text-xs font-medium text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-black/[0.04] dark:hover:bg-white/[0.06] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F43F5E]/60"
                           >
                             <span className="inline-flex items-center gap-2">
                               <ArrowLeftRight className="w-3.5 h-3.5 text-[#F43F5E]" />
@@ -445,33 +492,47 @@ export const Header: React.FC = () => {
           </div>
 
           {/* Theme Toggle Button */}
-          <button
-            type="button"
-            onClick={(e) => {
-              const rect = e.currentTarget.getBoundingClientRect();
-              const isKeyboard = e.clientX === 0 && e.clientY === 0;
-              const x = isKeyboard ? rect.left + rect.width / 2 : e.clientX;
-              const y = isKeyboard ? rect.top + rect.height / 2 : e.clientY;
-              toggleTheme({ x, y });
-            }}
-            className="btn-nocturne-glass btn-nocturne-chrome min-h-[40px] min-w-[40px] w-10 h-10 sm:min-h-0 sm:min-w-0 sm:w-9 sm:h-9 rounded-[10px] flex items-center justify-center shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#181512] dark:focus-visible:ring-[#F5F2EB] focus-visible:ring-offset-2 focus-visible:ring-offset-[#F5F2EB] dark:focus-visible:ring-offset-[#000000]"
-            aria-label="Switch theme"
-            title={isMounted ? `Switch theme (${theme === 'dark' ? 'Dark' : 'Light'})` : 'Switch theme'}
+          <Tooltip
+            content={
+              isMounted
+                ? theme === 'dark'
+                  ? 'Switch to Light Mode'
+                  : 'Switch to Dark Mode'
+                : 'Switch theme'
+            }
+            side="bottom"
           >
-            <span className="nocturne-icon-swap inline-flex items-center justify-center">
-              <Moon className="w-3.5 h-3.5 md:w-4 md:h-4 text-[#181512] inline-block dark:hidden transition-transform hover:-rotate-12" aria-hidden="true" />
-              <Sun className="w-3.5 h-3.5 md:w-4 md:h-4 text-[#F5F2EB] hidden dark:inline-block transition-transform hover:rotate-45" aria-hidden="true" />
-            </span>
-          </button>
-
-          {/* Subtle Secondary Start a Room Button (avoid duplicate above-the-fold CTA on '/' and '/rooms', hidden on mobile) */}
-          {((!isHomeActive && !isRoomsActive) || isScrolled) && (
             <button
               type="button"
-              onClick={() => setIsCreateRoomOpen(true)}
-              className="hidden md:inline-flex h-9 px-3.5 btn-nocturne-primary font-inter font-medium text-[13px] rounded-[10px] items-center justify-center shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#181512] dark:focus-visible:ring-[#F5F2EB] focus-visible:ring-offset-2 focus-visible:ring-offset-[#F5F2EB] dark:focus-visible:ring-offset-[#000000]"
+              onClick={(e) => toggleTheme(e.currentTarget)}
+              className="nocturne-pressable btn-nocturne-glass btn-nocturne-chrome min-h-[40px] min-w-[40px] w-10 h-10 sm:min-h-0 sm:min-w-0 sm:w-9 sm:h-9 rounded-[10px] flex items-center justify-center shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#181512] dark:focus-visible:ring-[#F5F2EB] focus-visible:ring-offset-2 focus-visible:ring-offset-[#F5F2EB] dark:focus-visible:ring-offset-[#000000]"
+              aria-label={
+                isMounted
+                  ? theme === 'dark'
+                    ? 'Switch to Light Mode'
+                    : 'Switch to Dark Mode'
+                  : 'Switch theme'
+              }
             >
-              <span>Start a Room</span>
+              <span
+                key={isMounted ? theme : 'ssr'}
+                className="nocturne-icon-blur-swap duration-[180ms] inline-flex items-center justify-center"
+              >
+                <Moon className="w-3.5 h-3.5 md:w-4 md:h-4 text-[#181512] inline-block dark:hidden" aria-hidden="true" />
+                <Sun className="w-3.5 h-3.5 md:w-4 md:h-4 text-[#F5F2EB] hidden dark:inline-block" aria-hidden="true" />
+              </span>
+            </button>
+          </Tooltip>
+
+          {/* Subtle Secondary Start a Room Button (avoid duplicate above-the-fold CTA on '/' and '/rooms', hidden on mobile) */}
+          {((!isHomeActive && !isRoomsActive) || isScrolledForCta) && (
+            <button
+              type="button"
+              aria-disabled={isCreateRoomPending || undefined}
+              onClick={() => setIsCreateRoomOpen(true)}
+              className="nocturne-pressable group relative hidden md:inline-flex h-9 px-3.5 btn-nocturne-primary font-inter font-medium text-[13px] rounded-[10px] items-center justify-center shrink-0 overflow-hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#181512] dark:focus-visible:ring-[#F5F2EB] focus-visible:ring-offset-2 focus-visible:ring-offset-[#F5F2EB] dark:focus-visible:ring-offset-[#000000]"
+            >
+              <span className="relative z-10">{isCreateRoomPending ? 'Opening...' : 'Start a Room'}</span>
             </button>
           )}
         </div>

@@ -61,9 +61,9 @@ test('Playback Synchronization & Light Theme Invariants', async (t) => {
   });
 
   await t.test('8. Footer cleanly supports light mode and dark mode', () => {
-    assert.ok(footerSrc.includes('bg-white dark:bg-[#0F0E17]'), 'Footer must have light background in light mode');
-    assert.ok(footerSrc.includes('border-[#EDEAF5] dark:border-[#2D2945]'), 'Footer border must be light in light mode');
-    assert.ok(footerSrc.includes('text-[#12101F] dark:text-white'), 'Footer title must be dark in light mode');
+    assert.ok(footerSrc.includes('bg-[var(--bg-canvas)]'), 'Footer must use theme-aware canvas background');
+    assert.ok(footerSrc.includes('border-[var(--border-subtle)]'), 'Footer border must use theme-aware subtle border');
+    assert.ok(footerSrc.includes('text-[var(--text-primary)]'), 'Footer title must use theme-aware primary ink');
   });
 
   await t.test('9. Host Pause is not reverted by stale echo — lastLocalIntentRef guards incoming isPlaying', () => {

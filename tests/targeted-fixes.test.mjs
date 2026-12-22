@@ -24,6 +24,7 @@ import {
   shouldIgnoreYouTubeError,
 } from '../src/lib/trackLoadGuard.ts';
 import { resolveLiveDocumentTitle } from '../src/hooks/useLiveDocumentTitle.ts';
+import { extractRoomCode } from '../src/lib/roomCode.ts';
 
 // -----------------------------------------------------------------------------
 // BUG 3: ISO 8601 Duration Parser & Time Formatting
@@ -1484,12 +1485,13 @@ test('CIRCULAR THEME REVEAL, SMART URL/CODE BADGES, MOBILE SWIPE-TO-REMOVE, & EM
   // 1. Circular View-Transition theme reveal & Listener Pass trigger cleanup
   assert.match(lounge, /flushSync/);
   assert.match(lounge, /startViewTransition/);
-  assert.match(lounge, /theme-transitioning/);
+  assert.match(lounge, /runThemeTransition/);
   assert.match(lounge, /clipPath:\s*\[/);
   assert.match(lounge, /::view-transition-new\(root\)/);
   assert.match(lounge, /prefers-reduced-motion:\s*reduce/);
-  assert.match(header, /e\.clientX === 0 && e\.clientY === 0/);
-  assert.match(header, /toggleTheme\(\{\s*x,\s*y\s*\}\)/);
+  const themeTx = readFileSync('src/lib/themeTransition.ts', 'utf8');
+  assert.match(themeTx, /rect\.left \+ rect\.width \/ 2/);
+  assert.match(header, /toggleTheme\(e\.currentTarget\)/);
   assert.match(css, /::view-transition-new\(root\)/);
   assert.match(css, /html\.theme-transitioning/);
   const pillTriggerSection = header.slice(
@@ -1807,9 +1809,9 @@ test('STEP 4 LISTENING BAR & PRESS: warm tokens, 4-tier keycaps, pill parity, no
   // 3. Unified mood filter pill styling across / and /rooms + scroll fade mask
   const expectedActivePill = 'bg-[#181512] text-[#F5F2EB] border-[#181512] dark:bg-[#F5F2EB] dark:text-[#141210] dark:border-[#F5F2EB]';
   assert.ok(rooms.includes(expectedActivePill), 'rooms.tsx active pill must match unified keycap style');
-  assert.ok(grid.includes(expectedActivePill), 'LiveLoungesGrid.tsx active pill must match unified keycap style');
+  assert.match(grid, /layoutId="home-mood-pill"/);
   assert.match(rooms, /nocturne-scroll-fade-r/);
-  assert.match(grid, /nocturne-scroll-fade-r/);
+  assert.match(grid, /linear-gradient\(to right, transparent, var\(--bg-canvas\)\)/);
 
   // 4. Shortened mobile join placeholder & zero Starter mix / Room Pass copy
   assert.match(hero, /placeholder="Room code or link"/);
@@ -2307,5 +2309,60 @@ test('PHASE 1 FOUNDATION: motion tokens, reduced-motion/hover guards, root provi
       fallbackTitle: 'My Room | NOCTURNE',
     }),
     'My Room | NOCTURNE'
+  );
+});
+
+test('PHASE 2A: MotionConfig, circular theme transition, LetterSwap, secure roomCode, & Header/Footer/Home polish', () => {
+  const app = readFileSync('src/pages/_app.tsx', 'utf8');
+  const themeTx = readFileSync('src/lib/themeTransition.ts', 'utf8');
+  const letterSwap = readFileSync('src/components/ui/LetterSwap.tsx', 'utf8');
+  const header = readFileSync('src/components/layout/Header.tsx', 'utf8');
+  const footer = readFileSync('src/components/layout/Footer.tsx', 'utf8');
+  const hero = readFileSync('src/components/home/HeroSection.tsx', 'utf8');
+  const grid = readFileSync('src/components/home/LiveLoungesGrid.tsx', 'utf8');
+
+  // 1. Root MotionConfig from framer-motion
+  assert.match(app, /import\s*\{\s*MotionConfig\s*\}\s*from\s*'framer-motion'/);
+  assert.doesNotMatch(app, /motion\/react/);
+  assert.match(app, /<MotionConfig\s+reducedMotion="user">/);
+
+  // 2. Circular View Transitions helper
+  assert.match(themeTx, /flushSync\(applyThemeSync\)/);
+  assert.match(themeTx, /\(prefers-reduced-motion:\s*reduce\)/);
+  assert.match(themeTx, /theme-switching/);
+
+  // 3. LetterSwap accessibility
+  assert.match(letterSwap, /aria-hidden="true"/);
+
+  // 4. Header/Footer/Homepage wiring
+  assert.match(header, /layoutId="nav-active-underline"/);
+  assert.match(header, /window\.scrollY > 12/);
+  assert.match(header, /<Tooltip\b/);
+  assert.match(footer, /<LetterSwap\b/);
+  assert.match(hero, /extractRoomCode/);
+  assert.match(hero, /aria-label="Clear room code"/);
+  assert.match(grid, /layoutId="home-mood-pill"/);
+
+  // 5. extractRoomCode security & normalization cases
+  assert.equal(extractRoomCode('ishq-late-nights'), 'ishq-late-nights');
+  assert.equal(extractRoomCode('  ISHQ-LATE-NIGHTS  '), 'ishq-late-nights');
+  assert.equal(
+    extractRoomCode('https://nocturne-listen.vercel.app/room/ishq-late-nights?ref=pass#top'),
+    'ishq-late-nights'
+  );
+  assert.equal(extractRoomCode('/room/midnight-analog/'), 'midnight-analog');
+  assert.equal(extractRoomCode('https://evil.example/room/ishq-late-nights'), '');
+  assert.equal(extractRoomCode('javascript:alert(1)'), '');
+  assert.equal(extractRoomCode('../admin'), '');
+  assert.equal(extractRoomCode('ishq%2Fadmin'), '');
+  assert.equal(extractRoomCode(''), '');
+  assert.equal(extractRoomCode('   '), '');
+  assert.equal(
+    extractRoomCode('https://preview.example/room/ishq-late-nights', 'https://preview.example'),
+    'ishq-late-nights'
+  );
+  assert.equal(
+    extractRoomCode('https://user:pass@nocturne-listen.vercel.app/room/ishq-late-nights'),
+    ''
   );
 });

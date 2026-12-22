@@ -5,6 +5,7 @@ import { Room, Track, UserProfile, ChatMessage, ReactionBurst, GraphicsQuality, 
 import { EXPRESSIVE_REACTIONS } from '@/components/ui/ExpressiveEmoji';
 import { FEATURED_ROOMS, INITIAL_TRACKS } from '@/lib/mockData';
 import { initAnonymousAuth, isSupabaseConfigured, supabase } from '@/lib/supabase';
+import { runThemeTransition } from '@/lib/themeTransition';
 import { validateAudioBuffer } from '@/lib/audioValidation';
 import { STARTER_TAPES, StarterTape, sampleFreshRoomQueue } from '@/data/starterTapes';
 import {
@@ -83,7 +84,7 @@ interface LoungeContextType {
   setClientName: (name: string) => void;
   theme: 'dark' | 'light';
   setTheme: (t: 'dark' | 'light') => void;
-  toggleTheme: (coords?: { x: number; y: number }) => void;
+  toggleTheme: (trigger?: HTMLElement | null | { x: number; y: number }) => void;
   // Dual audio engine state
   hasPhysicalAudio: boolean;
   isYouTubeActive: boolean;
@@ -611,15 +612,28 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   }, []);
 
   const toggleTheme = useCallback(
-    (coords?: { x: number; y: number }) => {
+    (trigger?: HTMLElement | null | { x: number; y: number }) => {
       const nextTheme: 'dark' | 'light' = theme === 'dark' ? 'light' : 'dark';
+      const applyThemeSync = () => setTheme(nextTheme);
+
+      if (typeof HTMLElement !== 'undefined' && trigger instanceof HTMLElement) {
+        runThemeTransition(trigger, applyThemeSync);
+        return;
+      }
+
+      if (trigger === null || trigger === undefined) {
+        runThemeTransition(null, applyThemeSync);
+        return;
+      }
+
+      const coords = trigger && typeof trigger === 'object' && 'x' in trigger ? trigger : undefined;
       if (
         typeof window === 'undefined' ||
         typeof document === 'undefined' ||
         typeof (document as any).startViewTransition !== 'function' ||
         window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
       ) {
-        setTheme(nextTheme);
+        applyThemeSync();
         return;
       }
 
@@ -637,11 +651,9 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       );
 
       try {
-        document.documentElement.classList.add('theme-transitioning');
+        document.documentElement.classList.add('theme-switching');
         const transition = (document as any).startViewTransition(() => {
-          flushSync(() => {
-            setTheme(nextTheme);
-          });
+          flushSync(applyThemeSync);
         });
 
         Promise.resolve(transition?.ready)
@@ -654,8 +666,8 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
                 ],
               },
               {
-                duration: 420,
-                easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+                duration: 400,
+                easing: 'cubic-bezier(0.23, 1, 0.32, 1)',
                 pseudoElement: '::view-transition-new(root)',
               }
             );
@@ -665,11 +677,11 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         Promise.resolve(transition?.finished)
           .catch(() => {})
           .finally(() => {
-            document.documentElement.classList.remove('theme-transitioning');
+            document.documentElement.classList.remove('theme-switching');
           });
       } catch {
-        document.documentElement.classList.remove('theme-transitioning');
-        setTheme(nextTheme);
+        document.documentElement.classList.remove('theme-switching');
+        applyThemeSync();
       }
     },
     [theme, setTheme]
