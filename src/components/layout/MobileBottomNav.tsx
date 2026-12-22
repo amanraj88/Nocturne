@@ -29,7 +29,7 @@ export const MobileBottomNav: React.FC = () => {
           className={`min-h-[48px] rounded-xl flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium active:scale-95 transition-all touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F43F5E]/60 ${
             isHomeActive
               ? 'text-[#111115] dark:text-white font-semibold'
-              : 'text-zinc-500 dark:text-zinc-400 hover:text-[var(--text-primary)]'
+              : 'text-[#5C564E] dark:text-zinc-400 hover:text-[var(--text-primary)]'
           }`}
         >
           <Home className={`w-5 h-5 ${isHomeActive ? 'text-[#181512] dark:text-[#F5F2EB]' : ''}`} />
@@ -48,7 +48,7 @@ export const MobileBottomNav: React.FC = () => {
           className={`min-h-[48px] rounded-xl flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium active:scale-95 transition-all touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F43F5E]/60 ${
             isRoomsActive
               ? 'text-[#111115] dark:text-white font-semibold'
-              : 'text-zinc-500 dark:text-zinc-400 hover:text-[var(--text-primary)]'
+              : 'text-[#5C564E] dark:text-zinc-400 hover:text-[var(--text-primary)]'
           }`}
         >
           <Compass className={`w-5 h-5 ${isRoomsActive ? 'text-[#181512] dark:text-[#F5F2EB]' : ''}`} />
@@ -67,7 +67,7 @@ export const MobileBottomNav: React.FC = () => {
           className={`min-h-[48px] rounded-xl flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium active:scale-95 transition-all touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F43F5E]/60 ${
             isMyRoomsActive
               ? 'text-[#111115] dark:text-white font-semibold'
-              : 'text-zinc-500 dark:text-zinc-400 hover:text-[var(--text-primary)]'
+              : 'text-[#5C564E] dark:text-zinc-400 hover:text-[var(--text-primary)]'
           }`}
         >
           <Bookmark className={`w-5 h-5 ${isMyRoomsActive ? 'text-[#181512] dark:text-[#F5F2EB]' : ''}`} />

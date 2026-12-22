@@ -58,7 +58,7 @@ export const RoomDirectoryCard: React.FC<RoomDirectoryCardProps> = ({
         e.currentTarget.style.setProperty('--mouse-y', `${Math.round(e.clientY - rect.top)}px`);
       }}
       style={{ '--stagger-i': staggerIndex } as React.CSSProperties}
-      className="nocturne-spotlight-card group relative w-full max-w-full min-w-0 overflow-hidden box-border rounded-[14px] bg-[#FCFBF8] dark:bg-[#0F0F10] border border-black/[0.11] hover:border-black/[0.22] dark:border-[#242426] dark:hover:border-white/[0.20] shadow-[0_1px_2px_rgba(24,21,18,0.05)] dark:shadow-none p-5 flex flex-col justify-between transition-colors duration-200 focus-within:ring-2 focus-within:ring-[#181512] dark:focus-within:ring-[#F5F5F4] focus-within:ring-offset-2 focus-within:ring-offset-[#F5F2EB] dark:focus-within:ring-offset-[#000000]"
+      className="nocturne-spotlight-card nocturne-card-pressable nocturne-card-hover group relative w-full max-w-full min-w-0 overflow-hidden box-border rounded-[24px] bg-[#FCFBF8] dark:bg-[#0F0F10] border border-black/[0.11] hover:border-black/[0.22] dark:border-[#242426] dark:hover:border-white/[0.20] shadow-[0_1px_2px_rgba(24,21,18,0.05)] dark:shadow-none p-4 flex flex-col justify-between transition-colors duration-200 focus-within:ring-2 focus-within:ring-[#181512] dark:focus-within:ring-[#F5F5F4] focus-within:ring-offset-2 focus-within:ring-offset-[#F5F2EB] dark:focus-within:ring-offset-[#000000]"
     >
       <div>
         {/* Status & Category Header */}
@@ -74,12 +74,12 @@ export const RoomDirectoryCard: React.FC<RoomDirectoryCardProps> = ({
             </span>
           ) : isLive && listenerCount > 0 ? (
             <span className="text-[12px] font-medium text-[#B53024] dark:text-[#E55343] flex items-center gap-1.5 font-mono tabular-nums shrink-0">
-              <span className="w-1.5 h-1.5 rounded-full bg-[#B53024] dark:bg-[#E55343] animate-pulse" aria-hidden="true" />
+              <span className="w-1.5 h-1.5 rounded-full bg-[#B53024] dark:bg-[#E55343] nocturne-live-pulse" aria-hidden="true" />
               {listenerCount} listening
             </span>
           ) : isLive ? (
             <span className="text-[12px] font-medium text-[#B53024] dark:text-[#E55343] flex items-center gap-1.5 font-mono shrink-0">
-              <span className="w-1.5 h-1.5 rounded-full bg-[#B53024] dark:bg-[#E55343]" aria-hidden="true" />
+              <span className="w-1.5 h-1.5 rounded-full bg-[#B53024] dark:bg-[#E55343] nocturne-live-pulse" aria-hidden="true" />
               Live
             </span>
           ) : (
@@ -98,7 +98,7 @@ export const RoomDirectoryCard: React.FC<RoomDirectoryCardProps> = ({
             coverUrl={coverUrl}
             title={title}
             mood={categoryLabel}
-            sizeClass="w-24 h-24"
+            sizeClass="w-24 h-24 nocturne-art-outline nocturne-card-artwork overflow-hidden"
             knownAspect={coverAspect}
           />
 
@@ -127,7 +127,7 @@ export const RoomDirectoryCard: React.FC<RoomDirectoryCardProps> = ({
             type="button"
             onClick={handleCardSelect}
             disabled={disabled}
-            className={`${ctaClassName} static after:content-[''] after:absolute after:inset-0 after:z-0 rounded-[10px] h-9 px-3.5 text-[13px] font-medium inline-flex items-center justify-center gap-1.5 active:scale-[0.98] transition-all duration-150 disabled:opacity-45 disabled:cursor-not-allowed shrink-0 focus-visible:outline-none ${
+            className={`${ctaClassName} nocturne-pressable nocturne-cta-arrow static after:content-[''] after:absolute after:inset-0 after:z-0 rounded-[10px] h-9 px-3.5 text-[13px] font-medium inline-flex items-center justify-center gap-1.5 disabled:opacity-45 disabled:cursor-not-allowed shrink-0 focus-visible:outline-none ${
               isCurrentActive ? 'border-emerald-700/40 dark:border-emerald-400/40 text-emerald-700 dark:text-emerald-400' : ''
             }`}
           >
@@ -137,7 +137,10 @@ export const RoomDirectoryCard: React.FC<RoomDirectoryCardProps> = ({
                 <span>Launching...</span>
               </>
             ) : isCurrentActive ? (
-              <span>{activeSessionRole === 'host' ? 'Hosting (Return)' : 'In room (Return)'}</span>
+              <span className="inline-flex items-center gap-1">
+                <span>{activeSessionRole === 'host' ? 'Hosting (Return)' : 'In room (Return)'}</span>
+                <span aria-hidden="true" className="nocturne-arrow-nudge inline-block">→</span>
+              </span>
             ) : (
               <span>{ctaLabel}</span>
             )}

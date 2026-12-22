@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import Head from 'next/head';
 import { useRouter } from 'next/router';
+import { AnimatePresence, motion } from 'framer-motion';
 import { useLounge } from '@/context/LoungeContext';
 import { useSlidingPill } from '@/components/shared/useSlidingPill';
 import { Room } from '@/types';
@@ -149,7 +150,7 @@ export default function RoomsPage() {
               <div
                 key={pl.id}
                 style={{ '--stagger-i': plIdx } as React.CSSProperties}
-                className="nocturne-stagger-item rounded-2xl bg-[var(--bg-panel)] border border-[#E7E3ED] dark:border-white/10 p-4 flex items-center justify-between gap-3 shadow-xs"
+                className="nocturne-stagger-item rounded-2xl bg-[var(--bg-panel)] border border-[#E7E3ED] dark:border-white/10 p-4 flex items-center justify-between gap-3 shadow-sm"
               >
                 <div className="flex items-center gap-3 min-w-0 flex-1">
                   <TrackArtwork
@@ -365,37 +366,48 @@ export default function RoomsPage() {
                   aria-label="Room directory views"
                   className="relative inline-flex items-center p-1 rounded-full bg-[#EAE5DC] dark:bg-[#1D1B18] border border-black/[0.11] dark:border-white/[0.10] self-start shrink-0"
                 >
-                  <span
-                    aria-hidden="true"
-                    style={directoryPillStyle}
-                    className="nocturne-segment-pill pointer-events-none absolute top-1 bottom-1 left-0 z-0 rounded-full transform-gpu"
-                  />
                   <button
                     type="button"
                     role="tab"
                     aria-selected={activeTab === 'discover'}
                     onClick={() => setActiveTab('discover')}
-                    className={`relative z-10 min-h-[40px] h-10 md:min-h-0 md:h-8 px-4 rounded-full text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#181512] dark:focus-visible:ring-[#F5F2EB] ${
+                    className={`nocturne-pressable relative z-10 min-h-[40px] h-10 md:min-h-0 md:h-8 px-4 rounded-full text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#181512] dark:focus-visible:ring-[#F5F2EB] ${
                       activeTab === 'discover'
                         ? 'nocturne-segment-tab-active'
                         : 'text-[#5C564E] dark:text-[#ABA49A] hover:text-[#181512] dark:hover:text-[#F5F2EB]'
                     }`}
                   >
-                    Discover
+                    {activeTab === 'discover' && (
+                      <motion.span
+                        layoutId="rooms-tab-pill"
+                        transition={{ duration: 0.22, ease: [0.23, 1, 0.32, 1] }}
+                        aria-hidden="true"
+                        className="nocturne-segment-pill pointer-events-none absolute inset-0 z-0 rounded-full"
+                      />
+                    )}
+                    <span className="relative z-10">Discover</span>
                   </button>
                   <button
                     type="button"
                     role="tab"
                     aria-selected={activeTab === 'my'}
                     onClick={() => setActiveTab('my')}
-                    className={`relative z-10 min-h-[40px] h-10 md:min-h-0 md:h-8 px-4 rounded-full text-[13px] font-medium inline-flex items-center gap-1.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#181512] dark:focus-visible:ring-[#F5F2EB] ${
+                    className={`nocturne-pressable relative z-10 min-h-[40px] h-10 md:min-h-0 md:h-8 px-4 rounded-full text-[13px] font-medium inline-flex items-center gap-1.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#181512] dark:focus-visible:ring-[#F5F2EB] ${
                       activeTab === 'my'
                         ? 'nocturne-segment-tab-active'
                         : 'text-[#5C564E] dark:text-[#ABA49A] hover:text-[#181512] dark:hover:text-[#F5F2EB]'
                     }`}
                   >
-                    <span>My Rooms</span>
-                    <span className="px-1.5 py-0.5 rounded-full text-[12px] leading-none font-mono tabular-nums bg-black/[0.06] dark:bg-white/[0.10] text-[#181512] dark:text-[#F5F2EB]">
+                    {activeTab === 'my' && (
+                      <motion.span
+                        layoutId="rooms-tab-pill"
+                        transition={{ duration: 0.22, ease: [0.23, 1, 0.32, 1] }}
+                        aria-hidden="true"
+                        className="nocturne-segment-pill pointer-events-none absolute inset-0 z-0 rounded-full"
+                      />
+                    )}
+                    <span className="relative z-10">My Rooms</span>
+                    <span className="relative z-10 px-1.5 py-0.5 rounded-full text-[12px] leading-none font-mono tabular-nums bg-black/[0.06] dark:bg-white/[0.10] text-[#181512] dark:text-[#F5F2EB]">
                       {savedRooms.length}
                     </span>
                   </button>
@@ -591,30 +603,60 @@ export default function RoomsPage() {
               </div>
             )}
 
-            {!loading && !error && activeTab === 'my' && (
-              <>
-                {renderSavedSetlistsSection()}
-                {filteredSavedRooms.length === 0 ? (
-                <div className="p-10 rounded-xl bg-white dark:bg-[#13131A] border border-black/[0.08] dark:border-white/[0.08] text-center flex flex-col items-center gap-3">
-                  <div className="w-10 h-10 rounded-full bg-[#EAE5DC] dark:bg-[#1D1B18] flex items-center justify-center text-[#5C564E] dark:text-[#ABA49A]">
-                    <Bookmark className="w-5 h-5" />
-                  </div>
-                  <h3 className="font-syne font-bold text-[var(--text-primary)] text-base">
-                    No Saved Rooms Yet
-                  </h3>
-                  <p className="text-xs text-zinc-600 dark:text-[#9B96A9] max-w-md leading-relaxed">
-                    Save any room to keep its playlist, mood, and link ready to relaunch in one tap from any device with your Listener Pass.
-                  </p>
-                  <button
-                    type="button"
-                    onClick={() => setIsCreateRoomOpen(true)}
-                    className="btn-nocturne-primary mt-1 h-9 px-4 rounded-xl text-xs font-medium inline-flex items-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F43F5E]/60"
+            {!loading && !error && (
+              <AnimatePresence mode="wait" initial={false}>
+                {activeTab === 'my' ? (
+                  <motion.div
+                    key="my-rooms-panel"
+                    initial={{ opacity: 0, y: 6 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -6 }}
+                    transition={{ duration: 0.2, ease: [0.23, 1, 0.32, 1] }}
                   >
-                    <Plus className="w-3.5 h-3.5" />
-                    <span>Start a Room</span>
-                  </button>
-                </div>
-              ) : (
+                    {renderSavedSetlistsSection()}
+                    {filteredSavedRooms.length === 0 ? (
+                      <div className="p-10 rounded-[20px] bg-[#FCFBF8] dark:bg-[#0F0F10] border border-black/[0.11] dark:border-[#242426] text-center flex flex-col items-center gap-3">
+                        <svg
+                          aria-hidden="true"
+                          viewBox="0 0 48 48"
+                          fill="none"
+                          className="w-11 h-11 text-[#5C564E] dark:text-[#A1A1AA]"
+                        >
+                          <rect x="6" y="8" width="26" height="32" rx="3" stroke="currentColor" strokeWidth="1.5" />
+                          <circle cx="32" cy="24" r="10" stroke="currentColor" strokeWidth="1.5" />
+                          <circle cx="32" cy="24" r="2.5" stroke="currentColor" strokeWidth="1.5" />
+                        </svg>
+                        <h3 className="font-syne font-bold text-[var(--text-primary)] text-base">
+                          {searchQuery.trim() || activeMood !== 'All' ? 'No Matching Saved Rooms' : 'No Saved Rooms Yet'}
+                        </h3>
+                        <p className="text-xs text-[#5C564E] dark:text-[#A1A1AA] max-w-md leading-relaxed">
+                          {searchQuery.trim() || activeMood !== 'All'
+                            ? 'No saved rooms match your current search or mood filter.'
+                            : 'Save any room to keep its playlist, mood, and link ready to relaunch in one tap from any device with your Listener Pass.'}
+                        </p>
+                        {searchQuery.trim() || activeMood !== 'All' ? (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setSearchQuery('');
+                              setActiveMood('All');
+                            }}
+                            className="btn-nocturne-glass nocturne-pressable mt-1 h-9 px-4 rounded-[10px] text-xs font-medium inline-flex items-center gap-1.5"
+                          >
+                            Reset filters
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => setIsCreateRoomOpen(true)}
+                            className="btn-nocturne-primary nocturne-pressable mt-1 h-9 pl-3.5 pr-4 rounded-[10px] text-xs font-medium inline-flex items-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#181512] dark:focus-visible:ring-[#F5F2EB]"
+                          >
+                            <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+                            <span>Start a Room</span>
+                          </button>
+                        )}
+                      </div>
+                    ) : (
                 <>
                   {/* Mobile Compact Saved Room Rows (< md) */}
                   <div className="md:hidden space-y-2.5">
@@ -787,11 +829,46 @@ export default function RoomsPage() {
                   </div>
                 </>
               )}
-              </>
-            )}
-
-            {!loading && !error && activeTab !== 'my' && (
-              <>
+                  </motion.div>
+                ) : (
+                  <motion.div
+                    key="discover-rooms-panel"
+                    initial={{ opacity: 0, y: 6 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -6 }}
+                    transition={{ duration: 0.2, ease: [0.23, 1, 0.32, 1] }}
+                  >
+                    {filteredRooms.length === 0 && filteredTapes.length === 0 ? (
+                      <div className="p-10 rounded-[20px] bg-[#FCFBF8] dark:bg-[#0F0F10] border border-black/[0.11] dark:border-[#242426] text-center flex flex-col items-center gap-3">
+                        <svg
+                          aria-hidden="true"
+                          viewBox="0 0 48 48"
+                          fill="none"
+                          className="w-11 h-11 text-[#5C564E] dark:text-[#A1A1AA]"
+                        >
+                          <rect x="6" y="8" width="26" height="32" rx="3" stroke="currentColor" strokeWidth="1.5" />
+                          <circle cx="32" cy="24" r="10" stroke="currentColor" strokeWidth="1.5" />
+                          <circle cx="32" cy="24" r="2.5" stroke="currentColor" strokeWidth="1.5" />
+                        </svg>
+                        <h3 className="font-syne font-bold text-[var(--text-primary)] text-base">
+                          No matching rooms
+                        </h3>
+                        <p className="text-xs text-[#5C564E] dark:text-[#A1A1AA] max-w-md leading-relaxed">
+                          Try clearing your search or switching back to all moods.
+                        </p>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSearchQuery('');
+                            setActiveMood('All');
+                          }}
+                          className="btn-nocturne-glass nocturne-pressable mt-1 h-9 px-4 rounded-[10px] text-xs font-medium inline-flex items-center gap-1.5"
+                        >
+                          Reset filters
+                        </button>
+                      </div>
+                    ) : (
+                      <>
                 {/* Mobile High-Density Live Rows + 2-Column Square Starter Grid (< md) */}
                 <div className="md:hidden space-y-5">
                   {filteredRooms.length > 0 && (
@@ -869,7 +946,7 @@ export default function RoomsPage() {
                               }
                             }}
                             style={{ '--stagger-i': tapeIdx } as React.CSSProperties}
-                            className="group text-left rounded-2xl bg-[var(--bg-panel)] border border-[#E7E3ED] dark:border-white/10 hover:border-[#D5CFDF] dark:hover:border-white/20 overflow-hidden hover:-translate-y-0.5 active:scale-[0.97] transition-all duration-200 disabled:opacity-60 shadow-xs"
+                            className="nocturne-card-pressable nocturne-card-hover group text-left rounded-[20px] bg-[var(--bg-panel)] border border-[#E7E3ED] dark:border-white/10 hover:border-[#D5CFDF] dark:hover:border-white/20 overflow-hidden disabled:opacity-60 shadow-sm"
                           >
                             <div className="relative px-3 pt-2.5 pb-2 bg-black/[0.03] dark:bg-white/[0.025] border-b border-black/[0.05] dark:border-white/[0.06] flex flex-col items-start gap-2">
                               <div className="w-full flex items-center justify-between gap-1.5">
@@ -885,7 +962,7 @@ export default function RoomsPage() {
                                   coverUrl={cover}
                                   title={tape.title}
                                   mood={tape.mood}
-                                  sizeClass="w-20 h-20"
+                                  sizeClass="w-20 h-20 nocturne-art-outline nocturne-card-artwork overflow-hidden"
                                   knownAspect={tape.coverAspect}
                                   isLoading={isLoadingThis}
                                 />
@@ -971,7 +1048,11 @@ export default function RoomsPage() {
                 })}
                 </div>
                 <div className="mt-8">{renderSavedSetlistsSection()}</div>
-              </>
+                      </>
+                    )}
+                  </motion.div>
+                )}
+              </AnimatePresence>
             )}
           </div>
         </div>

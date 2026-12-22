@@ -190,7 +190,7 @@ test('DESIGN SYSTEM: 3-tier smoked-glass button system & unified / and /rooms di
   assert.doesNotMatch(roomsPage, /All Lounges/);
   assert.doesNotMatch(roomsPage, /Open Room/);
   assert.match(cardCode, /catalogNumber/);
-  assert.match(cardCode, /sizeClass="w-24 h-24"/);
+  assert.match(cardCode, /sizeClass="w-24 h-24\b/);
 });
 
 test('MOOD VAULTS & ATMOSPHERES: 6 vaults have >=20 tracks, sampleFreshRoomQueue returns 12 distinct tracks (~40-65m), and all 5 mood atmospheres resolve', async () => {
@@ -262,8 +262,8 @@ test('PERSISTENT PUBLIC/PRIVATE ROOMS: schema migration, visibility toggle, publ
 
   assert.match(visibilityApi, /Only the room host can change room visibility/);
   assert.match(myRoomsApi, /owner_user_id/);
-  assert.match(createModal, /<span>Public<\/span>/);
-  assert.match(createModal, /<span>Private<\/span>/);
+  assert.match(createModal, /<span[^>]*>Public<\/span>/);
+  assert.match(createModal, /<span[^>]*>Private<\/span>/);
   assert.match(roomPage, /Save Room/);
   assert.match(roomPage, /toggle room visibility/i);
   assert.match(header, /Listener Pass/);
@@ -1367,7 +1367,7 @@ test('DEVICE-AWARE MICRO-TRANSITIONS: toggle squash, hold-to-clear, desktop magn
   assert.match(queueDock, /Saved ✓/);
   assert.match(recapModal, /Saving\.\.\./);
   assert.match(recapModal, /Saved ✓/);
-  assert.match(createModal, /Launching\.\.\./);
+  assert.match(createModal, /Opening…/);
   assert.match(createModal, /Saved ✓/);
 
   // 6. Origin-aware popovers
@@ -1466,7 +1466,7 @@ test('UX & MOTION PRINCIPLES: blurred icon crossfade, staggered cascade, focus m
   assert.match(css, /\.nocturne-modal-backdrop/);
   assert.match(shareModal, /nocturne-modal-backdrop/);
   assert.match(recapModal, /nocturne-modal-backdrop/);
-  assert.match(createModal, /nocturne-modal-backdrop/);
+  assert.match(createModal, /nocturne-dialog-backdrop/);
 
   // 4. Fitts's Law mobile hit-area polish + preserved 44px transport row
   assert.match(vinylStage, /h-\[44px\]/);
@@ -1840,8 +1840,8 @@ test('STEP 5 LIVE ROOM CRAFT: empty onboarding, semantic vermilion, Artwork pari
   assert.match(vinylStage, /<span>Artwork<\/span>/);
   assert.match(shareModal, /Room Invite/);
   assert.doesNotMatch(shareModal, /Room Pass/);
-  assert.match(createModal, /Listed in Discover so anyone can join\./);
-  assert.match(createModal, /Accessible only with the Room Code or Invite Link\./);
+  assert.match(createModal, /Listed in directory/);
+  assert.match(createModal, /Invite code only/);
   assert.match(header, /Keeps your name and saved rooms synced across devices\./);
 
   // 3. Single-listener invite nudge in Roster popover & Mobile People tab
@@ -2365,4 +2365,40 @@ test('PHASE 2A: MotionConfig, circular theme transition, LetterSwap, secure room
     extractRoomCode('https://user:pass@nocturne-listen.vercel.app/room/ishq-late-nights'),
     ''
   );
+});
+
+test('PHASE 2B: /rooms directory, CreateRoom Dialog/Drawer + VirtualKeyboardProvider, Sonner toast, & 404/410/loading views', () => {
+  const rooms = readFileSync('src/pages/rooms.tsx', 'utf8');
+  const card = readFileSync('src/components/rooms/RoomDirectoryCard.tsx', 'utf8');
+  const createModal = readFileSync('src/components/lounge/CreateRoomModal.tsx', 'utf8');
+  const roomPage = readFileSync('src/pages/room/[id].tsx', 'utf8');
+
+  // 1. /rooms tab pill, initial={false} opacity: 1 curated cards, and empty-state reset CTA
+  assert.match(rooms, /layoutId="rooms-tab-pill"/);
+  assert.match(rooms, /<AnimatePresence mode="wait" initial=\{false\}>/);
+  assert.match(rooms, /Reset filters/);
+  assert.doesNotMatch(card, /nocturne-stagger-item/);
+  assert.match(card, /nocturne-card-pressable/);
+  assert.match(card, /nocturne-art-outline/);
+
+  // 2. CreateRoomModal uses Base UI Dialog & Drawer + VirtualKeyboardProvider + fallback inset + finalFocus + sonner
+  assert.match(createModal, /from '@base-ui\/react\/dialog'/);
+  assert.match(createModal, /from '@base-ui\/react\/drawer'/);
+  assert.doesNotMatch(createModal, /from ['"]vaul['"]/);
+  assert.match(createModal, /Drawer\.VirtualKeyboardProvider/);
+  assert.match(createModal, /var\(--drawer-keyboard-inset,\s*0px\)/);
+  assert.match(createModal, /finalFocus=\{triggerRef\}/);
+  assert.match(createModal, /data-base-ui-swipe-ignore/);
+  assert.match(createModal, /toast\.success\(/);
+  assert.match(createModal, /Listed in directory/);
+  assert.match(createModal, /Invite code only/);
+
+  // 3. /room/[id].tsx entry/error views & untouched invariants
+  assert.match(roomPage, /extractRoomCode/);
+  assert.match(roomPage, /aria-label="Try another room code or invite link"/);
+  assert.match(roomPage, /Session archived/);
+  assert.match(roomPage, /Open a new room/);
+  assert.match(roomPage, /9500/);
+  assert.match(roomPage, /totalListenedSeconds/);
+  assert.match(roomPage, /playbackStatus/);
 });
