@@ -1217,7 +1217,7 @@ test('TACTILE MICRO-CRAFT: ambient aura, vinyl slipcover cards, sliding tab pill
   assert.match(vinylStage, /h-\[44px\] flex flex-nowrap items-center/);
 
   assert.match(roomPage, /translate-x-\[200%\]/);
-  assert.match(queueDock, /<PlayingEqualizer isPlaying=\{isPlaying\}/);
+  assert.match(queueDock, /<BarVisualizer/);
   assert.match(socialDock, /btn-nocturne-primary/);
 });
 
@@ -1913,7 +1913,7 @@ test('STEP 7 MOTION & RECEIPT PNG: PlayingEqualizer, sliding pills, ambient wash
   assert.match(css, /@keyframes nocturneEqScale1/);
   assert.match(css, /\.nocturne-eq-bar-v2\.is-playing/);
   assert.match(css, /prefers-reduced-motion: reduce[\s\S]*\.nocturne-eq-bar-v2\.is-playing/);
-  assert.match(queueDock, /<PlayingEqualizer isPlaying=\{isPlaying\}/);
+  assert.match(queueDock, /<BarVisualizer/);
   assert.match(miniPlayer, /<PlayingEqualizer isPlaying=\{isPlaying\}/);
 
   // 2. Sliding pill indicators across all 4 segmented controls
@@ -1962,7 +1962,7 @@ test('STEP 8 A11Y, FONTS & SEO: semantic slider/button, ARIA labels, unused font
   assert.match(vinylStage, /ArrowRight/);
   assert.match(queueDock, /aria-expanded=\{isQueueExpanded\}/);
   assert.match(queueDock, /<button[\s\S]{0,120}onClick=\{\(\) => setIsQueueExpanded\(!isQueueExpanded\)\}/);
-  assert.match(queueDock, /upcomingQueue\.length > 0 && currentTrack \? \(\s*<PlayingEqualizer/);
+  assert.match(queueDock, /upcomingQueue\.length > 0 && currentTrack \? \(\s*<BarVisualizer/);
 
   // 2. Explicit aria-labels on icon-only transport/chat/back controls
   assert.match(vinylStage, /aria-label=\{isFullscreen \? 'Exit fullscreen' : 'Fullscreen stage'\}/);
@@ -2184,7 +2184,7 @@ test('STEP 12 POLISH: 360px min-w-0 containment, locked 16:9 hero, heading-order
   assert.match(stateApi, /status: 'closed'/);
   assert.match(stateApi, /ended_at/);
   assert.match(lounge, /response\.status === 410/);
-  assert.match(mappers, /replace\(\/\^Lounge "\//);
+  assert.match(mappers, /replace\(\/\^Lounge "/);
 });
 
 test('LIVE ROOM FIXES: queue touch/active contrast, Video stage pure background, & non-blocking Leave Room', () => {
@@ -2437,4 +2437,42 @@ test('PHASE 3A: Top Bar, useMediaSession, ListenerAvatarGroup, VinylStage polish
 
   // 5. Zero raw-var /opacity TW v3 silent-drop classes in room/[id].tsx
   assert.doesNotMatch(roomPage, /\[var\(--[^)]+\)\]\//);
+});
+
+test('PHASE 3B: QueueDock, SocialDock, BarVisualizer, & persisted Lounge normalization', () => {
+  const mappers = readFileSync('src/lib/server/mappers.ts', 'utf8');
+  const queueDock = readFileSync('src/components/lounge/QueueDock.tsx', 'utf8');
+  const socialDock = readFileSync('src/components/lounge/SocialDock.tsx', 'utf8');
+  const barVisualizer = readFileSync('src/components/lounge/BarVisualizer.tsx', 'utf8');
+  const globalsCss = readFileSync('src/styles/globals.css', 'utf8');
+
+  // 1. mappers.ts normalizes historical "Lounge \"...\" opened." -> "Room \"...\" opened." on read
+  assert.match(
+    mappers,
+    /rawText\.replace\(\/\^Lounge "\(\[\^"\]\+\)" opened\\\.\//
+  );
+
+  // 2. BarVisualizer.tsx uses transform: scaleY (not height), respects prefers-reduced-motion, gates on isPlaybackAdvancing
+  assert.match(barVisualizer, /isPlaybackAdvancing\s*&&\s*\(playbackStatus === 'playing' \|\| playbackStatus === 'muted'\)/);
+  assert.match(barVisualizer, /nocturne-bar-vis/);
+  assert.match(globalsCss, /\.nocturne-bar-vis[\s\S]*?transform:\s*scaleY/);
+  assert.match(globalsCss, /@media \(prefers-reduced-motion:\s*reduce\)[\s\S]*?\.nocturne-bar-vis\.is-playing/);
+  assert.doesNotMatch(globalsCss, /\.nocturne-bar-vis[\s\S]*?animation:\s*eqBar/);
+
+  // 3. QueueDock.tsx: useAutoAnimate, NumberFlow, Undo toast restore, BarVisualizer, h3, no opacity-25
+  assert.match(queueDock, /useAutoAnimate/);
+  assert.match(queueDock, /<NumberFlow\b/);
+  assert.match(queueDock, /label:\s*'Undo'/);
+  assert.match(queueDock, /Track restored/);
+  assert.match(queueDock, /<BarVisualizer\b/);
+  assert.match(queueDock, /Paste a YouTube link/);
+  assert.doesNotMatch(queueDock, /<h4\b/);
+  assert.doesNotMatch(queueDock, /opacity-25/);
+
+  // 4. SocialDock.tsx: immutable senderId grouping, use-stick-to-bottom, zero text-amber-700
+  assert.match(socialDock, /useStickToBottom/);
+  assert.match(socialDock, /New messages/);
+  assert.match(socialDock, /senderId === prevSenderId/);
+  assert.doesNotMatch(socialDock, /userName === prevUserName/);
+  assert.doesNotMatch(socialDock, /text-amber-700/);
 });

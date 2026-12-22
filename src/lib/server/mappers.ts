@@ -103,7 +103,10 @@ export function mapDbChatToChat(row: any): ChatMessage {
   const rawTime = row.created_at || new Date().toISOString();
   const isSystem = Boolean(row.is_system);
   const rawText = typeof row.text === 'string' ? row.text : '';
-  const text = isSystem ? rawText.replace(/^Lounge "/, 'Room "') : rawText;
+  const text =
+    isSystem || /^Lounge "([^"]+)" opened\./.test(rawText)
+      ? rawText.replace(/^Lounge "([^"]+)" opened\./, 'Room "$1" opened.')
+      : rawText;
   return {
     id: row.id,
     user: {

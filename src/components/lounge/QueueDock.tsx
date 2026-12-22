@@ -5,7 +5,10 @@ import { detectPlaylistUrl, type ExternalMediaKind } from '@/lib/playlistParser'
 import { sampleFreshRoomQueue } from '@/data/starterTapes';
 import { resolveMoodAtmosphere } from '@/lib/moodAtmospheres';
 import { TrackArtwork } from '@/components/shared/TrackArtwork';
-import { PlayingEqualizer } from '@/components/shared/PlayingEqualizer';
+import { BarVisualizer } from '@/components/lounge/BarVisualizer';
+import NumberFlow from '@number-flow/react';
+import { useAutoAnimate } from '@formkit/auto-animate/react';
+import { toast } from 'sonner';
 import {
   Youtube,
   ChevronDown,
@@ -69,6 +72,8 @@ export const QueueDock: React.FC<{ embeddedMobileTab?: boolean }> = ({ embeddedM
     queue,
     currentTrack,
     isPlaying,
+    playbackStatus,
+    isPlaybackAdvancing,
     removeTrack,
     addTrackToQueue,
     addTracksBatch,
@@ -144,6 +149,9 @@ export const QueueDock: React.FC<{ embeddedMobileTab?: boolean }> = ({ embeddedM
   const [lastSearchQuery, setLastSearchQuery] = useState('');
   const [addingVideoId, setAddingVideoId] = useState<string | null>(null);
   const [addedVideoIds, setAddedVideoIds] = useState<Record<string, boolean>>({});
+  const [recentlyAddedTrackIds, setRecentlyAddedTrackIds] = useState<Record<string, boolean>>({});
+  const [queueListRef] = useAutoAnimate<HTMLDivElement>({ duration: 200 });
+  const prevQueueIdsRef = useRef<Set<string> | null>(null);
   const searchContainerRef = useRef<HTMLDivElement | null>(null);
   const mobileSearchContainerRef = useRef<HTMLDivElement | null>(null);
   const desktopSearchInputRef = useRef<HTMLInputElement | null>(null);
@@ -229,6 +237,91 @@ export const QueueDock: React.FC<{ embeddedMobileTab?: boolean }> = ({ embeddedM
       setIsShufflingMix(false);
     }
   };
+
+  useEffect(() => {
+    const currentIds = new Set(queue.map((t) => t.id));
+    if (prevQueueIdsRef.current === null) {
+      prevQueueIdsRef.current = currentIds;
+      return;
+    }
+    const newlyAdded: string[] = [];
+    currentIds.forEach((id) => {
+      if (!prevQueueIdsRef.current?.has(id)) {
+        newlyAdded.push(id);
+      }
+    });
+    prevQueueIdsRef.current = currentIds;
+    if (newlyAdded.length === 0 || newlyAdded.length > 3) return;
+
+    setRecentlyAddedTrackIds((prev) => {
+      const next = { ...prev };
+      for (const id of newlyAdded) next[id] = true;
+      return next;
+    });
+    const timer = setTimeout(() => {
+      setRecentlyAddedTrackIds((prev) => {
+        const next = { ...prev };
+        for (const id of newlyAdded) delete next[id];
+        return next;
+      });
+    }, 750);
+    return () => clearTimeout(timer);
+  }, [queue]);
+
+  const handleRemoveTrackWithUndo = useCallback(
+    (track: (typeof queue)[number], originalUpcomingIdx: number) => {
+      const removedTrack = { ...track };
+      removeTrack(track.id);
+      let undone = false;
+      toast(`Removed "${removedTrack.title}"`, {
+        id: `undo-remove-${removedTrack.id}`,
+        duration: 5000,
+        action: {
+          label: 'Undo',
+          onClick: () => {
+            if (undone) return;
+            undone = true;
+            void (async () => {
+              try {
+                const didRestore = await addTrackToQueue({
+                  id: removedTrack.id,
+                  title: removedTrack.title,
+                  artist: removedTrack.artist,
+                  youtubeId: removedTrack.youtubeId,
+                  durationSeconds: removedTrack.durationSeconds,
+                  albumArt: removedTrack.albumArt,
+                  artworkId: removedTrack.artworkId,
+                  sourceType: removedTrack.sourceType,
+                  storagePath: removedTrack.storagePath,
+                  fileName: removedTrack.fileName,
+                  audioUrl: removedTrack.audioUrl,
+                  isLocalFile: removedTrack.isLocalFile,
+                });
+                if (didRestore) {
+                  if (canControlQueue && originalUpcomingIdx >= 0) {
+                    await reorderUpcomingTrack(removedTrack.id, originalUpcomingIdx);
+                  }
+                  toast.success('Track restored', {
+                    id: `undo-status-${removedTrack.id}`,
+                    duration: 2000,
+                  });
+                } else {
+                  toast.error('Could not restore track', {
+                    id: `undo-status-${removedTrack.id}`,
+                  });
+                }
+              } catch {
+                toast.error('Could not restore track', {
+                  id: `undo-status-${removedTrack.id}`,
+                });
+              }
+            })();
+          },
+        },
+      });
+    },
+    [removeTrack, addTrackToQueue, reorderUpcomingTrack, canControlQueue]
+  );
 
   // Strict FIFO queue: all tracks after the active track (match by id or youtubeId fallback)
   const currentIdx = currentTrack
@@ -376,7 +469,7 @@ export const QueueDock: React.FC<{ embeddedMobileTab?: boolean }> = ({ embeddedM
             : 'absolute left-3 right-3 top-[46px] z-[90]'
         } rounded-xl dark:bg-[#13131A]/95 bg-white/95 backdrop-blur-xl border border-black/10 dark:border-white/15 shadow-2xl overflow-hidden`}
       >
-        <div className="px-3 py-2 border-b border-[var(--border-subtle)] flex items-center justify-between gap-2 bg-[var(--bg-recessed)]/60">
+        <div className="px-3 py-2 border-b border-[var(--border-subtle)] flex items-center justify-between gap-2 bg-[var(--bg-recessed)] flex items-center justify-between gap-2">
           <span className="text-[11px] font-mono font-semibold text-[var(--text-primary)] flex items-center gap-1.5">
             <ListMusic className="w-3.5 h-3.5 text-[#FB7185]" />
             <span>Saved Playlists ({savedPlaylists.length})</span>
@@ -393,7 +486,7 @@ export const QueueDock: React.FC<{ embeddedMobileTab?: boolean }> = ({ embeddedM
 
         {/* Context-aware queue save / update action inside Saved Playlists popover */}
         {queuePlaylistStatus !== 'empty' && (
-          <div className="px-3 py-2.5 border-b border-[var(--border-subtle)] bg-[var(--bg-recessed)]/40 space-y-1.5">
+          <div className="px-3 py-2.5 border-b border-[var(--border-subtle)] bg-[var(--bg-recessed)] space-y-1.5">
             {queuePlaylistStatus === 'synced' && linkedPlaylist && saveMorphPhase === 'idle' && (
               <div className="flex items-center justify-between gap-2">
                 <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-emerald-500 dark:text-emerald-400 truncate">
@@ -472,7 +565,7 @@ export const QueueDock: React.FC<{ embeddedMobileTab?: boolean }> = ({ embeddedM
           </div>
         )}
 
-        <div className="max-h-[240px] overflow-y-auto divide-y divide-[var(--border-subtle)]/50">
+        <div className="max-h-[240px] overflow-y-auto divide-y divide-black/[0.06] dark:divide-white/[0.06]">
           {savedPlaylists.length === 0 ? (
             <div className="px-3 py-5 text-center text-xs text-[var(--text-muted)] leading-relaxed">
               No saved playlists yet. Add songs to the queue and click <strong className="text-[var(--text-primary)]">Save Queue</strong> above.
@@ -544,8 +637,8 @@ export const QueueDock: React.FC<{ embeddedMobileTab?: boolean }> = ({ embeddedM
       <div
         className={`${
           isMobileLayout
-            ? 'pt-2.5 border-t border-[var(--border-subtle)]/70'
-            : 'px-3 py-2 bg-[var(--bg-recessed)]/50'
+            ? 'pt-2.5 border-t border-[var(--border-subtle)]'
+            : 'px-3 py-2 bg-[var(--bg-recessed)]'
         } flex flex-wrap items-center justify-between gap-2`}
       >
         <div className="flex items-center gap-1.5 min-w-0">
@@ -693,6 +786,8 @@ export const QueueDock: React.FC<{ embeddedMobileTab?: boolean }> = ({ embeddedM
         className={`nocturne-stagger-item relative w-full min-w-0 transition-opacity duration-200 ${
           isDraggedRow ? 'z-20' : ''
         } ${isSiblingDimmed ? 'opacity-55' : 'opacity-100'} ${
+          recentlyAddedTrackIds[track.id] ? 'nocturne-row-pulse' : ''
+        } ${
           swipeOffset < 0 ? 'overflow-x-clip rounded-lg' : ''
         }`}
       >
@@ -777,7 +872,7 @@ export const QueueDock: React.FC<{ embeddedMobileTab?: boolean }> = ({ embeddedM
             }
             if (swipeOffset <= -76) {
               setSwipeRow(null);
-              removeTrack(track.id);
+              handleRemoveTrackWithUndo(track, idx);
             } else {
               setSwipeRow({ trackId: track.id, offsetX: 0, isDragging: false });
               setTimeout(() => {
@@ -880,9 +975,9 @@ export const QueueDock: React.FC<{ embeddedMobileTab?: boolean }> = ({ embeddedM
             className={`${mobileMode ? 'w-9 h-9' : 'w-8 h-8'} shrink-0`}
           />
           <div className="min-w-0 flex-1 overflow-hidden">
-            <h4 className="text-xs font-medium text-[var(--text-primary)] truncate min-w-0 flex-1">
+            <h3 className="text-xs font-medium text-[var(--text-primary)] truncate min-w-0 flex-1">
               {track.title}
-            </h4>
+            </h3>
             <p className="text-[11px] sm:text-[10px] text-[var(--text-muted)] truncate mt-0.5 min-w-0">
               {mobileMode
                 ? (track.artist || 'YouTube track')
@@ -940,7 +1035,7 @@ export const QueueDock: React.FC<{ embeddedMobileTab?: boolean }> = ({ embeddedM
               {canRemove && (
                 <button
                   type="button"
-                  onClick={() => removeTrack(track.id)}
+                  onClick={() => handleRemoveTrackWithUndo(track, idx)}
                   className="p-1 text-[#A8281D] dark:text-[#F26D5E] hover:bg-[#B53024]/10 rounded transition-colors"
                   title="Remove from queue"
                   aria-label="Remove track"
@@ -984,7 +1079,7 @@ export const QueueDock: React.FC<{ embeddedMobileTab?: boolean }> = ({ embeddedM
             }`}
           >
             <div className="overflow-hidden">
-              <div className="px-3 pt-1.5 pb-1 border-t border-[var(--border-subtle)]/60">
+              <div className="px-3 pt-1.5 pb-1 border-t border-[var(--border-subtle)]">
                 <p className="text-[11px] font-mono text-[var(--text-muted)] truncate">
                   Added by {track.addedBy?.name || 'Curator'}
                 </p>
@@ -1024,7 +1119,7 @@ export const QueueDock: React.FC<{ embeddedMobileTab?: boolean }> = ({ embeddedM
                     tabIndex={isMenuOpen ? 0 : -1}
                     onClick={() => {
                       setOpenTrackMenuId(null);
-                      removeTrack(track.id);
+                      handleRemoveTrackWithUndo(track, idx);
                     }}
                     className="btn-nocturne-glass min-h-[40px] px-3 rounded-lg text-[11px] font-medium text-[#A8281D] dark:text-[#F26D5E] border-[#B53024]/25 dark:border-[#E55343]/25 hover:bg-[#B53024]/10 inline-flex items-center justify-center gap-1.5 shrink-0"
                   >
@@ -1171,7 +1266,7 @@ export const QueueDock: React.FC<{ embeddedMobileTab?: boolean }> = ({ embeddedM
             delete next[result.videoId];
             return next;
           });
-        }, 1600);
+        }, 1200);
       } else {
         setInputError('Failed to add track to queue. Please try again.');
       }
@@ -1661,7 +1756,7 @@ export const QueueDock: React.FC<{ embeddedMobileTab?: boolean }> = ({ embeddedM
     return (
       <div className="h-full flex-1 min-h-0 flex flex-col w-full bg-[var(--bg-panel)] overflow-hidden">
         {/* Pinned Search / URL Composer + Saved Playlists + Queue Tools Trigger */}
-        <div ref={mobileSearchContainerRef} className="relative p-3 border-b border-[var(--border-subtle)] bg-[var(--bg-recessed)]/50 shrink-0">
+        <div ref={mobileSearchContainerRef} className="relative p-3 border-b border-[var(--border-subtle)] bg-[var(--bg-recessed)] shrink-0">
           <div className="flex items-center gap-1.5 w-full">
           <form onSubmit={handleInlineAddYouTube} className="flex-1 min-w-0">
             <div className="w-full min-h-[48px] h-12 sm:min-h-0 sm:h-9 rounded-lg bg-[var(--bg-panel)] border border-[var(--border-subtle)] focus-within:border-[#F43F5E]/55 p-1 pl-2.5 flex items-center gap-1.5 transition-all shadow-inner">
@@ -1688,12 +1783,18 @@ export const QueueDock: React.FC<{ embeddedMobileTab?: boolean }> = ({ embeddedM
                 aria-label="Add YouTube URL"
               />
               {isPlaylistInput ? (
-                <span className="nocturne-icon-swap shrink-0 px-1.5 py-0.5 rounded-full text-[10px] font-mono font-medium bg-[#8B5CF6]/15 text-[#7C3AED] dark:text-[#C4B5FD] border border-[#8B5CF6]/30 whitespace-nowrap">
-                  Playlist
+                <span
+                  title="Playlist"
+                  className="nocturne-icon-swap shrink-0 px-1.5 py-0.5 rounded-full text-[10px] font-mono font-medium bg-[#8B5CF6]/15 text-[#6D28D9] dark:text-[#C4B5FD] border border-[#8B5CF6]/30 whitespace-nowrap"
+                >
+                  Playlist detected
                 </span>
               ) : parsedDirectVideoId ? (
-                <span className="nocturne-icon-swap shrink-0 px-1.5 py-0.5 rounded-full text-[10px] font-mono font-medium bg-rose-500/12 text-rose-700 dark:text-rose-400 border border-rose-500/25 whitespace-nowrap">
-                  Video link
+                <span
+                  title="Video link"
+                  className="nocturne-icon-swap shrink-0 px-1.5 py-0.5 rounded-full text-[10px] font-mono font-medium bg-rose-500/12 text-rose-700 dark:text-rose-400 border border-rose-500/25 whitespace-nowrap"
+                >
+                  YouTube link detected
                 </span>
               ) : null}
               {youtubeInputUrl && (
@@ -1706,7 +1807,7 @@ export const QueueDock: React.FC<{ embeddedMobileTab?: boolean }> = ({ embeddedM
                     setPlaylistPreview(null);
                     setInputError(null);
                   }}
-                  className="p-0.5 text-[var(--text-muted)] hover:text-[var(--text-primary)] shrink-0 transition-colors"
+                  className="nocturne-clear-btn nocturne-pressable min-h-[40px] min-w-[40px] sm:min-h-[32px] sm:min-w-[32px] inline-flex items-center justify-center rounded-md text-[var(--text-muted)] hover:text-[var(--text-primary)] shrink-0 transition-colors"
                   aria-label="Clear search"
                 >
                   <X className="w-3.5 h-3.5" />
@@ -1806,7 +1907,7 @@ export const QueueDock: React.FC<{ embeddedMobileTab?: boolean }> = ({ embeddedM
               aria-label="YouTube search results"
               className="nocturne-popover-tl mt-2 rounded-xl bg-[#FCFBF8]/95 dark:bg-[#141311]/95 backdrop-blur-xl border border-[var(--border-subtle)] shadow-2xl overflow-hidden"
             >
-              <div className="px-3 py-1.5 border-b border-[var(--border-subtle)] flex items-center justify-between gap-2 bg-[var(--bg-recessed)]/60">
+              <div className="px-3 py-1.5 border-b border-[var(--border-subtle)] flex items-center justify-between gap-2 bg-[var(--bg-recessed)] flex items-center justify-between gap-2">
                 <span className="text-[10px] font-mono uppercase tracking-wider text-[var(--text-muted)] truncate">
                   {isSearching ? 'Searching YouTube…' : `Results for "${lastSearchQuery || trimmedComposerInput}"`}
                 </span>
@@ -1819,7 +1920,7 @@ export const QueueDock: React.FC<{ embeddedMobileTab?: boolean }> = ({ embeddedM
                   <X className="w-3.5 h-3.5" />
                 </button>
               </div>
-              <div className="max-h-[220px] overflow-y-auto divide-y divide-[var(--border-subtle)]/50">
+              <div className="max-h-[220px] overflow-y-auto divide-y divide-black/[0.06] dark:divide-white/[0.06]">
                 {isSearching ? (
                   <div className="p-2.5 space-y-2" aria-busy="true" aria-label="Searching YouTube">
                     {[1, 2, 3].map((n) => (
@@ -1866,25 +1967,29 @@ export const QueueDock: React.FC<{ embeddedMobileTab?: boolean }> = ({ embeddedM
                         </div>
                         <button
                           type="button"
-                          disabled={isAddingThis || Boolean(addingVideoId && addingVideoId !== result.videoId)}
-                          onClick={() => void handleAddSearchResult(result)}
-                          className="btn-nocturne-glass h-7 px-2.5 rounded-md text-[11px] font-medium shrink-0 inline-flex items-center gap-1 disabled:opacity-50"
+                          aria-disabled={isAddingThis || Boolean(addingVideoId && addingVideoId !== result.videoId)}
+                          onClick={() => {
+                            if (isAddingThis || (addingVideoId && addingVideoId !== result.videoId)) return;
+                            void handleAddSearchResult(result);
+                          }}
+                          className="btn-nocturne-glass nocturne-pressable min-w-[84px] h-7 px-2.5 rounded-md text-[11px] font-medium shrink-0 inline-flex items-center justify-center gap-1 aria-disabled:opacity-50"
                         >
                           {isAddingThis ? (
-                            <>
+                            <span key="adding" className="nocturne-icon-blur-swap gap-1">
                               <Loader2 className="w-3 h-3 animate-spin" />
                               <span>Adding</span>
-                            </>
+                            </span>
                           ) : isAdded ? (
-                            <>
+                            <span key="added" className="nocturne-icon-blur-swap gap-1">
                               <Check className="w-3 h-3 text-emerald-700 dark:text-emerald-400" />
                               <span>Added</span>
-                            </>
+                              <span aria-hidden="true">✓</span>
+                            </span>
                           ) : (
-                            <>
+                            <span key="add" className="nocturne-icon-blur-swap gap-1">
                               <Plus className="w-3 h-3" />
                               <span>Add</span>
-                            </>
+                            </span>
                           )}
                         </button>
                       </div>
@@ -1916,9 +2021,21 @@ export const QueueDock: React.FC<{ embeddedMobileTab?: boolean }> = ({ embeddedM
         </div>
 
         {/* Full Embedded Queue List */}
-        <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain divide-y divide-black/[0.06] dark:divide-[var(--border-subtle)]/50 p-2 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+        <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-2 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
           {upcomingQueue.length === 0 ? (
             <div className="nocturne-empty-rise p-6 text-center flex flex-col items-center gap-2.5">
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 40 40"
+                className="w-9 h-9 text-[var(--text-muted)]"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.4"
+              >
+                <rect x="4" y="6" width="24" height="28" rx="2.5" />
+                <circle cx="26" cy="20" r="10" />
+                <circle cx="26" cy="20" r="2.5" />
+              </svg>
               <p className="text-xs font-medium text-[var(--text-primary)]">Up next is empty</p>
               <p className="text-[11px] font-mono text-[var(--text-muted)] max-w-[240px] leading-relaxed">
                 Paste any YouTube link or search above.
@@ -1926,14 +2043,16 @@ export const QueueDock: React.FC<{ embeddedMobileTab?: boolean }> = ({ embeddedM
               <button
                 type="button"
                 onClick={focusQueueSearchInput}
-                className="btn-nocturne-glass min-h-[40px] h-10 sm:min-h-0 sm:h-8 px-3.5 rounded-lg text-xs font-medium inline-flex items-center gap-1.5"
+                className="btn-nocturne-glass nocturne-pressable min-h-[40px] h-10 sm:min-h-0 sm:h-8 px-3.5 rounded-lg text-xs font-medium inline-flex items-center gap-1.5"
               >
                 <Plus className="w-3.5 h-3.5" />
-                <span>Add a song</span>
+                <span>Paste a YouTube link</span>
               </button>
             </div>
           ) : (
-            upcomingQueue.map((track, idx) => renderUpcomingRow(track, idx, true))
+            <div ref={queueListRef} className="divide-y divide-black/[0.06] dark:divide-white/[0.06]">
+              {upcomingQueue.map((track, idx) => renderUpcomingRow(track, idx, true))}
+            </div>
           )}
         </div>
       </div>
@@ -1977,12 +2096,18 @@ export const QueueDock: React.FC<{ embeddedMobileTab?: boolean }> = ({ embeddedM
               aria-label="Add YouTube URL"
             />
             {isPlaylistInput ? (
-              <span className="nocturne-icon-swap shrink-0 px-1.5 py-0.5 rounded-full text-[10px] font-mono font-medium bg-[#8B5CF6]/15 text-[#7C3AED] dark:text-[#C4B5FD] border border-[#8B5CF6]/30 whitespace-nowrap">
-                Playlist
+              <span
+                title="Playlist"
+                className="nocturne-icon-swap shrink-0 px-1.5 py-0.5 rounded-full text-[10px] font-mono font-medium bg-[#8B5CF6]/15 text-[#6D28D9] dark:text-[#C4B5FD] border border-[#8B5CF6]/30 whitespace-nowrap"
+              >
+                Playlist detected
               </span>
             ) : parsedDirectVideoId ? (
-              <span className="nocturne-icon-swap shrink-0 px-1.5 py-0.5 rounded-full text-[10px] font-mono font-medium bg-rose-500/12 text-rose-700 dark:text-rose-400 border border-rose-500/25 whitespace-nowrap">
-                Video link
+              <span
+                title="Video link"
+                className="nocturne-icon-swap shrink-0 px-1.5 py-0.5 rounded-full text-[10px] font-mono font-medium bg-rose-500/12 text-rose-700 dark:text-rose-400 border border-rose-500/25 whitespace-nowrap"
+              >
+                YouTube link detected
               </span>
             ) : null}
             {youtubeInputUrl && (
@@ -1995,7 +2120,7 @@ export const QueueDock: React.FC<{ embeddedMobileTab?: boolean }> = ({ embeddedM
                   setPlaylistPreview(null);
                   setInputError(null);
                 }}
-                className="p-0.5 text-[var(--text-muted)] hover:text-[var(--text-primary)] shrink-0 transition-colors"
+                className="nocturne-clear-btn nocturne-pressable relative min-h-[28px] min-w-[28px] inline-flex items-center justify-center rounded-md text-[var(--text-muted)] hover:text-[var(--text-primary)] shrink-0 transition-colors before:content-[''] before:absolute before:-inset-1.5"
                 aria-label="Clear search"
               >
                 <X className="w-3.5 h-3.5" />
@@ -2062,7 +2187,7 @@ export const QueueDock: React.FC<{ embeddedMobileTab?: boolean }> = ({ embeddedM
           aria-label="YouTube search results"
           className="nocturne-popover-tl absolute left-3 right-3 top-[46px] z-[90] rounded-xl bg-[#FCFBF8]/95 dark:bg-[#141311]/95 backdrop-blur-xl border border-[var(--border-subtle)] shadow-2xl overflow-hidden"
         >
-          <div className="px-3 py-1.5 border-b border-[var(--border-subtle)] flex items-center justify-between gap-2 bg-[var(--bg-recessed)]/60">
+          <div className="px-3 py-1.5 border-b border-[var(--border-subtle)] flex items-center justify-between gap-2 bg-[var(--bg-recessed)] flex items-center justify-between gap-2">
             <span className="text-[10px] font-mono uppercase tracking-wider text-[var(--text-muted)] truncate">
               {isSearching ? 'Searching YouTube…' : `Results for "${lastSearchQuery || trimmedComposerInput}"`}
             </span>
@@ -2076,7 +2201,7 @@ export const QueueDock: React.FC<{ embeddedMobileTab?: boolean }> = ({ embeddedM
             </button>
           </div>
 
-          <div className="max-h-[296px] overflow-y-auto divide-y divide-[var(--border-subtle)]/50">
+          <div className="max-h-[296px] overflow-y-auto divide-y divide-black/[0.06] dark:divide-white/[0.06]">
             {isSearching ? (
               <div className="p-2.5 space-y-2" aria-busy="true" aria-label="Searching YouTube">
                 {[1, 2, 3].map((n) => (
@@ -2101,7 +2226,7 @@ export const QueueDock: React.FC<{ embeddedMobileTab?: boolean }> = ({ embeddedM
                 return (
                   <div
                     key={result.videoId}
-                    className="px-3 py-2 flex items-center gap-2.5 hover:bg-[var(--bg-recessed)]/70 transition-colors"
+                    className="px-3 py-2 flex items-center gap-2.5 hover:bg-[var(--bg-recessed)] transition-colors"
                   >
                     <TrackArtwork
                       src={result.thumbnailUrl}
@@ -2123,25 +2248,29 @@ export const QueueDock: React.FC<{ embeddedMobileTab?: boolean }> = ({ embeddedM
                     </div>
                     <button
                       type="button"
-                      disabled={isAddingThis || Boolean(addingVideoId && addingVideoId !== result.videoId)}
-                      onClick={() => void handleAddSearchResult(result)}
-                      className="btn-nocturne-glass h-7 px-2.5 rounded-md text-[11px] font-medium shrink-0 inline-flex items-center gap-1 disabled:opacity-50"
+                      aria-disabled={isAddingThis || Boolean(addingVideoId && addingVideoId !== result.videoId)}
+                      onClick={() => {
+                        if (isAddingThis || (addingVideoId && addingVideoId !== result.videoId)) return;
+                        void handleAddSearchResult(result);
+                      }}
+                      className="btn-nocturne-glass nocturne-pressable min-w-[84px] h-7 px-2.5 rounded-md text-[11px] font-medium shrink-0 inline-flex items-center justify-center gap-1 aria-disabled:opacity-50"
                     >
                       {isAddingThis ? (
-                        <>
+                        <span key="adding" className="nocturne-icon-blur-swap gap-1">
                           <Loader2 className="w-3 h-3 animate-spin" />
                           <span>Adding</span>
-                        </>
+                        </span>
                       ) : isAdded ? (
-                        <>
+                        <span key="added" className="nocturne-icon-blur-swap gap-1">
                           <Check className="w-3 h-3 text-emerald-700 dark:text-emerald-400" />
                           <span>Added</span>
-                        </>
+                          <span aria-hidden="true">✓</span>
+                        </span>
                       ) : (
-                        <>
+                        <span key="add" className="nocturne-icon-blur-swap gap-1">
                           <Plus className="w-3 h-3" />
                           <span>Add</span>
-                        </>
+                        </span>
                       )}
                     </button>
                   </div>
@@ -2190,12 +2319,18 @@ export const QueueDock: React.FC<{ embeddedMobileTab?: boolean }> = ({ embeddedM
       >
         <span className="flex items-center gap-2 font-mono text-xs text-[var(--text-primary)] shrink-0">
           {upcomingQueue.length > 0 && currentTrack ? (
-            <PlayingEqualizer isPlaying={isPlaying} />
+            <BarVisualizer
+              playbackStatus={playbackStatus}
+              isPlaybackAdvancing={isPlaybackAdvancing}
+            />
           ) : (
             <span className="w-1.5 h-1.5 rounded-full bg-[#625C54]/60 dark:bg-[#968F86]/60" aria-hidden="true" />
           )}
-          <span className={queueBadgePop ? 'nocturne-badge-pop inline-block' : 'inline-block'}>
-            Up Next ({upcomingQueue.length})
+          <span className={queueBadgePop ? 'nocturne-badge-pop inline-flex items-center gap-1' : 'inline-flex items-center gap-1'}>
+            <span>Up Next</span>
+            <span>
+              (<NumberFlow value={upcomingQueue.length} className="nocturne-tabular" />)
+            </span>
           </span>
         </span>
 
@@ -2215,10 +2350,22 @@ export const QueueDock: React.FC<{ embeddedMobileTab?: boolean }> = ({ embeddedM
       {/* EXPANDABLE FIFO QUEUE SHEET (Opens directly below Row 2)           */}
       {/* ================================================================== */}
       {isQueueExpanded && (
-        <div className="max-h-[260px] overflow-y-auto bg-[var(--bg-panel)] border-t border-[var(--border-subtle)] shadow-2xl z-30 transition-all divide-y divide-[var(--border-subtle)]/50">
+        <div className="max-h-[260px] overflow-y-auto bg-[var(--bg-panel)] border-t border-[var(--border-subtle)] shadow-2xl z-30 transition-all">
           {renderQueueControlBar(false)}
           {upcomingQueue.length === 0 ? (
             <div className="nocturne-empty-rise p-5 text-center flex flex-col items-center gap-2">
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 40 40"
+                className="w-8 h-8 text-[var(--text-muted)]"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.4"
+              >
+                <rect x="4" y="6" width="24" height="28" rx="2.5" />
+                <circle cx="26" cy="20" r="10" />
+                <circle cx="26" cy="20" r="2.5" />
+              </svg>
               <p className="text-xs font-medium text-[var(--text-primary)]">Up next is empty</p>
               <p className="text-[11px] font-mono text-[var(--text-muted)] leading-relaxed">
                 Paste any YouTube link or search above.
@@ -2226,14 +2373,16 @@ export const QueueDock: React.FC<{ embeddedMobileTab?: boolean }> = ({ embeddedM
               <button
                 type="button"
                 onClick={focusQueueSearchInput}
-                className="btn-nocturne-glass h-7 px-3 rounded-lg text-[11px] font-medium inline-flex items-center gap-1.5"
+                className="btn-nocturne-glass nocturne-pressable h-7 px-3 rounded-lg text-[11px] font-medium inline-flex items-center gap-1.5"
               >
                 <Plus className="w-3 h-3" />
-                <span>Add a song</span>
+                <span>Paste a YouTube link</span>
               </button>
             </div>
           ) : (
-            upcomingQueue.map((track, idx) => renderUpcomingRow(track, idx, false))
+            <div ref={queueListRef} className="divide-y divide-black/[0.06] dark:divide-white/[0.06]">
+              {upcomingQueue.map((track, idx) => renderUpcomingRow(track, idx, false))}
+            </div>
           )}
         </div>
       )}

@@ -1,4 +1,5 @@
-import React, { useState, useRef, useEffect, useMemo } from 'react';
+import React, { useState, useRef, useEffect, useMemo, useCallback } from 'react';
+import { useStickToBottom } from 'use-stick-to-bottom';
 import { useLounge } from '@/context/LoungeContext';
 import { formatLocalTime } from '@/lib/utils';
 import { ExpressiveEmoji, EXPRESSIVE_REACTIONS } from '@/components/ui/ExpressiveEmoji';
@@ -8,6 +9,7 @@ import {
   Music,
   MessageSquare,
   RotateCw,
+  ArrowDown,
 } from 'lucide-react';
 
 const EMOJI_CATEGORIES = {
@@ -41,6 +43,8 @@ export const SocialDock: React.FC = () => {
     retryChatMessage,
     clientName,
     setClientName,
+    clientId,
+    authUid,
     typingUsers,
     notifyTyping,
   } = useLounge();
@@ -51,11 +55,16 @@ export const SocialDock: React.FC = () => {
   const [isEmojiPickerOpen, setIsEmojiPickerOpen] = useState(false);
   const [activeEmojiCategory, setActiveEmojiCategory] = useState<EmojiCategory>('Vibes');
   const [keyboardBottom, setKeyboardBottom] = useState(0);
-  const chatContainerRef = useRef<HTMLDivElement | null>(null);
+  const [sendKick, setSendKick] = useState(false);
+  const { scrollRef, contentRef, isAtBottom, scrollToBottom } = useStickToBottom({
+    resize: 'smooth',
+    initial: 'instant',
+  });
   const chatInputRef = useRef<HTMLInputElement | null>(null);
   const changeNameBtnRef = useRef<HTMLButtonElement | null>(null);
   const emojiPickerRef = useRef<HTMLDivElement | null>(null);
   const typingIdleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const sendKickTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     if (typeof window === 'undefined' || !window.visualViewport) return;
@@ -83,6 +92,9 @@ export const SocialDock: React.FC = () => {
     return () => {
       if (typingIdleTimerRef.current) {
         clearTimeout(typingIdleTimerRef.current);
+      }
+      if (sendKickTimerRef.current) {
+        clearTimeout(sendKickTimerRef.current);
       }
     };
   }, []);
@@ -131,19 +143,19 @@ export const SocialDock: React.FC = () => {
     });
   };
 
-  const scrollToBottom = () => {
-    if (chatContainerRef.current) {
-      chatContainerRef.current.scrollTop = chatContainerRef.current.scrollHeight;
+  const handleJumpToBottom = useCallback(() => {
+    void scrollToBottom({ animation: 'smooth' });
+    const el = scrollRef.current;
+    if (el) {
+      el.scrollTo({ top: el.scrollHeight, behavior: 'smooth' });
     }
-  };
+  }, [scrollToBottom, scrollRef]);
 
   useEffect(() => {
-    scrollToBottom();
-  }, []);
-
-  useEffect(() => {
-    scrollToBottom();
-  }, [chatMessages.length, keyboardBottom]);
+    if (keyboardBottom > 80 && isAtBottom) {
+      void scrollToBottom('instant');
+    }
+  }, [keyboardBottom, isAtBottom, scrollToBottom]);
 
   const handleSend = (e: React.FormEvent) => {
     e.preventDefault();
@@ -156,6 +168,9 @@ export const SocialDock: React.FC = () => {
     notifyTyping(false);
     sendChatMessage(text);
     setChatInput('');
+    setSendKick(true);
+    if (sendKickTimerRef.current) clearTimeout(sendKickTimerRef.current);
+    sendKickTimerRef.current = setTimeout(() => setSendKick(false), 160);
   };
 
   const handleSaveName = (e: React.FormEvent) => {
@@ -197,33 +212,38 @@ export const SocialDock: React.FC = () => {
       {/* ================================================================== */}
       {/* 1. SCROLLABLE MESSAGE STREAM (Borderless participant rows)          */}
       {/* ================================================================== */}
+      <div className="relative flex-1 min-h-0 w-full max-w-full flex flex-col overflow-hidden">
       <div
-        ref={chatContainerRef}
+        ref={scrollRef}
         tabIndex={0}
         role="log"
         aria-label="Room chat messages"
-        className={`flex-1 min-h-0 w-full max-w-full overflow-y-auto overflow-x-hidden overscroll-contain px-3 py-2 space-y-3 custom-scrollbar focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#181512] dark:focus-visible:ring-[#F5F2EB] focus-visible:ring-inset ${
+        className={`flex-1 min-h-0 w-full max-w-full overflow-y-auto overflow-x-hidden overscroll-contain px-3 py-2 custom-scrollbar focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#181512] dark:focus-visible:ring-[#F5F2EB] focus-visible:ring-inset ${
           keyboardBottom > 80 ? 'max-lg:pb-[120px]' : ''
         }`}
       >
+        <div ref={contentRef} className="flex flex-col gap-2.5 min-h-full">
         <div className="flex justify-center pt-0.5 pb-1">
-          <span className="text-[10px] font-mono text-[var(--text-muted)]/75 tracking-wide">
+          <span className="text-[10px] font-mono text-[var(--text-muted)] tracking-wide">
             Messages auto-delete after 15m
           </span>
         </div>
         {sortedMessages.length === 0 ? (
-          <div className="h-full flex flex-col items-center justify-center py-10 px-4 text-center">
-            <MessageSquare className="w-8 h-8 text-[var(--text-muted)]/50 mx-auto mb-2" />
+          <div className="flex-1 flex flex-col items-center justify-center py-10 px-4 text-center">
+            <MessageSquare className="w-8 h-8 text-[var(--text-muted)] mx-auto mb-2 opacity-60" />
             <p className="text-xs font-semibold text-[var(--text-primary)]">Room chat is live</p>
             <p className="text-[11px] text-[var(--text-muted)] mt-1 max-w-[200px]">
               Say hi or drop a reaction to the current soundscape.
             </p>
           </div>
         ) : (
-          sortedMessages.map((msg) => {
+          sortedMessages.map((msg, idx) => {
             const userName = msg.user?.name || (msg as any).userName || 'Listener';
             const userRole = msg.user?.role || (msg as any).userRole;
-            const isHost = userRole === 'host' || msg.user?.id === currentRoom.host?.id;
+            const senderId = (msg as any).senderId || msg.user?.id || '';
+            const selfIds = new Set([clientId, authUid].filter(Boolean));
+            const isSelf = Boolean(senderId && selfIds.has(senderId));
+            const isHost = userRole === 'host' || (Boolean(senderId) && senderId === currentRoom.host?.id);
             const isAdmin = !isHost && (userRole === 'cohost' || userRole === 'admin');
             const isFailed = Boolean(msg.failed || msg.text.endsWith('(failed to send)'));
             const displayBody = isFailed ? msg.text.replace(/\s*\(failed to send\)$/i, '') : msg.text;
@@ -232,7 +252,7 @@ export const SocialDock: React.FC = () => {
               (msg as any).type === 'system' ||
               msg.user?.id === 'system' ||
               (msg as any).senderId === 'system' ||
-              /^(Queued (?:YouTube stream|track):|Queued · |Imported \d+ tracks?\b)/i.test(msg.text)
+              /^(?:Queued (?:YouTube stream|track):|Queued · |Imported \d+ tracks?\b|(?:Room|Lounge) "[^"]+" opened\.)/i.test(msg.text)
             );
 
             // Understated Inline System / Queue / Presence Activity Row
@@ -245,8 +265,8 @@ export const SocialDock: React.FC = () => {
                 .replace(/^Queued YouTube stream:\s*["']?(.+?)["']?$/i, 'Queued: $1');
               if (isPresenceNotice) {
                 return (
-                  <div key={msg.id} className="w-full max-w-full min-w-0 flex justify-center my-1 overflow-hidden">
-                    <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[var(--bg-recessed)]/80 border border-[var(--border-subtle)]/70 text-[10px] text-[var(--text-muted)] font-mono">
+                  <div key={msg.id} className="nocturne-msg-enter w-full max-w-full min-w-0 flex justify-center my-0.5 overflow-hidden">
+                    <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[var(--bg-recessed)] border border-[var(--border-subtle)] text-[10px] text-[var(--text-muted)] font-mono">
                       <span
                         className={`w-1.5 h-1.5 rounded-full shrink-0 ${
                           msg.text.endsWith(' joined') ? 'bg-emerald-600 dark:bg-emerald-400' : 'bg-zinc-500'
@@ -258,8 +278,8 @@ export const SocialDock: React.FC = () => {
                 );
               }
               return (
-                <div key={msg.id} className="w-full max-w-full min-w-0 flex justify-center my-1.5 overflow-hidden">
-                  <div className="w-full max-w-full min-w-0 px-2.5 py-1 rounded-md bg-[var(--bg-recessed)] border border-[var(--border-subtle)] text-[11px] text-[var(--text-muted)] flex items-center gap-1.5 shadow-xs font-mono overflow-hidden">
+                <div key={msg.id} className="nocturne-msg-enter w-full max-w-full min-w-0 flex justify-center my-1 overflow-hidden">
+                  <div className="w-full max-w-full min-w-0 px-2.5 py-1 rounded-md bg-[var(--bg-recessed)] border border-[var(--border-subtle)] text-[11px] text-[var(--text-muted)] flex items-center gap-1.5 shadow-sm font-mono overflow-hidden">
                     <Music className="w-3.5 h-3.5 text-[#625C54] dark:text-[#ABA49A] shrink-0" />
                     <span className="min-w-0 flex-1 break-words whitespace-normal">{cleanText}</span>
                   </div>
@@ -267,48 +287,88 @@ export const SocialDock: React.FC = () => {
               );
             }
 
+            // Group consecutive human messages strictly by immutable senderId (never displayName)
+            const prevMsg = idx > 0 ? sortedMessages[idx - 1] : null;
+            const prevIsSystem = prevMsg
+              ? Boolean(
+                  prevMsg.isSystem === true ||
+                  (prevMsg as any).type === 'system' ||
+                  prevMsg.user?.id === 'system' ||
+                  (prevMsg as any).senderId === 'system' ||
+                  /^(?:Queued (?:YouTube stream|track):|Queued · |Imported \d+ tracks?\b|(?:Room|Lounge) "[^"]+" opened\.)/i.test(prevMsg.text)
+                )
+              : true;
+            const prevSenderId = prevMsg ? ((prevMsg as any).senderId || prevMsg.user?.id || '') : '';
+            const isGroupedWithPrev = Boolean(
+              prevMsg && !prevIsSystem && senderId && prevSenderId && senderId === prevSenderId
+            );
+
             // Standard Participant Message: Clean borderless layout
             const avatarGrad = getUserAvatarColor(userName);
             const initial = userName.trim().charAt(0).toUpperCase() || 'L';
 
             return (
-              <div key={msg.id} className="w-full max-w-full min-w-0 flex items-start gap-2.5 group overflow-hidden">
-                {/* 24x24 Avatar Circle */}
-                <div
-                  className={`w-6 h-6 rounded-full bg-gradient-to-tr ${avatarGrad} flex items-center justify-center shrink-0 mt-0.5 text-white text-[10px] font-semibold font-mono shadow-sm`}
-                >
-                  {initial}
-                </div>
+              <div
+                key={msg.id}
+                className={`nocturne-msg-enter w-full max-w-full min-w-0 flex items-start gap-2.5 group overflow-hidden ${
+                  isGroupedWithPrev ? '-mt-1.5' : ''
+                }`}
+              >
+                {/* 24x24 Avatar Circle or alignment spacer when grouped */}
+                {isGroupedWithPrev ? (
+                  <div className="w-6 shrink-0" aria-hidden="true" />
+                ) : (
+                  <div
+                    className={`w-6 h-6 rounded-full bg-gradient-to-tr ${avatarGrad} flex items-center justify-center shrink-0 mt-0.5 text-white text-[10px] font-semibold font-mono shadow-sm`}
+                  >
+                    {initial}
+                  </div>
+                )}
 
                 {/* Content */}
                 <div className="flex-1 min-w-0 w-full max-w-full overflow-hidden">
-                  <div className="flex items-center gap-1.5 leading-none">
-                    <span className="text-xs font-semibold text-[var(--text-primary)] truncate">
-                      {userName}
-                    </span>
-
-                    {/* Amber HOST Badge or Violet ADMIN Badge (suppressed on NOCTURNE system user) */}
-                    {isHost && userName !== 'NOCTURNE' && !msg.isSystem && (
-                      <span className="rounded-md px-1.5 py-0.5 text-[9px] bg-amber-500/15 text-amber-700 dark:text-amber-300 font-mono font-semibold tracking-wide shrink-0">
-                        HOST
+                  {!isGroupedWithPrev && (
+                    <div className="flex items-center gap-1.5 leading-none mb-1">
+                      <span className="text-xs font-semibold text-[var(--text-primary)] truncate">
+                        {userName}
                       </span>
-                    )}
-                    {isAdmin && userName !== 'NOCTURNE' && !msg.isSystem && (
-                      <span className="rounded-md px-1.5 py-0.5 text-[9px] bg-[#8B5CF6]/20 text-[#A78BFA] font-mono font-semibold tracking-wide shrink-0">
-                        ADMIN
-                      </span>
-                    )}
 
-                    {/* Tabular Right Timestamp (Local Timezone formatted) */}
-                    <span className="text-[10px] font-mono text-[var(--text-muted)] ml-auto shrink-0 tabular-nums">
-                      {formatLocalTime(msg.createdAt || msg.timestamp)}
-                    </span>
-                  </div>
+                      {isSelf && (
+                        <span className="rounded-md px-1 py-0.5 text-[9px] bg-[var(--bg-recessed)] border border-[var(--border-subtle)] text-[var(--text-muted)] font-mono font-medium shrink-0">
+                          You
+                        </span>
+                      )}
+
+                      {/* Needle Vermilion HOST Badge or Violet ADMIN Badge (WCAG AA contrast) */}
+                      {isHost && userName !== 'NOCTURNE' && !msg.isSystem && (
+                        <span className="rounded-md px-1.5 py-0.5 text-[9px] bg-[#B53024]/10 text-[#8A2218] dark:bg-[#E55343]/15 dark:text-[#F5F5F4] font-mono font-semibold tracking-wide shrink-0">
+                          HOST
+                        </span>
+                      )}
+                      {isAdmin && userName !== 'NOCTURNE' && !msg.isSystem && (
+                        <span className="rounded-md px-1.5 py-0.5 text-[9px] bg-[#6D28D9]/12 text-[#5B21B6] dark:bg-[#8B5CF6]/20 dark:text-[#C4B5FD] font-mono font-semibold tracking-wide shrink-0">
+                          ADMIN
+                        </span>
+                      )}
+
+                      {/* Tabular Right Timestamp */}
+                      <span className="nocturne-tabular text-[10px] font-mono text-[var(--text-muted)] ml-auto shrink-0">
+                        {formatLocalTime(msg.createdAt || msg.timestamp)}
+                      </span>
+                    </div>
+                  )}
 
                   {/* Clean Borderless Message Body */}
-                  <p className={`text-[13px] leading-relaxed break-words whitespace-normal min-w-0 mt-1 ${isFailed ? 'text-[var(--text-muted)]' : 'text-[var(--text-primary)]/90'}`}>
-                    {displayBody}
-                  </p>
+                  <div className="flex items-baseline gap-2 min-w-0">
+                    <p className={`text-[13px] leading-relaxed break-words whitespace-normal min-w-0 flex-1 ${isFailed ? 'text-[var(--text-muted)]' : 'text-[var(--text-primary)]'}`}>
+                      {displayBody}
+                    </p>
+                    {isGroupedWithPrev && (
+                      <span className="nocturne-tabular text-[10px] font-mono text-[var(--text-muted)] shrink-0">
+                        {formatLocalTime(msg.createdAt || msg.timestamp)}
+                      </span>
+                    )}
+                  </div>
                   {isFailed && (
                     <div className="mt-1 flex items-center gap-2 text-[11px] text-rose-700 dark:text-rose-400">
                       <span>(failed to send)</span>
@@ -327,6 +387,27 @@ export const SocialDock: React.FC = () => {
             );
           })
         )}
+        </div>
+      </div>
+
+      {/* Floating ↓ New messages pill when user scrolled up */}
+      <div
+        className={`pointer-events-none absolute inset-x-0 bottom-2.5 flex justify-center z-20 transition-[opacity,transform] duration-200 ease-[var(--ease-out)] ${
+          !isAtBottom && sortedMessages.length > 0
+            ? 'opacity-100 translate-y-0'
+            : 'opacity-0 translate-y-1'
+        }`}
+      >
+        <button
+          type="button"
+          onClick={handleJumpToBottom}
+          tabIndex={!isAtBottom && sortedMessages.length > 0 ? 0 : -1}
+          className="pointer-events-auto nocturne-pressable nocturne-surface-ring inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#181512] text-[#F5F2EB] dark:bg-[#F5F5F4] dark:text-[#0F0F10] text-[11px] font-medium shadow-lg"
+        >
+          <ArrowDown className="w-3 h-3 shrink-0" />
+          <span>New messages</span>
+        </button>
+      </div>
       </div>
 
       {/* Instagram-Style Avatar + 3-Dot Typing Indicator */}
@@ -515,7 +596,9 @@ export const SocialDock: React.FC = () => {
                 }
               }}
               onFocus={() => {
-                requestAnimationFrame(() => scrollToBottom());
+                if (isAtBottom) {
+                  requestAnimationFrame(() => void scrollToBottom('instant'));
+                }
               }}
               placeholder="Message room..."
               className="flex-1 bg-transparent border-0 p-0 text-base lg:text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:ring-0 focus:outline-none outline-none min-w-0"
@@ -537,7 +620,7 @@ export const SocialDock: React.FC = () => {
             <button
               type="submit"
               disabled={!chatInput.trim()}
-              className={`min-h-[40px] min-w-[40px] w-10 h-10 lg:min-h-0 lg:min-w-0 lg:w-7 lg:h-7 rounded-md flex items-center justify-center shrink-0 transition-all duration-150 ${
+              className={`min-h-[40px] min-w-[40px] w-10 h-10 lg:min-h-0 lg:min-w-0 lg:w-7 lg:h-7 rounded-md flex items-center justify-center shrink-0 transition-colors duration-150 ${
                 chatInput.trim()
                   ? 'btn-nocturne-primary'
                   : 'bg-black/[0.05] dark:bg-white/[0.06] border border-[var(--border-subtle)] text-[var(--text-muted)] opacity-50 cursor-not-allowed'
@@ -545,7 +628,11 @@ export const SocialDock: React.FC = () => {
               title="Send Message"
               aria-label="Send message"
             >
-              <Send className="w-3.5 h-3.5" />
+              <Send
+                className={`w-3.5 h-3.5 transition-transform duration-150 ease-[var(--ease-out)] ${
+                  sendKick ? 'translate-x-[2px] -translate-y-[2px]' : ''
+                }`}
+              />
             </button>
           </div>
         </form>
