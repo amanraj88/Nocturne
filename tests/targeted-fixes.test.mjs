@@ -1247,7 +1247,7 @@ test('4-TIER BUTTON SYSTEM & THEME-SAFE SEGMENTED PILLS', () => {
   assert.match(slipcover, /-right-5/);
 
   // Unified primary/danger/glass migration across room, queue, and hero
-  assert.match(roomPage, /btn-nocturne-danger/);
+  assert.match(roomPage, /<TearButton|btn-nocturne-danger/);
   assert.doesNotMatch(queueDock, /bg-\[#8B5CF6\] hover:bg-\[#7C3AED\]/);
   assert.match(hero, /btn-nocturne-primary/);
 });
@@ -1449,7 +1449,7 @@ test('UX & MOTION PRINCIPLES: blurred icon crossfade, staggered cascade, focus m
   assert.match(vinylStage, /nocturne-icon-swap/);
   assert.match(queueDock, /nocturne-icon-swap/);
   assert.match(recapModal, /nocturne-icon-swap/);
-  assert.match(shareModal, /nocturne-icon-swap/);
+  assert.match(shareModal, /nocturne-icon-(?:blur-)?swap/);
   assert.match(header, /nocturne-icon-swap/);
 
   // 2. Staggered entrance cascade capped at 8 * 28ms
@@ -1464,7 +1464,7 @@ test('UX & MOTION PRINCIPLES: blurred icon crossfade, staggered cascade, focus m
   // 3. Stage-the-Focus modal backdrop blur
   assert.match(css, /@keyframes nocturneBackdropDim/);
   assert.match(css, /\.nocturne-modal-backdrop/);
-  assert.match(shareModal, /nocturne-modal-backdrop/);
+  assert.match(shareModal, /nocturne-(?:dialog|modal)-backdrop/);
   assert.match(recapModal, /nocturne-modal-backdrop/);
   assert.match(createModal, /nocturne-dialog-backdrop/);
 
@@ -1544,7 +1544,7 @@ test('SEGMENTED PILL SYMMETRY, RESERVED STICKER SLOT, & ZERO LAYOUT JITTER', () 
     /btn-nocturne-ghost/
   );
   assert.match(header, /min-w-\[88px\]/);
-  assert.match(shareModal, /min-w-\[112px\]/);
+  assert.match(shareModal, /min-w-\[11[26]px\]/);
   assert.match(recapModal, /min-w-\[124px\]/);
 });
 
@@ -2475,4 +2475,37 @@ test('PHASE 3B: QueueDock, SocialDock, BarVisualizer, & persisted Lounge normali
   assert.match(socialDock, /senderId === prevSenderId/);
   assert.doesNotMatch(socialDock, /userName === prevUserName/);
   assert.doesNotMatch(socialDock, /text-amber-700/);
+});
+
+test('PHASE 4A: SharePassModal Listener Pass (Base UI Dialog, rAF tilt, QR flip, TW v3) & TearButton End Room', () => {
+  const shareModal = readFileSync('src/components/lounge/SharePassModal.tsx', 'utf8');
+  const tearButton = readFileSync('src/components/lounge/TearButton.tsx', 'utf8');
+  const roomPage = readFileSync('src/pages/room/[id].tsx', 'utf8');
+  const globalsCss = readFileSync('src/styles/globals.css', 'utf8');
+
+  // 1. SharePassModal: Base UI Dialog, render prop, finalFocus, touch-action: none strictly on card face, rAF, extractRoomCode
+  assert.match(shareModal, /from '@base-ui\/react\/dialog'/);
+  assert.match(shareModal, /render=\{/);
+  assert.match(shareModal, /finalFocus=\{finalFocus\}/);
+  assert.match(shareModal, /nocturne-pass-tilt-stage touch-none/);
+  assert.doesNotMatch(shareModal, /Dialog\.Backdrop[^>]*touch-none/);
+  assert.match(shareModal, /activePointerIdRef/);
+  assert.match(shareModal, /requestAnimationFrame/);
+  assert.match(shareModal, /extractRoomCode\(roomSlug\)/);
+  assert.match(shareModal, /<QRCodeSVG/);
+  assert.doesNotMatch(shareModal, /text-\[var\(--text-primary\)\]\/85/);
+  assert.doesNotMatch(globalsCss, /\.nocturne-pass-foil[\s\S]*?#ff00|rgb\(255,\s*0/i);
+
+  // 2. TearButton: drag threshold, keyboard 2-step confirm, aria-live, vibrate(12), error recovery, reduced-motion
+  assert.match(tearButton, /TEAR_THRESHOLD\s*=\s*0\.72/);
+  assert.match(tearButton, /aria-live="polite"/);
+  assert.match(tearButton, /navigator\.vibrate\(12\)/);
+  assert.match(tearButton, /setErrorText/);
+  assert.match(tearButton, /touch-none/);
+  assert.match(globalsCss, /@media \(prefers-reduced-motion:\s*reduce\)[\s\S]*?\.nocturne-pass-tilt-stage/);
+
+  // 3. room/[id].tsx: TearButton gated strictly by isHost inside End Room dialog, finalFocus on Pass & Leave
+  assert.match(roomPage, /\{isHost && \(\s*<BaseDialog\.Root open=\{isEndModalOpen\}/);
+  assert.match(roomPage, /<TearButton[\s\S]*?onConfirm=\{executeEndRoom\}/);
+  assert.match(roomPage, /finalFocus=\{passBtnRef\}/);
 });

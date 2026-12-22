@@ -14,6 +14,8 @@ import { VinylStage } from '@/components/lounge/VinylStage';
 import { QueueDock } from '@/components/lounge/QueueDock';
 import { SocialDock } from '@/components/lounge/SocialDock';
 import { SharePassModal } from '@/components/lounge/SharePassModal';
+import { TearButton } from '@/components/lounge/TearButton';
+import { Dialog as BaseDialog } from '@base-ui/react/dialog';
 import { SessionRecapModal } from '@/components/lounge/SessionRecapModal';
 import type { Track } from '@/types';
 import { MoodAtmosphereId, VALID_MOOD_IDS, createRainAmbienceController, resolveMoodAtmosphere } from '@/lib/moodAtmospheres';
@@ -122,6 +124,8 @@ export default function RoomPage() {
   const [isSharePassOpen, setIsSharePassOpen] = useState(false);
   const [isShortcutsOpen, setIsShortcutsOpen] = useState(false);
   const shortcutsBtnRef = useRef<HTMLButtonElement | null>(null);
+  const passBtnRef = useRef<HTMLButtonElement | null>(null);
+  const leaveBtnRef = useRef<HTMLButtonElement | null>(null);
   const [arrivalFlashName, setArrivalFlashName] = useState<string | null>(null);
   const prevParticipantIdsRef = useRef<Set<string> | null>(null);
   const arrivalFlashTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -1517,6 +1521,7 @@ export default function RoomPage() {
               {/* Single Consolidated Listening Pass Button (Desktop & Tablet >= md) */}
               <Tooltip content="Open NOCTURNE Listening Pass" side="bottom">
                 <button
+                  ref={passBtnRef}
                   type="button"
                   onClick={() => setIsSharePassOpen(true)}
                   className="nocturne-pressable hidden md:inline-flex btn-nocturne-glass btn-nocturne-chrome h-8 px-3 rounded-lg text-xs font-medium items-center gap-1.5 shrink-0"
@@ -1622,6 +1627,7 @@ export default function RoomPage() {
               {/* Unified Single Leave Button (Host opens Leave Room / End Room dropdown; Listener leaves directly) */}
               <div ref={leaveMenuRef} className="relative shrink-0">
                 <button
+                  ref={leaveBtnRef}
                   type="button"
                   onClick={() => {
                     if (isHost) {
@@ -1879,65 +1885,61 @@ export default function RoomPage() {
           )}
 
           {/* ============================================================== */}
-          {/* SMART HOST "END ROOM" CONFIRMATION MODAL (Only when modified/unsaved) */}
+          {/* SMART HOST "END ROOM" CONFIRMATION MODAL (Base UI Dialog + TearButton) */}
           {/* ============================================================== */}
-          {isEndModalOpen && (
-            <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-              <div
-                className="fixed inset-0 bg-black/70 backdrop-blur-sm animate-in fade-in duration-150"
-                onClick={() => setIsEndModalOpen(false)}
-              />
-              <div
-                role="dialog"
-                aria-modal="true"
-                aria-label="End Room Confirmation"
-                className="relative w-full max-w-md rounded-2xl bg-[#FCFBF8]/95 dark:bg-[#141311]/95 backdrop-blur-2xl border border-black/10 dark:border-white/12 p-5 shadow-[0_24px_64px_rgba(0,0,0,0.5)] space-y-4 z-10 animate-in zoom-in-95 fade-in duration-150"
-              >
-                <div className="flex items-start justify-between gap-3">
-                  <div>
-                    <h2 className="font-syne text-lg font-bold text-[var(--text-primary)]">
-                      End this room?
-                    </h2>
-                    <p className="text-xs text-[var(--text-muted)] mt-1 leading-relaxed">
-                      Everyone in the room will be disconnected.
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => setIsEndModalOpen(false)}
-                    className="min-h-[42px] min-w-[42px] p-1 rounded-lg text-[var(--text-muted)] hover:text-[var(--text-primary)] inline-flex items-center justify-center shrink-0"
-                    aria-label="Close modal"
+          {isHost && (
+            <BaseDialog.Root open={isEndModalOpen} onOpenChange={setIsEndModalOpen}>
+              <BaseDialog.Portal>
+                <BaseDialog.Backdrop className="nocturne-dialog-backdrop fixed inset-0 z-50 bg-black/75 backdrop-blur-sm" />
+                <BaseDialog.Viewport className="fixed inset-0 z-50 flex items-center justify-center p-4 overflow-y-auto">
+                  <BaseDialog.Popup
+                    finalFocus={leaveBtnRef}
+                    aria-label="End Room Confirmation"
+                    className="nocturne-dialog-popup relative w-full max-w-md rounded-2xl bg-[#FCFBF8] dark:bg-[#0F0F10] border border-black/[0.11] dark:border-[#242426] p-5 shadow-2xl space-y-4"
                   >
-                    <X className="w-4 h-4" />
-                  </button>
-                </div>
+                    <div className="flex items-start justify-between gap-3">
+                      <div>
+                        <BaseDialog.Title className="font-syne text-lg font-bold text-[#181512] dark:text-[#F5F5F4]">
+                          End this room?
+                        </BaseDialog.Title>
+                        <BaseDialog.Description className="text-xs text-[#5C564E] dark:text-[#A1A1AA] mt-1 leading-relaxed">
+                          Everyone in the room will be disconnected.
+                        </BaseDialog.Description>
+                      </div>
+                      <BaseDialog.Close
+                        render={
+                          <button
+                            type="button"
+                            aria-label="Close modal"
+                            className="nocturne-pressable min-h-[40px] min-w-[40px] p-1 rounded-lg text-[#5C564E] dark:text-[#A1A1AA] hover:text-[#181512] dark:hover:text-[#F5F5F4] inline-flex items-center justify-center shrink-0"
+                          />
+                        }
+                      >
+                        <X className="w-4 h-4" aria-hidden="true" />
+                      </BaseDialog.Close>
+                    </div>
 
-                <div className="grid grid-cols-2 gap-2.5 pt-1">
-                  <button
-                    type="button"
-                    onClick={() => setIsEndModalOpen(false)}
-                    className="btn-nocturne-glass min-h-[44px] h-[44px] rounded-xl text-sm sm:text-xs font-medium"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="button"
-                    disabled={isEndingSession}
-                    onClick={() => void executeEndRoom()}
-                    className="btn-nocturne-danger min-h-[44px] h-[44px] rounded-xl bg-[#B53024] dark:bg-[#C93628] text-[#FCFBF8] hover:bg-[#9E281E] dark:hover:bg-[#B53024] text-sm sm:text-xs font-semibold disabled:opacity-50 inline-flex items-center justify-center gap-1.5"
-                  >
-                    {isEndingSession ? (
-                      <>
-                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                        <span>Ending…</span>
-                      </>
-                    ) : (
-                      <span>End Room</span>
-                    )}
-                  </button>
-                </div>
-              </div>
-            </div>
+                    <TearButton
+                      onConfirm={executeEndRoom}
+                      disabled={isEndingSession}
+                    />
+
+                    <div className="flex justify-end pt-1">
+                      <BaseDialog.Close
+                        render={
+                          <button
+                            type="button"
+                            className="btn-nocturne-glass nocturne-pressable min-h-[40px] h-[40px] px-4 rounded-xl text-xs font-medium"
+                          />
+                        }
+                      >
+                        Cancel
+                      </BaseDialog.Close>
+                    </div>
+                  </BaseDialog.Popup>
+                </BaseDialog.Viewport>
+              </BaseDialog.Portal>
+            </BaseDialog.Root>
           )}
 
           {/* ============================================================== */}
@@ -2194,6 +2196,7 @@ export default function RoomPage() {
       <SharePassModal
         isOpen={isSharePassOpen}
         onClose={() => setIsSharePassOpen(false)}
+        finalFocus={passBtnRef}
         roomTitle={currentRoom.title || 'NOCTURNE Room'}
         roomSlug={currentRoom.slug || (typeof id === 'string' ? id : '')}
         hostName={currentRoom.host?.name || 'Host'}

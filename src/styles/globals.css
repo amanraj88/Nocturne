@@ -1761,3 +1761,145 @@ html.light .nocturne-art-outline,
 .nocturne-error-shake {
   animation: nocturneErrorShake 300ms var(--ease-out);
 }
+
+/* ================================================================
+   Phase 4A: Listener Pass 3D Tilt/Flip, Foil Sheen & Tear Stub
+   ================================================================ */
+.nocturne-pass-scene {
+  perspective: 900px;
+}
+
+.nocturne-pass-tilt-stage {
+  --rx: 0deg;
+  --ry: 0deg;
+  --gx: 50%;
+  --gy: 50%;
+  transform: rotateX(var(--rx)) rotateY(var(--ry));
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+
+.nocturne-pass-flipper {
+  position: relative;
+  transform-style: preserve-3d;
+  transition: transform 520ms var(--ease-out);
+  will-change: transform;
+}
+
+.nocturne-pass-flipper[data-flipped='true'] {
+  transform: rotateY(180deg);
+}
+
+.nocturne-pass-face {
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.nocturne-pass-face-back {
+  position: absolute;
+  inset: 0;
+  transform: rotateY(180deg);
+}
+
+.nocturne-pass-z-float {
+  transform: translateZ(20px);
+  transform-style: preserve-3d;
+}
+
+.nocturne-pass-foil {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  z-index: 15;
+  border-radius: inherit;
+  opacity: 0.75;
+  background: radial-gradient(
+    260px circle at var(--gx, 50%) var(--gy, 50%),
+    rgba(255, 250, 236, 0.20),
+    rgba(232, 214, 176, 0.09) 42%,
+    transparent 72%
+  );
+  transition: opacity 220ms var(--ease-out);
+}
+
+html.light .nocturne-pass-foil,
+[data-theme='light'] .nocturne-pass-foil {
+  background: radial-gradient(
+    260px circle at var(--gx, 50%) var(--gy, 50%),
+    rgba(255, 252, 245, 0.45),
+    rgba(218, 198, 162, 0.16) 44%,
+    transparent 74%
+  );
+}
+
+.nocturne-pass-perforation {
+  --perforation-size: 14px;
+  position: relative;
+}
+
+.nocturne-pass-perforation::before,
+.nocturne-pass-perforation::after {
+  content: '';
+  position: absolute;
+  top: calc(var(--perforation-size) * -0.5);
+  width: var(--perforation-size);
+  height: var(--perforation-size);
+  border-radius: 9999px;
+  background-color: rgba(0, 0, 0, 0.75);
+  border: 1px solid var(--border-strong);
+  z-index: 25;
+  pointer-events: none;
+}
+
+.nocturne-pass-perforation::before {
+  left: calc(var(--perforation-size) * -0.5 - 20px);
+}
+
+.nocturne-pass-perforation::after {
+  right: calc(var(--perforation-size) * -0.5 - 20px);
+}
+
+.nocturne-tear-notch-t,
+.nocturne-tear-notch-b {
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  border-radius: 9999px;
+  background-color: #0F0F10;
+  border: 1px solid #242426;
+  pointer-events: none;
+  z-index: 10;
+}
+
+html.light .nocturne-tear-notch-t,
+html.light .nocturne-tear-notch-b,
+[data-theme='light'] .nocturne-tear-notch-t,
+[data-theme='light'] .nocturne-tear-notch-b {
+  background-color: #FCFBF8;
+  border-color: rgba(24, 21, 18, 0.14);
+}
+
+.nocturne-tear-notch-t {
+  top: -6px;
+  left: -6px;
+}
+
+.nocturne-tear-notch-b {
+  bottom: -6px;
+  left: -6px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nocturne-pass-tilt-stage {
+    transform: none !important;
+  }
+  .nocturne-pass-flipper {
+    transition: none !important;
+  }
+  .nocturne-pass-z-float {
+    transform: translateZ(0) !important;
+  }
+  .nocturne-pass-foil {
+    display: none !important;
+  }
+}
