@@ -11,6 +11,7 @@ import { SharePassModal } from '@/components/lounge/SharePassModal';
 import { SessionRecapModal } from '@/components/lounge/SessionRecapModal';
 import type { Track } from '@/types';
 import { MoodAtmosphereId, VALID_MOOD_IDS, createRainAmbienceController, resolveMoodAtmosphere } from '@/lib/moodAtmospheres';
+import { useLiveDocumentTitle } from '@/hooks/useLiveDocumentTitle';
 import {
   clearPersistedReceiptState,
   loadPersistedReceiptState,
@@ -670,6 +671,15 @@ export default function RoomPage() {
   const roomName = (currentRoom as any)?.name || currentRoom?.title;
   const pageTitle = roomName ? `${roomName} | NOCTURNE` : 'Room | NOCTURNE';
 
+  const livePageTitle = useLiveDocumentTitle({
+    isActiveRoom: Boolean(roomLoadState === 'ready' && currentRoom?.id && !isLeaving),
+    isPlaying,
+    isPlaybackAdvancing,
+    playbackStatus,
+    trackTitle: currentTrack?.title,
+    fallbackTitle: pageTitle,
+  });
+
   // Build full participant list with unique IDs
   const allParticipants = React.useMemo(() => {
     const list = [...members];
@@ -748,7 +758,7 @@ export default function RoomPage() {
   return (
     <>
       <Head>
-        <title>{pageTitle}</title>
+        <title>{livePageTitle}</title>
         <meta
           name="description"
           content={

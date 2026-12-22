@@ -115,7 +115,7 @@ export const TrackArtwork: React.FC<TrackArtworkProps> = ({
 
   return (
     <div
-      className={`relative overflow-hidden rounded-[6px] bg-[#EAE5DC] dark:bg-[#1D1B18] ring-1 ring-inset ring-black/[0.10] dark:ring-white/[0.10] shadow-[0_1px_3px_rgba(24,21,18,0.12)] dark:shadow-none ${aspectClass} ${className}`}
+      className={`nocturne-art-outline relative overflow-hidden rounded-[6px] bg-[#EAE5DC] dark:bg-[#0A0A0B] shadow-[0_1px_3px_rgba(24,21,18,0.12)] dark:shadow-none ${aspectClass} ${className}`}
     >
       {!failed && currentSrc ? (
         <img

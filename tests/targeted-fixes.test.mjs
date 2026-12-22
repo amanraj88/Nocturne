@@ -23,6 +23,7 @@ import {
   resolveFreshTrackStartSeconds,
   shouldIgnoreYouTubeError,
 } from '../src/lib/trackLoadGuard.ts';
+import { resolveLiveDocumentTitle } from '../src/hooks/useLiveDocumentTitle.ts';
 
 // -----------------------------------------------------------------------------
 // BUG 3: ISO 8601 Duration Parser & Time Formatting
@@ -2247,4 +2248,64 @@ test('OLED BLACK & UNIQUE-ID IDENTITY: pure #000000 tokens + zero display-name e
   assert.doesNotMatch(roomPage, /p\.name === clientName|m\.name === clientName/);
   assert.doesNotMatch(queueDock, /host\.name === clientName/);
   assert.doesNotMatch(lounge, /host\.name === clientName|m\.name === clientName|targetUserName === clientNameRef/);
+});
+
+test('PHASE 1 FOUNDATION: motion tokens, reduced-motion/hover guards, root providers, live title, & zero Tailwind v4', () => {
+  const css = readFileSync('src/styles/globals.css', 'utf8');
+  const app = readFileSync('src/pages/_app.tsx', 'utf8');
+  const doc = readFileSync('src/pages/_document.tsx', 'utf8');
+  const tooltip = readFileSync('src/components/ui/Tooltip.tsx', 'utf8');
+
+  // 1. Motion tokens & Tailwind v3 safety
+  assert.match(css, /--ease-out:\s*cubic-bezier\(0\.23,\s*1,\s*0\.32,\s*1\)/);
+  assert.match(css, /--ease-in-out:\s*cubic-bezier\(0\.77,\s*0,\s*0\.175,\s*1\)/);
+  assert.match(css, /--ease-drawer:\s*cubic-bezier\(0\.32,\s*0\.72,\s*0,\s*1\)/);
+  assert.doesNotMatch(css, /@theme\b|@import\s+["']tailwindcss["']/);
+  assert.doesNotMatch(css, /transition:\s*all\b|will-change:\s*all\b|cubic-bezier\(0\.42,\s*0,\s*1,\s*1\)/);
+  assert.match(css, /@media\s*\(prefers-reduced-motion:\s*reduce\)/);
+  assert.match(css, /@media\s*\(hover:\s*hover\)\s*and\s*\(pointer:\s*fine\)/);
+  assert.match(css, /\[data-instant\]\s*\{\s*transition-duration:\s*0ms;/);
+
+  // 2. Root providers mounted once in _app.tsx & Base UI delay > 0
+  assert.equal((app.match(/<HotkeysProvider\b/g) || []).length, 1);
+  assert.equal((app.match(/<NocturneTooltipProvider\b/g) || []).length, 1);
+  assert.equal((app.match(/<NocturneToaster\b/g) || []).length, 1);
+  assert.match(app, /initiallyActiveScopes=\{\['\*'\]\}/);
+  assert.doesNotMatch(tooltip, /delay=\{0\}/);
+  assert.match(doc, /content="dark light"/);
+
+  // 3. Live document title gates ▸ strictly on verified advancing playback
+  assert.equal(
+    resolveLiveDocumentTitle({
+      isActiveRoom: true,
+      isPlaying: true,
+      isPlaybackAdvancing: true,
+      playbackStatus: 'playing',
+      trackTitle: 'Aayat',
+      fallbackTitle: 'My Room | NOCTURNE',
+    }),
+    '▸ Aayat · NOCTURNE'
+  );
+  assert.equal(
+    resolveLiveDocumentTitle({
+      isActiveRoom: true,
+      isPlaying: true,
+      isPlaybackAdvancing: false,
+      playbackStatus: 'loading',
+      trackTitle: 'Aayat',
+      fallbackTitle: 'My Room | NOCTURNE',
+    }),
+    'My Room | NOCTURNE'
+  );
+  assert.equal(
+    resolveLiveDocumentTitle({
+      isActiveRoom: true,
+      isPlaying: false,
+      isPlaybackAdvancing: false,
+      playbackStatus: 'paused',
+      trackTitle: 'Aayat',
+      fallbackTitle: 'My Room | NOCTURNE',
+    }),
+    'My Room | NOCTURNE'
+  );
 });

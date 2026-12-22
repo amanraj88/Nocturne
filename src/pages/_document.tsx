@@ -4,7 +4,7 @@ export default function Document() {
   return (
     <Html lang="en" className="overflow-x-clip" data-quality="high" suppressHydrationWarning>
       <Head>
-        <meta name="color-scheme" content="light dark" />
+        <meta name="color-scheme" content="dark light" />
         <meta name="theme-color" content="#000000" id="theme-color-meta" />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
@@ -40,7 +40,7 @@ export default function Document() {
         />
       </Head>
       <body
-        className="bg-[var(--color-deep-ink)] text-[var(--color-warm-bone)] antialiased overflow-x-clip selection:bg-[#FF5C8A] selection:text-white"
+        className="bg-[var(--color-deep-ink)] text-[var(--color-warm-bone)] antialiased overflow-x-clip"
         suppressHydrationWarning
       >
         <Main />
