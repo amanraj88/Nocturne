@@ -1303,21 +1303,20 @@ test('SESSION RECEIPT & MOBILE MEDIA SESSION + WAKE RESYNC', () => {
   const vinylStage = readFileSync('src/components/lounge/VinylStage.tsx', 'utf8');
   const css = readFileSync('src/styles/globals.css', 'utf8');
 
-  assert.match(receipt, /Session Receipt/);
-  assert.match(receipt, /Save Setlist/);
-  assert.match(receipt, /Copy Setlist/);
-  assert.match(receipt, /nocturne-receipt-card/);
+  assert.match(receipt, /SESSION RECEIPT/);
+  assert.match(receipt, /nocturne-receipt-paper/);
+  assert.match(receipt, /nocturne-printer-bezel/);
 
-  assert.match(css, /\.nocturne-receipt-card/);
-  assert.match(css, /#FAF9F6/);
-  assert.match(css, /#14141B/);
+  assert.match(css, /\.nocturne-receipt-paper/);
+  assert.match(css, /#F5F2EB/);
+  assert.match(css, /#FFFDF8/);
 
   assert.match(roomPage, /SessionRecapModal/);
   assert.match(roomPage, /playedHistory/);
   assert.match(roomPage, /totalListenedSeconds/);
   assert.match(roomPage, /<span>Recap<\/span>/);
-  assert.match(receipt, /Saved to My Setlists/);
-  assert.match(receipt, /Start Room with Setlist →/);
+  assert.match(receipt, /SAVED · FULL QUEUE/);
+  assert.match(receipt, /SAVED · PLAYED/);
   assert.match(roomsPage, /My Saved Setlists/);
   assert.match(lounge, /launchSavedPlaylistRoom/);
 
@@ -1343,7 +1342,7 @@ test('DEVICE-AWARE MICRO-TRANSITIONS: toggle squash, hold-to-clear, desktop magn
   assert.match(css, /cubic-bezier\(0\.22,\s*1,\s*0\.36,\s*1\)/);
   assert.match(css, /\.nocturne-switch-thumb/);
   assert.match(header, /nocturne-segment-pill/);
-  assert.match(recapModal, /nocturne-segment-pill/);
+  assert.doesNotMatch(recapModal, /nocturne-segment-pill/);
 
   // 2. Hold-to-confirm for Clear Queue (850ms)
   assert.match(queueDock, /startClearHold/);
@@ -1365,8 +1364,8 @@ test('DEVICE-AWARE MICRO-TRANSITIONS: toggle squash, hold-to-clear, desktop magn
 
   // 5. Button-to-progress morphs
   assert.match(queueDock, /Saved ✓/);
-  assert.match(recapModal, /Saving\.\.\./);
-  assert.match(recapModal, /Saved ✓/);
+  assert.match(recapModal, /SAVING ALL/);
+  assert.match(recapModal, /SAVED · FULL QUEUE/);
   assert.match(createModal, /Opening…/);
   assert.match(createModal, /Saved ✓/);
 
@@ -1423,8 +1422,7 @@ test('CREATION MUTEX & ORPHANED HOST LIVE ROOM CLEANUP: prevents duplicate rooms
   assert.match(roomsPage, /Launching\.\.\./);
   assert.match(card, /Launching\.\.\./);
   assert.match(createModal, /isCreatingRoom/);
-  assert.match(recapModal, /isLaunchingRoom/);
-  assert.match(recapModal, /Launching\.\.\./);
+  assert.match(recapModal, /onSaveSetlist/);
 });
 
 test('UX & MOTION PRINCIPLES: blurred icon crossfade, staggered cascade, focus modal backdrop, & touch hit-area polish', () => {
@@ -1448,7 +1446,7 @@ test('UX & MOTION PRINCIPLES: blurred icon crossfade, staggered cascade, focus m
   assert.match(css, /@media \(prefers-reduced-motion:\s*reduce\)[\s\S]*\.nocturne-modal-backdrop/);
   assert.match(vinylStage, /nocturne-icon-swap/);
   assert.match(queueDock, /nocturne-icon-swap/);
-  assert.match(recapModal, /nocturne-icon-(blur-)?swap/);
+  assert.match(recapModal, /nocturne-(?:icon-(?:blur-)?swap|receipt-live-dot)/);
   assert.match(shareModal, /nocturne-icon-(?:blur-)?swap/);
   assert.match(header, /nocturne-icon-swap/);
 
@@ -1459,7 +1457,7 @@ test('UX & MOTION PRINCIPLES: blurred icon crossfade, staggered cascade, focus m
   assert.match(grid, /nocturne-stagger-item/);
   assert.match(roomsPage, /nocturne-stagger-item/);
   assert.match(queueDock, /nocturne-stagger-item/);
-  assert.match(recapModal, /nocturne-(?:stagger-item|receipt-section)/);
+  assert.match(recapModal, /nocturne-(?:stagger-item|receipt-section|receipt-emerge)/);
 
   // 3. Stage-the-Focus modal backdrop blur
   assert.match(css, /@keyframes nocturneBackdropDim/);
@@ -1545,7 +1543,7 @@ test('SEGMENTED PILL SYMMETRY, RESERVED STICKER SLOT, & ZERO LAYOUT JITTER', () 
   );
   assert.match(header, /min-w-\[88px\]/);
   assert.match(shareModal, /min-w-\[11[26]px\]/);
-  assert.match(recapModal, /min-w-\[124px\]/);
+  assert.match(recapModal, /receipt-tear-stub/);
 });
 
 test('UNIFIED END-OF-ROOM SETLIST SAVE FLOW: streamlined End Room modal, Played vs Full Queue scope pill, & Save Setlist labels', () => {
@@ -1557,11 +1555,10 @@ test('UNIFIED END-OF-ROOM SETLIST SAVE FLOW: streamlined End Room modal, Played 
   assert.doesNotMatch(roomPage, /saveQueueOnEnd|endPlaylistNameDraft|Save queue as playlist/);
   assert.match(roomPage, /fullQueueTracks:\s*capturedFullQueue/);
 
-  // 2. Unified SessionRecapModal Played (N) vs Full Queue (M) pill
-  assert.match(recapModal, /Played \(\{tracks\.length\}\)/);
-  assert.match(recapModal, /Full Queue \(\{fullQueueTracks\.length\}\)/);
-  assert.match(recapModal, /showScopeToggle/);
-  assert.match(recapModal, /onSaveSetlist\(snapshotTracks\)/);
+  // 2. Unified SessionRecapModal bidirectional rip-to-save (Full Queue vs Played Only)
+  assert.match(recapModal, /SAVED · FULL QUEUE/);
+  assert.match(recapModal, /SAVED · PLAYED/);
+  assert.match(recapModal, /onSaveSetlist\(\[\.\.\.tracksToSave\], scope\)/);
 
   // 3. Consistent Save Setlist tooltip/aria-label in QueueDock
   assert.match(queueDock, /title="Save Setlist"/);
@@ -1577,10 +1574,8 @@ test('DEEP MOBILE UI/UX AUDIT & MOBILE QUEUE REDESIGN: SessionRecapModal 44px bu
   const socialDock = readFileSync('src/components/lounge/SocialDock.tsx', 'utf8');
   const createModal = readFileSync('src/components/lounge/CreateRoomModal.tsx', 'utf8');
 
-  // 1. SessionRecapModal uniform 44px button heights & gap-2.5 spacing
-  const btnMatches = recapModal.match(/min-h-\[44px\] h-\[44px\] px-4 py-2\.5/g) || [];
-  assert.ok(btnMatches.length >= 5, 'All 5 SessionRecapModal action buttons must use uniform 44px height & padding');
-  assert.match(recapModal, /gap-2\.5/);
+  // 1. SessionRecapModal minimal two-element UI (close + tear stub)
+  assert.doesNotMatch(recapModal, /Download PNG|Copy Setlist|Save Setlist/);
 
   // 2. Inline expanding track row, SlidersHorizontal queue tools drawer, & physical drag-to-reorder
   assert.doesNotMatch(queueDock, /createPortal\(/, 'Mobile queue must not use a full-screen portal modal for track actions');
@@ -1720,7 +1715,7 @@ test('STEP 2 BLOCKERS: no nocturne.fm, blank videoId iframe guard, mobile vinyl 
   assert.doesNotMatch(recap, /nocturne\.fm/);
   assert.match(roomPage, /getRoomDisplayUrl/);
   assert.match(sharePass, /getRoomShareUrl/);
-  assert.match(recap, /getRoomShareUrl/);
+  assert.match(recap, /\/\{roomSlug\}/);
 
   // 2. Blank videoId iframe guard & Tap to Unmute guard in VinylStage
   assert.match(vinylStage, /if \(!activeYtId\) \{\s*return;\s*\}/);
@@ -1936,12 +1931,9 @@ test('STEP 7 MOTION & RECEIPT PNG: PlayingEqualizer, sliding pills, ambient wash
   assert.match(queueDock, /nocturne-badge-pop/);
   assert.match(roomPage, /nocturne-badge-pop/);
 
-  // 5. SessionRecapModal pure-vector PNG export (toBlob, getAppOrigin, zero nocturne.fm)
-  assert.match(recapModal, /canvas\.toBlob/);
-  assert.match(recapModal, /getAppOrigin\(\)/);
-  assert.match(recapModal, /document\.fonts\?\.ready/);
-  assert.match(recapModal, /Download PNG/);
+  // 5. SessionRecapModal zero nocturne.fm & clean archival receipt
   assert.doesNotMatch(recapModal, /nocturne\.fm/);
+  assert.doesNotMatch(recapModal, /Download PNG/);
 
   // 6. Desktop Play/Pause locked to 44px
   assert.match(vinylStage, /w-\[44px\] h-\[44px\] rounded-full/);
@@ -2244,7 +2236,7 @@ test('OLED BLACK & UNIQUE-ID IDENTITY: pure #000000 tokens + zero display-name e
   assert.match(css, /--text-primary:\s*#F5F5F4;/);
   assert.match(css, /--text-muted:\s*#A1A1AA;/);
   assert.match(doc, /content="#000000"/);
-  assert.match(recap, /bg:\s*'#000000'[\s\S]{0,80}card:\s*'#0F0F10'[\s\S]{0,80}ink:\s*'#F5F5F4'[\s\S]{0,80}muted:\s*'#A1A1AA'/);
+  assert.match(css, /\.nocturne-printer-bezel[\s\S]*?#0E0E10/);
 
   // 2. Zero display-name identity checks (You / Host / Admin) when two users share a name
   assert.doesNotMatch(roomPage, /p\.name === clientName|m\.name === clientName/);
@@ -2510,7 +2502,7 @@ test('PHASE 4A: SharePassModal Listener Pass (Base UI Dialog, rAF tilt, QR flip,
   assert.match(roomPage, /finalFocus=\{passBtnRef\}/);
 });
 
-test('PHASE 4B: SessionRecapModal Receipt Printer (Base UI Dialog, NumberFlow, pan-y scroll vs isolated tear stub, TW v3)', () => {
+test('PHASE 4B REDESIGN: Archival Paper Thermal Receipt + Bidirectional Rip-to-Save Setlist', () => {
   const recapModal = readFileSync('src/components/lounge/SessionRecapModal.tsx', 'utf8');
   const roomPage = readFileSync('src/pages/room/[id].tsx', 'utf8');
   const globalsCss = readFileSync('src/styles/globals.css', 'utf8');
@@ -2522,28 +2514,33 @@ test('PHASE 4B: SessionRecapModal Receipt Printer (Base UI Dialog, NumberFlow, p
   assert.match(roomPage, /ref=\{recapBtnRef\}/);
   assert.match(roomPage, /finalFocus=\{!recapModalData\?\.afterEnd \? recapBtnRef : undefined\}/);
 
-  // 2. NumberFlow rollover & thermal printer slot / reveal
-  assert.match(recapModal, /from '@number-flow\/react'/);
-  assert.match(recapModal, /<NumberFlow value=\{tracks\.length\}/);
-  assert.match(recapModal, /<NumberFlow value=\{listenerCount\}/);
-  assert.match(recapModal, /nocturne-printer-slot/);
-  assert.match(recapModal, /nocturne-receipt-section/);
-  assert.match(globalsCss, /@media \(prefers-reduced-motion:\s*reduce\)[\s\S]*?\.nocturne-receipt-paper/);
+  // 2. Only two interactive elements: close button + tear stub (no old buttons or $ icon)
+  assert.doesNotMatch(recapModal, /Download PNG|Copy Setlist|Save Setlist|Played \(\{tracks\.length\}\)|<Receipt\b/);
+  assert.match(recapModal, /nocturne-printer-bezel/);
+  assert.match(recapModal, /nocturne-printer-slit/);
+  assert.match(recapModal, /nocturne-receipt-emerge/);
+  assert.match(globalsCss, /#F5F2EB/);
+  assert.match(globalsCss, /@media \(prefers-reduced-motion:\s*reduce\)[\s\S]*?\.nocturne-receipt-emerge/);
 
-  // 3. touch-action: pan-y on track scroll container vs touch-action: none strictly on bottom tear stub
+  // 3. NumberFlow rollover & unified color-coded tracklist
+  assert.match(recapModal, /from '@number-flow\/react'/);
+  assert.match(recapModal, /<NumberFlow[\s\S]*?value=\{allTracks\.length\}/);
+  assert.match(recapModal, /<NumberFlow[\s\S]*?value=\{listenerCount\}/);
+  assert.match(recapModal, /● PLAYED|PLAYED/);
+  assert.match(recapModal, /QUEUED/);
+  assert.match(recapModal, /#B53024/);
+
+  // 4. Bidirectional rip-to-save physics, pointerId lock, 0-played guard, touch-action isolation & keyboard fallback
   assert.match(recapModal, /<ol[\s\S]*?touchAction:\s*'pan-y'/);
   assert.doesNotMatch(recapModal, /Dialog\.Backdrop[^>]*(touch-none|touchAction:\s*'none')/);
   assert.match(recapModal, /data-testid="receipt-tear-stub"[\s\S]*?touchAction:\s*'none'/);
   assert.match(recapModal, /activePointerIdRef/);
+  assert.match(recapModal, /NO PLAYED TRACKS YET/);
   assert.match(recapModal, /navigator\.vibrate\(12\)/);
-  assert.match(recapModal, /onKeyDown=\{handleStubKeyDown\}/);
+  assert.match(recapModal, /ArrowRight/);
+  assert.match(recapModal, /ArrowLeft/);
   assert.match(recapModal, /aria-live="polite"/);
-
-  // 4. Download PNG inline state + Dark/Light export palette + receipt clock preserved
-  assert.match(recapModal, /nocturne-icon-blur-swap/);
-  assert.match(recapModal, /Downloading…/);
-  assert.match(recapModal, /Saved ✓/);
-  assert.match(recapModal, /#F5F2EB/);
-  assert.match(recapModal, /#0F0F10/);
+  assert.match(recapModal, /onSaveSetlist\(\[\.\.\.tracksToSave\], scope\)/);
+  assert.match(roomPage, /scope === 'played' \? `\$\{baseTitle\} \(Played\)` : baseTitle/);
   assert.match(roomPage, /getCapturedListenedSeconds/);
 });

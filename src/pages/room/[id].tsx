@@ -1770,7 +1770,6 @@ export default function RoomPage() {
                 {/* Mid-Session Setlist Recap (Mobile Menu) */}
                 {(playedHistory.length > 0 || Boolean(currentTrack)) && (
                   <button
-                    ref={recapBtnRef}
                     type="button"
                     onClick={openMidSessionRecap}
                     className="btn-nocturne-glass w-full h-10 px-3.5 rounded-xl text-xs font-medium flex items-center justify-between"
@@ -2223,12 +2222,6 @@ export default function RoomPage() {
           setRecapModalData(null);
           if (wasAfterEnd) void router.replace('/rooms');
         }}
-        onDone={() => {
-          const wasAfterEnd = recapModalData?.afterEnd;
-          setRecapModalData(null);
-          if (wasAfterEnd) void router.replace('/rooms');
-        }}
-        doneLabel={recapModalData?.afterEnd ? 'Back to Rooms' : 'Done'}
         roomTitle={recapModalData?.roomTitle || 'NOCTURNE Session'}
         roomSlug={recapModalData?.roomSlug || (typeof id === 'string' ? id : '')}
         hostName={recapModalData?.hostName || 'Host'}
@@ -2236,26 +2229,17 @@ export default function RoomPage() {
         sessionDurationLabel={recapModalData?.durationLabel || '0m 00s'}
         tracks={recapModalData?.tracks || []}
         fullQueueTracks={recapModalData?.fullQueueTracks}
+        currentTrackId={!recapModalData?.afterEnd ? (currentTrack?.id || currentTrack?.youtubeId) : undefined}
         canSave={Boolean(authUid || clientId)}
-        onSaveSetlist={(selectedTracks) =>
-          saveCurrentQueueAsPlaylist(
-            recapModalData?.roomTitle || 'NOCTURNE Session',
+        onSaveSetlist={(selectedTracks, scope) => {
+          const baseTitle = recapModalData?.roomTitle || 'NOCTURNE Session';
+          const setlistName = scope === 'played' ? `${baseTitle} (Played)` : baseTitle;
+          return saveCurrentQueueAsPlaylist(
+            setlistName,
             undefined,
             selectedTracks,
             recapModalData?.roomId
-          )
-        }
-        isLaunchingRoom={isCreatingRoom}
-        onStartRoomWithSetlist={async (savedEntry) => {
-          const launched = await launchSavedPlaylistRoom(savedEntry);
-          if (launched?.slug) {
-            setRecapModalData(null);
-            void router.push(`/room/${launched.slug}`);
-          }
-        }}
-        onViewInRooms={() => {
-          setRecapModalData(null);
-          void router.push('/rooms?tab=my-rooms');
+          );
         }}
       />
     </>

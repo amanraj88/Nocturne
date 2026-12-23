@@ -1,11 +1,12 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { Dialog } from '@base-ui/react/dialog';
 import NumberFlow from '@number-flow/react';
 import { toast } from 'sonner';
-import { X, Copy, Check, BookmarkPlus, ArrowRight, Disc, Receipt, Loader2, Download, RotateCcw } from 'lucide-react';
+import { X } from 'lucide-react';
 import type { Track } from '@/types';
 import type { SavedPlaylistEntry } from '@/lib/savedPlaylists';
-import { getAppOrigin, getRoomShareUrl } from '@/lib/utils';
+
+export type ReceiptTearScope = 'all' | 'played';
 
 interface SessionRecapModalProps {
   isOpen: boolean;
@@ -18,16 +19,67 @@ interface SessionRecapModalProps {
   sessionDurationLabel: string;
   tracks: Track[];
   fullQueueTracks?: Track[];
+  currentTrackId?: string;
   canSave?: boolean;
-  onSaveSetlist?: (tracksToSave: Track[]) => SavedPlaylistEntry | null;
-  onStartRoomWithSetlist?: (savedEntry: SavedPlaylistEntry) => Promise<void>;
-  isLaunchingRoom?: boolean;
-  onViewInRooms?: () => void;
-  onDone: () => void;
-  doneLabel?: string;
+  onSaveSetlist?: (tracksToSave: Track[], scope?: ReceiptTearScope) => SavedPlaylistEntry | null;
 }
 
-const TEAR_THRESHOLD_PX = 72;
+type UnifiedTrackStatus = 'played' | 'now-playing' | 'queued';
+
+interface UnifiedReceiptTrack {
+  track: Track;
+  uniqueKey: string;
+  status: UnifiedTrackStatus;
+}
+
+const DEAD_ZONE_PX = 8;
+const COMMIT_PROGRESS = 0.72;
+const MAX_THRESHOLD_PX = 220;
+const RECEIPT_WIDTH = 348;
+const SAWTOOTH_TEETH = 29;
+
+function buildSawtoothPaths(width = RECEIPT_WIDTH, teeth = SAWTOOTH_TEETH, height = 10) {
+  const step = width / teeth;
+  const half = step / 2;
+  const topY = 2;
+  const tipY = height - 1;
+
+  let upperPath = `M 0 0 H ${width} V ${topY}`;
+  for (let i = teeth - 1; i >= 0; i -= 1) {
+    const xTip = (i * step + half).toFixed(2);
+    const xLeft = (i * step).toFixed(2);
+    upperPath += ` L ${xTip} ${tipY} L ${xLeft} ${topY}`;
+  }
+  upperPath += ' Z';
+
+  let lowerPath = `M 0 ${topY}`;
+  for (let i = 0; i < teeth; i += 1) {
+    const xTip = (i * step + half).toFixed(2);
+    const xRight = ((i + 1) * step).toFixed(2);
+    lowerPath += ` L ${xTip} ${tipY} L ${xRight} ${topY}`;
+  }
+  lowerPath += ` V ${height} H 0 Z`;
+
+  return { upperPath, lowerPath };
+}
+
+const { upperPath: UPPER_SAWTOOTH_PATH, lowerPath: LOWER_SAWTOOTH_PATH } = buildSawtoothPaths();
+
+function getTrackIdentityKey(track: Track): string {
+  return String(track.id || track.youtubeId || `${track.title}::${track.artist}`).trim();
+}
+
+function matchesTrackId(track: Track, targetId?: string): boolean {
+  if (!targetId) return false;
+  return track.id === targetId || track.youtubeId === targetId;
+}
+
+function formatTrackDuration(seconds: number): string {
+  if (!Number.isFinite(seconds) || seconds <= 0) return '--:--';
+  const mins = Math.floor(seconds / 60);
+  const secs = Math.floor(seconds % 60);
+  return `${mins}:${String(secs).padStart(2, '0')}`;
+}
 
 export const SessionRecapModal: React.FC<SessionRecapModalProps> = ({
   isOpen,
@@ -40,386 +92,286 @@ export const SessionRecapModal: React.FC<SessionRecapModalProps> = ({
   sessionDurationLabel,
   tracks,
   fullQueueTracks,
+  currentTrackId,
   canSave = false,
   onSaveSetlist,
-  onStartRoomWithSetlist,
-  isLaunchingRoom = false,
-  onViewInRooms,
-  onDone,
-  doneLabel = 'Done',
 }) => {
-  const [copied, setCopied] = useState(false);
-  const [downloadPhase, setDownloadPhase] = useState<'idle' | 'drawing' | 'saved'>('idle');
-  const [savedEntry, setSavedEntry] = useState<SavedPlaylistEntry | null>(null);
-  const [savePhase, setSavePhase] = useState<'idle' | 'saving' | 'saved'>('idle');
-  const [saveScope, setSaveScope] = useState<'played' | 'full'>('played');
-  const [saveNotice, setSaveNotice] = useState<string | null>(null);
-  const [isLaunchingSetlist, setIsLaunchingSetlist] = useState(false);
-  const [isStubTorn, setIsStubTorn] = useState(false);
+  const [tornScope, setTornScope] = useState<ReceiptTearScope | null>(null);
+  const [tornCount, setTornCount] = useState<number>(0);
   const [isStubSpringing, setIsStubSpringing] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
   const [stubAnnouncement, setStubAnnouncement] = useState('');
 
   const stubRef = useRef<HTMLButtonElement | null>(null);
-  const activePointerIdRef = useRef<number | null>(null);
-  const dragStartYRef = useRef<number>(0);
-  const currentPullRef = useRef<number>(0);
-  const rafRef = useRef<number | null>(null);
-  const saveTimersRef = useRef<Array<ReturnType<typeof setTimeout>>>([]);
+  const closeBtnRef = useRef<HTMLButtonElement | null>(null);
+  const stubLabelRef = useRef<HTMLSpanElement | null>(null);
+  const seamLineRef = useRef<HTMLSpanElement | null>(null);
+  const trackListRef = useRef<HTMLOListElement | null>(null);
 
-  const applyStubTransform = useCallback((pullPx: number) => {
-    const el = stubRef.current;
-    if (!el) return;
-    const progress = Math.min(1, pullPx / TEAR_THRESHOLD_PX);
-    el.style.setProperty('--stub-y', `${pullPx.toFixed(1)}px`);
-    el.style.setProperty('--stub-rot', `${(progress * 1.4).toFixed(2)}deg`);
-    el.style.setProperty('--stub-op', `${(1 - progress * 0.25).toFixed(2)}`);
+  const activePointerIdRef = useRef<number | null>(null);
+  const dragStartXRef = useRef<number>(0);
+  const stubWidthRef = useRef<number>(RECEIPT_WIDTH);
+  const dragStateRef = useRef<{ dir: 1 | -1 | 0; progress: number }>({ dir: 0, progress: 0 });
+  const rafRef = useRef<number | null>(null);
+
+  const { unifiedTracks, playedTracks, allTracks } = useMemo(() => {
+    const seen = new Set<string>();
+    const items: UnifiedReceiptTrack[] = [];
+
+    for (const track of tracks) {
+      const key = getTrackIdentityKey(track);
+      if (!key || seen.has(key)) continue;
+      seen.add(key);
+      const isNowPlaying = matchesTrackId(track, currentTrackId);
+      items.push({
+        track,
+        uniqueKey: key,
+        status: isNowPlaying ? 'now-playing' : 'played',
+      });
+    }
+
+    if (Array.isArray(fullQueueTracks)) {
+      for (const track of fullQueueTracks) {
+        const key = getTrackIdentityKey(track);
+        if (!key || seen.has(key)) continue;
+        seen.add(key);
+        const isNowPlaying = matchesTrackId(track, currentTrackId);
+        items.push({
+          track,
+          uniqueKey: key,
+          status: isNowPlaying ? 'now-playing' : 'queued',
+        });
+      }
+    }
+
+    return {
+      unifiedTracks: items,
+      playedTracks: tracks,
+      allTracks: items.map((item) => item.track),
+    };
+  }, [tracks, fullQueueTracks, currentTrackId]);
+
+  const restLabel = '← PLAYED · RIP TO SAVE · ALL SONGS →';
+
+  const resetVisualTear = useCallback(() => {
+    const stub = stubRef.current;
+    if (stub) {
+      stub.style.transformOrigin = 'center top';
+      stub.style.transform = 'translate3d(0px, 0px, 0px) rotate(0deg)';
+      stub.style.opacity = '1';
+    }
+    if (stubLabelRef.current) {
+      stubLabelRef.current.textContent = restLabel;
+    }
+    if (seamLineRef.current) {
+      seamLineRef.current.style.width = '0%';
+      seamLineRef.current.style.opacity = '0';
+    }
+    if (trackListRef.current) {
+      trackListRef.current.style.setProperty('--queued-opacity', '1');
+    }
   }, []);
 
   useEffect(() => {
     if (!isOpen) {
-      saveTimersRef.current.forEach((t) => clearTimeout(t));
-      saveTimersRef.current = [];
       if (rafRef.current !== null) {
         cancelAnimationFrame(rafRef.current);
         rafRef.current = null;
       }
       activePointerIdRef.current = null;
-      currentPullRef.current = 0;
-      setCopied(false);
-      setDownloadPhase('idle');
-      setSavedEntry(null);
-      setSavePhase('idle');
-      setSaveScope('played');
-      setSaveNotice(null);
-      setIsLaunchingSetlist(false);
-      setIsStubTorn(false);
+      dragStateRef.current = { dir: 0, progress: 0 };
+      setTornScope(null);
+      setTornCount(0);
       setIsStubSpringing(false);
+      setSaveError(null);
       setStubAnnouncement('');
-      applyStubTransform(0);
+      resetVisualTear();
       return;
     }
     return () => {
-      saveTimersRef.current.forEach((t) => clearTimeout(t));
-      saveTimersRef.current = [];
       if (rafRef.current !== null) {
         cancelAnimationFrame(rafRef.current);
         rafRef.current = null;
       }
     };
-  }, [isOpen, applyStubTransform]);
+  }, [isOpen, resetVisualTear]);
 
-  const showScopeToggle = Boolean(fullQueueTracks && fullQueueTracks.length > tracks.length);
-  const activeTracks =
-    showScopeToggle && saveScope === 'full' ? (fullQueueTracks as Track[]) : tracks;
-  const visibleTracks = activeTracks.slice(0, 20);
-  const extraCount = Math.max(0, activeTracks.length - visibleTracks.length);
-  const formattedDate = new Date().toLocaleDateString('en-US', {
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-  });
+  const formattedDate = useMemo(
+    () =>
+      new Date().toLocaleDateString('en-US', {
+        month: 'short',
+        day: 'numeric',
+        year: 'numeric',
+      }),
+    []
+  );
 
-  const handleCopySetlist = async () => {
-    if (activeTracks.length === 0) return;
-    const shareUrl = getRoomShareUrl(roomSlug);
-    const lines = activeTracks.map(
-      (t, i) => `${String(i + 1).padStart(2, '0')}. ${t.title}${t.artist ? ` - ${t.artist}` : ''}`
-    );
-    const body = [
-      `NOCTURNE Session Receipt`,
-      `${roomTitle} (Hosted by ${hostName}, ${formattedDate})`,
-      `${tracks.length} ${tracks.length === 1 ? 'track played' : 'tracks played'}, ${sessionDurationLabel}, ${listenerCount} ${listenerCount === 1 ? 'listener' : 'listeners'}`,
-      `---`,
-      ...lines,
-      `---`,
-      shareUrl,
-    ].join('\n');
+  const compactDuration = useMemo(
+    () => sessionDurationLabel.replace(/\s+listened$/i, '').trim() || '0m 00s',
+    [sessionDurationLabel]
+  );
 
-    try {
-      await navigator.clipboard?.writeText(body);
-    } catch {}
-    setCopied(true);
-    const t = setTimeout(() => setCopied(false), 2000);
-    saveTimersRef.current.push(t);
-  };
+  const snapStubBack = useCallback(
+    (announcement?: string) => {
+      setIsStubSpringing(true);
+      dragStateRef.current = { dir: 0, progress: 0 };
+      resetVisualTear();
+      if (announcement) setStubAnnouncement(announcement);
+    },
+    [resetVisualTear]
+  );
 
-  const handleDownloadReceiptPng = async () => {
-    if (downloadPhase !== 'idle' || activeTracks.length === 0 || typeof document === 'undefined') return;
-    setDownloadPhase('drawing');
-    try {
-      if (document.fonts?.ready) {
-        await document.fonts.ready.catch(() => {});
+  const commitRipSave = useCallback(
+    (scope: ReceiptTearScope) => {
+      if (tornScope) return;
+      const tracksToSave = scope === 'played' ? playedTracks : allTracks;
+      if (scope === 'played' && playedTracks.length === 0) {
+        snapStubBack('No played tracks yet');
+        return;
+      }
+      if (tracksToSave.length === 0) {
+        snapStubBack('No tracks to save');
+        return;
+      }
+      if (!canSave || !onSaveSetlist) {
+        const msg = 'Sign in to save setlists.';
+        setSaveError(msg);
+        snapStubBack(msg);
+        toast.error(msg);
+        return;
       }
 
-      const isLight =
-        document.documentElement.classList.contains('light') ||
-        document.documentElement.getAttribute('data-theme') === 'light';
-
-      const W = 1080;
-      const H = 1350;
-      const canvas = document.createElement('canvas');
-      canvas.width = W;
-      canvas.height = H;
-      const ctx = canvas.getContext('2d');
-      if (!ctx) throw new Error('Canvas 2D unavailable');
-
-      const palette = isLight
-        ? {
-            bg: '#F5F2EB',
-            card: '#FCFBF8',
-            ink: '#181512',
-            muted: '#625C54',
-            hairline: 'rgba(24, 21, 18, 0.14)',
-            groove: 'rgba(24, 21, 18, 0.045)',
-            grain: 'rgba(24, 21, 18, 0.02)',
-            vermilion: '#B53024',
-          }
-        : {
-            bg: '#000000',
-            card: '#0F0F10',
-            ink: '#F5F5F4',
-            muted: '#A1A1AA',
-            hairline: 'rgba(245, 245, 244, 0.14)',
-            groove: 'rgba(245, 245, 244, 0.045)',
-            grain: 'rgba(245, 245, 244, 0.02)',
-            vermilion: '#E55343',
-          };
-
-      const pad = 72;
-      const cardX = pad;
-      const cardY = pad;
-      const cardW = W - pad * 2;
-      const cardH = H - pad * 2;
-
-      // Outer canvas background
-      ctx.fillStyle = palette.bg;
-      ctx.fillRect(0, 0, W, H);
-
-      // Subtle procedural paper grain lines
-      ctx.fillStyle = palette.grain;
-      for (let y = 0; y < H; y += 6) {
-        if ((y * 17) % 13 < 4) {
-          ctx.fillRect(0, y, W, 1);
-        }
+      if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+        try {
+          navigator.vibrate(12);
+        } catch {}
       }
 
-      // Elevated editorial card
-      ctx.fillStyle = palette.card;
-      ctx.beginPath();
-      ctx.roundRect(cardX, cardY, cardW, cardH, 28);
-      ctx.fill();
-      ctx.strokeStyle = palette.hairline;
-      ctx.lineWidth = 2;
-      ctx.stroke();
-
-      // Clip interior for concentric vinyl groove motif
-      ctx.save();
-      ctx.beginPath();
-      ctx.roundRect(cardX, cardY, cardW, cardH, 28);
-      ctx.clip();
-
-      const gx = cardX + cardW - 110;
-      const gy = cardY + 120;
-      ctx.strokeStyle = palette.groove;
-      ctx.lineWidth = 1.5;
-      for (let r = 80; r <= 340; r += 22) {
-        ctx.beginPath();
-        ctx.arc(gx, gy, r, 0, Math.PI * 2);
-        ctx.stroke();
-      }
-      ctx.restore();
-
-      const innerX = cardX + 64;
-      const innerW = cardW - 128;
-
-      const truncateText = (text: string, maxWidth: number): string => {
-        if (!text) return '';
-        if (ctx.measureText(text).width <= maxWidth) return text;
-        let out = text;
-        while (out.length > 0 && ctx.measureText(`${out}...`).width > maxWidth) {
-          out = out.slice(0, -1);
-        }
-        return `${out.trimEnd()}...`;
-      };
-
-      // Top Brand + Receipt header
-      let cursorY = cardY + 86;
-      ctx.fillStyle = palette.ink;
-      ctx.font = '800 32px "Syne", system-ui, -apple-system, sans-serif';
-      ctx.fillText('NOCTURNE', innerX, cursorY);
-
-      ctx.fillStyle = palette.muted;
-      ctx.font = '600 20px "JetBrains Mono", ui-monospace, monospace';
-      ctx.textAlign = 'right';
-      ctx.fillText('SESSION RECEIPT', innerX + innerW, cursorY - 2);
-      ctx.textAlign = 'left';
-
-      // Fine Needle Vermilion hairline accent rule
-      cursorY += 28;
-      ctx.fillStyle = palette.vermilion;
-      ctx.fillRect(innerX, cursorY, innerW, 2);
-
-      // Room title & metadata
-      cursorY += 68;
-      ctx.fillStyle = palette.ink;
-      ctx.font = '700 44px "Syne", system-ui, -apple-system, sans-serif';
-      ctx.fillText(truncateText(roomTitle, innerW), innerX, cursorY);
-
-      cursorY += 38;
-      ctx.fillStyle = palette.muted;
-      ctx.font = '500 22px "Inter", system-ui, -apple-system, sans-serif';
-      ctx.fillText(truncateText(`Hosted by ${hostName}, ${formattedDate}`, innerW), innerX, cursorY);
-
-      cursorY += 42;
-      ctx.font = '500 20px "JetBrains Mono", ui-monospace, monospace';
-      const statsLine = `${activeTracks.length} ${activeTracks.length === 1 ? 'track' : 'tracks'}   ${sessionDurationLabel}   ${listenerCount} ${listenerCount === 1 ? 'listener' : 'listeners'}`;
-      ctx.fillText(statsLine, innerX, cursorY);
-
-      // Dashed divider
-      cursorY += 36;
-      ctx.save();
-      ctx.setLineDash([8, 8]);
-      ctx.strokeStyle = palette.hairline;
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(innerX, cursorY);
-      ctx.lineTo(innerX + innerW, cursorY);
-      ctx.stroke();
-      ctx.restore();
-
-      // Tracklist (top 8 tracks cleanly numbered)
-      const exportTracks = activeTracks.slice(0, 8);
-      cursorY += 54;
-      if (exportTracks.length === 0) {
-        ctx.fillStyle = palette.muted;
-        ctx.font = '500 22px "JetBrains Mono", ui-monospace, monospace';
-        ctx.fillText('No tracks played yet', innerX, cursorY);
-      } else {
-        exportTracks.forEach((t, idx) => {
-          const num = String(idx + 1).padStart(2, '0');
-          const dur =
-            t.durationSeconds > 0
-              ? `${Math.floor(t.durationSeconds / 60)}:${String(Math.floor(t.durationSeconds % 60)).padStart(2, '0')}`
-              : '--:--';
-
-          ctx.fillStyle = palette.muted;
-          ctx.font = '600 20px "JetBrains Mono", ui-monospace, monospace';
-          ctx.fillText(num, innerX, cursorY);
-
-          ctx.textAlign = 'right';
-          ctx.fillText(dur, innerX + innerW, cursorY);
-          ctx.textAlign = 'left';
-
-          const textX = innerX + 52;
-          const maxTextW = innerW - 148;
-
-          ctx.fillStyle = palette.ink;
-          ctx.font = '600 24px "Inter", system-ui, -apple-system, sans-serif';
-          ctx.fillText(truncateText(t.title, maxTextW), textX, cursorY);
-
-          if (t.artist) {
-            ctx.fillStyle = palette.muted;
-            ctx.font = '400 18px "Inter", system-ui, -apple-system, sans-serif';
-            ctx.fillText(truncateText(t.artist, maxTextW), textX, cursorY + 26);
-          }
-
-          cursorY += t.artist ? 74 : 56;
-        });
-
-        const remaining = activeTracks.length - exportTracks.length;
-        if (remaining > 0) {
-          ctx.fillStyle = palette.muted;
-          ctx.font = '500 18px "JetBrains Mono", ui-monospace, monospace';
-          ctx.fillText(`+ ${remaining} more ${remaining === 1 ? 'track' : 'tracks'}`, innerX + 52, cursorY + 4);
-        }
-      }
-
-      // Footer anchored cleanly at bottom of card
-      const footerLineY = cardY + cardH - 104;
-      ctx.save();
-      ctx.setLineDash([8, 8]);
-      ctx.strokeStyle = palette.hairline;
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(innerX, footerLineY);
-      ctx.lineTo(innerX + innerW, footerLineY);
-      ctx.stroke();
-      ctx.restore();
-
-      const originLabel = getAppOrigin().replace(/^https?:\/\//i, '');
-      ctx.fillStyle = palette.muted;
-      ctx.font = '500 19px "JetBrains Mono", ui-monospace, monospace';
-      ctx.fillText(originLabel, innerX, footerLineY + 48);
-      ctx.textAlign = 'right';
-      ctx.fillText(formattedDate.toUpperCase(), innerX + innerW, footerLineY + 48);
-      ctx.textAlign = 'left';
-
-      const blob = await new Promise<Blob | null>((resolve) =>
-        canvas.toBlob((b) => resolve(b), 'image/png')
-      );
-      if (!blob) throw new Error('Could not export PNG');
-
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      const safeSlug = (roomSlug || roomTitle || 'nocturne')
-        .toLowerCase()
-        .replace(/[^a-z0-9-]+/g, '-')
-        .replace(/^-+|-+$/g, '') || 'nocturne';
-      a.href = url;
-      a.download = `${safeSlug}-receipt.png`;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
-
-      setDownloadPhase('saved');
-      setStubAnnouncement('Receipt saved');
-      const t = setTimeout(() => setDownloadPhase('idle'), 1800);
-      saveTimersRef.current.push(t);
-    } catch {
-      setDownloadPhase('idle');
-      setSaveNotice('Could not generate receipt image.');
-      toast.error('Could not generate receipt image.');
-    }
-  };
-
-  const commitTearStub = () => {
-    if (isStubTorn || activeTracks.length === 0) return;
-    if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+      let savedEntry: SavedPlaylistEntry | null = null;
       try {
-        navigator.vibrate(12);
-      } catch {}
-    }
-    setIsStubSpringing(false);
-    setIsStubTorn(true);
-    setStubAnnouncement('Receipt torn');
-    void handleDownloadReceiptPng();
-  };
+        savedEntry = onSaveSetlist([...tracksToSave], scope);
+      } catch {
+        savedEntry = null;
+      }
+
+      if (!savedEntry) {
+        const msg = 'Could not save setlist right now.';
+        setSaveError(msg);
+        snapStubBack(msg);
+        toast.error(msg);
+        return;
+      }
+
+      const dir = scope === 'all' ? 1 : -1;
+      const stub = stubRef.current;
+      if (stub) {
+        stub.style.transformOrigin = dir === 1 ? 'right top' : 'left top';
+        stub.style.transform = `translate3d(${dir * 14}px, 52px, 0) rotate(${-dir * 11}deg)`;
+        stub.style.opacity = '0';
+      }
+      if (seamLineRef.current) {
+        seamLineRef.current.style.width = '0%';
+        seamLineRef.current.style.opacity = '0';
+      }
+      if (trackListRef.current) {
+        trackListRef.current.style.setProperty('--queued-opacity', scope === 'played' ? '0.45' : '1');
+      }
+
+      setSaveError(null);
+      setIsStubSpringing(false);
+      setTornScope(scope);
+      setTornCount(tracksToSave.length);
+      if (typeof document !== 'undefined' && document.activeElement === stubRef.current) {
+        closeBtnRef.current?.focus({ preventScroll: true });
+      }
+
+      const label =
+        scope === 'all'
+          ? `Saved full queue (${tracksToSave.length})`
+          : `Saved played tracks (${tracksToSave.length})`;
+      setStubAnnouncement(label);
+      toast.success(label);
+    },
+    [tornScope, playedTracks, allTracks, canSave, onSaveSetlist, snapStubBack]
+  );
+
+  const applyDragFrame = useCallback(
+    (dx: number) => {
+      const stub = stubRef.current;
+      if (!stub) return;
+      const absDx = Math.abs(dx);
+
+      if (absDx < DEAD_ZONE_PX) {
+        dragStateRef.current = { dir: 0, progress: 0 };
+        resetVisualTear();
+        return;
+      }
+
+      const dir: 1 | -1 = dx > 0 ? 1 : -1;
+      const threshold = Math.min(MAX_THRESHOLD_PX, Math.max(120, stubWidthRef.current * 0.65));
+      const rawProgress = Math.min(1, (absDx - DEAD_ZONE_PX) / threshold);
+      const isBlockedEmptyPlayed = dir === -1 && playedTracks.length === 0;
+      const p = isBlockedEmptyPlayed ? Math.min(0.22, rawProgress * 0.28) : rawProgress;
+
+      dragStateRef.current = { dir, progress: p };
+
+      stub.style.transformOrigin = dir === 1 ? 'right top' : 'left top';
+      stub.style.transform = `translate3d(${(dir * p * 10).toFixed(1)}px, ${(p * 20).toFixed(1)}px, 0) rotate(${(-dir * p * 6.5).toFixed(2)}deg)`;
+
+      if (seamLineRef.current) {
+        seamLineRef.current.style.left = dir === 1 ? '0px' : 'auto';
+        seamLineRef.current.style.right = dir === -1 ? '0px' : 'auto';
+        seamLineRef.current.style.width = `${(p * 100).toFixed(1)}%`;
+        seamLineRef.current.style.opacity = p > 0.02 ? '1' : '0';
+      }
+
+      if (trackListRef.current) {
+        const queuedOp = dir === -1 && !isBlockedEmptyPlayed ? 1 - p * 0.68 : 1;
+        trackListRef.current.style.setProperty('--queued-opacity', queuedOp.toFixed(3));
+      }
+
+      if (stubLabelRef.current) {
+        if (isBlockedEmptyPlayed) {
+          stubLabelRef.current.textContent = 'NO PLAYED TRACKS YET';
+        } else if (dir === 1) {
+          stubLabelRef.current.textContent =
+            p >= COMMIT_PROGRESS
+              ? `RELEASE · SAVE ALL (${allTracks.length}) →`
+              : `SAVING ALL (${allTracks.length}) →`;
+        } else {
+          stubLabelRef.current.textContent =
+            p >= COMMIT_PROGRESS
+              ? `← RELEASE · PLAYED (${playedTracks.length})`
+              : `← SAVING PLAYED (${playedTracks.length})`;
+        }
+      }
+    },
+    [allTracks.length, playedTracks.length, resetVisualTear]
+  );
 
   const handleStubPointerDown = (e: React.PointerEvent<HTMLButtonElement>) => {
-    if (isStubTorn || activeTracks.length === 0) return;
+    if (tornScope || allTracks.length === 0) return;
     if (e.button !== 0 && e.pointerType === 'mouse') return;
     if (activePointerIdRef.current !== null) return;
+
     activePointerIdRef.current = e.pointerId;
-    dragStartYRef.current = e.clientY;
-    currentPullRef.current = 0;
+    dragStartXRef.current = e.clientX;
+    stubWidthRef.current = e.currentTarget.getBoundingClientRect().width || RECEIPT_WIDTH;
+    dragStateRef.current = { dir: 0, progress: 0 };
+    setSaveError(null);
     setIsStubSpringing(false);
+
     try {
       e.currentTarget.setPointerCapture(e.pointerId);
     } catch {}
   };
 
   const handleStubPointerMove = (e: React.PointerEvent<HTMLButtonElement>) => {
-    if (activePointerIdRef.current !== e.pointerId || isStubTorn) return;
-    const rawDelta = Math.max(0, e.clientY - dragStartYRef.current);
-    const dampedPull =
-      rawDelta <= TEAR_THRESHOLD_PX
-        ? rawDelta
-        : Math.min(110, TEAR_THRESHOLD_PX + (rawDelta - TEAR_THRESHOLD_PX) * 0.25);
-    currentPullRef.current = rawDelta;
+    if (activePointerIdRef.current !== e.pointerId || tornScope) return;
+    const dx = e.clientX - dragStartXRef.current;
     if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
     rafRef.current = requestAnimationFrame(() => {
-      applyStubTransform(dampedPull);
+      applyDragFrame(dx);
       rafRef.current = null;
     });
   };
@@ -436,66 +388,31 @@ export const SessionRecapModal: React.FC<SessionRecapModalProps> = ({
       cancelAnimationFrame(rafRef.current);
       rafRef.current = null;
     }
-    const pulled = currentPullRef.current;
-    currentPullRef.current = 0;
-    if (pulled >= TEAR_THRESHOLD_PX) {
-      commitTearStub();
+
+    const { dir, progress } = dragStateRef.current;
+    if (dir === -1 && playedTracks.length === 0) {
+      snapStubBack('No played tracks yet');
+      return;
+    }
+    if (dir !== 0 && progress >= COMMIT_PROGRESS) {
+      commitRipSave(dir === 1 ? 'all' : 'played');
     } else {
-      setIsStubSpringing(true);
-      applyStubTransform(0);
+      snapStubBack();
     }
   };
 
   const handleStubKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>) => {
-    if (e.key === 'Enter' || e.key === ' ') {
+    if (tornScope || allTracks.length === 0) return;
+    if (e.key === 'ArrowRight') {
       e.preventDefault();
-      commitTearStub();
-    }
-  };
-
-  const handleReprintStub = () => {
-    setIsStubTorn(false);
-    setIsStubSpringing(false);
-    applyStubTransform(0);
-    setStubAnnouncement('Receipt stub ready');
-  };
-
-  const handleSaveSetlist = () => {
-    if (savedEntry || savePhase !== 'idle') return;
-    if (!canSave || !onSaveSetlist) {
-      setSaveNotice('Sign in to save setlists to your profile.');
-      return;
-    }
-    if (activeTracks.length === 0) return;
-    saveTimersRef.current.forEach((t) => clearTimeout(t));
-    saveTimersRef.current = [];
-    setSavePhase('saving');
-    const snapshotTracks = [...activeTracks];
-    const t1 = setTimeout(() => {
-      const result = onSaveSetlist(snapshotTracks);
-      if (result) {
-        setSavePhase('saved');
-        setSaveNotice(null);
-        const t2 = setTimeout(() => {
-          setSavedEntry(result);
-          setSavePhase('idle');
-        }, 420);
-        saveTimersRef.current.push(t2);
-      } else {
-        setSavePhase('idle');
-        setSaveNotice('Could not save setlist right now.');
+      commitRipSave('all');
+    } else if (e.key === 'ArrowLeft') {
+      e.preventDefault();
+      if (playedTracks.length === 0) {
+        setStubAnnouncement('No played tracks yet');
+        return;
       }
-    }, 180);
-    saveTimersRef.current.push(t1);
-  };
-
-  const handleLaunchSaved = async () => {
-    if (!savedEntry || !onStartRoomWithSetlist || isLaunchingSetlist || isLaunchingRoom) return;
-    setIsLaunchingSetlist(true);
-    try {
-      await onStartRoomWithSetlist(savedEntry);
-    } finally {
-      setIsLaunchingSetlist(false);
+      commitRipSave('played');
     }
   };
 
@@ -507,365 +424,385 @@ export const SessionRecapModal: React.FC<SessionRecapModalProps> = ({
       }}
     >
       <Dialog.Portal>
-        <Dialog.Backdrop className="fixed inset-0 z-[120] bg-black/50 backdrop-blur-sm nocturne-dialog-backdrop" />
+        <Dialog.Backdrop className="fixed inset-0 z-[120] bg-black/75 backdrop-blur-sm nocturne-dialog-backdrop" />
 
         <Dialog.Popup
           finalFocus={finalFocus}
-          aria-label="Tonight's Setlist Receipt"
-          className="nocturne-dialog-popup fixed left-1/2 top-1/2 z-[121] -translate-x-1/2 -translate-y-1/2 w-[calc(100vw-2rem)] max-w-md outline-none"
+          aria-label="Session Receipt"
+          className="nocturne-dialog-popup fixed left-1/2 top-1/2 z-[121] -translate-x-1/2 -translate-y-1/2 w-[calc(100vw-2rem)] max-w-[388px] max-h-[92dvh] flex flex-col items-center outline-none"
         >
-          {/* Thermal Printer Housing + Receipt Paper */}
-          <div className="nocturne-receipt-card relative rounded-2xl overflow-hidden max-h-[90dvh] flex flex-col">
-            {/* Recessed Thermal Printer Slot */}
-            <div className="nocturne-printer-slot shrink-0 px-5 pt-3 pb-2.5 flex items-center justify-between gap-2">
+          {/* Slim Matte Hardware Bezel */}
+          <div className="nocturne-printer-bezel relative z-10 w-full rounded-t-xl rounded-b-[4px] px-4 pt-2.5 pb-2 shrink-0">
+            <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2 min-w-0">
                 <span
                   aria-hidden="true"
-                  className="w-1.5 h-1.5 rounded-full bg-[#B53024] dark:bg-[#E55343] shrink-0"
+                  className="w-1.5 h-1.5 rounded-full bg-[#E55343] shrink-0"
                 />
-                <Receipt className="w-3.5 h-3.5 text-[#B53024] dark:text-[#E55343] shrink-0" aria-hidden="true" />
-                <span className="font-mono text-[11px] font-semibold tracking-tight truncate">
-                  Session Receipt
+                <span className="font-mono text-[11px] font-semibold tracking-[0.14em] uppercase truncate">
+                  SESSION RECEIPT
                 </span>
               </div>
+
               <Dialog.Close
                 render={
                   <button
+                    ref={closeBtnRef}
                     type="button"
-                    className="btn-nocturne-ghost min-h-[42px] min-w-[42px] sm:min-h-0 sm:min-w-0 p-1.5 rounded-lg opacity-80 hover:opacity-100 inline-flex items-center justify-center shrink-0"
                     aria-label="Close session receipt"
+                    className="min-h-[36px] min-w-[36px] -mr-1.5 rounded-md text-[#A1A1AA] hover:text-[#F5F5F4] inline-flex items-center justify-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E55343] shrink-0"
                   />
                 }
               >
-                <X className="w-4 h-4" />
+                <X className="w-4 h-4" aria-hidden="true" />
               </Dialog.Close>
             </div>
 
-            {/* Printed Receipt Paper Body */}
-            <div className="nocturne-receipt-paper overflow-y-auto nocturne-scrollbar p-5 space-y-4">
-              {/* Step 0: Session Header Block */}
-              <div
-                className="nocturne-receipt-section"
-                style={{ '--print-step': 0 } as React.CSSProperties}
-              >
-                <Dialog.Title render={<h2 className="font-syne font-bold text-lg leading-snug truncate" />}>
-                  {roomTitle}
-                </Dialog.Title>
-                <p className="nocturne-receipt-muted text-xs mt-0.5 truncate">
-                  Hosted by {hostName}, {formattedDate}
-                </p>
-              </div>
+            {/* Recessed Dark Slit */}
+            <div
+              aria-hidden="true"
+              className="nocturne-printer-slit mt-2 mx-auto w-[356px] max-w-[calc(100%-8px)] h-[8px] rounded-full"
+            />
+          </div>
 
-              {/* Step 1: Numeric Stats with NumberFlow Rollover */}
-              <div
-                className="nocturne-receipt-section nocturne-receipt-muted flex flex-wrap items-center gap-x-3.5 gap-y-1 font-mono text-[11px]"
-                style={{ '--print-step': 1 } as React.CSSProperties}
-              >
-                <span className="inline-flex items-center gap-1 nocturne-tabular">
-                  <NumberFlow value={tracks.length} respectMotionPreference className="nocturne-tabular" />
-                  <span>{tracks.length === 1 ? 'track played' : 'tracks played'}</span>
-                </span>
-                <span className="nocturne-tabular">{sessionDurationLabel}</span>
-                <span className="inline-flex items-center gap-1 nocturne-tabular">
-                  <NumberFlow value={listenerCount} respectMotionPreference className="nocturne-tabular" />
-                  <span>{listenerCount === 1 ? 'listener' : 'listeners'}</span>
-                </span>
-              </div>
+          {/* Thermal Emergence Clip Wrapper (clips top at slit, allows bottom/side peel) */}
+          <div
+            className="-mt-[4px] w-full max-w-[348px] flex flex-col items-center"
+            style={{ clipPath: 'inset(0px -48px -90px -48px)' }}
+          >
+            <div className="nocturne-receipt-emerge w-full flex flex-col items-center">
+              {/* Archival Paper Slip (Sharp vertical sides, zero rounded outer box) */}
+              <div className="nocturne-receipt-paper relative w-full rounded-none">
+                {/* 16px inner top shadow fading from printer slit */}
+                <div
+                  aria-hidden="true"
+                  className="nocturne-receipt-slit-shadow h-4 w-full pointer-events-none"
+                />
 
-              {/* Step 2: Numbered Liner-Notes Tracklist */}
-              <div
-                className="nocturne-receipt-section nocturne-receipt-divider border-t border-b border-dashed py-3"
-                style={{ '--print-step': 2 } as React.CSSProperties}
-              >
-                {visibleTracks.length === 0 ? (
-                  <p className="nocturne-receipt-muted py-4 text-center font-mono text-xs">
-                    No tracks played yet
-                  </p>
-                ) : (
-                  <ol
-                    style={{ touchAction: 'pan-y' }}
-                    className="max-h-56 overflow-y-auto pr-1 space-y-2 nocturne-scrollbar"
-                  >
-                    {visibleTracks.map((track, idx) => (
-                      <li
-                        key={`${track.id}-${idx}`}
-                        className="flex items-baseline justify-between gap-2 text-xs"
+                <div className="px-5 pb-4 -mt-1 flex flex-col gap-3">
+                  {/* Brand + Room Header */}
+                  <div className="text-center">
+                    <p className="font-mono text-[11px] font-semibold tracking-[0.26em] text-[#141312]">
+                      NOCTURNE
+                    </p>
+                    <p className="font-mono text-[9.5px] tracking-[0.18em] text-[#5C564E] mt-0.5">
+                      LISTENING BAR · RECEIPT
+                    </p>
+                    <Dialog.Title
+                      render={
+                        <h2
+                          className="font-sans font-semibold text-[22px] leading-tight tracking-[-0.02em] text-[#141312] text-center mt-3"
+                          style={{ textWrap: 'balance' }}
+                        />
+                      }
+                    >
+                      {roomTitle}
+                    </Dialog.Title>
+                    <p className="font-mono text-[11px] text-[#5C564E] mt-1 truncate">
+                      Hosted by {hostName} · {formattedDate}
+                    </p>
+                  </div>
+
+                  {/* 3-Column Stats */}
+                  <div className="border-t border-b border-dashed border-[rgba(20,19,18,0.22)] py-2.5 grid grid-cols-3 text-center gap-2">
+                    <div>
+                      <p className="font-mono text-[9.5px] uppercase tracking-[0.12em] text-[#5C564E]">
+                        TRACKS
+                      </p>
+                      <p className="font-mono text-[15px] font-semibold text-[#141312] nocturne-tabular mt-0.5">
+                        <NumberFlow
+                          value={allTracks.length}
+                          respectMotionPreference
+                          format={{ minimumIntegerDigits: 2 }}
+                          className="nocturne-tabular"
+                        />
+                      </p>
+                    </div>
+                    <div>
+                      <p className="font-mono text-[9.5px] uppercase tracking-[0.12em] text-[#5C564E]">
+                        LISTENED
+                      </p>
+                      <p className="font-mono text-[15px] font-semibold text-[#141312] nocturne-tabular mt-0.5">
+                        {compactDuration}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="font-mono text-[9.5px] uppercase tracking-[0.12em] text-[#5C564E]">
+                        GUESTS
+                      </p>
+                      <p className="font-mono text-[15px] font-semibold text-[#141312] nocturne-tabular mt-0.5">
+                        <NumberFlow
+                          value={listenerCount}
+                          respectMotionPreference
+                          format={{ minimumIntegerDigits: 2 }}
+                          className="nocturne-tabular"
+                        />
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* Unified Color-Coded Tracklist */}
+                  <div>
+                    <div className="flex items-center justify-between font-mono text-[9.5px] uppercase tracking-[0.12em] text-[#5C564E] pb-1.5">
+                      <span className="flex items-center gap-3">
+                        <span>NO.</span>
+                        <span>TRACK</span>
+                      </span>
+                      <span>TIME</span>
+                    </div>
+
+                    {unifiedTracks.length === 0 ? (
+                      <p className="py-5 text-center font-mono text-[11px] text-[#5C564E]">
+                        No tracks in this session yet
+                      </p>
+                    ) : (
+                      <ol
+                        ref={trackListRef}
+                        tabIndex={0}
+                        aria-label="Session tracklist"
+                        style={{ touchAction: 'pan-y' }}
+                        className="max-h-[250px] overflow-y-auto pr-1 flex flex-col gap-2 nocturne-scrollbar focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B53024] focus-visible:rounded-sm"
                       >
-                        <div className="flex items-baseline gap-2 min-w-0 flex-1">
-                          <span className="nocturne-receipt-muted font-mono text-[11px] nocturne-tabular shrink-0 w-5">
-                            {String(idx + 1).padStart(2, '0')}
-                          </span>
-                          <div className="min-w-0 flex-1">
-                            <span className="font-medium block truncate">{track.title}</span>
-                            {track.artist && (
-                              <span className="nocturne-receipt-muted text-[10px] block truncate">
-                                {track.artist}
+                        {unifiedTracks.map(({ track, uniqueKey, status }, idx) => {
+                          const num = String(idx + 1).padStart(2, '0');
+                          const dur = formatTrackDuration(track.durationSeconds);
+                          const isPlayed = status === 'played';
+                          const isNowPlaying = status === 'now-playing';
+                          const isQueued = status === 'queued';
+
+                          return (
+                            <li
+                              key={uniqueKey}
+                              style={
+                                isQueued
+                                  ? { opacity: 'var(--queued-opacity, 1)' }
+                                  : undefined
+                              }
+                              className="flex items-baseline justify-between gap-2 text-xs transition-opacity duration-150"
+                            >
+                              <div className="flex items-baseline gap-2 min-w-0 flex-1">
+                                <span className="inline-flex items-center gap-1.5 shrink-0">
+                                  {isPlayed && (
+                                    <span
+                                      aria-hidden="true"
+                                      className="w-1.5 h-1.5 rounded-full bg-[#B53024] self-center"
+                                    />
+                                  )}
+                                  {isNowPlaying && (
+                                    <span
+                                      aria-hidden="true"
+                                      className="nocturne-receipt-live-dot w-1.5 h-1.5 rounded-full bg-[#B53024] self-center"
+                                    />
+                                  )}
+                                  {isQueued && (
+                                    <span
+                                      aria-hidden="true"
+                                      className="w-1.5 h-1.5 rounded-full border border-[#5C564E] self-center"
+                                    />
+                                  )}
+                                  <span
+                                    className={`font-mono text-[11px] nocturne-tabular w-5 ${
+                                      isNowPlaying
+                                        ? 'text-[#B53024] font-semibold'
+                                        : 'text-[#5C564E]'
+                                    }`}
+                                  >
+                                    {num}
+                                  </span>
+                                </span>
+
+                                <div className="min-w-0 flex-1">
+                                  <span
+                                    className={`block truncate text-[12.5px] leading-snug ${
+                                      isNowPlaying
+                                        ? 'text-[#B53024] font-semibold'
+                                        : isPlayed
+                                        ? 'text-[#141312] font-medium'
+                                        : 'text-[#5C564E] font-normal'
+                                    }`}
+                                  >
+                                    {track.title}
+                                  </span>
+                                  {track.artist && (
+                                    <span className="block truncate text-[10.5px] text-[#5C564E]">
+                                      {track.artist}
+                                    </span>
+                                  )}
+                                </div>
+                              </div>
+
+                              <span
+                                className={`font-mono text-[10.5px] nocturne-tabular shrink-0 ${
+                                  isNowPlaying ? 'text-[#B53024] font-semibold' : 'text-[#5C564E]'
+                                }`}
+                              >
+                                {dur}
                               </span>
-                            )}
-                          </div>
-                        </div>
-                        <span className="nocturne-receipt-muted font-mono text-[10px] nocturne-tabular shrink-0">
-                          {track.durationSeconds > 0
-                            ? `${Math.floor(track.durationSeconds / 60)}:${String(Math.floor(track.durationSeconds % 60)).padStart(2, '0')}`
-                            : '--:--'}
-                        </span>
-                      </li>
-                    ))}
-                    {extraCount > 0 && (
-                      <li className="nocturne-receipt-muted pt-1 font-mono text-[11px] text-center">
-                        +{extraCount} more {extraCount === 1 ? 'track' : 'tracks'}
-                      </li>
+                            </li>
+                          );
+                        })}
+                      </ol>
                     )}
-                  </ol>
-                )}
+                  </div>
+
+                  {/* Plain Micro-Legend + Slug */}
+                  <div className="border-t border-dashed border-[rgba(20,19,18,0.22)] pt-2.5 flex items-center justify-between gap-2 font-mono text-[9.5px] tracking-[0.08em] text-[#5C564E]">
+                    <span className="inline-flex items-center gap-1.5 shrink-0">
+                      <span className="inline-flex items-center gap-1">
+                        <span aria-hidden="true" className="text-[#B53024]">●</span>
+                        <span>PLAYED</span>
+                      </span>
+                      <span aria-hidden="true">·</span>
+                      <span className="inline-flex items-center gap-1">
+                        <span aria-hidden="true">○</span>
+                        <span>QUEUED</span>
+                      </span>
+                    </span>
+                    <span className="truncate max-w-[130px]">/{roomSlug}</span>
+                  </div>
+
+                  {/* Minimal Barcode + Archive Footer */}
+                  <div className="flex flex-col items-center gap-1 pt-0.5">
+                    <svg
+                      aria-hidden="true"
+                      viewBox="0 0 180 22"
+                      className="w-[168px] h-[20px] text-[#141312]"
+                      fill="currentColor"
+                    >
+                      <rect x="0" y="0" width="2" height="22" />
+                      <rect x="4" y="0" width="1" height="22" />
+                      <rect x="7" y="0" width="3" height="22" />
+                      <rect x="13" y="0" width="1" height="22" />
+                      <rect x="17" y="0" width="2" height="22" />
+                      <rect x="22" y="0" width="4" height="22" />
+                      <rect x="28" y="0" width="1" height="22" />
+                      <rect x="32" y="0" width="2" height="22" />
+                      <rect x="37" y="0" width="1" height="22" />
+                      <rect x="41" y="0" width="3" height="22" />
+                      <rect x="46" y="0" width="2" height="22" />
+                      <rect x="51" y="0" width="1" height="22" />
+                      <rect x="55" y="0" width="4" height="22" />
+                      <rect x="62" y="0" width="2" height="22" />
+                      <rect x="66" y="0" width="1" height="22" />
+                      <rect x="70" y="0" width="3" height="22" />
+                      <rect x="76" y="0" width="2" height="22" />
+                      <rect x="81" y="0" width="1" height="22" />
+                      <rect x="85" y="0" width="3" height="22" />
+                      <rect x="91" y="0" width="2" height="22" />
+                      <rect x="96" y="0" width="1" height="22" />
+                      <rect x="100" y="0" width="4" height="22" />
+                      <rect x="106" y="0" width="2" height="22" />
+                      <rect x="111" y="0" width="1" height="22" />
+                      <rect x="115" y="0" width="3" height="22" />
+                      <rect x="121" y="0" width="2" height="22" />
+                      <rect x="126" y="0" width="1" height="22" />
+                      <rect x="130" y="0" width="2" height="22" />
+                      <rect x="135" y="0" width="4" height="22" />
+                      <rect x="142" y="0" width="1" height="22" />
+                      <rect x="146" y="0" width="2" height="22" />
+                      <rect x="151" y="0" width="3" height="22" />
+                      <rect x="157" y="0" width="1" height="22" />
+                      <rect x="161" y="0" width="2" height="22" />
+                      <rect x="166" y="0" width="1" height="22" />
+                      <rect x="170" y="0" width="3" height="22" />
+                      <rect x="176" y="0" width="2" height="22" />
+                    </svg>
+                    <p className="font-mono text-[9px] tracking-[0.24em] text-[#5C564E] uppercase">
+                      NOCTURNE ARCHIVE
+                    </p>
+                  </div>
+
+                  {/* Archival Stamp or Honest Inline Error */}
+                  {tornScope && (
+                    <div className="pt-1 flex justify-center">
+                      <span className="border-2 border-[#B53024] text-[#B53024] font-mono text-[10px] font-bold tracking-[0.14em] uppercase px-2.5 py-1 inline-block -rotate-2">
+                        {tornScope === 'all'
+                          ? `SAVED · FULL QUEUE (${tornCount})`
+                          : `SAVED · PLAYED (${tornCount})`}
+                      </span>
+                    </div>
+                  )}
+                  {saveError && !tornScope && (
+                    <p className="font-mono text-[10px] text-[#B53024] text-center">
+                      {saveError}
+                    </p>
+                  )}
+                </div>
+
+                {/* Upper Slip Sawtooth Bottom Edge */}
+                <svg
+                  aria-hidden="true"
+                  viewBox={`0 0 ${RECEIPT_WIDTH} 10`}
+                  preserveAspectRatio="none"
+                  className="w-full h-[10px] block"
+                  style={{ color: 'var(--receipt-paper-bg, #F5F2EB)' }}
+                >
+                  <path d={UPPER_SAWTOOTH_PATH} fill="currentColor" />
+                </svg>
               </div>
 
-              {/* Step 3: Save Confirmation, Scope, Action Controls & Footer */}
-              <div
-                className="nocturne-receipt-section space-y-4"
-                style={{ '--print-step': 3 } as React.CSSProperties}
-              >
-                {savedEntry && (
-                  <div className="nocturne-segment-pill rounded-xl p-3 space-y-2.5">
-                    <div className="flex items-center justify-between gap-2 text-xs">
-                      <span className="inline-flex items-center gap-1.5 font-semibold text-emerald-700 dark:text-emerald-400">
-                        <Check className="w-3.5 h-3.5 shrink-0" />
-                        <span>Saved to My Setlists</span>
-                      </span>
-                      {onViewInRooms && (
-                        <button
-                          type="button"
-                          onClick={onViewInRooms}
-                          className="btn-nocturne-glass min-h-[44px] h-[44px] px-4 py-2.5 rounded-xl text-sm font-medium inline-flex items-center justify-center shrink-0"
-                        >
-                          View in Rooms
-                        </button>
-                      )}
-                    </div>
-                    {onStartRoomWithSetlist && (
-                      <button
-                        type="button"
-                        onClick={() => void handleLaunchSaved()}
-                        disabled={isLaunchingSetlist || isLaunchingRoom}
-                        className="btn-nocturne-primary w-full min-h-[44px] h-[44px] px-4 py-2.5 rounded-xl text-sm font-medium inline-flex items-center justify-center gap-1.5 disabled:opacity-60 shrink-0"
-                      >
-                        {isLaunchingSetlist || isLaunchingRoom ? (
-                          <>
-                            <Loader2 className="w-4 h-4 animate-spin" />
-                            <span>Launching...</span>
-                          </>
-                        ) : (
-                          <span>Start Room with Setlist →</span>
-                        )}
-                      </button>
-                    )}
-                  </div>
-                )}
+              {/* Bidirectional Rip-Across Tear Seam + Full-Width Paper Stub */}
+              <div className="relative w-full -mt-[10px]">
+                {/* Leading Vermilion Tension Line along Seam */}
+                <span
+                  ref={seamLineRef}
+                  aria-hidden="true"
+                  className="pointer-events-none absolute top-[5px] z-20 h-[1.5px] bg-[#B53024] opacity-0"
+                  style={{ width: '0%' }}
+                />
 
-                {saveNotice && !savedEntry && (
-                  <p className="nocturne-receipt-muted text-[11px] font-mono text-center">
-                    {saveNotice}
-                  </p>
-                )}
-
-                {showScopeToggle && !savedEntry && fullQueueTracks && (
-                  <div
-                    role="tablist"
-                    aria-label="Setlist scope"
-                    className="relative grid grid-cols-2 bg-black/[0.04] dark:bg-white/[0.05] border border-black/10 dark:border-white/10 p-0.5 rounded-xl text-[11px] font-mono"
+                <button
+                  ref={stubRef}
+                  type="button"
+                  data-testid="receipt-tear-stub"
+                  aria-hidden={Boolean(tornScope)}
+                  tabIndex={tornScope ? -1 : 0}
+                  aria-disabled={allTracks.length === 0 || Boolean(tornScope)}
+                  style={{ touchAction: 'none' }}
+                  onPointerDown={handleStubPointerDown}
+                  onPointerMove={handleStubPointerMove}
+                  onPointerUp={finishStubPointer}
+                  onPointerCancel={finishStubPointer}
+                  onKeyDown={handleStubKeyDown}
+                  className={`nocturne-receipt-stub ${
+                    tornScope
+                      ? 'nocturne-receipt-stub--torn'
+                      : isStubSpringing
+                      ? 'nocturne-receipt-stub--spring'
+                      : ''
+                  } relative w-full h-[56px] rounded-none select-none cursor-grab active:cursor-grabbing focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B53024] focus-visible:ring-inset ${
+                    allTracks.length === 0 ? 'opacity-50 cursor-not-allowed' : ''
+                  }`}
+                >
+                  {/* Inverted Interlocked Sawtooth Top Edge */}
+                  <svg
+                    aria-hidden="true"
+                    viewBox={`0 0 ${RECEIPT_WIDTH} 10`}
+                    preserveAspectRatio="none"
+                    className="w-full h-[10px] block"
+                    style={{ color: 'var(--receipt-paper-bg, #F5F2EB)' }}
                   >
-                    <span
-                      aria-hidden="true"
-                      className={`nocturne-segment-pill pointer-events-none absolute top-0.5 bottom-0.5 left-0.5 z-0 w-[calc(50%-2px)] rounded-lg transform-gpu ${
-                        saveScope === 'full' ? 'translate-x-full' : 'translate-x-0'
-                      }`}
-                    />
-                    <button
-                      type="button"
-                      role="tab"
-                      aria-selected={saveScope === 'played'}
-                      onClick={() => setSaveScope('played')}
-                      className={`relative z-10 min-h-[38px] h-[38px] rounded-lg font-medium flex items-center justify-center transition-colors ${
-                        saveScope === 'played'
-                          ? 'nocturne-segment-tab-active'
-                          : 'nocturne-receipt-muted hover:opacity-100'
-                      }`}
-                    >
-                      Played ({tracks.length})
-                    </button>
-                    <button
-                      type="button"
-                      role="tab"
-                      aria-selected={saveScope === 'full'}
-                      onClick={() => setSaveScope('full')}
-                      className={`relative z-10 min-h-[38px] h-[38px] rounded-lg font-medium flex items-center justify-center transition-colors ${
-                        saveScope === 'full'
-                          ? 'nocturne-segment-tab-active'
-                          : 'nocturne-receipt-muted hover:opacity-100'
-                      }`}
-                    >
-                      Full Queue ({fullQueueTracks.length})
-                    </button>
-                  </div>
-                )}
+                    <path d={LOWER_SAWTOOTH_PATH} fill="currentColor" />
+                  </svg>
 
-                {/* Action Controls */}
-                <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2.5">
-                  {!savedEntry && activeTracks.length > 0 && (
-                    <button
-                      type="button"
-                      onClick={handleSaveSetlist}
-                      disabled={savePhase !== 'idle'}
-                      className="nocturne-pressable btn-nocturne-primary w-full sm:w-auto sm:flex-1 min-w-[132px] min-h-[44px] h-[44px] px-4 py-2.5 rounded-xl text-sm font-medium inline-flex items-center justify-center gap-1.5 transition-colors duration-200 disabled:opacity-85 shrink-0"
-                    >
-                      {savePhase === 'saving' ? (
-                        <span key="recap-saving" className="nocturne-icon-blur-swap inline-flex items-center gap-1.5">
-                          <Loader2 className="w-4 h-4 animate-spin shrink-0" />
-                          <span>Saving...</span>
-                        </span>
-                      ) : savePhase === 'saved' ? (
-                        <span key="recap-saved" className="nocturne-icon-blur-swap inline-flex items-center gap-1.5">
-                          <Check className="w-4 h-4 shrink-0" />
-                          <span>Saved ✓</span>
-                        </span>
-                      ) : (
-                        <span key="recap-idle" className="nocturne-icon-blur-swap inline-flex items-center gap-1.5">
-                          <BookmarkPlus className="w-4 h-4 shrink-0" />
-                          <span>Save Setlist</span>
-                        </span>
-                      )}
-                    </button>
-                  )}
-                  <button
-                    type="button"
-                    onClick={() => void handleDownloadReceiptPng()}
-                    aria-disabled={downloadPhase !== 'idle' || activeTracks.length === 0}
-                    className={`nocturne-pressable btn-nocturne-glass w-full sm:w-auto sm:flex-1 min-w-[164px] min-h-[44px] h-[44px] px-4 py-2.5 rounded-xl text-sm font-medium inline-flex items-center justify-center gap-1.5 shrink-0 ${
-                      downloadPhase !== 'idle' || activeTracks.length === 0 ? 'opacity-65' : ''
-                    }`}
-                  >
+                  {/* Seamless Flat Paper Face Below Sawtooth */}
+                  <div className="nocturne-receipt-stub-face h-[46px] px-4 flex items-center justify-center">
                     <span
-                      key={downloadPhase}
-                      className="nocturne-icon-blur-swap inline-flex items-center justify-center gap-1.5"
+                      ref={stubLabelRef}
+                      className="font-mono text-[10px] font-medium tracking-[0.1em] uppercase text-[#5C564E] whitespace-nowrap"
                     >
-                      {downloadPhase === 'drawing' ? (
-                        <Loader2 className="w-4 h-4 animate-spin shrink-0" aria-hidden="true" />
-                      ) : downloadPhase === 'saved' ? (
-                        <Check className="w-4 h-4 text-emerald-700 dark:text-emerald-400 shrink-0" aria-hidden="true" />
-                      ) : (
-                        <Download className="w-4 h-4 shrink-0" aria-hidden="true" />
-                      )}
-                      <span>
-                        {downloadPhase === 'saved'
-                          ? 'Saved ✓'
-                          : downloadPhase === 'drawing'
-                          ? 'Downloading…'
-                          : 'Download PNG'}
-                      </span>
+                      {restLabel}
                     </span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => void handleCopySetlist()}
-                    aria-disabled={activeTracks.length === 0}
-                    className={`nocturne-pressable btn-nocturne-glass w-full sm:w-auto sm:flex-1 min-w-[124px] min-h-[44px] h-[44px] px-4 py-2.5 rounded-xl text-sm font-medium inline-flex items-center justify-center gap-1.5 shrink-0 ${
-                      activeTracks.length === 0 ? 'opacity-50' : ''
-                    }`}
-                  >
-                    <span
-                      key={copied ? 'recap-copied' : 'recap-copy'}
-                      className="nocturne-icon-blur-swap inline-flex items-center justify-center gap-1.5"
-                    >
-                      {copied ? (
-                        <Check className="w-4 h-4 text-emerald-700 dark:text-emerald-400 shrink-0" aria-hidden="true" />
-                      ) : (
-                        <Copy className="w-4 h-4 shrink-0" aria-hidden="true" />
-                      )}
-                      <span>{copied ? 'Copied ✓' : 'Copy Setlist'}</span>
-                    </span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={onDone}
-                    className="nocturne-pressable btn-nocturne-glass w-full sm:w-auto min-w-[84px] min-h-[44px] h-[44px] px-4 py-2.5 rounded-xl text-sm font-medium inline-flex items-center justify-center gap-1.5 shrink-0"
-                  >
-                    <span>{doneLabel}</span>
-                    <ArrowRight className="w-4 h-4" aria-hidden="true" />
-                  </button>
-                </div>
-
-                {/* Bottom Minimal Session Footer */}
-                <div className="nocturne-receipt-divider pt-2.5 border-t border-dashed flex items-center justify-between font-mono text-[10px] nocturne-receipt-muted">
-                  <span className="inline-flex items-center gap-1.5">
-                    <Disc className="w-3 h-3 text-[#B53024] dark:text-[#E55343]" aria-hidden="true" />
-                    <span>Session summary</span>
-                  </span>
-                  <span>/{roomSlug}</span>
-                </div>
-
-                {/* Isolated Zigzag Perforation + Pull-to-Tear Bottom Stub */}
-                <div className="pt-1">
-                  <div className="w-full overflow-hidden text-black/15 dark:text-white/15" aria-hidden="true">
-                    <svg
-                      viewBox="0 0 360 10"
-                      preserveAspectRatio="none"
-                      className="w-full h-2.5 block"
-                    >
-                      <polyline
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="1.25"
-                        strokeDasharray="3 3"
-                        points="0,5 12,1 24,9 36,1 48,9 60,1 72,9 84,1 96,9 108,1 120,9 132,1 144,9 156,1 168,9 180,1 192,9 204,1 216,9 228,1 240,9 252,1 264,9 276,1 288,9 300,1 312,9 324,1 336,9 348,1 360,5"
-                      />
-                    </svg>
                   </div>
 
-                  {isStubTorn ? (
-                    <div className="mt-2 rounded-xl border border-dashed border-black/15 dark:border-white/15 px-3 py-2.5 flex items-center justify-between gap-2 text-xs font-mono">
-                      <span className="inline-flex items-center gap-1.5 text-emerald-700 dark:text-emerald-400">
-                        <Check className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                        <span>Receipt torn &amp; saved</span>
-                      </span>
-                      <button
-                        type="button"
-                        onClick={handleReprintStub}
-                        className="nocturne-pressable inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-black/15 dark:border-white/15 text-[11px] hover:bg-black/5 dark:hover:bg-white/5"
-                      >
-                        <RotateCcw className="w-3 h-3" aria-hidden="true" />
-                        <span>Reprint stub</span>
-                      </button>
-                    </div>
-                  ) : (
-                    <button
-                      ref={stubRef}
-                      type="button"
-                      data-testid="receipt-tear-stub"
-                      aria-disabled={activeTracks.length === 0}
-                      style={{ touchAction: 'none' }}
-                      onPointerDown={handleStubPointerDown}
-                      onPointerMove={handleStubPointerMove}
-                      onPointerUp={finishStubPointer}
-                      onPointerCancel={finishStubPointer}
-                      onKeyDown={handleStubKeyDown}
-                      className={`nocturne-receipt-stub ${
-                        isStubSpringing ? 'nocturne-receipt-stub--spring' : ''
-                      } mt-2 w-full min-h-[44px] rounded-xl border border-dashed border-black/20 dark:border-white/20 bg-black/[0.03] dark:bg-white/[0.03] px-3 py-2.5 flex items-center justify-between gap-2 font-mono text-[11px] nocturne-receipt-muted select-none cursor-grab active:cursor-grabbing focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#181512] dark:focus-visible:ring-[#F5F2EB] ${
-                        activeTracks.length === 0 ? 'opacity-50 cursor-not-allowed' : ''
-                      }`}
-                    >
-                      <span>Pull down to tear &amp; save</span>
-                      <span className="text-[10px] uppercase tracking-wider">
-                        Tear stub <span aria-hidden="true">↓</span>
-                      </span>
-                      <span className="sr-only"> (or press Enter to download PNG)</span>
-                    </button>
-                  )}
-
-                  <span className="sr-only" aria-live="polite">
-                    {stubAnnouncement}
+                  <span className="sr-only">
+                    Drag right or press ArrowRight to save full queue. Drag left or press ArrowLeft to save played tracks only.
                   </span>
-                </div>
+                </button>
+
+                <span className="sr-only" aria-live="polite">
+                  {stubAnnouncement}
+                </span>
               </div>
             </div>
           </div>
