@@ -137,10 +137,7 @@ export const RoomDirectoryCard: React.FC<RoomDirectoryCardProps> = ({
                 <span>Launching...</span>
               </>
             ) : isCurrentActive ? (
-              <span className="inline-flex items-center gap-1">
-                <span>{activeSessionRole === 'host' ? 'Hosting (Return)' : 'In room (Return)'}</span>
-                <span aria-hidden="true" className="nocturne-arrow-nudge inline-block">→</span>
-              </span>
+              <span>{activeSessionRole === 'host' ? 'Hosting (Return)' : 'In room (Return)'}</span>
             ) : (
               <span>{ctaLabel}</span>
             )}

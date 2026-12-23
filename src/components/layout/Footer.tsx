@@ -21,10 +21,9 @@ export const Footer: React.FC = () => {
             href="https://github.com/amanraj88"
             target="_blank"
             rel="noopener noreferrer"
-            className="nocturne-pressable nocturne-github-link hover:text-[var(--text-primary)] transition-colors inline-flex items-center gap-1 font-medium"
+            className="nocturne-pressable hover:text-[var(--text-primary)] transition-colors inline-flex items-center font-medium"
           >
             <LetterSwap label="GitHub" />
-            <span aria-hidden="true" className="nocturne-arrow-lift inline-block">↗</span>
           </a>
         </nav>
       </div>

@@ -182,7 +182,7 @@ export default function RoomsPage() {
                         <span>Launching...</span>
                       </>
                     ) : (
-                      <span>Launch Room →</span>
+                      <span>Launch Room</span>
                     )}
                   </button>
                   <button
@@ -782,7 +782,7 @@ export default function RoomsPage() {
                         categoryLabel={entry.mood || (entry.isPublic ? 'Public' : 'Private')}
                         coverUrl={entry.coverUrl || (liveMatch ? getLiveRoomCover(liveMatch) : null)}
                         footerMeta={`${entry.trackCount} ${entry.trackCount === 1 ? 'track' : 'tracks'}`}
-                        ctaLabel={liveMatch ? 'Tune In →' : 'Launch Room →'}
+                        ctaLabel={liveMatch ? 'Tune In' : 'Launch Room'}
                         activeSessionRole={isMinimizedHere ? (isHost ? 'host' : 'listener') : null}
                         secondaryActions={
                           <>
@@ -1004,7 +1004,7 @@ export default function RoomsPage() {
                       categoryLabel={room.vibeTag || 'Community'}
                       coverUrl={getLiveRoomCover(room)}
                       footerMeta={room.listenerCount > 0 ? `${room.listenerCount} listening` : 'Ready to play'}
-                      ctaLabel="Tune In →"
+                      ctaLabel="Tune In"
                       activeSessionRole={isMinimizedHere ? (isHost ? 'host' : 'listener') : null}
                       onSelect={() => void router.push(`/room/${room.slug}`)}
                       ctaClassName="btn-nocturne-primary"
@@ -1031,7 +1031,7 @@ export default function RoomsPage() {
                       coverUrl={tape.coverImage}
                       coverAspect={tape.coverAspect}
                       footerMeta={`12 tracks, ${tape.totalDurationLabel?.match(/\d+m/)?.[0] || '52m'}`}
-                      ctaLabel="Launch Room →"
+                      ctaLabel="Launch Room"
                       activeSessionRole={isMinimizedHere ? (isHost ? 'host' : 'listener') : null}
                       isLoading={launchingTapeId === tape.id}
                       disabled={Boolean(launchingTapeId) || Boolean(launchingPlaylistId) || isCreatingRoom}

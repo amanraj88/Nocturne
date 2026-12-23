@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { motion } from 'framer-motion';
-import { Loader2, ArrowRight } from 'lucide-react';
+import { Loader2 } from 'lucide-react';
 import { useLounge } from '@/context/LoungeContext';
 import { Room } from '@/types';
 import { STARTER_TAPES, StarterTape, TapeMood } from '@/data/starterTapes';
@@ -111,10 +111,9 @@ export const LiveLoungesGrid: React.FC = () => {
           </h2>
           <Link
             href="/rooms"
-            className="md:hidden text-xs font-medium text-[#181512] dark:text-[#F5F2EB] inline-flex items-center gap-1 shrink-0 min-h-[40px] px-1 active:scale-95 transition-transform"
+            className="md:hidden text-xs font-medium text-[#181512] dark:text-[#F5F2EB] inline-flex items-center shrink-0 min-h-[40px] px-1 active:scale-95 transition-transform"
           >
             <span>See all</span>
-            <ArrowRight className="w-3.5 h-3.5" />
           </Link>
         </div>
 
@@ -279,7 +278,7 @@ export const LiveLoungesGrid: React.FC = () => {
               categoryLabel={room.vibeTag || 'Community'}
               coverUrl={getLiveRoomCover(room)}
               footerMeta={room.listenerCount > 0 ? `${room.listenerCount} listening` : 'Ready to play'}
-              ctaLabel="Tune In →"
+              ctaLabel="Tune In"
               activeSessionRole={isCurrentActive ? (isHost ? 'host' : 'listener') : null}
               onSelect={() => void router.push(`/room/${room.slug}`)}
               ctaClassName="btn-nocturne-primary"
@@ -306,7 +305,7 @@ export const LiveLoungesGrid: React.FC = () => {
               coverUrl={tape.coverImage}
               coverAspect={tape.coverAspect}
               footerMeta={`12 tracks, ${tape.totalDurationLabel?.match(/\d+m/)?.[0] || '52m'}`}
-              ctaLabel="Launch Room →"
+              ctaLabel="Launch Room"
               activeSessionRole={isCurrentTapeActive ? (isHost ? 'host' : 'listener') : null}
               isLoading={launchingTapeId === tape.id}
               disabled={Boolean(launchingTapeId) || isCreatingRoom}

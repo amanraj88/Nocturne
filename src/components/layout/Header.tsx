@@ -199,13 +199,9 @@ export const Header: React.FC = () => {
         <div className="flex items-center gap-1.5 sm:gap-3 md:gap-5 min-w-0 shrink-0">
           <Link
             href="/"
-            className="nocturne-wordmark nocturne-pressable inline-flex items-center font-syne font-extrabold text-[14px] sm:text-lg md:text-[19px] tracking-[-0.03em] text-[var(--text-primary)] hover:opacity-90 transition-opacity shrink-0"
+            className="nocturne-pressable inline-flex items-center font-syne font-extrabold text-[14px] sm:text-lg md:text-[19px] tracking-[-0.03em] text-[var(--text-primary)] hover:opacity-90 transition-opacity shrink-0"
           >
             <span>NOCTURNE</span>
-            <span
-              aria-hidden="true"
-              className="nocturne-wordmark-dot inline-block w-1.5 h-1.5 rounded-full bg-[#B53024] dark:bg-[#E55343] ml-1"
-            />
           </Link>
 
           {/* Clean Pill Navigation [ Home | Rooms ] (hidden on mobile; handled by MobileBottomNav) */}

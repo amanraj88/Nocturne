@@ -2,7 +2,7 @@ import React, { useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { useLounge } from '@/context/LoungeContext';
-import { Play, Pause, SkipForward, X, ArrowUpRight, Disc } from 'lucide-react';
+import { Play, Pause, SkipForward, X, Disc } from 'lucide-react';
 import { TrackArtwork } from '@/components/shared/TrackArtwork';
 import { PlayingEqualizer } from '@/components/shared/PlayingEqualizer';
 
@@ -276,11 +276,10 @@ export const MiniPlayerBar: React.FC = () => {
 
           <Link
             href={`/room/${currentRoom.slug}`}
-            className="btn-nocturne-glass h-8 px-2.5 rounded-full text-[11px] font-medium inline-flex items-center gap-1 shrink-0"
+            className="btn-nocturne-glass h-8 px-2.5 rounded-full text-[11px] font-medium inline-flex items-center justify-center shrink-0"
             title="Return to Room"
           >
             <span>Return</span>
-            <ArrowUpRight className="w-3 h-3" />
           </Link>
 
           <button

@@ -9,7 +9,7 @@ import { VinylSlipcover } from '@/components/ui/VinylSlipcover';
 import { TrackArtwork } from '@/components/shared/TrackArtwork';
 import { formatRoomTitle } from '@/lib/utils';
 import { extractRoomCode } from '@/lib/roomCode';
-import { Disc, Loader2, ArrowRight, X } from 'lucide-react';
+import { Disc, Loader2, X } from 'lucide-react';
 import { NocturneCoverFallback } from '@/components/rooms/NocturneCoverFallback';
 
 const getLiveRoomCover = (room: Room): string | null => {
@@ -174,10 +174,9 @@ export const HeroSection: React.FC = () => {
                   ? { transform: `translate3d(${startRoomPull.x}px, ${startRoomPull.y}px, 0)` }
                   : undefined
               }
-              className="btn-nocturne-primary nocturne-pressable nocturne-cta-arrow min-h-[44px] md:min-h-0 md:h-10 px-5 w-full sm:w-auto rounded-[10px] font-medium text-sm inline-flex items-center justify-center gap-2 shrink-0 shadow-[inset_0_1px_0_rgba(255,255,255,0.45)] active:shadow-[inset_0_2px_4px_rgba(0,0,0,0.2)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#181512] dark:focus-visible:ring-[#F5F2EB] focus-visible:ring-offset-2 focus-visible:ring-offset-[#F5F2EB] dark:focus-visible:ring-offset-[#000000] disabled:opacity-45 disabled:cursor-not-allowed"
+              className="btn-nocturne-primary nocturne-pressable min-h-[44px] md:min-h-0 md:h-10 px-5 w-full sm:w-auto rounded-[10px] font-medium text-sm inline-flex items-center justify-center shrink-0 shadow-[inset_0_1px_0_rgba(255,255,255,0.45)] active:shadow-[inset_0_2px_4px_rgba(0,0,0,0.2)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#181512] dark:focus-visible:ring-[#F5F2EB] focus-visible:ring-offset-2 focus-visible:ring-offset-[#F5F2EB] dark:focus-visible:ring-offset-[#000000] disabled:opacity-45 disabled:cursor-not-allowed"
             >
               <span>Start a Room</span>
-              <ArrowRight className="nocturne-arrow-nudge w-4 h-4 shrink-0" aria-hidden="true" />
             </button>
 
             {/* Recessed Inline Join Capsule */}
@@ -251,10 +250,9 @@ export const HeroSection: React.FC = () => {
               <span className="text-xs text-[var(--text-muted)]">Currently participating in:</span>
               <Link
                 href={`/room/${currentRoom.slug}`}
-                className="text-xs font-medium text-[#181512] dark:text-[#F5F2EB] underline underline-offset-2 decoration-black/30 dark:decoration-white/30 hover:opacity-80 inline-flex items-center gap-1"
+                className="text-xs font-medium text-[#181512] dark:text-[#F5F2EB] underline underline-offset-2 decoration-black/30 dark:decoration-white/30 hover:opacity-80 inline-flex items-center"
               >
                 <span>{formatRoomTitle(currentRoom.title, currentRoom.slug, currentRoom.id) || currentRoom.slug}</span>
-                <ArrowRight className="w-3 h-3" />
               </Link>
             </div>
           )}
