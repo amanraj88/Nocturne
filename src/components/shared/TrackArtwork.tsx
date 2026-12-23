@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import Image from 'next/image';
 import { Disc3 } from 'lucide-react';
 
 export interface TrackArtworkProps {
@@ -112,29 +113,49 @@ export const TrackArtwork: React.FC<TrackArtworkProps> = ({
   };
 
   const aspectClass = aspect === 'video' ? 'aspect-video' : 'aspect-square';
+  const canUseNextImage =
+    priority &&
+    !failed &&
+    /^https:\/\/(?:i\.ytimg\.com|images\.unsplash\.com|api\.dicebear\.com)\//i.test(currentSrc);
+  const imgClassNames = `w-full h-full object-cover transition-[filter,transform] duration-300 ease-out ${
+    shouldZoomTrim4x3 ? 'scale-[1.34]' : 'scale-100'
+  } ${
+    isActive
+      ? 'saturate-100 contrast-100'
+      : 'saturate-[0.88] contrast-[1.03] dark:saturate-[0.85] dark:contrast-[1.05] group-hover:saturate-100 group-hover:contrast-100'
+  } ${imgClassName}`;
 
   return (
     <div
       className={`nocturne-art-outline relative overflow-hidden rounded-[6px] bg-[#EAE5DC] dark:bg-[#0A0A0B] shadow-[0_1px_3px_rgba(24,21,18,0.12)] dark:shadow-none ${aspectClass} ${className}`}
     >
       {!failed && currentSrc ? (
-        <img
-          src={currentSrc}
-          alt={alt}
-          width={resolvedWidth}
-          height={resolvedHeight}
-          loading={priority ? 'eager' : 'lazy'}
-          decoding={priority ? 'sync' : 'async'}
-          onLoad={handleLoad}
-          onError={tryFallback}
-          className={`w-full h-full object-cover transition-[filter,transform] duration-300 ease-out ${
-            shouldZoomTrim4x3 ? 'scale-[1.34]' : 'scale-100'
-          } ${
-            isActive
-              ? 'saturate-100 contrast-100'
-              : 'saturate-[0.88] contrast-[1.03] dark:saturate-[0.85] dark:contrast-[1.05] group-hover:saturate-100 group-hover:contrast-100'
-          } ${imgClassName}`}
-        />
+        canUseNextImage ? (
+          <Image
+            src={currentSrc}
+            alt={alt}
+            width={aspect === 'video' ? 640 : resolvedWidth}
+            height={aspect === 'video' ? 360 : resolvedHeight}
+            sizes={aspect === 'video' ? '(max-width: 1023px) 92vw, 500px' : `${resolvedWidth}px`}
+            priority
+            onLoad={handleLoad}
+            onError={tryFallback}
+            className={imgClassNames}
+          />
+        ) : (
+          <img
+            src={currentSrc}
+            alt={alt}
+            width={resolvedWidth}
+            height={resolvedHeight}
+            loading={priority ? 'eager' : 'lazy'}
+            decoding={priority ? 'sync' : 'async'}
+            fetchPriority={priority ? 'high' : undefined}
+            onLoad={handleLoad}
+            onError={tryFallback}
+            className={imgClassNames}
+          />
+        )
       ) : (
         <div
           aria-hidden="true"

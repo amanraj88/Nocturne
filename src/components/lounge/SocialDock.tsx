@@ -266,7 +266,7 @@ export const SocialDock: React.FC = () => {
               if (isPresenceNotice) {
                 return (
                   <div key={msg.id} className="nocturne-msg-enter w-full max-w-full min-w-0 flex justify-center my-0.5 overflow-hidden">
-                    <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[var(--bg-recessed)] border border-[var(--border-subtle)] text-[10px] text-[var(--text-muted)] font-mono">
+                    <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[var(--bg-recessed)] border border-[var(--border-subtle)] text-[10px] text-[#5C564E] dark:text-[#ABA49A] font-mono">
                       <span
                         className={`w-1.5 h-1.5 rounded-full shrink-0 ${
                           msg.text.endsWith(' joined') ? 'bg-emerald-600 dark:bg-emerald-400' : 'bg-zinc-500'
@@ -279,7 +279,7 @@ export const SocialDock: React.FC = () => {
               }
               return (
                 <div key={msg.id} className="nocturne-msg-enter w-full max-w-full min-w-0 flex justify-center my-1 overflow-hidden">
-                  <div className="w-full max-w-full min-w-0 px-2.5 py-1 rounded-md bg-[var(--bg-recessed)] border border-[var(--border-subtle)] text-[11px] text-[var(--text-muted)] flex items-center gap-1.5 shadow-sm font-mono overflow-hidden">
+                  <div className="w-full max-w-full min-w-0 px-2.5 py-1 rounded-md bg-[var(--bg-recessed)] border border-[var(--border-subtle)] text-[11px] text-[#5C564E] dark:text-[#ABA49A] flex items-center gap-1.5 shadow-sm font-mono overflow-hidden">
                     <Music className="w-3.5 h-3.5 text-[#625C54] dark:text-[#ABA49A] shrink-0" />
                     <span className="min-w-0 flex-1 break-words whitespace-normal">{cleanText}</span>
                   </div>

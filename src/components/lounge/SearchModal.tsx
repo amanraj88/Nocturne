@@ -276,7 +276,7 @@ export const SearchModal: React.FC = () => {
                     if (pasteError) setPasteError(null);
                   }}
                   placeholder="e.g. https://www.youtube.com/watch?v=7P2rX4D5p8E or 7P2rX4D5p8E"
-                  className="flex-1 rounded-lg bg-white dark:bg-deep-ink border border-[#EDEAF5] dark:border-graphite px-3 py-1.5 text-xs text-[#12101F] dark:text-warm-bone placeholder-[#8E88A8] dark:placeholder:text-ash/50 focus:outline-none focus:border-[#7C3AED] dark:focus:border-mineral font-sans transition-colors shadow-xs"
+                  className="flex-1 rounded-lg bg-white dark:bg-deep-ink border border-[#EDEAF5] dark:border-graphite px-3 py-1.5 text-xs text-[#12101F] dark:text-warm-bone placeholder-[#8E88A8] dark:placeholder:text-ash/50 focus:outline-none focus:border-[#7C3AED] dark:focus:border-mineral font-sans transition-colors shadow-sm"
                 />
                 <button
                   type="submit"
@@ -293,7 +293,7 @@ export const SearchModal: React.FC = () => {
                   value={customTitle}
                   onChange={(e) => setCustomTitle(e.target.value)}
                   placeholder="Optional custom title (e.g. Floating Points - Live at Printworks)"
-                  className="w-full rounded-lg bg-white dark:bg-deep-ink/70 border border-[#EDEAF5] dark:border-graphite px-2.5 py-1 text-[11px] text-[#12101F] dark:text-warm-bone placeholder-[#8E88A8] dark:placeholder:text-ash/40 focus:outline-none focus:border-[#7C3AED] dark:focus:border-mineral font-sans transition-colors shadow-xs"
+                  className="w-full rounded-lg bg-white dark:bg-deep-ink/70 border border-[#EDEAF5] dark:border-graphite px-2.5 py-1 text-[11px] text-[#12101F] dark:text-warm-bone placeholder-[#8E88A8] dark:placeholder:text-ash/40 focus:outline-none focus:border-[#7C3AED] dark:focus:border-mineral font-sans transition-colors shadow-sm"
                 />
               </div>
 
@@ -305,7 +305,7 @@ export const SearchModal: React.FC = () => {
               )}
 
               {pasteInfo && (
-                <div className="flex items-center gap-3 p-2 bg-[#F3F0FA] dark:bg-deep-ink border border-[#EDEAF5] dark:border-graphite rounded-lg mt-1 shadow-xs">
+                <div className="flex items-center gap-3 p-2 bg-[#F3F0FA] dark:bg-deep-ink border border-[#EDEAF5] dark:border-graphite rounded-lg mt-1 shadow-sm">
                   <img
                     src={pasteInfo.thumbnail}
                     alt=""

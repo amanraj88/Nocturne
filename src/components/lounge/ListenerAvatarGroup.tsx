@@ -39,7 +39,6 @@ export const ListenerAvatarGroup: React.FC<ListenerAvatarGroupProps> = ({
       onClick={onToggle}
       aria-expanded={isOpen}
       aria-haspopup="dialog"
-      aria-label={`View active listeners (${participants.length} in room)`}
       className="nocturne-pressable relative flex items-center rounded-lg px-1 py-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#181512] dark:focus-visible:ring-[#F5F2EB]"
     >
       <div
@@ -116,8 +115,10 @@ export const ListenerAvatarGroup: React.FC<ListenerAvatarGroupProps> = ({
         )}
       </div>
       <span className="nocturne-tabular text-[11px] sm:text-xs font-mono text-[var(--text-muted)] hover:text-[var(--text-primary)] ml-2 transition-colors">
-        {participants.length} <span className="hidden sm:inline">listening </span>▾
+        {participants.length} <span className="hidden sm:inline">listening </span>
+        <span aria-hidden="true">▾</span>
       </span>
+      <span className="sr-only"> — View active listeners</span>
     </button>
   );
 };

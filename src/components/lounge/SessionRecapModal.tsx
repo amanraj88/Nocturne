@@ -842,7 +842,6 @@ export const SessionRecapModal: React.FC<SessionRecapModalProps> = ({
                       type="button"
                       data-testid="receipt-tear-stub"
                       aria-disabled={activeTracks.length === 0}
-                      aria-label="Pull down or press Enter to tear receipt stub and download PNG"
                       style={{ touchAction: 'none' }}
                       onPointerDown={handleStubPointerDown}
                       onPointerMove={handleStubPointerMove}
@@ -856,7 +855,10 @@ export const SessionRecapModal: React.FC<SessionRecapModalProps> = ({
                       }`}
                     >
                       <span>Pull down to tear &amp; save</span>
-                      <span className="text-[10px] uppercase tracking-wider">Tear stub ↓</span>
+                      <span className="text-[10px] uppercase tracking-wider">
+                        Tear stub <span aria-hidden="true">↓</span>
+                      </span>
+                      <span className="sr-only"> (or press Enter to download PNG)</span>
                     </button>
                   )}
 

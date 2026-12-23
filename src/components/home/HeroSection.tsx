@@ -327,7 +327,7 @@ export const HeroSection: React.FC = () => {
               e.currentTarget.style.setProperty('--mouse-x', `${Math.round(e.clientX - rect.left)}px`);
               e.currentTarget.style.setProperty('--mouse-y', `${Math.round(e.clientY - rect.top)}px`);
             }}
-            className="nocturne-spotlight-card nocturne-card-enter nocturne-card-pressable nocturne-card-hover group w-full rounded-[24px] bg-[#FCFBF8] dark:bg-[#0F0F10] border border-black/[0.11] hover:border-black/[0.22] dark:border-white/[0.10] dark:hover:border-white/[0.20] shadow-[0_1px_2px_rgba(24,21,18,0.05)] dark:shadow-none p-4 transition-colors duration-150"
+            className="nocturne-spotlight-card nocturne-card-pressable nocturne-card-hover group w-full rounded-[24px] bg-[#FCFBF8] dark:bg-[#0F0F10] border border-black/[0.11] hover:border-black/[0.22] dark:border-white/[0.10] dark:hover:border-white/[0.20] shadow-[0_1px_2px_rgba(24,21,18,0.05)] dark:shadow-none p-4 transition-colors duration-150"
           >
             {/* Featured Mix Hero Slot (wide 16:9 archival artwork) */}
             <div className="group flex flex-col gap-3.5">

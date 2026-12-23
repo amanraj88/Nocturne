@@ -1,5 +1,6 @@
 import type { AppProps } from 'next/app';
 import Head from 'next/head';
+import dynamic from 'next/dynamic';
 import { MotionConfig } from 'framer-motion';
 import '@/styles/globals.css';
 import { LoungeProvider } from '@/context/LoungeContext';
@@ -8,9 +9,16 @@ import { NocturneTooltipProvider } from '@/components/ui/Tooltip';
 import { NocturneToaster } from '@/components/ui/NocturneToaster';
 import { Header } from '@/components/layout/Header';
 import { MobileBottomNav } from '@/components/layout/MobileBottomNav';
-import { SearchModal } from '@/components/lounge/SearchModal';
-import { CreateRoomModal } from '@/components/lounge/CreateRoomModal';
 import { MiniPlayer } from '@/components/layout/MiniPlayer';
+
+const SearchModal = dynamic(
+  () => import('@/components/lounge/SearchModal').then((m) => m.SearchModal),
+  { ssr: false }
+);
+const CreateRoomModal = dynamic(
+  () => import('@/components/lounge/CreateRoomModal').then((m) => m.CreateRoomModal),
+  { ssr: false }
+);
 
 export default function App({ Component, pageProps }: AppProps) {
   return (
