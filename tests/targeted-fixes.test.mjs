@@ -262,8 +262,8 @@ test('PERSISTENT PUBLIC/PRIVATE ROOMS: schema migration, visibility toggle, publ
 
   assert.match(visibilityApi, /Only the room host can change room visibility/);
   assert.match(myRoomsApi, /owner_user_id/);
-  assert.match(createModal, /<span[^>]*>Public<\/span>/);
-  assert.match(createModal, /<span[^>]*>Private<\/span>/);
+  assert.match(createModal, /Private room/);
+  assert.match(createModal, /Invite link only/);
   assert.match(roomPage, /Save Room/);
   assert.match(roomPage, /toggle room visibility/i);
   assert.match(header, /Listener Pass/);
@@ -385,10 +385,10 @@ test('UI POLISH: CreateRoomModal 5 moods & presets, SocialDock interactive emoji
   }
   assert.doesNotMatch(modal, /PRESET_TITLES/);
   assert.doesNotMatch(modal, /Ishq & Late Nights/);
-  assert.match(modal, /placeholder="e\.g\. Raat Bhar Padhai"/);
-  assert.match(modal, /btn-nocturne-primary/);
-  assert.match(modal, /btn-nocturne-glass/);
-  assert.match(modal, /focus:border-black\/\[0\.25\]/);
+  assert.match(modal, /Raat Bhar Padhai/);
+  assert.match(modal, /nocturne-pearl-cta/);
+  assert.match(modal, /nocturne-create-shell/);
+  assert.doesNotMatch(modal, />Cancel</);
 
   // 2. SocialDock interactive multi-category emoji picker popover
   assert.doesNotMatch(socialDock, /setChatInput\(\(prev\) => prev \+ ' ✨'\)/);
@@ -1464,7 +1464,7 @@ test('UX & MOTION PRINCIPLES: blurred icon crossfade, staggered cascade, focus m
   assert.match(css, /\.nocturne-modal-backdrop/);
   assert.match(shareModal, /nocturne-(?:dialog|modal)-backdrop/);
   assert.match(recapModal, /nocturne-(?:dialog|modal)-backdrop/);
-  assert.match(createModal, /nocturne-dialog-backdrop/);
+  assert.match(createModal, /nocturne-create-backdrop/);
 
   // 4. Fitts's Law mobile hit-area polish + preserved 44px transport row
   assert.match(vinylStage, /h-\[44px\]/);
@@ -1836,7 +1836,7 @@ test('STEP 5 LIVE ROOM CRAFT: empty onboarding, semantic vermilion, Artwork pari
   assert.match(shareModal, /Room Invite/);
   assert.doesNotMatch(shareModal, /Room Pass/);
   assert.match(createModal, /Listed in directory/);
-  assert.match(createModal, /Invite code only/);
+  assert.match(createModal, /Invite link only/);
   assert.match(header, /Keeps your name and saved rooms synced across devices\./);
 
   // 3. Single-listener invite nudge in Roster popover & Mobile People tab
@@ -2383,7 +2383,7 @@ test('PHASE 2B: /rooms directory, CreateRoom Dialog/Drawer + VirtualKeyboardProv
   assert.match(createModal, /data-base-ui-swipe-ignore/);
   assert.match(createModal, /toast\.success\(/);
   assert.match(createModal, /Listed in directory/);
-  assert.match(createModal, /Invite code only/);
+  assert.match(createModal, /Invite link only/);
 
   // 3. /room/[id].tsx entry/error views & untouched invariants
   assert.match(roomPage, /extractRoomCode/);
