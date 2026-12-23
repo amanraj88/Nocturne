@@ -377,7 +377,7 @@ export const CreateRoomModal: React.FC = () => {
               htmlFor="private-room-switch"
               className="text-xs font-medium text-[#141312] dark:text-[#F5F5F4] block cursor-pointer"
             >
-              Private room
+              {isPublic ? 'Public room' : 'Private room'}
             </label>
             <p className="text-[12px] text-[#5C564E] dark:text-[#8A8A91] truncate">
               {isPublic ? 'Listed in directory' : 'Invite link only'}
@@ -388,6 +388,7 @@ export const CreateRoomModal: React.FC = () => {
         <div data-base-ui-swipe-ignore className="min-h-[40px] flex items-center justify-end shrink-0">
           <Switch.Root
             id="private-room-switch"
+            aria-label="Private room"
             checked={!isPublic}
             onCheckedChange={(checked) => setIsPublic(!checked)}
             className="nocturne-create-switch-track relative inline-flex items-center h-[24px] w-[42px] rounded-full cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B53024] dark:focus-visible:ring-[#E55343] focus-visible:ring-offset-2 focus-visible:ring-offset-[#FCFBF8] dark:focus-visible:ring-offset-[#0B0B0C]"
