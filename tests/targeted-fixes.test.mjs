@@ -415,7 +415,7 @@ test('BACKGROUND PLAYBACK, FULLSCREEN CHAT OVERLAY, & INSTAGRAM TYPING INDICATOR
   assert.match(lounge, /MediaMetadata/);
   assert.match(lounge, /setActionHandler/);
   assert.match(miniPlayer, /MiniPlayerBar/);
-  assert.match(miniPlayer, /fixed (?:bottom-3|bottom-\[76px\] md:bottom-4) inset-x-3 sm:left-auto sm:right-5 sm:w-96/);
+  assert.match(miniPlayer, /fixed bottom-\[calc\(4\.5rem\+env\(safe-area-inset-bottom\)\)\] md:bottom-4 inset-x-3 md:left-auto md:right-5 md:w-96/);
   assert.match(miniPlayer, /nocturne-mini-yt-player/);
   assert.match(vinylStage, /code === 101 \|\| code === 150 \|\| code === 100/);
   assert.match(vinylStage, /lastAutoSkippedTrackKeyRef/);
@@ -1521,13 +1521,13 @@ test('SEGMENTED PILL SYMMETRY, RESERVED STICKER SLOT, & ZERO LAYOUT JITTER', () 
   const shareModal = readFileSync('src/components/lounge/SharePassModal.tsx', 'utf8');
   const recapModal = readFileSync('src/components/lounge/SessionRecapModal.tsx', 'utf8');
 
-  // 1. Equal-width Home | Rooms segments in Header.tsx
+  // 1. Equal-width Home | Discover | My Rooms segments in Header.tsx
   const navBlock = header.slice(
     header.indexOf('aria-label="Main Navigation"'),
     header.indexOf('</nav>')
   );
-  const equalHomeRooms = navBlock.match(/w-\[76px\]/g) || [];
-  assert.equal(equalHomeRooms.length, 2, 'Home and Rooms must share equal fixed w-[76px] width');
+  const equalNavSegments = navBlock.match(/w-\[88px\]/g) || [];
+  assert.equal(equalNavSegments.length, 3, 'Home, Discover, and My Rooms must share equal fixed w-[88px] width');
 
   // 2. Equal-width Video | Artwork segments + reserved non-shifting Sticker slot + Tier 1 lock + 44px transport bar
   const modeToggleMatches = vinylStage.match(/w-\[82px\] sm:w-\[90px\]/g) || [];
@@ -1871,10 +1871,9 @@ test('STEP 6 MOBILE 360×800: >=40px touch targets, >=16px inputs, Stamp parity,
 
   // 1. >= 40px mobile touch targets on controls, pills, tabs, and icon buttons
   assert.match(header, /min-h-\[40px\] h-10 sm:min-h-0 sm:h-9/);
-  assert.match(header, /min-h-\[40px\] min-w-\[40px\] w-10 h-10/);
+  assert.match(header, /min-h-\[44px\] min-w-\[44px\] w-11 h-11/);
   assert.match(grid, /min-h-\[40px\] h-10 sm:min-h-\[36px\] sm:h-9 px-3\.5/);
   assert.match(rooms, /min-h-\[40px\] h-10 sm:min-h-\[36px\] sm:h-9 px-3\.5/);
-  assert.match(rooms, /min-h-\[40px\] h-10 md:min-h-0 md:h-8 px-4/);
   assert.match(vinylStage, /w-\[82px\] sm:w-\[90px\][\s\S]{0,180}min-h-\[40px\]/);
   assert.match(roomPage, /setMobileTab\('queue'\)[\s\S]{0,120}min-h-\[40px\] h-10/);
   assert.match(socialDock, /min-h-\[40px\] min-w-\[40px\] w-10 h-10/);
@@ -1911,10 +1910,8 @@ test('STEP 7 MOTION & RECEIPT PNG: PlayingEqualizer, sliding pills, ambient wash
   assert.match(queueDock, /<BarVisualizer/);
   assert.match(miniPlayer, /<PlayingEqualizer isPlaying=\{isPlaying\}/);
 
-  // 2. Sliding pill indicators across all 4 segmented controls
+  // 2. Sliding pill indicators across segmented controls
   assert.match(header, /nocturne-segment-pill/);
-  assert.match(rooms, /useSlidingPill/);
-  assert.match(rooms, /nocturne-segment-pill/);
   assert.match(vinylStage, /nocturne-segment-pill/);
   assert.match(roomPage, /nocturne-segment-pill/);
 
@@ -2365,8 +2362,8 @@ test('PHASE 2B: /rooms directory, CreateRoom Dialog/Drawer + VirtualKeyboardProv
   const createModal = readFileSync('src/components/lounge/CreateRoomModal.tsx', 'utf8');
   const roomPage = readFileSync('src/pages/room/[id].tsx', 'utf8');
 
-  // 1. /rooms tab pill, initial={false} opacity: 1 curated cards, and empty-state reset CTA
-  assert.match(rooms, /layoutId="rooms-tab-pill"/);
+  // 1. /rooms removes duplicate tablist, preserves initial={false} opacity: 1 curated cards, and empty-state reset CTA
+  assert.doesNotMatch(rooms, /layoutId="rooms-tab-pill"/);
   assert.match(rooms, /<AnimatePresence mode="wait" initial=\{false\}>/);
   assert.match(rooms, /Reset filters/);
   assert.doesNotMatch(card, /nocturne-stagger-item/);

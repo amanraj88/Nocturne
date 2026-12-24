@@ -32,7 +32,7 @@ export default function App({ Component, pageProps }: AppProps) {
                 name="description"
                 content="Independent electronic music culture-inspired social listening room."
               />
-              <meta name="viewport" content="width=device-width, initial-scale=1" />
+              <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
             </Head>
             <div
               className="font-sans flex min-h-[100dvh] flex-col bg-[var(--bg-canvas)] text-[var(--text-primary)] w-full max-w-full overflow-x-clip transition-colors duration-200 relative"

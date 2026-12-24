@@ -3,7 +3,6 @@ import Head from 'next/head';
 import { useRouter } from 'next/router';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useLounge } from '@/context/LoungeContext';
-import { useSlidingPill } from '@/components/shared/useSlidingPill';
 import { Room } from '@/types';
 import { STARTER_TAPES, StarterTape, TapeMood } from '@/data/starterTapes';
 import { VinylSlipcover } from '@/components/ui/VinylSlipcover';
@@ -78,8 +77,6 @@ export default function RoomsPage() {
   const [copiedSlug, setCopiedSlug] = useState<string | null>(null);
   const [isMobileSearchOpen, setIsMobileSearchOpen] = useState(false);
   const mobileSearchInputRef = useRef<HTMLInputElement | null>(null);
-  const directoryTabsRef = useRef<HTMLDivElement | null>(null);
-  const directoryPillStyle = useSlidingPill(directoryTabsRef, activeTab);
 
   useEffect(() => {
     if (isMobileSearchOpen) {
@@ -318,7 +315,7 @@ export default function RoomsPage() {
         <meta name="twitter:card" content="summary" />
       </Head>
 
-      <div className="w-full min-h-[100dvh] pb-[calc(5.25rem+env(safe-area-inset-bottom))] md:pb-0 flex flex-col justify-between">
+      <div className="w-full min-h-[100dvh] pb-[calc(8.5rem+env(safe-area-inset-bottom))] md:pb-0 flex flex-col justify-between">
         <div className="flex-1">
           {/* De-crowded Directory Header & Filter Bar */}
           <section className="border-b border-black/[0.11] dark:border-[#242426] bg-[#F5F2EB] dark:bg-[#000000] py-6 sm:py-9 transition-colors">
@@ -326,7 +323,7 @@ export default function RoomsPage() {
               <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
                 <div className="min-w-0">
                   <h1 className="font-syne font-bold text-3xl sm:text-4xl text-[#181512] dark:text-[#F5F2EB] tracking-[-0.03em] leading-tight">
-                    Rooms
+                    {activeTab === 'my' ? 'My Rooms' : 'Discover'}
                   </h1>
                   <h2 className="sr-only">Rooms directory</h2>
                   <p className="mt-2 text-sm text-[#5C564E] dark:text-[#ABA49A] max-w-xl leading-relaxed">
@@ -358,62 +355,9 @@ export default function RoomsPage() {
                 </div>
               </div>
 
-              {/* Row 1: Discover | My Rooms Tabs (visible on ALL viewports including 360px mobile) + Desktop Search */}
-              <div className="mt-6 flex flex-col md:flex-row md:items-center justify-between gap-3 w-full max-w-full min-w-0">
-                <div
-                  ref={directoryTabsRef}
-                  role="tablist"
-                  aria-label="Room directory views"
-                  className="relative inline-flex items-center p-1 rounded-full bg-[#EAE5DC] dark:bg-[#1D1B18] border border-black/[0.11] dark:border-white/[0.10] self-start shrink-0"
-                >
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected={activeTab === 'discover'}
-                    onClick={() => setActiveTab('discover')}
-                    className={`nocturne-pressable relative z-10 min-h-[40px] h-10 md:min-h-0 md:h-8 px-4 rounded-full text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#181512] dark:focus-visible:ring-[#F5F2EB] ${
-                      activeTab === 'discover'
-                        ? 'nocturne-segment-tab-active'
-                        : 'text-[#5C564E] dark:text-[#ABA49A] hover:text-[#181512] dark:hover:text-[#F5F2EB]'
-                    }`}
-                  >
-                    {activeTab === 'discover' && (
-                      <motion.span
-                        layoutId="rooms-tab-pill"
-                        transition={{ duration: 0.22, ease: [0.23, 1, 0.32, 1] }}
-                        aria-hidden="true"
-                        className="nocturne-segment-pill pointer-events-none absolute inset-0 z-0 rounded-full"
-                      />
-                    )}
-                    <span className="relative z-10">Discover</span>
-                  </button>
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected={activeTab === 'my'}
-                    onClick={() => setActiveTab('my')}
-                    className={`nocturne-pressable relative z-10 min-h-[40px] h-10 md:min-h-0 md:h-8 px-4 rounded-full text-[13px] font-medium inline-flex items-center gap-1.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#181512] dark:focus-visible:ring-[#F5F2EB] ${
-                      activeTab === 'my'
-                        ? 'nocturne-segment-tab-active'
-                        : 'text-[#5C564E] dark:text-[#ABA49A] hover:text-[#181512] dark:hover:text-[#F5F2EB]'
-                    }`}
-                  >
-                    {activeTab === 'my' && (
-                      <motion.span
-                        layoutId="rooms-tab-pill"
-                        transition={{ duration: 0.22, ease: [0.23, 1, 0.32, 1] }}
-                        aria-hidden="true"
-                        className="nocturne-segment-pill pointer-events-none absolute inset-0 z-0 rounded-full"
-                      />
-                    )}
-                    <span className="relative z-10">My Rooms</span>
-                    <span className="relative z-10 px-1.5 py-0.5 rounded-full text-[12px] leading-none font-mono tabular-nums bg-black/[0.06] dark:bg-white/[0.10] text-[#181512] dark:text-[#F5F2EB]">
-                      {savedRooms.length}
-                    </span>
-                  </button>
-                </div>
-
-                <div className="relative hidden md:block w-80 shrink-0">
+              {/* Desktop Search Bar */}
+              <div className="mt-5 hidden md:flex items-center justify-end w-full max-w-full min-w-0">
+                <div className="relative w-80 shrink-0">
                   <Search className="w-4 h-4 text-[#625C54] dark:text-[#968F86] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                   <input
                     type="text"

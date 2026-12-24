@@ -142,11 +142,34 @@ html.light,
 
 /* Base Viewport & Typography Rules */
 html {
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+  overscroll-behavior: none;
   overflow-x: clip;
   width: 100%;
   max-width: 100vw;
   scrollbar-width: thin;
   scrollbar-color: #242426 #000000;
+}
+
+@media (max-width: 767px) {
+  input,
+  textarea,
+  select {
+    font-size: 16px;
+  }
+}
+
+button,
+a,
+[role="button"] {
+  touch-action: manipulation;
+}
+
+button,
+[role="button"] {
+  user-select: none;
+  -webkit-user-select: none;
 }
 
 html.light,
@@ -1547,16 +1570,32 @@ a,
 
 /* Mobile Floating Bottom Dock Surface (Midnight Vinyl + Archival Sleeve) */
 .nocturne-bottom-dock {
-  background-color: #000000;
-  border-top: 1px solid #242426;
-  box-shadow: none;
+  background-color: rgba(11, 11, 12, 0.92);
+  border-color: #27272A;
 }
 
 html.light .nocturne-bottom-dock,
 [data-theme='light'] .nocturne-bottom-dock {
-  background-color: #F5F2EB;
-  border-top: 1px solid rgba(24, 21, 18, 0.11);
-  box-shadow: none;
+  background-color: rgba(250, 248, 243, 0.92);
+  border-color: rgba(24, 21, 18, 0.12);
+}
+
+.nocturne-dvh {
+  min-height: 100dvh;
+}
+
+.nocturne-safe-bottom {
+  padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+}
+
+.nocturne-mobile-browse-pad {
+  padding-bottom: calc(8.5rem + env(safe-area-inset-bottom));
+}
+
+@media (min-width: 768px) {
+  .nocturne-mobile-browse-pad {
+    padding-bottom: 0;
+  }
 }
 
 /* ================================================================
