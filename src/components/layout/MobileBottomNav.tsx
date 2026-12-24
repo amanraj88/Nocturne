@@ -1,10 +1,12 @@
 import React from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
+import { motion, useReducedMotion } from 'framer-motion';
 import { Home, Compass, Bookmark } from 'lucide-react';
 
 export const MobileBottomNav: React.FC = () => {
   const router = useRouter();
+  const prefersReducedMotion = useReducedMotion();
 
   const isRoomPage = router.pathname === '/room' || router.pathname.startsWith('/room/');
   if (isRoomPage) {
@@ -34,58 +36,93 @@ export const MobileBottomNav: React.FC = () => {
           href="/"
           onClick={(e) => handleTabClick(e, isHomeActive)}
           aria-current={isHomeActive ? 'page' : undefined}
-          className={`min-h-[46px] rounded-full flex flex-col items-center justify-center gap-1 text-[11px] leading-none whitespace-nowrap active:scale-95 transition-transform duration-100 touch-manipulation select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B53024] dark:focus-visible:ring-[#E55343] ${
+          className={`relative z-10 min-h-[46px] rounded-full flex flex-col items-center justify-center gap-1 text-[11px] leading-none whitespace-nowrap active:scale-95 transition-colors duration-150 touch-manipulation select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B53024] dark:focus-visible:ring-[#E55343] ${
             isHomeActive
-              ? 'text-[#181512] dark:text-[#F5F5F4] font-semibold'
-              : 'text-[#5C564E] dark:text-[#8E8E93] font-medium'
+              ? 'text-[#141312] dark:text-[#F5F5F4] font-semibold'
+              : 'text-[#6E685F] dark:text-[#8E8E93] font-medium'
           }`}
         >
+          {isHomeActive && (
+            <motion.span
+              layoutId="mobile-nav-liquid-pill"
+              transition={
+                prefersReducedMotion
+                  ? { duration: 0 }
+                  : { type: 'spring', stiffness: 360, damping: 24, mass: 0.75 }
+              }
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 z-0 rounded-full bg-[#141312]/[0.08] border border-[#141312]/[0.10] shadow-[inset_0_1px_0_rgba(255,255,255,0.75)] dark:bg-white/[0.11] dark:border-white/[0.14] dark:backdrop-blur-md dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_4px_14px_rgba(0,0,0,0.38)]"
+            />
+          )}
           <Home
-            className="w-[18px] h-[18px]"
-            strokeWidth={isHomeActive ? 2 : 1.75}
-            fill={isHomeActive ? 'currentColor' : 'none'}
+            className="relative z-10 w-[18px] h-[18px]"
+            strokeWidth={isHomeActive ? 2.2 : 1.75}
+            fill="none"
             aria-hidden="true"
           />
-          <span>Home</span>
+          <span className="relative z-10">Home</span>
         </Link>
 
         <Link
           href="/rooms"
           onClick={(e) => handleTabClick(e, isDiscoverActive)}
           aria-current={isDiscoverActive ? 'page' : undefined}
-          className={`min-h-[46px] rounded-full flex flex-col items-center justify-center gap-1 text-[11px] leading-none whitespace-nowrap active:scale-95 transition-transform duration-100 touch-manipulation select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B53024] dark:focus-visible:ring-[#E55343] ${
+          className={`relative z-10 min-h-[46px] rounded-full flex flex-col items-center justify-center gap-1 text-[11px] leading-none whitespace-nowrap active:scale-95 transition-colors duration-150 touch-manipulation select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B53024] dark:focus-visible:ring-[#E55343] ${
             isDiscoverActive
-              ? 'text-[#181512] dark:text-[#F5F5F4] font-semibold'
-              : 'text-[#5C564E] dark:text-[#8E8E93] font-medium'
+              ? 'text-[#141312] dark:text-[#F5F5F4] font-semibold'
+              : 'text-[#6E685F] dark:text-[#8E8E93] font-medium'
           }`}
         >
+          {isDiscoverActive && (
+            <motion.span
+              layoutId="mobile-nav-liquid-pill"
+              transition={
+                prefersReducedMotion
+                  ? { duration: 0 }
+                  : { type: 'spring', stiffness: 360, damping: 24, mass: 0.75 }
+              }
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 z-0 rounded-full bg-[#141312]/[0.08] border border-[#141312]/[0.10] shadow-[inset_0_1px_0_rgba(255,255,255,0.75)] dark:bg-white/[0.11] dark:border-white/[0.14] dark:backdrop-blur-md dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_4px_14px_rgba(0,0,0,0.38)]"
+            />
+          )}
           <Compass
-            className="w-[18px] h-[18px]"
-            strokeWidth={isDiscoverActive ? 2 : 1.75}
-            fill={isDiscoverActive ? 'currentColor' : 'none'}
-            stroke={isDiscoverActive ? 'var(--bg-canvas)' : 'currentColor'}
+            className="relative z-10 w-[18px] h-[18px]"
+            strokeWidth={isDiscoverActive ? 2.2 : 1.75}
+            fill="none"
             aria-hidden="true"
           />
-          <span>Discover</span>
+          <span className="relative z-10">Discover</span>
         </Link>
 
         <Link
           href="/rooms?tab=my"
           onClick={(e) => handleTabClick(e, isMyRoomsActive)}
           aria-current={isMyRoomsActive ? 'page' : undefined}
-          className={`min-h-[46px] rounded-full flex flex-col items-center justify-center gap-1 text-[11px] leading-none whitespace-nowrap active:scale-95 transition-transform duration-100 touch-manipulation select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B53024] dark:focus-visible:ring-[#E55343] ${
+          className={`relative z-10 min-h-[46px] rounded-full flex flex-col items-center justify-center gap-1 text-[11px] leading-none whitespace-nowrap active:scale-95 transition-colors duration-150 touch-manipulation select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B53024] dark:focus-visible:ring-[#E55343] ${
             isMyRoomsActive
-              ? 'text-[#181512] dark:text-[#F5F5F4] font-semibold'
-              : 'text-[#5C564E] dark:text-[#8E8E93] font-medium'
+              ? 'text-[#141312] dark:text-[#F5F5F4] font-semibold'
+              : 'text-[#6E685F] dark:text-[#8E8E93] font-medium'
           }`}
         >
+          {isMyRoomsActive && (
+            <motion.span
+              layoutId="mobile-nav-liquid-pill"
+              transition={
+                prefersReducedMotion
+                  ? { duration: 0 }
+                  : { type: 'spring', stiffness: 360, damping: 24, mass: 0.75 }
+              }
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 z-0 rounded-full bg-[#141312]/[0.08] border border-[#141312]/[0.10] shadow-[inset_0_1px_0_rgba(255,255,255,0.75)] dark:bg-white/[0.11] dark:border-white/[0.14] dark:backdrop-blur-md dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_4px_14px_rgba(0,0,0,0.38)]"
+            />
+          )}
           <Bookmark
-            className="w-[18px] h-[18px]"
-            strokeWidth={isMyRoomsActive ? 2 : 1.75}
-            fill={isMyRoomsActive ? 'currentColor' : 'none'}
+            className="relative z-10 w-[18px] h-[18px]"
+            strokeWidth={isMyRoomsActive ? 2.2 : 1.75}
+            fill="none"
             aria-hidden="true"
           />
-          <span>My Rooms</span>
+          <span className="relative z-10">My Rooms</span>
         </Link>
       </div>
     </nav>

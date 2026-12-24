@@ -543,14 +543,14 @@ export const Header: React.FC = () => {
             </button>
           </Tooltip>
 
-          {/* Mobile Single Curved Satin-Pearl + Room Pill */}
+          {/* Mobile Single Curved Satin-Pearl New Room Pill */}
           <button
             type="button"
             aria-disabled={isCreateRoomPending || undefined}
             onClick={() => setIsCreateRoomOpen(true)}
             className="nocturne-pressable md:hidden inline-flex items-center justify-center min-h-[36px] h-9 px-3.5 rounded-full bg-[#141312] text-[#F5F2EB] dark:bg-[#E8E8E6] dark:text-[#0A0A0B] text-[13px] font-semibold tracking-[-0.01em] whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#181512] dark:focus-visible:ring-[#F5F2EB] focus-visible:ring-offset-2 focus-visible:ring-offset-[#F5F2EB] dark:focus-visible:ring-offset-[#000000]"
           >
-            <span>{isCreateRoomPending ? 'Opening...' : '+ Room'}</span>
+            <span>{isCreateRoomPending ? 'Opening...' : 'New Room'}</span>
           </button>
 
           {/* Subtle Secondary Start a Room Button (avoid duplicate above-the-fold CTA on '/' and '/rooms', hidden on mobile) */}

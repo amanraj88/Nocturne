@@ -350,7 +350,7 @@ export default function RoomsPage() {
                       onClick={() => setIsCreateRoomOpen(true)}
                       className="rounded-full min-h-[38px] px-4 bg-[#141312] text-[#F5F2EB] dark:bg-[#E8E8E6] dark:text-[#0A0A0B] text-[13px] font-semibold inline-flex items-center justify-center shrink-0 active:scale-95 transition-transform"
                     >
-                      + New
+                      New Room
                     </button>
                   </div>
 

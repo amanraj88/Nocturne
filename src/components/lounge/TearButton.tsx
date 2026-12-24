@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
-import { Power, Check, ChevronRight, AlertCircle } from 'lucide-react';
+import { Power, Check, AlertCircle } from 'lucide-react';
 
 export interface TearButtonProps {
   label?: string;
@@ -208,7 +208,6 @@ export const TearButton: React.FC<TearButtonProps> = ({
             <span aria-hidden="true" className="nocturne-tear-notch-t" />
             <span aria-hidden="true" className="nocturne-tear-notch-b" />
             <span>{isArmed ? 'Confirm' : stubLabel}</span>
-            <ChevronRight className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
           </button>
         </div>
       </div>

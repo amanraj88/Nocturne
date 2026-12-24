@@ -17,7 +17,9 @@ import { SharePassModal } from '@/components/lounge/SharePassModal';
 import { TearButton } from '@/components/lounge/TearButton';
 import { Dialog as BaseDialog } from '@base-ui/react/dialog';
 import { Drawer } from '@base-ui/react/drawer';
+import { Switch } from '@base-ui/react/switch';
 import { SessionRecapModal } from '@/components/lounge/SessionRecapModal';
+import { TrackArtwork } from '@/components/shared/TrackArtwork';
 import type { Track } from '@/types';
 import { MoodAtmosphereId, VALID_MOOD_IDS, createRainAmbienceController, resolveMoodAtmosphere } from '@/lib/moodAtmospheres';
 import { useLiveDocumentTitle } from '@/hooks/useLiveDocumentTitle';
@@ -34,7 +36,6 @@ import {
   Moon,
   ChevronLeft,
   ChevronDown,
-  Link as LinkIcon,
   Check,
   MessageSquare,
   Users,
@@ -49,7 +50,6 @@ import {
   Loader2,
   MoreHorizontal,
   CloudRain,
-  Sparkles,
   Keyboard,
   ListMusic,
   Eye,
@@ -58,7 +58,7 @@ import {
   Power,
   Share2,
   Receipt,
-  Plus,
+  Search,
 } from 'lucide-react';
 
 export default function RoomPage() {
@@ -1789,14 +1789,27 @@ export default function RoomPage() {
                     <div className="shrink-0 h-12 flex items-center justify-center">
                       <span aria-hidden="true" className="w-10 h-1 rounded-full bg-black/15 dark:bg-white/25" />
                     </div>
+                    {/* Context Header: 42x42 Artwork + Title + Live Visibility/Count + Close */}
                     <div className="shrink-0 px-4 pb-3 border-b border-[var(--border-subtle)] flex items-center justify-between gap-3">
-                      <div className="min-w-0">
-                        <Drawer.Title className="font-sans text-[16px] font-semibold text-[#141312] dark:text-[#F5F5F4] truncate">
-                          {currentRoom.title}
-                        </Drawer.Title>
-                        <Drawer.Description className="text-[11px] text-[#5C564E] dark:text-[#A1A1AA]">
-                          Room Options
-                        </Drawer.Description>
+                      <div className="flex items-center gap-3 min-w-0 flex-1">
+                        <TrackArtwork
+                          src={currentTrack?.albumArt || currentRoom.artworkUrl || null}
+                          videoId={currentTrack?.youtubeId}
+                          alt={currentRoom.title}
+                          size={42}
+                          className="w-[42px] h-[42px] rounded-[10px] shrink-0"
+                        />
+                        <div className="min-w-0 flex-1">
+                          <Drawer.Title className="font-sans text-[16px] font-semibold text-[#141312] dark:text-[#F5F5F4] truncate leading-tight">
+                            {currentRoom.title}
+                          </Drawer.Title>
+                          <Drawer.Description className="mt-0.5 flex items-center gap-1.5 text-[11px] font-mono text-[#5C564E] dark:text-[#A1A1AA] truncate nocturne-tabular">
+                            <span className="w-1.5 h-1.5 rounded-full bg-[#B53024] dark:bg-[#E55343] shrink-0" aria-hidden="true" />
+                            <span>
+                              {currentRoom.isPublic !== false && !currentRoom.isPrivate ? 'Public' : 'Private'} · {allParticipants.length} listening
+                            </span>
+                          </Drawer.Description>
+                        </div>
                       </div>
                       <Drawer.Close
                         render={
@@ -1811,110 +1824,119 @@ export default function RoomPage() {
                       </Drawer.Close>
                     </div>
 
-                    <Drawer.Content className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] space-y-3">
-                      {/* Display Name / Rename Row */}
-                      <div className="p-3 rounded-2xl bg-[var(--bg-recessed)] border border-[var(--border-subtle)]">
-                        {isEditingName ? (
-                          <form onSubmit={handleSaveName} className="flex items-center gap-2">
-                            <input
-                              type="text"
-                              value={newNameInput}
-                              onChange={(e) => setNewNameInput(e.target.value)}
-                              maxLength={30}
-                              placeholder="Your display name..."
-                              aria-label="Edit your display name"
-                              className="flex-1 min-w-0 min-h-[40px] px-3 rounded-full bg-[var(--bg-panel)] border border-[var(--border-subtle)] text-[16px] text-[var(--text-primary)] focus:outline-none"
-                              autoFocus
-                            />
-                            <button
-                              type="submit"
-                              className="btn-nocturne-primary min-h-[40px] px-4 rounded-full text-xs font-semibold shrink-0"
-                            >
-                              Save
-                            </button>
-                          </form>
-                        ) : (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setNewNameInput(clientName);
-                              setIsEditingName(true);
-                            }}
-                            className="w-full min-h-[36px] flex items-center justify-between text-xs"
-                          >
-                            <span className="flex items-center gap-2 text-[var(--text-primary)] font-medium">
-                              <Pencil className="w-3.5 h-3.5 text-[var(--text-muted)]" />
-                              <span>Rename Listener Name</span>
-                            </span>
-                            <span className="font-mono text-[11px] text-[var(--text-muted)] truncate max-w-[140px]">
-                              {clientName}
-                            </span>
-                          </button>
-                        )}
-                      </div>
-
-                      {/* Mood & Rain Controls */}
-                      <div className="p-3 rounded-2xl bg-[var(--bg-recessed)] border border-[var(--border-subtle)] space-y-2.5">
-                        <div className="flex items-center justify-between">
-                          <span className="text-xs font-medium text-[var(--text-primary)] flex items-center gap-1.5">
-                            <Sparkles className="w-3.5 h-3.5 text-[#B53024] dark:text-[#E55343]" />
-                            Room Atmosphere
-                          </span>
-                          <span className="text-[11px] font-mono text-[var(--text-muted)]">
-                            {resolvedMobileMood || 'Auto'}
-                          </span>
-                        </div>
-                        <div className="flex flex-wrap gap-1.5">
-                          {VALID_MOOD_IDS.map((m) => (
-                            <button
-                              key={m}
-                              type="button"
-                              onClick={() => setActiveMood(m)}
-                              className={`min-h-[34px] h-8 px-3 rounded-full text-[11px] font-medium border transition-colors ${
-                                resolvedMobileMood === m
-                                  ? 'bg-[#B53024]/15 dark:bg-[#E55343]/15 border-[#B53024]/45 dark:border-[#E55343]/50 text-[var(--text-primary)] font-semibold'
-                                  : 'bg-[var(--bg-panel)] border-[var(--border-subtle)] text-[var(--text-muted)]'
-                              }`}
-                            >
-                              {m}
-                            </button>
-                          ))}
+                    <Drawer.Content className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] space-y-4">
+                      {/* Single-Row Mood Strip */}
+                      <div aria-label="Room Atmosphere" className="space-y-2">
+                        <div className="flex flex-nowrap items-center gap-1.5 overflow-x-auto no-scrollbar touch-pan-x pb-0.5">
+                          {VALID_MOOD_IDS.map((m) => {
+                            const isSelected = resolvedMobileMood === m;
+                            return (
+                              <button
+                                key={m}
+                                type="button"
+                                onClick={() => setActiveMood(m)}
+                                className={`min-h-[34px] h-[34px] px-3.5 rounded-full text-xs font-medium whitespace-nowrap shrink-0 transition-colors ${
+                                  isSelected
+                                    ? 'bg-[#EAE5DC] text-[#141312] font-semibold dark:bg-[#27272A] dark:text-[#F5F5F4] dark:shadow-[inset_0_1px_0_#3F3F46]'
+                                    : 'bg-black/[0.04] dark:bg-[#121214] border border-black/[0.08] dark:border-[#222225] text-[#5C564E] dark:text-[#A1A1AA]'
+                                }`}
+                              >
+                                {m}
+                              </button>
+                            );
+                          })}
                         </div>
                         {resolvedMobileMood === 'Sad' && (
                           <button
                             type="button"
                             onClick={handleToggleRainAmbience}
-                            className="btn-nocturne-glass w-full min-h-[42px] px-3.5 rounded-xl text-xs font-medium flex items-center justify-between"
+                            className="w-full min-h-[40px] px-3.5 rounded-full bg-[#FCFBF8] dark:bg-[#121214] border border-black/[0.10] dark:border-[#222225] text-xs font-medium text-[#141312] dark:text-[#F5F5F4] flex items-center justify-between"
                           >
                             <span className="flex items-center gap-2">
-                              <CloudRain className="w-3.5 h-3.5 text-indigo-700 dark:text-indigo-300" />
-                              Rain Ambience
+                              <CloudRain className="w-4 h-4 text-[#5C564E] dark:text-[#A1A1AA]" aria-hidden="true" />
+                              <span>Rain Ambience</span>
                             </span>
-                            <span className="font-mono text-[11px]">{isRainOn ? 'On' : 'Off'}</span>
+                            <span className="font-mono text-[11px] text-[#5C564E] dark:text-[#A1A1AA]">
+                              {isRainOn ? 'On' : 'Off'}
+                            </span>
                           </button>
                         )}
                         {resolvedMobileMood === 'Study' && (
                           <button
                             type="button"
                             onClick={() => setIsFocusChatHidden((h) => !h)}
-                            className="btn-nocturne-glass w-full min-h-[42px] px-3.5 rounded-xl text-xs font-medium flex items-center justify-between"
+                            className="w-full min-h-[40px] px-3.5 rounded-full bg-[#FCFBF8] dark:bg-[#121214] border border-black/[0.10] dark:border-[#222225] text-xs font-medium text-[#141312] dark:text-[#F5F5F4] flex items-center justify-between"
                           >
                             <span className="flex items-center gap-2">
-                              {isFocusChatHidden ? <Eye className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400" /> : <EyeOff className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400" />}
-                              DND Focus Mode
+                              {isFocusChatHidden ? (
+                                <Eye className="w-4 h-4 text-[#5C564E] dark:text-[#A1A1AA]" aria-hidden="true" />
+                              ) : (
+                                <EyeOff className="w-4 h-4 text-[#5C564E] dark:text-[#A1A1AA]" aria-hidden="true" />
+                              )}
+                              <span>DND Focus Mode</span>
                             </span>
-                            <span className="font-mono text-[11px]">{isFocusChatHidden ? 'On' : 'Off'}</span>
+                            <span className="font-mono text-[11px] text-[#5C564E] dark:text-[#A1A1AA]">
+                              {isFocusChatHidden ? 'On' : 'Off'}
+                            </span>
                           </button>
                         )}
                       </div>
 
-                      {/* Secondary Actions Group */}
-                      <div className="space-y-2">
-                        {isHost && currentRoom?.id && !currentRoom?.isFeatured && (
-                          <button
-                            type="button"
-                            disabled={isTogglingVisibility}
-                            onClick={async () => {
+                      {/* Card 1: Room & Appearance */}
+                      <div className="rounded-[18px] bg-[#FCFBF8] dark:bg-[#121214] border border-black/[0.10] dark:border-[#222225] overflow-hidden divide-y divide-black/[0.06] dark:divide-white/[0.06]">
+                        {/* Your Name */}
+                        <div className="px-3.5 py-2.5">
+                          {isEditingName ? (
+                            <form onSubmit={handleSaveName} className="flex items-center gap-2 min-h-[36px]">
+                              <input
+                                type="text"
+                                value={newNameInput}
+                                onChange={(e) => setNewNameInput(e.target.value)}
+                                maxLength={30}
+                                placeholder="Your name..."
+                                aria-label="Edit your display name"
+                                className="flex-1 min-w-0 min-h-[38px] px-3 rounded-full bg-[var(--bg-recessed)] border border-[var(--border-subtle)] text-[16px] text-[var(--text-primary)] focus:outline-none"
+                                autoFocus
+                              />
+                              <button
+                                type="submit"
+                                className="min-h-[36px] px-4 rounded-full bg-[#141312] text-[#F5F2EB] dark:bg-[#E8E8E6] dark:text-[#0A0A0B] text-xs font-semibold shrink-0"
+                              >
+                                Save
+                              </button>
+                            </form>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setNewNameInput(clientName);
+                                setIsEditingName(true);
+                              }}
+                              className="w-full min-h-[36px] flex items-center justify-between gap-3 text-left"
+                            >
+                              <span className="flex items-center gap-2.5 text-[13px] font-medium text-[#141312] dark:text-[#F5F5F4]">
+                                <Pencil className="w-4 h-4 text-[#5C564E] dark:text-[#A1A1AA] shrink-0" aria-hidden="true" />
+                                <span>Your Name</span>
+                              </span>
+                              <span className="text-xs text-[#5C564E] dark:text-[#A1A1AA] truncate max-w-[150px]">
+                                {clientName}
+                              </span>
+                            </button>
+                          )}
+                        </div>
+
+                        {/* Public Room Switch */}
+                        <div className="px-3.5 py-2.5 min-h-[48px] flex items-center justify-between gap-3">
+                          <span className="flex items-center gap-2.5 text-[13px] font-medium text-[#141312] dark:text-[#F5F5F4]">
+                            <Globe className="w-4 h-4 text-[#5C564E] dark:text-[#A1A1AA] shrink-0" aria-hidden="true" />
+                            <span>Public Room</span>
+                          </span>
+                          <Switch.Root
+                            aria-label="Public Room"
+                            checked={currentRoom.isPublic !== false && !currentRoom.isPrivate}
+                            disabled={!isHost || !currentRoom?.id || Boolean(currentRoom?.isFeatured) || isTogglingVisibility}
+                            onCheckedChange={async () => {
+                              if (!isHost || !currentRoom?.id || currentRoom?.isFeatured || isTogglingVisibility) return;
                               setIsTogglingVisibility(true);
                               setVisibilityNotice(null);
                               const result = await toggleRoomVisibility(currentRoom.id);
@@ -1923,118 +1945,121 @@ export default function RoomPage() {
                                 setVisibilityNotice(result.error);
                               }
                             }}
-                            className="btn-nocturne-glass w-full min-h-[44px] px-3.5 rounded-2xl text-xs font-medium flex items-center justify-between disabled:opacity-50"
+                            className={`relative inline-flex items-center h-[26px] w-[46px] rounded-full transition-colors p-[2px] disabled:opacity-45 shrink-0 ${
+                              currentRoom.isPublic !== false && !currentRoom.isPrivate
+                                ? 'bg-[#141312] dark:bg-[#E8E8E6]'
+                                : 'bg-black/[0.15] dark:bg-[#27272A]'
+                            }`}
                           >
-                            <span className="flex items-center gap-2">
-                              {currentRoom.isPublic !== false && !currentRoom.isPrivate ? (
-                                <Globe className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400" />
-                              ) : (
-                                <Lock className="w-3.5 h-3.5 text-amber-700 dark:text-amber-300" />
-                              )}
-                              <span>Room Visibility</span>
-                            </span>
-                            <span className="font-mono text-[11px]">
-                              {isTogglingVisibility
-                                ? 'Updating…'
-                                : currentRoom.isPublic !== false && !currentRoom.isPrivate
-                                ? 'Public'
-                                : 'Private'}
-                            </span>
-                          </button>
-                        )}
+                            <Switch.Thumb
+                              className={`block w-[22px] h-[22px] rounded-full transition-transform duration-150 ${
+                                currentRoom.isPublic !== false && !currentRoom.isPrivate
+                                  ? 'translate-x-[20px] bg-[#F5F2EB] dark:bg-[#0A0A0B]'
+                                  : 'translate-x-0 bg-[#FCFBF8] dark:bg-[#A1A1AA]'
+                              }`}
+                            />
+                          </Switch.Root>
+                        </div>
 
-                        {visibilityNotice && (
-                          <p className="text-[11px] font-mono text-rose-700 dark:text-rose-300 text-center">{visibilityNotice}</p>
-                        )}
-
-                        {(playedHistory.length > 0 || Boolean(currentTrack)) && (
-                          <button
-                            type="button"
-                            onClick={openMidSessionRecap}
-                            className="btn-nocturne-glass w-full min-h-[44px] px-3.5 rounded-2xl text-xs font-medium flex items-center justify-between"
-                          >
-                            <span className="flex items-center gap-2">
-                              <Receipt className="w-3.5 h-3.5 text-[#B53024] dark:text-[#E55343]" />
-                              <span>Session Recap Receipt</span>
-                            </span>
-                            <span className="font-mono text-[11px] text-[var(--text-muted)]">
-                              {playedHistory.length > 0 ? playedHistory.length : 1}{' '}
-                              {(playedHistory.length > 0 ? playedHistory.length : 1) === 1 ? 'track' : 'tracks'}
-                            </span>
-                          </button>
-                        )}
-
-                        {currentRoom?.slug && (
-                          <button
-                            type="button"
-                            onClick={() => toggleSaveRoom(currentRoom)}
-                            className="btn-nocturne-glass w-full min-h-[44px] px-3.5 rounded-2xl text-xs font-medium flex items-center justify-between"
-                          >
-                            <span className="flex items-center gap-2">
-                              {isRoomSaved(currentRoom.slug) ? (
-                                <BookmarkCheck className="w-3.5 h-3.5 text-[#B53024] dark:text-[#E55343]" />
-                              ) : (
-                                <Bookmark className="w-3.5 h-3.5" />
-                              )}
-                              <span>{isRoomSaved(currentRoom.slug) ? 'Saved in My Rooms' : 'Save Room to My Rooms'}</span>
-                            </span>
-                            <span className="text-[11px] font-mono text-[var(--text-muted)]">
-                              {isRoomSaved(currentRoom.slug) ? 'Saved' : 'Save'}
-                            </span>
-                          </button>
-                        )}
-
-                        <button
-                          type="button"
-                          onClick={handleCopyInvite}
-                          className="btn-nocturne-glass w-full min-h-[44px] px-3.5 rounded-2xl text-xs font-medium flex items-center justify-between"
-                        >
-                          <span className="flex items-center gap-2 truncate">
-                            <LinkIcon className="w-3.5 h-3.5 text-[var(--text-muted)]" />
-                            <span className="truncate">{getRoomDisplayUrl(currentRoom.slug || String(id || ''))}</span>
-                          </span>
-                          <span className={isCopied ? 'text-emerald-700 dark:text-emerald-400 font-semibold' : ''}>
-                            {isCopied ? 'Copied ✓' : 'Copy Invite'}
-                          </span>
-                        </button>
-
+                        {/* Appearance */}
                         <button
                           type="button"
                           onClick={(e) => {
                             const rect = e.currentTarget.getBoundingClientRect();
                             toggleTheme({ x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 });
                           }}
-                          className="btn-nocturne-glass w-full min-h-[44px] px-3.5 rounded-2xl text-xs font-medium flex items-center justify-between"
+                          className="w-full px-3.5 py-2.5 min-h-[48px] flex items-center justify-between gap-3 text-left active:bg-black/[0.03] dark:active:bg-white/[0.04]"
                           aria-label="Switch theme"
                         >
-                          <span className="flex items-center gap-2">
-                            <Moon className="w-3.5 h-3.5 inline-block dark:hidden" aria-hidden="true" />
-                            <Sun className="w-3.5 h-3.5 hidden dark:inline-block" aria-hidden="true" />
+                          <span className="flex items-center gap-2.5 text-[13px] font-medium text-[#141312] dark:text-[#F5F5F4]">
+                            <Moon className="w-4 h-4 text-[#5C564E] dark:text-[#A1A1AA] inline-block dark:hidden shrink-0" aria-hidden="true" />
+                            <Sun className="w-4 h-4 text-[#5C564E] dark:text-[#A1A1AA] hidden dark:inline-block shrink-0" aria-hidden="true" />
                             <span>Appearance</span>
                           </span>
-                          <span className="font-mono text-[11px] text-[var(--text-muted)]">
+                          <span className="text-xs text-[#5C564E] dark:text-[#A1A1AA]">
                             <span className="inline dark:hidden">Light</span>
                             <span className="hidden dark:inline">Dark</span>
                           </span>
                         </button>
                       </div>
 
-                      {/* Exit & Host Destructive Actions (Never exposed on main mobile canvas) */}
-                      <div className="pt-2 border-t border-[var(--border-subtle)] space-y-2.5">
+                      {visibilityNotice && (
+                        <p className="text-[11px] font-mono text-[#B53024] dark:text-[#E55343] text-center">{visibilityNotice}</p>
+                      )}
+
+                      {/* Card 2: Session */}
+                      <div className="rounded-[18px] bg-[#FCFBF8] dark:bg-[#121214] border border-black/[0.10] dark:border-[#222225] overflow-hidden divide-y divide-black/[0.06] dark:divide-white/[0.06]">
+                        {currentRoom?.slug && (
+                          <button
+                            type="button"
+                            onClick={() => toggleSaveRoom(currentRoom)}
+                            className="w-full px-3.5 py-2.5 min-h-[48px] flex items-center justify-between gap-3 text-left active:bg-black/[0.03] dark:active:bg-white/[0.04]"
+                          >
+                            <span className="flex items-center gap-2.5 text-[13px] font-medium text-[#141312] dark:text-[#F5F5F4]">
+                              {isRoomSaved(currentRoom.slug) ? (
+                                <BookmarkCheck className="w-4 h-4 text-[#5C564E] dark:text-[#A1A1AA] shrink-0" aria-hidden="true" />
+                              ) : (
+                                <Bookmark className="w-4 h-4 text-[#5C564E] dark:text-[#A1A1AA] shrink-0" aria-hidden="true" />
+                              )}
+                              <span>Save to My Rooms</span>
+                            </span>
+                            <span
+                              className={`rounded-full px-2.5 py-1 text-[11px] font-medium ${
+                                isRoomSaved(currentRoom.slug)
+                                  ? 'bg-[#141312] text-[#F5F2EB] dark:bg-[#27272A] dark:text-[#F5F5F4]'
+                                  : 'bg-black/[0.05] dark:bg-white/[0.07] text-[#5C564E] dark:text-[#A1A1AA]'
+                              }`}
+                            >
+                              {isRoomSaved(currentRoom.slug) ? 'Saved' : 'Save'}
+                            </span>
+                          </button>
+                        )}
+
+                        {(playedHistory.length > 0 || Boolean(currentTrack)) && (
+                          <button
+                            type="button"
+                            onClick={openMidSessionRecap}
+                            className="w-full px-3.5 py-2.5 min-h-[48px] flex items-center justify-between gap-3 text-left active:bg-black/[0.03] dark:active:bg-white/[0.04]"
+                          >
+                            <span className="flex items-center gap-2.5 text-[13px] font-medium text-[#141312] dark:text-[#F5F5F4]">
+                              <Receipt className="w-4 h-4 text-[#5C564E] dark:text-[#A1A1AA] shrink-0" aria-hidden="true" />
+                              <span>Session Recap</span>
+                            </span>
+                            <span className="text-xs font-mono text-[#5C564E] dark:text-[#A1A1AA] nocturne-tabular">
+                              {playedHistory.length > 0 ? playedHistory.length : 1}{' '}
+                              {(playedHistory.length > 0 ? playedHistory.length : 1) === 1 ? 'track' : 'tracks'}
+                            </span>
+                          </button>
+                        )}
+                      </div>
+
+                      {/* Card 3: Exit */}
+                      <div className="rounded-[18px] bg-[#FCFBF8] dark:bg-[#121214] border border-black/[0.10] dark:border-[#222225] overflow-hidden divide-y divide-black/[0.06] dark:divide-white/[0.06]">
                         <button
                           type="button"
                           onClick={() => void handleLeaveOnly()}
-                          className="btn-nocturne-glass w-full min-h-[44px] px-3.5 rounded-2xl text-xs font-medium flex items-center justify-between text-[var(--text-primary)]"
+                          className="w-full px-3.5 py-2.5 min-h-[48px] flex items-center justify-between gap-3 text-left active:bg-black/[0.03] dark:active:bg-white/[0.04]"
                         >
-                          <span className="flex items-center gap-2">
-                            <LogOut className="w-3.5 h-3.5 text-[var(--text-muted)]" />
+                          <span className="flex items-center gap-2.5 text-[13px] font-medium text-[#141312] dark:text-[#F5F5F4]">
+                            <LogOut className="w-4 h-4 text-[#5C564E] dark:text-[#A1A1AA] shrink-0" aria-hidden="true" />
                             <span>Leave Room</span>
                           </span>
-                          <span className="text-[11px] font-mono text-[var(--text-muted)]">Keep live</span>
+                          <span className="text-xs text-[#5C564E] dark:text-[#8E8E93]">Keep live</span>
                         </button>
 
                         {isHost && (
-                          <div className="pt-1">
+                          <div className="p-3 space-y-2.5">
+                            <div className="flex items-center gap-2.5">
+                              <Power className="w-4 h-4 text-[#B53024] dark:text-[#E55343] shrink-0" aria-hidden="true" />
+                              <div>
+                                <p className="text-[13px] font-medium text-[#B53024] dark:text-[#E55343] leading-tight">
+                                  End Room
+                                </p>
+                                <p className="text-[11px] text-[#5C564E] dark:text-[#8E8E93]">
+                                  Close session for everyone
+                                </p>
+                              </div>
+                            </div>
                             <TearButton
                               onConfirm={executeEndRoom}
                               disabled={isEndingSession}
@@ -2332,9 +2357,9 @@ export default function RoomPage() {
                             openMobileSheet('none');
                             setIsSearchOpen(true);
                           }}
-                          className="min-h-[44px] px-2 rounded-full flex items-center justify-center gap-1 text-xs font-semibold text-[#B53024] dark:text-[#E55343] active:scale-95 transition-transform"
+                          className="min-h-[44px] px-2 rounded-full flex items-center justify-center gap-1.5 text-xs font-semibold text-[#B53024] dark:text-[#E55343] active:scale-95 transition-transform"
                         >
-                          <Plus className="w-4 h-4 shrink-0" aria-hidden="true" />
+                          <Search className="w-4 h-4 shrink-0" aria-hidden="true" />
                           <span>Add Song</span>
                         </button>
                       </div>
