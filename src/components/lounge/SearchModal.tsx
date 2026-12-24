@@ -1,6 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Drawer } from '@base-ui/react/drawer';
-import { motion, useReducedMotion } from 'framer-motion';
 import { useLounge } from '@/context/LoungeContext';
 import { Search, X, Check, Upload, Paperclip, AlertCircle, Music } from 'lucide-react';
 import { ArtworkRenderer } from '@/components/artwork';
@@ -21,7 +20,6 @@ interface SearchCatalogItem {
 
 export const SearchModal: React.FC = () => {
   const { isSearchOpen, setIsSearchOpen, addTrackToQueue, loadLocalAudioFiles, currentRoom } = useLounge();
-  const prefersReducedMotion = useReducedMotion();
 
   const [activeTab, setActiveTab] = useState<'youtube' | 'local'>('youtube');
   const [query, setQuery] = useState('');
@@ -236,32 +234,26 @@ export const SearchModal: React.FC = () => {
       role="tablist"
       aria-label="Song source"
       data-base-ui-swipe-ignore
-      className="grid grid-cols-2 h-[42px] p-1 rounded-full bg-[#EAE5DC] dark:bg-[#080809] border border-black/[0.11] dark:border-[#222225]"
+      className="relative grid grid-cols-2 h-[42px] p-1 rounded-full bg-[#EAE5DC] dark:bg-[#080809] border border-black/[0.11] dark:border-[#222225]"
     >
+      <span
+        aria-hidden="true"
+        className={`pointer-events-none absolute left-1 top-1 bottom-1 w-[calc(50%-4px)] rounded-full bg-[#FCFBF8] dark:bg-[#27272A] shadow-sm dark:shadow-[inset_0_1px_0_#3F3F46] will-change-transform transition-transform duration-150 ease-out motion-reduce:transition-none ${
+          activeTab === 'youtube' ? 'translate-x-0' : 'translate-x-full'
+        }`}
+      />
       <button
         type="button"
         role="tab"
         aria-selected={activeTab === 'youtube'}
         onClick={() => setActiveTab('youtube')}
-        className={`relative rounded-full text-[13px] font-medium flex items-center justify-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B53024] dark:focus-visible:ring-[#E55343] ${
+        className={`relative z-10 rounded-full text-[13px] font-medium flex items-center justify-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B53024] dark:focus-visible:ring-[#E55343] ${
           activeTab === 'youtube'
             ? 'text-[#141312] dark:text-[#F5F5F4] font-semibold'
             : 'text-[#5C564E] dark:text-[#8E8E93]'
         }`}
       >
-        {activeTab === 'youtube' && (
-          <motion.span
-            layoutId="add-song-tab"
-            transition={
-              prefersReducedMotion
-                ? { duration: 0 }
-                : { type: 'spring', stiffness: 360, damping: 28 }
-            }
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0 rounded-full bg-[#FCFBF8] dark:bg-[#27272A] shadow-sm dark:shadow-[inset_0_1px_0_#3F3F46]"
-          />
-        )}
-        <span className="relative z-10">YouTube</span>
+        <span>YouTube</span>
       </button>
 
       <button
@@ -269,25 +261,13 @@ export const SearchModal: React.FC = () => {
         role="tab"
         aria-selected={activeTab === 'local'}
         onClick={() => setActiveTab('local')}
-        className={`relative rounded-full text-[13px] font-medium flex items-center justify-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B53024] dark:focus-visible:ring-[#E55343] ${
+        className={`relative z-10 rounded-full text-[13px] font-medium flex items-center justify-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B53024] dark:focus-visible:ring-[#E55343] ${
           activeTab === 'local'
             ? 'text-[#141312] dark:text-[#F5F5F4] font-semibold'
             : 'text-[#5C564E] dark:text-[#8E8E93]'
         }`}
       >
-        {activeTab === 'local' && (
-          <motion.span
-            layoutId="add-song-tab"
-            transition={
-              prefersReducedMotion
-                ? { duration: 0 }
-                : { type: 'spring', stiffness: 360, damping: 28 }
-            }
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0 rounded-full bg-[#FCFBF8] dark:bg-[#27272A] shadow-sm dark:shadow-[inset_0_1px_0_#3F3F46]"
-          />
-        )}
-        <span className="relative z-10">Local File</span>
+        <span>Local File</span>
       </button>
     </div>
   );
@@ -570,7 +550,20 @@ export const SearchModal: React.FC = () => {
                 <div className="shrink-0 px-4 pt-3">{tabSwitcher}</div>
 
                 <Drawer.Content className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4">
-                  {activeTab === 'youtube' ? youtubeTabContent : localTabContent}
+                  <div
+                    role="tabpanel"
+                    aria-hidden={activeTab !== 'youtube'}
+                    className={activeTab === 'youtube' ? 'block' : 'hidden'}
+                  >
+                    {youtubeTabContent}
+                  </div>
+                  <div
+                    role="tabpanel"
+                    aria-hidden={activeTab !== 'local'}
+                    className={activeTab === 'local' ? 'block' : 'hidden'}
+                  >
+                    {localTabContent}
+                  </div>
                 </Drawer.Content>
               </Drawer.Popup>
             </Drawer.Viewport>
@@ -607,7 +600,20 @@ export const SearchModal: React.FC = () => {
         <div className="px-5 pt-4 shrink-0">{tabSwitcher}</div>
 
         <div className="flex-1 min-h-0 overflow-y-auto p-5">
-          {activeTab === 'youtube' ? youtubeTabContent : localTabContent}
+          <div
+            role="tabpanel"
+            aria-hidden={activeTab !== 'youtube'}
+            className={activeTab === 'youtube' ? 'block' : 'hidden'}
+          >
+            {youtubeTabContent}
+          </div>
+          <div
+            role="tabpanel"
+            aria-hidden={activeTab !== 'local'}
+            className={activeTab === 'local' ? 'block' : 'hidden'}
+          >
+            {localTabContent}
+          </div>
         </div>
       </div>
     </div>

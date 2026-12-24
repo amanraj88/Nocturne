@@ -105,6 +105,11 @@ export const VinylStage: React.FC<VinylStageProps> = ({
     setYouTubePlaybackBlocked,
     getExpectedPlaybackTime,
     registerVideoSlot,
+    requestVideoSlotSync,
+    isFullscreen,
+    setIsFullscreen,
+    enterFullscreen,
+    exitFullscreen,
     mediaUiState,
     unmuteAndSyncYouTube,
     notifyHostProgrammaticSeek,
@@ -141,10 +146,10 @@ export const VinylStage: React.FC<VinylStageProps> = ({
   const [likeBurst, setLikeBurst] = useState(false);
   const [likeToast, setLikeToast] = useState<string | null>(null);
   const likeToastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const [isFullscreen, setIsFullscreen] = useState(false);
   const isCssFullscreenRef = useRef(false);
   const [controlsVisible, setControlsVisible] = useState(true);
   const [isSpeedMenuOpen, setIsSpeedMenuOpen] = useState(false);
+  const [isQualityInfoOpen, setIsQualityInfoOpen] = useState(false);
   const speedMenuRef = useRef<HTMLDivElement | null>(null);
   const {
     isTrackLoading,
@@ -351,6 +356,17 @@ export const VinylStage: React.FC<VinylStageProps> = ({
     });
     return () => registerVideoSlot(null);
   }, [isVideoVisible, isFullscreen, isDesktopViewport, isMobileSheetOpen, registerVideoSlot]);
+
+  useEffect(() => {
+    requestVideoSlotSync();
+  }, [viewMode, isMobileSheetOpen, isFullscreen, requestVideoSlotSync]);
+
+  useEffect(() => {
+    if (!isVideoVisible) {
+      setIsSpeedMenuOpen(false);
+      setIsQualityInfoOpen(false);
+    }
+  }, [isVideoVisible]);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -653,14 +669,23 @@ export const VinylStage: React.FC<VinylStageProps> = ({
     };
   }, [isSpeedMenuOpen]);
 
-  // Fullscreen toggle handler (direct in click gesture + auto-landscape lock + iOS CSS viewport fallback)
+  // Fullscreen toggle handler (Video routes through PersistentMediaHost wrapper; Artwork uses stageRootRef)
   const toggleFullscreen = useCallback(() => {
-    if (typeof document === 'undefined' || !stageRootRef.current) return;
+    if (typeof document === 'undefined') return;
+    if (isVideoVisible) {
+      if (isFullscreen) {
+        exitFullscreen();
+      } else {
+        enterFullscreen();
+      }
+      return;
+    }
+    if (!stageRootRef.current) return;
     const isCoarseOrNarrow =
       window.matchMedia?.('(pointer: coarse)')?.matches || window.innerWidth < 768;
 
     if (!isFullscreen) {
-      const targetEl = document.documentElement || stageRootRef.current;
+      const targetEl = stageRootRef.current;
       if (typeof targetEl?.requestFullscreen === 'function') {
         try {
           const fsAttempt = targetEl.requestFullscreen({ navigationUI: 'hide' });
@@ -684,21 +709,11 @@ export const VinylStage: React.FC<VinylStageProps> = ({
           (window.screen?.orientation as any)?.lock?.('landscape')?.catch?.(() => {});
         }
       }
-    } else if (document.fullscreenElement) {
-      isCssFullscreenRef.current = false;
-      document.exitFullscreen?.().catch?.(() => {});
-      setIsFullscreen(false);
-      try {
-        (window.screen?.orientation as any)?.unlock?.();
-      } catch {}
     } else {
       isCssFullscreenRef.current = false;
-      setIsFullscreen(false);
-      try {
-        (window.screen?.orientation as any)?.unlock?.();
-      } catch {}
+      exitFullscreen();
     }
-  }, [isFullscreen]);
+  }, [isVideoVisible, isFullscreen, enterFullscreen, exitFullscreen, setIsFullscreen]);
 
   useEffect(() => {
     const handleFsEvent = () => toggleFullscreen();
@@ -718,21 +733,17 @@ export const VinylStage: React.FC<VinylStageProps> = ({
   }, [toggleFullscreen]);
 
   useEffect(() => {
-    const handleFsChange = () => {
-      const nativeActive = Boolean(document.fullscreenElement);
-      if (nativeActive) {
+    if (!isFullscreen || isVideoVisible || !isCssFullscreenRef.current) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
         isCssFullscreenRef.current = false;
-        setIsFullscreen(true);
-      } else if (!isCssFullscreenRef.current) {
-        setIsFullscreen(false);
-        try {
-          (window.screen?.orientation as any)?.unlock?.();
-        } catch {}
+        exitFullscreen();
       }
     };
-    document.addEventListener('fullscreenchange', handleFsChange);
-    return () => document.removeEventListener('fullscreenchange', handleFsChange);
-  }, []);
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isFullscreen, isVideoVisible, exitFullscreen]);
 
   const resetFullscreenIdleTimer = useCallback(() => {
     setControlsVisible(true);
@@ -871,12 +882,14 @@ export const VinylStage: React.FC<VinylStageProps> = ({
     : 'Add any YouTube song or playlist';
   const trackArtworkUrl = currentTrack?.albumArt || null;
 
+  const isArtworkFullscreen = Boolean(isFullscreen && !isVideoVisible);
+
   return (
     <div
       ref={stageRootRef}
       className={`flex-1 w-full h-full flex flex-col justify-start lg:justify-between relative overflow-hidden ${
-        isFullscreen
-          ? `!fixed inset-0 !w-screen !h-screen z-[9996] ${isVideoVisible ? 'bg-transparent' : 'bg-black'}${!controlsVisible ? ' cursor-none' : ''}`
+        isArtworkFullscreen
+          ? `!fixed inset-0 !w-screen !h-screen z-[9996] bg-black${!controlsVisible ? ' cursor-none' : ''}`
           : 'bg-[var(--bg-canvas)]'
       }`}
     >
@@ -1297,101 +1310,148 @@ export const VinylStage: React.FC<VinylStageProps> = ({
 
             {/* Mobile Under-Video Control Strip (< md, below 16:9 frame so subtitles stay uncovered) */}
             {!isFullscreen && !isMobileSheetOpen && (
-              <div className="flex md:hidden w-full h-[40px] px-4 items-center justify-between shrink-0 mt-2">
-                <div className="flex items-center gap-2 min-w-0">
-                  <span className="inline-flex items-center gap-1.5 text-[12px] font-mono text-[#5C564E] dark:text-[#8E8E93]">
-                    <span
-                      aria-hidden="true"
-                      className={`w-1.5 h-1.5 rounded-full ${
-                        isSyncingDrift
-                          ? 'bg-[#B53024] dark:bg-[#E55343] animate-pulse'
-                          : 'bg-[#5C564E] dark:bg-[#8E8E93]'
-                      }`}
-                    />
-                    <span>
-                      {isSyncingDrift
-                        ? 'Syncing'
-                        : currentRoom?.host?.isListening === false
-                        ? 'Host Offline'
-                        : 'Synced'}
-                    </span>
-                  </span>
-                  {activeQualityLabel && (
-                    <span className="px-2 py-0.5 rounded-full bg-black/[0.06] dark:bg-white/[0.07] border border-black/[0.08] dark:border-white/[0.10] text-[10px] font-mono text-[#5C564E] dark:text-[#A1A1AA]">
-                      {activeQualityLabel}
-                    </span>
-                  )}
-                </div>
-
-                <div className="flex items-center gap-1.5 shrink-0">
-                  {canChangeSpeed ? (
-                    <div ref={speedMenuRef} className="relative">
+              <div className="flex md:hidden flex-col w-full shrink-0 mt-2 relative z-[45]">
+                <div className="w-full min-h-[40px] px-4 flex items-center justify-between gap-2">
+                  {isSpeedMenuOpen ? (
+                    <div
+                      ref={speedMenuRef}
+                      className="flex-1 min-w-0 flex items-center gap-1.5"
+                    >
+                      <div
+                        role="radiogroup"
+                        aria-label="Playback speed options"
+                        className="flex-1 min-w-0 rounded-full overflow-x-auto no-scrollbar flex items-center gap-1 p-1 bg-black/[0.05] dark:bg-white/[0.07] border border-black/[0.10] dark:border-white/[0.10]"
+                      >
+                        {([0.5, 0.75, 1, 1.25, 1.5, 2] as const)
+                          .filter((r) => !availablePlaybackRates?.length || availablePlaybackRates.includes(r))
+                          .map((rateOption) => {
+                            const isSelected = playbackRate === rateOption;
+                            return (
+                              <button
+                                key={rateOption}
+                                type="button"
+                                role="radio"
+                                aria-checked={isSelected}
+                                onClick={() => {
+                                  setPlaybackRate(Number(rateOption));
+                                  setIsSpeedMenuOpen(false);
+                                }}
+                                className={`min-h-[30px] h-[30px] px-2.5 rounded-full text-xs font-mono tabular-nums whitespace-nowrap shrink-0 transition-colors active:scale-95 ${
+                                  isSelected
+                                    ? 'bg-[#141312] text-[#F5F2EB] dark:bg-[#E8E8E6] dark:text-[#0A0A0B] font-semibold'
+                                    : 'text-[#5C564E] dark:text-[#A1A1AA] hover:text-[var(--text-primary)]'
+                                }`}
+                              >
+                                {rateOption}×
+                              </button>
+                            );
+                          })}
+                      </div>
                       <button
                         type="button"
-                        onClick={() => setIsSpeedMenuOpen((open) => !open)}
-                        aria-expanded={isSpeedMenuOpen}
-                        aria-haspopup="menu"
-                        aria-label="Playback speed"
-                        className="min-w-[46px] min-h-[34px] h-[34px] px-2.5 rounded-full bg-black/[0.05] dark:bg-white/[0.07] border border-black/[0.10] dark:border-white/[0.10] text-xs font-mono tabular-nums text-[var(--text-primary)] inline-flex items-center justify-center active:scale-95 transition-transform"
+                        onClick={() => setIsSpeedMenuOpen(false)}
+                        aria-label="Close speed selector"
+                        className="w-9 h-9 min-w-[36px] min-h-[36px] rounded-full flex items-center justify-center text-[#5C564E] dark:text-[#A1A1AA] hover:text-[var(--text-primary)] shrink-0"
                       >
-                        <NumberFlow
-                          value={playbackRate}
-                          suffix="×"
-                          format={{ minimumFractionDigits: 0, maximumFractionDigits: 2 }}
-                        />
+                        <ChevronDown className="w-4 h-4 rotate-180" aria-hidden="true" />
                       </button>
-                      {isSpeedMenuOpen && (
-                        <div
-                          role="menu"
-                          aria-label="Playback speed options"
-                          className="nocturne-popover-br absolute bottom-full right-0 mb-2 w-28 rounded-2xl bg-[#FCFBF8]/95 dark:bg-[#141416]/95 backdrop-blur-xl border border-black/10 dark:border-white/15 shadow-2xl p-1 z-50 space-y-0.5"
-                        >
-                          {([0.5, 0.75, 1, 1.25, 1.5, 2] as const)
-                            .filter((r) => !availablePlaybackRates?.length || availablePlaybackRates.includes(r))
-                            .map((rateOption) => {
-                              const isSelected = playbackRate === rateOption;
-                              return (
-                                <button
-                                  key={rateOption}
-                                  type="button"
-                                  role="menuitemradio"
-                                  aria-checked={isSelected}
-                                  onClick={() => {
-                                    setPlaybackRate(Number(rateOption));
-                                    setIsSpeedMenuOpen(false);
-                                  }}
-                                  className={`w-full min-h-[36px] px-2.5 rounded-xl text-xs font-mono tabular-nums flex items-center justify-between transition-colors ${
-                                    isSelected
-                                      ? 'bg-black/[0.07] dark:bg-white/[0.10] text-[var(--text-primary)] font-semibold'
-                                      : 'text-[#5C564E] dark:text-[#A1A1AA] hover:text-[var(--text-primary)]'
-                                  }`}
-                                >
-                                  <span>{rateOption}×</span>
-                                  {isSelected && <Check className="w-3.5 h-3.5 text-[#B53024] dark:text-[#E55343]" aria-hidden="true" />}
-                                </button>
-                              );
-                            })}
-                        </div>
-                      )}
                     </div>
                   ) : (
-                    <span
-                      className="min-w-[42px] h-[34px] px-2 inline-flex items-center justify-center text-xs font-mono tabular-nums text-[#5C564E] dark:text-[#8E8E93]"
-                      title="Playback speed (Host controlled)"
-                    >
-                      {playbackRate}×
-                    </span>
-                  )}
+                    <>
+                      <div className="flex items-center gap-2 min-w-0">
+                        <span className="inline-flex items-center gap-1.5 text-[12px] font-mono text-[#5C564E] dark:text-[#8E8E93]">
+                          <span
+                            aria-hidden="true"
+                            className={`w-1.5 h-1.5 rounded-full ${
+                              isSyncingDrift
+                                ? 'bg-[#B53024] dark:bg-[#E55343] animate-pulse'
+                                : 'bg-[#5C564E] dark:bg-[#8E8E93]'
+                            }`}
+                          />
+                          <span>
+                            {isSyncingDrift
+                              ? 'Syncing'
+                              : currentRoom?.host?.isListening === false
+                              ? 'Host Offline'
+                              : 'Synced'}
+                          </span>
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setIsSpeedMenuOpen(false);
+                            setIsQualityInfoOpen((open) => !open);
+                            requestVideoSlotSync();
+                          }}
+                          aria-expanded={isQualityInfoOpen}
+                          aria-label={`Stream quality ${activeQualityLabel || 'Auto'}`}
+                          className={`px-2.5 py-1 min-h-[28px] rounded-full border text-[10px] font-mono transition-colors active:scale-95 ${
+                            isQualityInfoOpen
+                              ? 'bg-[#141312] text-[#F5F2EB] border-[#141312] dark:bg-[#E8E8E6] dark:text-[#0A0A0B] dark:border-[#E8E8E6] font-semibold'
+                              : 'bg-black/[0.06] dark:bg-white/[0.07] border-black/[0.08] dark:border-white/[0.10] text-[#5C564E] dark:text-[#A1A1AA]'
+                          }`}
+                        >
+                          {activeQualityLabel || 'Auto'}
+                        </button>
+                      </div>
 
-                  <button
-                    type="button"
-                    onClick={toggleFullscreen}
-                    aria-label="Fullscreen video"
-                    className="w-10 h-10 min-w-[40px] min-h-[40px] rounded-full flex items-center justify-center text-[#5C564E] dark:text-[#A1A1AA] hover:text-[var(--text-primary)] active:scale-95 transition-transform"
-                  >
-                    <Maximize2 className="w-[18px] h-[18px]" aria-hidden="true" />
-                  </button>
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        {canChangeSpeed ? (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setIsQualityInfoOpen(false);
+                              setIsSpeedMenuOpen(true);
+                            }}
+                            aria-expanded={isSpeedMenuOpen}
+                            aria-label="Playback speed"
+                            className="min-w-[46px] min-h-[34px] h-[34px] px-2.5 rounded-full bg-black/[0.05] dark:bg-white/[0.07] border border-black/[0.10] dark:border-white/[0.10] text-xs font-mono tabular-nums text-[var(--text-primary)] inline-flex items-center justify-center active:scale-95 transition-transform"
+                          >
+                            <NumberFlow
+                              value={playbackRate}
+                              suffix="×"
+                              format={{ minimumFractionDigits: 0, maximumFractionDigits: 2 }}
+                            />
+                          </button>
+                        ) : (
+                          <span
+                            className="min-w-[42px] h-[34px] px-2 inline-flex items-center justify-center text-xs font-mono tabular-nums text-[#5C564E] dark:text-[#8E8E93]"
+                            title="Playback speed (Host controlled)"
+                          >
+                            {playbackRate}×
+                          </span>
+                        )}
+
+                        <button
+                          type="button"
+                          onClick={toggleFullscreen}
+                          aria-label="Fullscreen video"
+                          className="w-10 h-10 min-w-[40px] min-h-[40px] rounded-full flex items-center justify-center text-[#5C564E] dark:text-[#A1A1AA] hover:text-[var(--text-primary)] active:scale-95 transition-transform"
+                        >
+                          <Maximize2 className="w-[18px] h-[18px]" aria-hidden="true" />
+                        </button>
+                      </div>
+                    </>
+                  )}
                 </div>
+
+                {isQualityInfoOpen && (
+                  <div className="mx-4 mt-1.5 px-3 py-2 rounded-2xl bg-[#FAF8F3] dark:bg-[#111113] border border-black/[0.10] dark:border-[#27272A] flex items-center justify-between gap-2 text-[11px]">
+                    <span className="text-[#5C564E] dark:text-[#A1A1AA] leading-snug">
+                      Quality adapts automatically via YouTube
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setIsQualityInfoOpen(false);
+                        setViewMode('artwork');
+                      }}
+                      className="rounded-full px-2.5 py-1.5 min-h-[30px] text-[11px] font-semibold bg-[#141312] text-[#F5F2EB] dark:bg-[#E8E8E6] dark:text-[#0A0A0B] shrink-0 active:scale-95 transition-transform"
+                    >
+                      Switch to Vinyl (Audio Saver)
+                    </button>
+                  </div>
+                )}
               </div>
             )}
           </>
@@ -1675,8 +1735,8 @@ export const VinylStage: React.FC<VinylStageProps> = ({
           </div>
         )}
 
-        {/* Fullscreen Boxless Translucent Chat Overlay + Top Controls HUD */}
-        {isFullscreen && (
+        {/* Fullscreen Boxless Translucent Chat Overlay + Top Controls HUD (Artwork fullscreen only; Video fullscreen HUD lives in PersistentMediaHost) */}
+        {isArtworkFullscreen && (
           <>
             <button
               type="button"
@@ -1736,11 +1796,11 @@ export const VinylStage: React.FC<VinylStageProps> = ({
       {/* 148px 3-TIER INTEGRATED PLAYER DECK                                */}
       {/* ================================================================== */}
       <div
-        onMouseMove={isFullscreen ? resetFullscreenIdleTimer : undefined}
-        onMouseDown={isFullscreen ? resetFullscreenIdleTimer : undefined}
-        onTouchStart={isFullscreen ? resetFullscreenIdleTimer : undefined}
+        onMouseMove={isArtworkFullscreen ? resetFullscreenIdleTimer : undefined}
+        onMouseDown={isArtworkFullscreen ? resetFullscreenIdleTimer : undefined}
+        onTouchStart={isArtworkFullscreen ? resetFullscreenIdleTimer : undefined}
         className={`w-full mx-auto flex flex-col justify-between shrink-0 ${
-          isFullscreen
+          isArtworkFullscreen
             ? `absolute bottom-0 inset-x-0 z-[9998] bg-gradient-to-t from-black/90 via-black/60 to-transparent px-6 pb-5 pt-12 max-w-none gap-2 transition-all duration-300 ${
                 controlsVisible
                   ? 'opacity-100 translate-y-0 pointer-events-auto'

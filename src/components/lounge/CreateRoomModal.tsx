@@ -5,7 +5,6 @@ import { Drawer } from '@base-ui/react/drawer';
 import { RadioGroup } from '@base-ui/react/radio-group';
 import { Radio } from '@base-ui/react/radio';
 import { Switch } from '@base-ui/react/switch';
-import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { toast } from 'sonner';
 import { useLounge } from '@/context/LoungeContext';
 import type { MoodAtmosphereId } from '@/lib/moodAtmospheres';
@@ -97,7 +96,16 @@ export const CreateRoomModal: React.FC<CreateRoomModalProps> = ({ initialTab = '
   const router = useRouter();
   const { isCreateRoomOpen, setIsCreateRoomOpen, createRoom, addTrackToQueue, isCreatingRoom } = useLounge();
   const { mounted, matches: isDesktop } = useMediaQuery('(min-width: 768px)');
-  const prefersReducedMotion = useReducedMotion();
+  const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
+    const mql = window.matchMedia('(prefers-reduced-motion: reduce)');
+    setPrefersReducedMotion(mql.matches);
+    const onChange = (e: MediaQueryListEvent) => setPrefersReducedMotion(e.matches);
+    mql.addEventListener('change', onChange);
+    return () => mql.removeEventListener('change', onChange);
+  }, []);
 
   const [activeTab, setActiveTab] = useState<'create' | 'join'>(initialTab);
   const [title, setTitle] = useState('');
@@ -122,49 +130,10 @@ export const CreateRoomModal: React.FC<CreateRoomModalProps> = ({ initialTab = '
   const triggerRef = useRef<HTMLElement | null>(null);
   const starterInputRef = useRef<HTMLInputElement | null>(null);
   const joinInputRef = useRef<HTMLInputElement | null>(null);
-  const panelMeasureRef = useRef<HTMLDivElement | null>(null);
-  const [measuredPanelHeight, setMeasuredPanelHeight] = useState<number | null>(null);
   const wasOpenRef = useRef(false);
   const shakeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const pasteTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const joinPasteTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  useEffect(() => {
-    if (!isCreateRoomOpen) {
-      setMeasuredPanelHeight(null);
-      return;
-    }
-
-    let ro: ResizeObserver | null = null;
-    let rafId = 0;
-
-    const attachObserver = () => {
-      const el = panelMeasureRef.current;
-      if (!el) {
-        rafId = window.requestAnimationFrame(attachObserver);
-        return;
-      }
-
-      const syncHeight = () => {
-        const nextHeight = Math.ceil(el.getBoundingClientRect().height);
-        if (nextHeight > 0) {
-          setMeasuredPanelHeight(nextHeight);
-        }
-      };
-
-      syncHeight();
-      if (typeof ResizeObserver === 'function') {
-        ro = new ResizeObserver(syncHeight);
-        ro.observe(el);
-      }
-    };
-
-    attachObserver();
-    return () => {
-      if (rafId) window.cancelAnimationFrame(rafId);
-      ro?.disconnect();
-    };
-  }, [isCreateRoomOpen, isDesktop, activeTab]);
 
   useEffect(() => {
     if (isCreateRoomOpen && !wasOpenRef.current) {
@@ -471,9 +440,9 @@ export const CreateRoomModal: React.FC<CreateRoomModalProps> = ({ initialTab = '
                 setTitle(e.target.value);
                 if (createError) setCreateError(null);
               }}
-              minLength={2}
+              minLength={activeTab === 'create' ? 2 : undefined}
               maxLength={60}
-              required
+              required={activeTab === 'create'}
               aria-label="Room Title"
               className="w-full min-h-[44px] h-11 sm:h-10 pl-3.5 pr-2 bg-transparent focus:outline-none text-base sm:text-sm text-[#141312] dark:text-[#F5F5F4]"
             />
@@ -482,22 +451,9 @@ export const CreateRoomModal: React.FC<CreateRoomModalProps> = ({ initialTab = '
                 aria-hidden="true"
                 className="pointer-events-none absolute inset-y-0 left-3.5 right-2 flex items-center text-base sm:text-sm text-[#5C564E] dark:text-[#7A7A82] truncate"
               >
-                {prefersReducedMotion ? (
-                  <span className="truncate">{TITLE_HINTS[0]}</span>
-                ) : (
-                  <AnimatePresence mode="wait" initial={false}>
-                    <motion.span
-                      key={TITLE_HINTS[hintIndex]}
-                      initial={{ opacity: 0 }}
-                      animate={{ opacity: 1 }}
-                      exit={{ opacity: 0 }}
-                      transition={{ duration: 0.25 }}
-                      className="truncate"
-                    >
-                      {TITLE_HINTS[hintIndex]}
-                    </motion.span>
-                  </AnimatePresence>
-                )}
+                <span className="truncate">
+                  {prefersReducedMotion ? TITLE_HINTS[0] : TITLE_HINTS[hintIndex]}
+                </span>
               </span>
             )}
           </div>
@@ -517,8 +473,15 @@ export const CreateRoomModal: React.FC<CreateRoomModalProps> = ({ initialTab = '
           onValueChange={(val) => setSelectedMood(val as MoodAtmosphereId)}
           aria-labelledby="create-room-mood-label"
           data-base-ui-swipe-ignore
-          className="grid grid-cols-5 p-1 rounded-[12px] bg-[#F5F2EB] dark:bg-[#080809] border border-[rgba(20,19,18,0.14)] dark:border-[#222225] gap-0.5"
+          className="relative grid grid-cols-5 p-1 rounded-[12px] bg-[#F5F2EB] dark:bg-[#080809] border border-[rgba(20,19,18,0.14)] dark:border-[#222225]"
         >
+          <span
+            aria-hidden="true"
+            style={{
+              transform: `translateX(${Math.max(0, MOOD_OPTIONS.indexOf(selectedMood)) * 100}%)`,
+            }}
+            className="pointer-events-none absolute left-1 top-1 bottom-1 w-[calc((100%-8px)/5)] rounded-[8px] bg-[#EAE5DC] dark:bg-[#27272A] shadow-[inset_0_1px_0_rgba(255,255,255,0.5)] dark:shadow-[inset_0_1px_0_#3F3F46] will-change-transform transition-transform duration-150 ease-out motion-reduce:transition-none"
+          />
           {MOOD_OPTIONS.map((mood) => {
             const isActive = selectedMood === mood;
             return (
@@ -528,7 +491,7 @@ export const CreateRoomModal: React.FC<CreateRoomModalProps> = ({ initialTab = '
                 render={
                   <button
                     type="button"
-                    className={`relative min-h-[38px] h-9 px-1 rounded-[8px] text-[12px] font-medium transition-transform duration-150 active:scale-[0.97] flex items-center justify-center truncate focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B53024] dark:focus-visible:ring-[#E55343] ${
+                    className={`relative z-10 min-h-[38px] h-9 px-1 rounded-[8px] text-[12px] font-medium transition-colors duration-150 active:scale-[0.97] flex items-center justify-center truncate focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B53024] dark:focus-visible:ring-[#E55343] ${
                       isActive
                         ? 'text-[#141312] dark:text-[#F4F4F5] font-semibold'
                         : 'text-[#5C564E] dark:text-[#8A8A91] hover:text-[#141312] dark:hover:text-[#F5F5F4]'
@@ -536,18 +499,6 @@ export const CreateRoomModal: React.FC<CreateRoomModalProps> = ({ initialTab = '
                   />
                 }
               >
-                {isActive && (
-                  <motion.span
-                    layoutId="create-room-mood-pill"
-                    transition={
-                      prefersReducedMotion
-                        ? { duration: 0 }
-                        : { type: 'spring', stiffness: 380, damping: 32 }
-                    }
-                    aria-hidden="true"
-                    className="pointer-events-none absolute inset-0 rounded-[8px] bg-[#EAE5DC] dark:bg-[#27272A] shadow-[inset_0_1px_0_rgba(255,255,255,0.5)] dark:shadow-[inset_0_1px_0_#3F3F46]"
-                  />
-                )}
                 <span className="relative z-10 truncate">{mood}</span>
               </Radio.Root>
             );
@@ -639,66 +590,57 @@ export const CreateRoomModal: React.FC<CreateRoomModalProps> = ({ initialTab = '
           </p>
         )}
 
-        <AnimatePresence initial={false}>
-          {starterPreview && (
-            <motion.div
-              key={starterPreview.videoId}
-              initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 6 }}
-              animate={prefersReducedMotion ? { opacity: 1 } : { opacity: 1, y: 0 }}
-              exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 4 }}
-              transition={{ duration: 0.2, ease: [0.23, 1, 0.32, 1] }}
-              className="mt-2 p-2 rounded-[10px] bg-[#F5F2EB] dark:bg-[#121214] border border-[rgba(20,19,18,0.14)] dark:border-[#222225] flex items-center gap-2.5"
-            >
-              <img
-                src={starterPreview.thumbnail}
-                alt=""
-                width={40}
-                height={40}
-                onError={(e) => {
-                  const img = e.currentTarget;
-                  if (!img.dataset.fallbackApplied) {
-                    img.dataset.fallbackApplied = '1';
-                    img.src = `https://i.ytimg.com/vi/${starterPreview.videoId}/hqdefault.jpg`;
-                  }
-                }}
-                className="w-10 h-10 rounded-[6px] object-cover bg-black/20 shrink-0"
+        {starterPreview && (
+          <div className="mt-2 p-2 rounded-[10px] bg-[#F5F2EB] dark:bg-[#121214] border border-[rgba(20,19,18,0.14)] dark:border-[#222225] flex items-center gap-2.5 animate-in fade-in duration-150">
+            <img
+              src={starterPreview.thumbnail}
+              alt=""
+              width={40}
+              height={40}
+              onError={(e) => {
+                const img = e.currentTarget;
+                if (!img.dataset.fallbackApplied) {
+                  img.dataset.fallbackApplied = '1';
+                  img.src = `https://i.ytimg.com/vi/${starterPreview.videoId}/hqdefault.jpg`;
+                }
+              }}
+              className="w-10 h-10 rounded-[6px] object-cover bg-black/20 shrink-0"
+            />
+            <div className="flex-1 min-w-0">
+              <p className="text-xs font-medium text-[#141312] dark:text-[#F5F5F4] truncate">
+                {starterPreview.title}
+              </p>
+              <p className="text-[11px] text-[#5C564E] dark:text-[#8A8A91] truncate">
+                {starterPreview.artist}
+              </p>
+            </div>
+            <div aria-hidden="true" className="flex items-end gap-[2px] h-3.5 px-1 shrink-0">
+              <span
+                className="nocturne-create-eq-bar w-[2px] h-3 rounded-full bg-[#B53024] dark:bg-[#E55343]"
+                style={{ animationDelay: '0ms' }}
               />
-              <div className="flex-1 min-w-0">
-                <p className="text-xs font-medium text-[#141312] dark:text-[#F5F5F4] truncate">
-                  {starterPreview.title}
-                </p>
-                <p className="text-[11px] text-[#5C564E] dark:text-[#8A8A91] truncate">
-                  {starterPreview.artist}
-                </p>
-              </div>
-              <div aria-hidden="true" className="flex items-end gap-[2px] h-3.5 px-1 shrink-0">
-                <span
-                  className="nocturne-create-eq-bar w-[2px] h-3 rounded-full bg-[#B53024] dark:bg-[#E55343]"
-                  style={{ animationDelay: '0ms' }}
-                />
-                <span
-                  className="nocturne-create-eq-bar w-[2px] h-2.5 rounded-full bg-[#B53024] dark:bg-[#E55343]"
-                  style={{ animationDelay: '180ms' }}
-                />
-                <span
-                  className="nocturne-create-eq-bar w-[2px] h-3.5 rounded-full bg-[#B53024] dark:bg-[#E55343]"
-                  style={{ animationDelay: '340ms' }}
-                />
-              </div>
-              <button
-                type="button"
-                onClick={() => {
-                  setStarterYoutubeUrl('');
-                  setStarterPreview(null);
-                }}
-                aria-label="Clear starter track"
-                className="min-h-[32px] min-w-[32px] w-8 h-8 rounded-[6px] flex items-center justify-center text-[#5C564E] dark:text-[#8A8A91] hover:text-[#141312] dark:hover:text-[#F5F5F4] transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B53024] dark:focus-visible:ring-[#E55343]"
-              >
-                <X className="w-3.5 h-3.5" aria-hidden="true" />
-              </button>
-            </motion.div>
-          )}
-        </AnimatePresence>
+              <span
+                className="nocturne-create-eq-bar w-[2px] h-2.5 rounded-full bg-[#B53024] dark:bg-[#E55343]"
+                style={{ animationDelay: '180ms' }}
+              />
+              <span
+                className="nocturne-create-eq-bar w-[2px] h-3.5 rounded-full bg-[#B53024] dark:bg-[#E55343]"
+                style={{ animationDelay: '340ms' }}
+              />
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                setStarterYoutubeUrl('');
+                setStarterPreview(null);
+              }}
+              aria-label="Clear starter track"
+              className="min-h-[32px] min-w-[32px] w-8 h-8 rounded-[6px] flex items-center justify-center text-[#5C564E] dark:text-[#8A8A91] hover:text-[#141312] dark:hover:text-[#F5F5F4] transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B53024] dark:focus-visible:ring-[#E55343]"
+            >
+              <X className="w-3.5 h-3.5" aria-hidden="true" />
+            </button>
+          </div>
+        )}
       </div>
 
       {createError && (
@@ -719,8 +661,14 @@ export const CreateRoomModal: React.FC<CreateRoomModalProps> = ({ initialTab = '
       role="tablist"
       aria-label="Enter room mode"
       data-base-ui-swipe-ignore
-      className="grid grid-cols-2 h-[44px] p-1 rounded-full bg-[#F5F2EB] dark:bg-[#080809] border border-[rgba(20,19,18,0.14)] dark:border-[#222225]"
+      className="relative grid grid-cols-2 h-[44px] p-1 rounded-full bg-[#F5F2EB] dark:bg-[#080809] border border-[rgba(20,19,18,0.14)] dark:border-[#222225]"
     >
+      <span
+        aria-hidden="true"
+        className={`pointer-events-none absolute left-1 top-1 bottom-1 w-[calc(50%-4px)] rounded-full bg-[#EAE5DC] dark:bg-[#27272A] shadow-[inset_0_1px_0_rgba(255,255,255,0.6)] dark:shadow-[inset_0_1px_0_#3F3F46] will-change-transform transition-transform duration-150 ease-out motion-reduce:transition-none ${
+          activeTab === 'create' ? 'translate-x-0' : 'translate-x-full'
+        }`}
+      />
       <button
         type="button"
         role="tab"
@@ -729,25 +677,13 @@ export const CreateRoomModal: React.FC<CreateRoomModalProps> = ({ initialTab = '
           setActiveTab('create');
           setJoinError(null);
         }}
-        className={`relative rounded-full text-[13px] font-medium transition-colors flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B53024] dark:focus-visible:ring-[#E55343] ${
+        className={`relative z-10 rounded-full text-[13px] font-medium transition-colors flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B53024] dark:focus-visible:ring-[#E55343] ${
           activeTab === 'create'
             ? 'text-[#141312] dark:text-[#F5F5F4] font-semibold'
             : 'text-[#5C564E] dark:text-[#8A8A91] hover:text-[#141312] dark:hover:text-[#F5F5F4]'
         }`}
       >
-        {activeTab === 'create' && (
-          <motion.span
-            layoutId="enter-room-tab-pill"
-            transition={
-              prefersReducedMotion
-                ? { duration: 0 }
-                : { type: 'spring', stiffness: 380, damping: 32 }
-            }
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0 rounded-full bg-[#EAE5DC] dark:bg-[#27272A] shadow-[inset_0_1px_0_rgba(255,255,255,0.6)] dark:shadow-[inset_0_1px_0_#3F3F46]"
-          />
-        )}
-        <span className="relative z-10">Create Room</span>
+        <span>Create Room</span>
       </button>
 
       <button
@@ -758,25 +694,13 @@ export const CreateRoomModal: React.FC<CreateRoomModalProps> = ({ initialTab = '
           setActiveTab('join');
           setCreateError(null);
         }}
-        className={`relative rounded-full text-[13px] font-medium transition-colors flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B53024] dark:focus-visible:ring-[#E55343] ${
+        className={`relative z-10 rounded-full text-[13px] font-medium transition-colors flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B53024] dark:focus-visible:ring-[#E55343] ${
           activeTab === 'join'
             ? 'text-[#141312] dark:text-[#F5F5F4] font-semibold'
             : 'text-[#5C564E] dark:text-[#8A8A91] hover:text-[#141312] dark:hover:text-[#F5F5F4]'
         }`}
       >
-        {activeTab === 'join' && (
-          <motion.span
-            layoutId="enter-room-tab-pill"
-            transition={
-              prefersReducedMotion
-                ? { duration: 0 }
-                : { type: 'spring', stiffness: 380, damping: 32 }
-            }
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0 rounded-full bg-[#EAE5DC] dark:bg-[#27272A] shadow-[inset_0_1px_0_rgba(255,255,255,0.6)] dark:shadow-[inset_0_1px_0_#3F3F46]"
-          />
-        )}
-        <span className="relative z-10">Join by Code</span>
+        <span>Join by Code</span>
       </button>
     </div>
   );
@@ -963,37 +887,24 @@ export const CreateRoomModal: React.FC<CreateRoomModalProps> = ({ initialTab = '
     );
 
   const activeFormSubmit = activeTab === 'join' ? handleJoinSubmit : handleSubmit;
-  const activeTabContent = activeTab === 'join' ? joinFields : formFields;
 
-  const renderAnimatedTabPanel = (innerClassName = '') => (
-    <motion.div
-      initial={false}
-      animate={measuredPanelHeight !== null ? { height: measuredPanelHeight } : undefined}
-      transition={
-        prefersReducedMotion
-          ? { duration: 0 }
-          : { duration: 0.24, ease: [0.32, 0.72, 0, 1] }
-      }
-      className="overflow-hidden"
-    >
-      <div ref={panelMeasureRef} className={innerClassName}>
-        <AnimatePresence mode="wait" initial={false}>
-          <motion.div
-            key={activeTab}
-            initial={prefersReducedMotion ? false : { opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={prefersReducedMotion ? undefined : { opacity: 0 }}
-            transition={
-              prefersReducedMotion
-                ? { duration: 0 }
-                : { duration: 0.16, ease: [0.23, 1, 0.32, 1] }
-            }
-          >
-            {activeTabContent}
-          </motion.div>
-        </AnimatePresence>
+  const renderTabPanels = (innerClassName = '') => (
+    <div className={innerClassName}>
+      <div
+        role="tabpanel"
+        aria-hidden={activeTab !== 'create'}
+        className={activeTab === 'create' ? 'block' : 'hidden'}
+      >
+        {formFields}
       </div>
-    </motion.div>
+      <div
+        role="tabpanel"
+        aria-hidden={activeTab !== 'join'}
+        className={activeTab === 'join' ? 'block' : 'hidden'}
+      >
+        {joinFields}
+      </div>
+    </div>
   );
 
   if (isDesktop) {
@@ -1043,9 +954,9 @@ export const CreateRoomModal: React.FC<CreateRoomModalProps> = ({ initialTab = '
 
               <div className="pt-4">{tabSwitcher}</div>
 
-              <form onSubmit={activeFormSubmit} className="pt-4 flex flex-col gap-5">
+              <form onSubmit={activeFormSubmit} noValidate className="pt-4 flex flex-col gap-5">
                 <div className="max-h-[calc(100dvh-17rem)] overflow-y-auto nocturne-scrollbar pr-0.5">
-                  {renderAnimatedTabPanel()}
+                  {renderTabPanels()}
                 </div>
                 <div>{submitFooter}</div>
               </form>
@@ -1111,9 +1022,9 @@ export const CreateRoomModal: React.FC<CreateRoomModalProps> = ({ initialTab = '
 
               <div className="shrink-0 px-4 pt-3">{tabSwitcher}</div>
 
-              <form onSubmit={activeFormSubmit} className="flex-1 min-h-0 flex flex-col">
+              <form onSubmit={activeFormSubmit} noValidate className="flex-1 min-h-0 flex flex-col">
                 <Drawer.Content className="flex-1 min-h-0 overflow-y-auto overscroll-contain">
-                  {renderAnimatedTabPanel('px-4 py-4')}
+                  {renderTabPanels('px-4 py-4')}
                 </Drawer.Content>
                 <div className="shrink-0 px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] border-t border-[rgba(20,19,18,0.10)] dark:border-[#222225]">
                   {submitFooter}

@@ -103,6 +103,8 @@ export default function RoomPage() {
     togglePlay,
     seekByDelta,
     toggleMute,
+    isFullscreen,
+    requestVideoSlotSync,
   } = useLounge();
 
   const [isMounted, setIsMounted] = useState(false);
@@ -307,6 +309,10 @@ export default function RoomPage() {
       window.removeEventListener('focusin', lockDocumentScroll);
     };
   }, []);
+
+  useEffect(() => {
+    requestVideoSlotSync();
+  }, [activeMobileSheet, mobileStageMode, isFullscreen, requestVideoSlotSync]);
 
   useEffect(() => {
     return () => {

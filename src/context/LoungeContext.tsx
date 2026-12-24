@@ -72,6 +72,8 @@ export interface HostMediaControlActions {
   unmuteAndSync: () => void;
   notifyProgrammaticSeek: (targetSeconds: number) => void;
   localTogglePlayPause: () => void;
+  enterFullscreen?: () => void;
+  exitFullscreen?: () => void;
 }
 
 interface LoungeContextType {
@@ -124,6 +126,12 @@ interface LoungeContextType {
   registerYouTubeDuration: (duration: number) => void;
   syncYouTubePlaybackState: (isPlaying: boolean) => void;
   videoSlot: VideoSlotRegistration;
+  videoSlotSyncTick: number;
+  requestVideoSlotSync: () => void;
+  isFullscreen: boolean;
+  setIsFullscreen: React.Dispatch<React.SetStateAction<boolean>>;
+  enterFullscreen: () => void;
+  exitFullscreen: () => void;
   registerVideoSlot: (
     element: HTMLElement | null,
     options?: { borderRadius?: string; isFullscreen?: boolean }
@@ -731,6 +739,8 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   const [audioPlaybackBlocked, setAudioPlaybackBlocked] = useState(false);
   const [sharingTrackId, setSharingTrackId] = useState<string | null>(null);
   const [videoSlot, setVideoSlot] = useState<VideoSlotRegistration>({ element: null });
+  const [videoSlotSyncTick, setVideoSlotSyncTick] = useState<number>(0);
+  const [isFullscreen, setIsFullscreen] = useState<boolean>(false);
   const [preferredQuality, setPreferredQuality] = useState<VideoQualityOption>('default');
   const [mediaUiState, setMediaUiState] = useState<PersistentMediaUiState>({
     isTrackLoading: false,
@@ -767,6 +777,18 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     },
     []
   );
+
+  const requestVideoSlotSync = useCallback(() => {
+    setVideoSlotSyncTick((prev) => prev + 1);
+  }, []);
+
+  const enterFullscreen = useCallback(() => {
+    hostControlActionsRef.current.enterFullscreen?.();
+  }, []);
+
+  const exitFullscreen = useCallback(() => {
+    hostControlActionsRef.current.exitFullscreen?.();
+  }, []);
 
   const registerHostControlActions = useCallback((actions: HostMediaControlActions) => {
     hostControlActionsRef.current = actions;
@@ -5124,6 +5146,7 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
     const activeChannel = realtimeChannelRef.current;
     suppressPlaybackBroadcastRef.current = true;
+    hostControlActionsRef.current.exitFullscreen?.();
     if (hostAbsenceTimerRef.current) {
       clearTimeout(hostAbsenceTimerRef.current);
       hostAbsenceTimerRef.current = null;
@@ -5748,6 +5771,7 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
             room.listenerPass === listenerPassRef.current))
     );
     if (!isHost) return false;
+    hostControlActionsRef.current.exitFullscreen?.();
 
     const roomIsSaved = savedRooms.some(
       (entry) => entry.slug === room.slug || entry.id === room.id
@@ -6383,6 +6407,7 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     // Suppress playback broadcasts and clear room/playing refs BEFORE pausing local players
     // so leaving the room never broadcasts a PAUSE to remaining listeners.
     suppressPlaybackBroadcastRef.current = true;
+    hostControlActionsRef.current.exitFullscreen?.();
     if (hostAbsenceTimerRef.current) {
       clearTimeout(hostAbsenceTimerRef.current);
       hostAbsenceTimerRef.current = null;
@@ -6971,6 +6996,12 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         registerYouTubeDuration,
         syncYouTubePlaybackState,
         videoSlot,
+        videoSlotSyncTick,
+        requestVideoSlotSync,
+        isFullscreen,
+        setIsFullscreen,
+        enterFullscreen,
+        exitFullscreen,
         registerVideoSlot,
         mediaUiState,
         setMediaUiState,

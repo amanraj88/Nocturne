@@ -1,6 +1,8 @@
 import React, { useEffect, useRef, useState, useCallback } from 'react';
+import { Minimize2, Pause, Play, Volume2, X } from 'lucide-react';
 import { useLounge } from '@/context/LoungeContext';
 import { useMediaSession } from '@/hooks/useMediaSession';
+import { formatTime } from '@/lib/utils';
 import {
   InFlightSeek,
   computeAccumulatedSeekTarget,
@@ -49,11 +51,13 @@ export const PersistentMediaHost: React.FC = () => {
     isPlaybackAdvancing,
     setIsPlaybackAdvancing,
     playbackRate,
+    setPlaybackRate,
     lastSeekSignal,
     progressSeconds,
     durationSeconds,
     volume,
     isMuted,
+    members,
     clientId,
     clientName,
     isHost: contextIsHost,
@@ -63,15 +67,24 @@ export const PersistentMediaHost: React.FC = () => {
     registerYouTubePlayer,
     registerYouTubeDuration,
     syncYouTubePlaybackState,
+    youtubePlaybackBlocked,
     setYouTubePlaybackBlocked,
     togglePlay,
     seekTo,
     seekByDelta,
     skipTrack,
     videoSlot,
+    videoSlotSyncTick,
+    requestVideoSlotSync,
+    isFullscreen,
+    setIsFullscreen,
+    exitFullscreen,
     preferredQuality,
+    mediaUiState,
     setMediaUiState,
     registerHostControlActions,
+    unmuteAndSyncYouTube,
+    notifyHostProgrammaticSeek,
   } = useLounge();
 
   const isHost = Boolean(
@@ -97,6 +110,15 @@ export const PersistentMediaHost: React.FC = () => {
   const trackLoadStartedAtRef = useRef<number>(0);
   const playerStateRef = useRef<number>(-1);
   const [playerState, setPlayerState] = useState<number>(-1);
+  const isCssFullscreenRef = useRef(false);
+  const wasNativeFullscreenRef = useRef(false);
+  const [isFsSpeedOpen, setIsFsSpeedOpen] = useState(false);
+
+  const listenerCount = Math.max(members.length, currentRoom?.listenerCount ?? 1);
+  const canChangeSpeed = Boolean(isHost || listenerCount <= 1);
+  const isVideoFullscreen = Boolean(
+    isFullscreen && currentTrack?.youtubeId && currentRoom?.id && videoSlot.element
+  );
 
   const autoSkipTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const lastAutoSkippedTrackKeyRef = useRef<string | null>(null);
@@ -224,8 +246,100 @@ export const PersistentMediaHost: React.FC = () => {
           }
         } catch {}
       },
+      enterFullscreen: () => {
+        const wrapper = hostWrapperRef.current;
+        if (!wrapper) return;
+        const isCoarseOrNarrow =
+          typeof window !== 'undefined' &&
+          (window.matchMedia?.('(pointer: coarse)')?.matches || window.innerWidth < 768);
+        setIsFullscreen(true);
+        if (typeof wrapper.requestFullscreen === 'function') {
+          try {
+            const fsAttempt = wrapper.requestFullscreen({ navigationUI: 'hide' });
+            isCssFullscreenRef.current = false;
+            wasNativeFullscreenRef.current = true;
+            if (isCoarseOrNarrow) {
+              (window.screen?.orientation as any)?.lock?.('landscape')?.catch?.(() => {});
+            }
+            fsAttempt?.catch?.(() => {
+              wasNativeFullscreenRef.current = false;
+              isCssFullscreenRef.current = true;
+            });
+          } catch {
+            wasNativeFullscreenRef.current = false;
+            isCssFullscreenRef.current = true;
+          }
+        } else {
+          wasNativeFullscreenRef.current = false;
+          isCssFullscreenRef.current = true;
+          if (isCoarseOrNarrow) {
+            (window.screen?.orientation as any)?.lock?.('landscape')?.catch?.(() => {});
+          }
+        }
+      },
+      exitFullscreen: () => {
+        isCssFullscreenRef.current = false;
+        wasNativeFullscreenRef.current = false;
+        setIsFsSpeedOpen(false);
+        if (typeof document !== 'undefined' && document.fullscreenElement) {
+          document.exitFullscreen().catch(() => {});
+        }
+        try {
+          (window.screen?.orientation as any)?.unlock?.();
+        } catch {}
+        setIsFullscreen(false);
+        requestVideoSlotSync();
+      },
     });
-  }, [registerHostControlActions, updateMediaUi]);
+  }, [registerHostControlActions, updateMediaUi, setIsFullscreen, requestVideoSlotSync]);
+
+  // Keep document fullscreenchange synced (e.g. Android Back button or Escape exits cleanly & unlocks portrait)
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    const handleFullscreenChange = () => {
+      const fsEl = document.fullscreenElement;
+      if (fsEl) {
+        if (fsEl === hostWrapperRef.current) {
+          isCssFullscreenRef.current = false;
+        }
+        wasNativeFullscreenRef.current = true;
+        setIsFullscreen(true);
+      } else if (wasNativeFullscreenRef.current) {
+        wasNativeFullscreenRef.current = false;
+        isCssFullscreenRef.current = false;
+        setIsFsSpeedOpen(false);
+        try {
+          (window.screen?.orientation as any)?.unlock?.();
+        } catch {}
+        setIsFullscreen(false);
+        requestVideoSlotSync();
+      }
+    };
+    document.addEventListener('fullscreenchange', handleFullscreenChange);
+    return () => document.removeEventListener('fullscreenchange', handleFullscreenChange);
+  }, [setIsFullscreen, requestVideoSlotSync]);
+
+  // Escape exits CSS fullscreen fallback & auto-exits if track/room unmounts
+  useEffect(() => {
+    if (!isFullscreen) {
+      setIsFsSpeedOpen(false);
+      return;
+    }
+    if (!currentRoom?.id || !currentTrack?.youtubeId) {
+      if (wasNativeFullscreenRef.current || isCssFullscreenRef.current) {
+        exitFullscreen();
+      }
+      return;
+    }
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && isCssFullscreenRef.current) {
+        e.preventDefault();
+        exitFullscreen();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isFullscreen, currentRoom?.id, currentTrack?.youtubeId, exitFullscreen]);
 
   // Persistent Media Session lock-screen controls across all routes while in a room
   useMediaSession({
@@ -333,6 +447,20 @@ export const PersistentMediaHost: React.FC = () => {
       return;
     }
 
+    if (isFullscreen) {
+      wrapper.style.position = 'fixed';
+      wrapper.style.left = '0px';
+      wrapper.style.top = '0px';
+      wrapper.style.width = '100%';
+      wrapper.style.height = '100%';
+      wrapper.style.opacity = '1';
+      wrapper.style.pointerEvents = 'auto';
+      wrapper.style.zIndex = '9995';
+      wrapper.style.borderRadius = '0px';
+      wrapper.style.boxShadow = 'none';
+      return;
+    }
+
     const syncRect = () => {
       if (!slotEl.isConnected) {
         applyOffscreen();
@@ -350,9 +478,9 @@ export const PersistentMediaHost: React.FC = () => {
       wrapper.style.height = `${Math.round(rect.height)}px`;
       wrapper.style.opacity = '1';
       wrapper.style.pointerEvents = 'auto';
-      wrapper.style.zIndex = videoSlot.isFullscreen ? '9995' : '20';
+      wrapper.style.zIndex = '20';
       wrapper.style.borderRadius = videoSlot.borderRadius || '0px';
-      wrapper.style.boxShadow = videoSlot.isFullscreen ? '0 0 0 100vmax #000000' : 'none';
+      wrapper.style.boxShadow = 'none';
     };
 
     syncRect();
@@ -360,14 +488,17 @@ export const PersistentMediaHost: React.FC = () => {
     const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(syncRect) : null;
     ro?.observe(slotEl);
     window.addEventListener('resize', syncRect, { passive: true });
+    window.addEventListener('orientationchange', syncRect, { passive: true });
     window.addEventListener('scroll', syncRect, { passive: true, capture: true });
+    const vv = typeof window !== 'undefined' ? window.visualViewport : null;
+    vv?.addEventListener('resize', syncRect, { passive: true });
 
-    // Settle animation frames during layout / drawer transitions
+    // Settle animation frames (~450ms) during drawer close / layout transitions
     let rafId = 0;
     const startMs = performance.now();
     const tick = (now: number) => {
       syncRect();
-      if (now - startMs < 420) {
+      if (now - startMs < 450) {
         rafId = window.requestAnimationFrame(tick);
       }
     };
@@ -377,12 +508,16 @@ export const PersistentMediaHost: React.FC = () => {
       if (rafId) window.cancelAnimationFrame(rafId);
       ro?.disconnect();
       window.removeEventListener('resize', syncRect);
+      window.removeEventListener('orientationchange', syncRect);
       window.removeEventListener('scroll', syncRect, true);
+      vv?.removeEventListener('resize', syncRect);
     };
   }, [
     videoSlot.element,
     videoSlot.borderRadius,
     videoSlot.isFullscreen,
+    videoSlotSyncTick,
+    isFullscreen,
     currentTrack?.youtubeId,
     currentRoom?.id,
   ]);
@@ -1167,18 +1302,176 @@ export const PersistentMediaHost: React.FC = () => {
     };
   }, [updateMediaUi]);
 
+  const fsProgressPercent =
+    durationSeconds > 0
+      ? Math.min(100, Math.max(0, (progressSeconds / durationSeconds) * 100))
+      : 0;
+  const fsAvailableRates = ([0.5, 0.75, 1, 1.25, 1.5, 2] as const).filter(
+    (r) => !mediaUiState.availablePlaybackRates?.length || mediaUiState.availablePlaybackRates.includes(r)
+  );
+
+  const handleFsScrub = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!isHost || durationSeconds <= 0) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    if (rect.width <= 0) return;
+    const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+    const targetSec = Math.round(ratio * durationSeconds);
+    notifyHostProgrammaticSeek(targetSec);
+    seekTo(targetSec, true);
+  };
+
   return (
     <div
       ref={hostWrapperRef}
       style={OFFSCREEN_STYLE}
       aria-hidden={!videoSlot.element || !currentTrack?.youtubeId}
-      className="overflow-hidden bg-black"
+      className="overflow-hidden bg-black select-none"
     >
       <div ref={ytContainerRef} className="w-full h-full">
         <div id="nocturne-yt-player" className="w-full h-full" />
       </div>
       {/* Pointer-Shield Overlay: prevents breaking synchronization via native YouTube controls */}
       <div className="absolute inset-0 z-20 pointer-events-auto bg-transparent" />
+
+      {/* Fullscreen HUD (owned inside wrapper so both native RequestFullscreen & CSS fallback stay interactive) */}
+      {isVideoFullscreen && (
+        <>
+          {/* Always-visible, always-tappable Exit Fullscreen button (never auto-hides behind iframe) */}
+          <button
+            type="button"
+            onClick={exitFullscreen}
+            aria-label="Exit fullscreen"
+            className="absolute top-[max(12px,env(safe-area-inset-top))] right-[max(12px,env(safe-area-inset-right))] z-[9999] pointer-events-auto w-11 h-11 min-w-[44px] min-h-[44px] rounded-full bg-black/65 hover:bg-black/80 text-white border border-white/20 backdrop-blur-md flex items-center justify-center shadow-xl active:scale-95 transition-transform"
+          >
+            <Minimize2 className="w-5 h-5" aria-hidden="true" />
+          </button>
+
+          {/* Tap to Unmute pill inside fullscreen */}
+          {(youtubePlaybackBlocked || mediaUiState.showTapToUnmute || mediaUiState.isAutoplayMutedFallback) && (
+            <div className="absolute bottom-24 left-1/2 -translate-x-1/2 z-[9998] pointer-events-auto">
+              <button
+                type="button"
+                onClick={unmuteAndSyncYouTube}
+                className="px-4 py-2 rounded-full bg-[#E8E8E6] text-[#0A0A0B] text-xs font-semibold shadow-xl inline-flex items-center gap-2 active:scale-95 transition-transform"
+              >
+                <Volume2 className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Tap to Unmute</span>
+              </button>
+            </div>
+          )}
+
+          {/* Slim non-blocking bottom fullscreen control bar */}
+          <div className="absolute inset-x-0 bottom-0 z-[9998] pointer-events-auto bg-gradient-to-t from-black/90 via-black/60 to-transparent pt-8 pb-[max(12px,env(safe-area-inset-bottom))] pl-[max(16px,env(safe-area-inset-left))] pr-[max(16px,env(safe-area-inset-right))] flex flex-col gap-2">
+            {/* Scrubber Row */}
+            <div className="flex items-center gap-2.5">
+              <span className="font-mono text-[11px] tabular-nums text-white/80 w-10 shrink-0">
+                {formatTime(progressSeconds)}
+              </span>
+              <div
+                role="slider"
+                tabIndex={isHost ? 0 : -1}
+                aria-label="Seek playback"
+                aria-valuemin={0}
+                aria-valuemax={Math.max(0, Math.round(durationSeconds || 0))}
+                aria-valuenow={Math.round(progressSeconds)}
+                onPointerDown={handleFsScrub}
+                className={`flex-1 h-9 flex items-center touch-none ${isHost ? 'cursor-pointer' : 'cursor-default'}`}
+              >
+                <div className="w-full h-[3px] rounded-full bg-white/25 overflow-hidden relative">
+                  <div
+                    className="h-full rounded-full bg-[#E55343]"
+                    style={{ width: `${fsProgressPercent}%` }}
+                  />
+                </div>
+              </div>
+              <span className="font-mono text-[11px] tabular-nums text-white/80 w-10 text-right shrink-0">
+                {formatTime(durationSeconds)}
+              </span>
+            </div>
+
+            {/* Bottom Controls Row: Play/Pause + Horizontal Speed Pill + Exit */}
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (isHost) togglePlay();
+                  }}
+                  disabled={!isHost}
+                  aria-label={isPlaying ? 'Pause' : 'Play'}
+                  className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-full bg-[#E8E8E6] text-[#0A0A0B] flex items-center justify-center shadow-lg active:scale-95 transition-transform disabled:opacity-45"
+                >
+                  {isPlaying ? (
+                    <Pause className="w-4 h-4 fill-current" />
+                  ) : (
+                    <Play className="w-4 h-4 fill-current translate-x-0.5" />
+                  )}
+                </button>
+              </div>
+
+              <div className="flex items-center gap-2 min-w-0">
+                {canChangeSpeed ? (
+                  isFsSpeedOpen ? (
+                    <div className="rounded-full overflow-x-auto no-scrollbar flex items-center gap-1 p-1 bg-black/65 border border-white/20 backdrop-blur-md max-w-[60vw]">
+                      {fsAvailableRates.map((rateOption) => {
+                        const isSelected = playbackRate === rateOption;
+                        return (
+                          <button
+                            key={rateOption}
+                            type="button"
+                            onClick={() => {
+                              setPlaybackRate(Number(rateOption));
+                              setIsFsSpeedOpen(false);
+                            }}
+                            className={`min-h-[32px] h-8 px-2.5 rounded-full text-xs font-mono tabular-nums whitespace-nowrap shrink-0 transition-colors ${
+                              isSelected
+                                ? 'bg-[#E8E8E6] text-[#0A0A0B] font-semibold'
+                                : 'text-white/80 hover:text-white'
+                            }`}
+                          >
+                            {rateOption}×
+                          </button>
+                        );
+                      })}
+                      <button
+                        type="button"
+                        onClick={() => setIsFsSpeedOpen(false)}
+                        aria-label="Close speed selector"
+                        className="w-7 h-7 rounded-full flex items-center justify-center text-white/75 hover:text-white shrink-0"
+                      >
+                        <X className="w-3.5 h-3.5" aria-hidden="true" />
+                      </button>
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setIsFsSpeedOpen(true)}
+                      aria-label="Playback speed"
+                      className="min-w-[48px] min-h-[36px] h-9 px-3 rounded-full bg-white/15 border border-white/20 text-xs font-mono tabular-nums text-white inline-flex items-center justify-center active:scale-95 transition-transform"
+                    >
+                      {playbackRate}×
+                    </button>
+                  )
+                ) : (
+                  <span className="min-w-[42px] px-2 text-xs font-mono tabular-nums text-white/75 text-center">
+                    {playbackRate}×
+                  </span>
+                )}
+
+                <button
+                  type="button"
+                  onClick={exitFullscreen}
+                  aria-label="Exit fullscreen bar button"
+                  className="min-h-[36px] h-9 px-3 rounded-full bg-white/15 border border-white/20 text-xs font-medium text-white inline-flex items-center gap-1.5 active:scale-95 transition-transform shrink-0"
+                >
+                  <Minimize2 className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Exit</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </>
+      )}
     </div>
   );
 };

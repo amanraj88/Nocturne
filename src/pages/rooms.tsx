@@ -79,10 +79,14 @@ export default function RoomsPage() {
     launchSavedPlaylistRoom,
     isCreatingRoom,
     currentRoom,
+    currentTrack,
     isHost,
     authUid,
     clientId,
   } = useLounge();
+  const hasMiniPlayer = Boolean(
+    currentRoom?.id && currentRoom?.slug && currentTrack && router.pathname !== '/room/[id]'
+  );
   const [error, setError] = useState<string | null>(null);
   const loading = isDirectoryLoading && rooms.length === 0;
   const [searchQuery, setSearchQuery] = useState('');
@@ -333,7 +337,13 @@ export default function RoomsPage() {
         <meta name="twitter:card" content="summary" />
       </Head>
 
-      <div className="w-full min-h-[100dvh] pb-[calc(8.5rem+env(safe-area-inset-bottom))] md:pb-0 flex flex-col justify-between">
+      <div
+        className={`w-full min-h-[100dvh] ${
+          hasMiniPlayer
+            ? 'pb-[calc(9rem+env(safe-area-inset-bottom))]'
+            : 'pb-[calc(5.25rem+env(safe-area-inset-bottom))]'
+        } md:pb-0 flex flex-col justify-between`}
+      >
         <div className="flex-1">
           {/* De-crowded Directory Header & Filter Bar */}
           <section className="border-b border-black/[0.11] dark:border-[#242426] bg-[#F5F2EB] dark:bg-[#000000] pt-4 pb-4 md:py-9 transition-colors">
