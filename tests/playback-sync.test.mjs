@@ -12,23 +12,27 @@ import {
 
 test('Playback Synchronization & Light Theme Invariants', async (t) => {
   const vinylStageSrc = fs.readFileSync(path.join(process.cwd(), 'src/components/lounge/VinylStage.tsx'), 'utf8');
+  const persistentHostSrc = fs.readFileSync(path.join(process.cwd(), 'src/components/layout/PersistentMediaHost.tsx'), 'utf8');
+  const miniPlayerSrc = fs.readFileSync(path.join(process.cwd(), 'src/components/layout/MiniPlayer.tsx'), 'utf8');
   const loungeCtxSrc = fs.readFileSync(path.join(process.cwd(), 'src/context/LoungeContext.tsx'), 'utf8');
   const headerSrc = fs.readFileSync(path.join(process.cwd(), 'src/components/layout/Header.tsx'), 'utf8');
   const footerSrc = fs.readFileSync(path.join(process.cwd(), 'src/components/layout/Footer.tsx'), 'utf8');
   const globalsCss = fs.readFileSync(path.join(process.cwd(), 'src/styles/globals.css'), 'utf8');
 
-  await t.test('1. VinylStage uses loadedYoutubeIdRef to prevent video reloads on play/pause', () => {
-    assert.ok(vinylStageSrc.includes('loadedYoutubeIdRef'), 'VinylStage must track loaded video ID with ref');
-    assert.ok(vinylStageSrc.includes('loadedYoutubeIdRef.current !== targetYtId'), 'VinylStage must only reload when target YouTube ID changes');
-    assert.ok(vinylStageSrc.includes('player.playVideo?.()'), 'VinylStage must play video on resume without calling loadVideoById');
-    assert.ok(vinylStageSrc.includes('player.pauseVideo?.()'), 'VinylStage must pause video without calling cueVideoById');
+  await t.test('1. PersistentMediaHost uses loadedYoutubeIdRef and zero-reparenting projection to prevent video reloads', () => {
+    assert.ok(persistentHostSrc.includes('loadedYoutubeIdRef'), 'PersistentMediaHost must track loaded video ID with ref');
+    assert.ok(persistentHostSrc.includes('loadedYoutubeIdRef.current !== targetYtId'), 'PersistentMediaHost must only reload when target YouTube ID changes');
+    assert.ok(persistentHostSrc.includes('player.playVideo?.()'), 'PersistentMediaHost must play video on resume without calling loadVideoById');
+    assert.ok(persistentHostSrc.includes('player.pauseVideo?.()'), 'PersistentMediaHost must pause video without calling cueVideoById');
+    assert.ok(!miniPlayerSrc.includes('new window.YT.Player'), 'MiniPlayer must not mount a duplicate YT player');
+    assert.ok(!vinylStageSrc.includes('new window.YT.Player'), 'VinylStage must not mount a duplicate YT player');
   });
 
-  await t.test('2. VinylStage contains continuous playhead tracking & soft rate drift catch-up', () => {
-    assert.ok(vinylStageSrc.includes('Periodic playhead tracking & soft rate catch-up drift compensation'), 'VinylStage must have continuous drift compensation effect');
-    assert.ok(vinylStageSrc.includes('evaluateMovieDriftStrategy'), 'VinylStage must use evaluateMovieDriftStrategy for soft catch-up');
-    assert.ok(vinylStageSrc.includes('lastDriftSeekAtRef'), 'VinylStage must enforce 8000ms cooldown via lastDriftSeekAtRef');
-    assert.ok(vinylStageSrc.includes('player.seekTo'), 'Must seek cleanly when hard-seek threshold > 4.5s is crossed');
+  await t.test('2. PersistentMediaHost contains continuous playhead tracking & soft rate drift catch-up', () => {
+    assert.ok(persistentHostSrc.includes('Periodic playhead tracking & soft rate catch-up drift compensation'), 'PersistentMediaHost must have continuous drift compensation effect');
+    assert.ok(persistentHostSrc.includes('evaluateMovieDriftStrategy'), 'PersistentMediaHost must use evaluateMovieDriftStrategy for soft catch-up');
+    assert.ok(persistentHostSrc.includes('lastDriftSeekAtRef'), 'PersistentMediaHost must enforce 8000ms cooldown via lastDriftSeekAtRef');
+    assert.ok(persistentHostSrc.includes('player.seekTo'), 'Must seek cleanly when hard-seek threshold > 4.5s is crossed');
   });
 
   await t.test('3. LoungeContext togglePlay captures authoritative live YouTube time at toggle moment', () => {
@@ -78,31 +82,31 @@ test('Playback Synchronization & Light Theme Invariants', async (t) => {
 
   await t.test('10. Small-drift and position-0 seeks are suppressed to prevent micro-seek backward loops', () => {
     const playbackSyncSrc = fs.readFileSync(path.join(process.cwd(), 'src/lib/playbackSync.ts'), 'utf8');
-    // VinylStage uses evaluateMovieDriftStrategy (<= 1.2s deadzone, 1.2-4.5s soft rate, > 4.5s hard seek / 8000ms cooldown)
+    // PersistentMediaHost uses evaluateMovieDriftStrategy (<= 1.2s deadzone, 1.2-4.5s soft rate, > 4.5s hard seek / 8000ms cooldown)
     assert.ok(playbackSyncSrc.includes('absDelta <= 1.2'), 'Deadzone must suppress small <= 1.2s drifts');
-    assert.ok(!vinylStageSrc.includes('drift > 0.9'), 'drift > 0.9 threshold must be removed — it caused the micro-seek loop');
+    assert.ok(!persistentHostSrc.includes('drift > 0.9'), 'drift > 0.9 threshold must be removed — it caused the micro-seek loop');
     // Must not seek backward to 0 when player is near the start of a track
     assert.ok(playbackSyncSrc.includes('params.expectedTime === 0 && params.actualTime > 0.2 && params.actualTime < 3.5'), 'Must guard against backward action at 0 during early playback');
-    // VinylStage must track programmatic seek timestamps to suppress BUFFERING→PLAYING re-broadcasts
-    assert.ok(vinylStageSrc.includes('lastProgrammaticSeekAtRef'), 'VinylStage must have lastProgrammaticSeekAtRef');
-    assert.ok(vinylStageSrc.includes('Date.now() - lastProgrammaticSeekAtRef.current > 1500'), 'syncYouTubePlaybackState must be suppressed within 1500ms of a programmatic seek');
+    // PersistentMediaHost must track programmatic seek timestamps to suppress BUFFERING→PLAYING re-broadcasts
+    assert.ok(persistentHostSrc.includes('lastProgrammaticSeekAtRef'), 'PersistentMediaHost must have lastProgrammaticSeekAtRef');
+    assert.ok(persistentHostSrc.includes('Date.now() - lastProgrammaticSeekAtRef.current > 1500'), 'syncYouTubePlaybackState must be suppressed within 1500ms of a programmatic seek');
   });
 
   await t.test('11. Host native iframe seek jump detection prevents arrow-key snap-back, with -10s/+10s controls', () => {
-    assert.ok(vinylStageSrc.includes('lastObservedPlayerTimeRef'), 'VinylStage must track lastObservedPlayerTimeRef');
-    assert.ok(vinylStageSrc.includes('seekToRef.current(currentTime, true)') || vinylStageSrc.includes('seekToRef.current(curTime, true)'), 'Host iframe seek jump must promote new timestamp via seekTo');
+    assert.ok(persistentHostSrc.includes('lastObservedPlayerTimeRef'), 'PersistentMediaHost must track lastObservedPlayerTimeRef');
+    assert.ok(persistentHostSrc.includes('seekToRef.current(currentTime, true)') || persistentHostSrc.includes('seekToRef.current(curTime, true)'), 'Host iframe seek jump must promote new timestamp via seekTo');
     assert.ok(vinylStageSrc.includes('-10s'), 'Transport deck must expose -10s seek button');
     assert.ok(vinylStageSrc.includes('+10s'), 'Transport deck must expose +10s seek button');
     assert.ok(vinylStageSrc.includes("'ArrowLeft'") && vinylStageSrc.includes("'ArrowRight'"), 'Global ArrowLeft/ArrowRight -10s/+10s shortcuts must be wired for Host');
   });
 
-  await t.test('12. Synced playbackRate (0.75x-2x) and local video quality selector are wired into LoungeContext and VinylStage', () => {
+  await t.test('12. Synced playbackRate (0.75x-2x) and local video quality selector are wired into LoungeContext, PersistentMediaHost, and VinylStage', () => {
     assert.ok(loungeCtxSrc.includes('playbackRate'), 'LoungeContext must expose playbackRate');
     assert.ok(loungeCtxSrc.includes('setPlaybackRate'), 'LoungeContext must expose setPlaybackRate');
     assert.ok(loungeCtxSrc.includes('transitDelaySec * incomingRate'), 'Transit delay compensation must scale by playbackRate');
-    assert.ok(vinylStageSrc.includes('setPlaybackRate'), 'VinylStage must call player.setPlaybackRate');
+    assert.ok(persistentHostSrc.includes('setPlaybackRate'), 'PersistentMediaHost must call player.setPlaybackRate');
     assert.ok(vinylStageSrc.includes('1.25') && vinylStageSrc.includes('1.5') && vinylStageSrc.includes('2'), 'Speed selector must support 1.25x, 1.5x, and 2x');
-    assert.ok(vinylStageSrc.includes('preferredQuality') && vinylStageSrc.includes('setPlaybackQuality'), 'VinylStage must include local video quality selector');
+    assert.ok(vinylStageSrc.includes('preferredQuality') && persistentHostSrc.includes('setPlaybackQuality'), 'Video quality selector must wire through to PersistentMediaHost');
   });
 
   await t.test('13. Play/Pause toggle updates isPlayingRef synchronously and Play/Pause button has high-z click target', () => {

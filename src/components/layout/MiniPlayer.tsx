@@ -1,8 +1,8 @@
-import React, { useEffect, useRef } from 'react';
+import React from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { useLounge } from '@/context/LoungeContext';
-import { Play, Pause, SkipForward, X, Disc } from 'lucide-react';
+import { Play, Pause, SkipForward, X } from 'lucide-react';
 import { TrackArtwork } from '@/components/shared/TrackArtwork';
 import { PlayingEqualizer } from '@/components/shared/PlayingEqualizer';
 
@@ -12,189 +12,15 @@ export const MiniPlayerBar: React.FC = () => {
     currentRoom,
     currentTrack,
     isPlaying,
-    progressSeconds,
-    volume,
-    isMuted,
     isHost,
     togglePlay,
     skipTrack,
     leaveRoom,
-    registerYouTubePlayer,
-    syncYouTubePlaybackState,
+    localTogglePersistentPlayer,
   } = useLounge();
 
   const isRoomPage = router.pathname === '/room' || router.pathname.startsWith('/room/');
   const isActiveMini = Boolean(currentRoom?.id && currentRoom?.slug && currentTrack && !isRoomPage);
-
-  const miniContainerRef = useRef<HTMLDivElement | null>(null);
-  const miniPlayerRef = useRef<any>(null);
-  const loadedYtIdRef = useRef<string | null>(null);
-  const isInitializingRef = useRef(false);
-
-  const currentYtIdRef = useRef<string | undefined>(currentTrack?.youtubeId);
-  currentYtIdRef.current = currentTrack?.youtubeId;
-  const isPlayingRef = useRef(isPlaying);
-  isPlayingRef.current = isPlaying;
-  const progressRef = useRef(progressSeconds);
-  progressRef.current = progressSeconds;
-  const volumeRef = useRef(volume);
-  volumeRef.current = volume;
-  const isMutedRef = useRef(isMuted);
-  isMutedRef.current = isMuted;
-  const isHostRef = useRef(isHost);
-  isHostRef.current = isHost;
-  const skipTrackRef = useRef(skipTrack);
-  skipTrackRef.current = skipTrack;
-  const registerYtRef = useRef(registerYouTubePlayer);
-  registerYtRef.current = registerYouTubePlayer;
-  const syncYtStateRef = useRef(syncYouTubePlaybackState);
-  syncYtStateRef.current = syncYouTubePlaybackState;
-
-  // Keep YouTube audio playing seamlessly in the background when browsing outside /room/[id]
-  useEffect(() => {
-    if (!isActiveMini || !currentTrack?.youtubeId || typeof window === 'undefined') {
-      if (miniPlayerRef.current) {
-        try {
-          miniPlayerRef.current.destroy();
-        } catch {}
-        miniPlayerRef.current = null;
-        loadedYtIdRef.current = null;
-      }
-      return;
-    }
-
-    if (!window.YT) {
-      const existing = document.getElementById('nocturne-yt-api-script');
-      if (!existing) {
-        const tag = document.createElement('script');
-        tag.id = 'nocturne-yt-api-script';
-        tag.src = 'https://www.youtube.com/iframe_api';
-        document.body.appendChild(tag);
-      }
-    }
-
-    let destroyed = false;
-
-    const initMiniPlayer = () => {
-      if (destroyed || !window.YT?.Player || !miniContainerRef.current) return;
-      if (miniPlayerRef.current || isInitializingRef.current) return;
-      isInitializingRef.current = true;
-
-      let el = document.getElementById('nocturne-mini-yt-player');
-      if (!el) {
-        el = document.createElement('div');
-        el.id = 'nocturne-mini-yt-player';
-        miniContainerRef.current.appendChild(el);
-      }
-
-      try {
-        const startYtId = currentYtIdRef.current;
-        new window.YT.Player('nocturne-mini-yt-player', {
-          height: '120',
-          width: '120',
-          videoId: startYtId,
-          playerVars: {
-            autoplay: isPlayingRef.current ? 1 : 0,
-            controls: 0,
-            disablekb: 1,
-            playsinline: 1,
-            enablejsapi: 1,
-            origin: window.location.origin,
-          },
-          events: {
-            onReady: (event: any) => {
-              if (destroyed) return;
-              isInitializingRef.current = false;
-              miniPlayerRef.current = event.target;
-              registerYtRef.current(event.target);
-
-              try {
-                if (isMutedRef.current || volumeRef.current === 0) {
-                  event.target.mute();
-                } else {
-                  event.target.unMute();
-                  event.target.setVolume(Math.round(volumeRef.current));
-                }
-                if (startYtId) {
-                  loadedYtIdRef.current = startYtId;
-                  const startSec = Math.floor(progressRef.current || 0);
-                  if (isPlayingRef.current) {
-                    event.target.loadVideoById({ videoId: startYtId, startSeconds: startSec });
-                  } else {
-                    event.target.cueVideoById({ videoId: startYtId, startSeconds: startSec });
-                  }
-                }
-              } catch {}
-            },
-            onStateChange: (event: any) => {
-              if (destroyed || !window.YT?.PlayerState) return;
-              const state = event.data;
-              if (state === window.YT.PlayerState.PLAYING) {
-                syncYtStateRef.current(true);
-              } else if (state === window.YT.PlayerState.PAUSED) {
-                syncYtStateRef.current(false);
-              } else if (state === window.YT.PlayerState.ENDED && isHostRef.current) {
-                skipTrackRef.current(true, { fromEnded: true });
-              }
-            },
-            onError: (event: any) => {
-              const code = event?.data;
-              console.warn('[NOCTURNE MiniPlayer] YouTube error code:', code);
-              if (isHostRef.current && (code === 100 || code === 101 || code === 150 || code === 2 || code === 5)) {
-                window.setTimeout(() => {
-                  skipTrackRef.current(true, { fromEnded: true });
-                }, 1500);
-              }
-            },
-          },
-        });
-      } catch {
-        isInitializingRef.current = false;
-      }
-    };
-
-    initMiniPlayer();
-    const timer = window.setInterval(() => {
-      if (!miniPlayerRef.current && !isInitializingRef.current) {
-        initMiniPlayer();
-      }
-    }, 500);
-
-    return () => {
-      destroyed = true;
-      isInitializingRef.current = false;
-      window.clearInterval(timer);
-      if (miniPlayerRef.current) {
-        try {
-          miniPlayerRef.current.destroy();
-        } catch {}
-        miniPlayerRef.current = null;
-      }
-      loadedYtIdRef.current = null;
-      registerYtRef.current(null);
-    };
-  }, [isActiveMini]);
-
-  // Keep mini-player synced to track changes & play/pause state
-  useEffect(() => {
-    const player = miniPlayerRef.current;
-    if (!isActiveMini || !player || !currentTrack?.youtubeId) return;
-    try {
-      if (loadedYtIdRef.current !== currentTrack.youtubeId) {
-        loadedYtIdRef.current = currentTrack.youtubeId;
-        const startSec = Math.floor(progressRef.current || 0);
-        if (isPlaying) {
-          player.loadVideoById?.({ videoId: currentTrack.youtubeId, startSeconds: startSec });
-        } else {
-          player.cueVideoById?.({ videoId: currentTrack.youtubeId, startSeconds: startSec });
-        }
-      } else if (isPlaying) {
-        player.playVideo?.();
-      } else {
-        player.pauseVideo?.();
-      }
-    } catch {}
-  }, [isActiveMini, currentTrack?.youtubeId, isPlaying]);
 
   if (!isActiveMini || !currentTrack) {
     return null;
@@ -206,11 +32,6 @@ export const MiniPlayerBar: React.FC = () => {
 
   return (
     <>
-      <div
-        ref={miniContainerRef}
-        className="fixed -left-[9999px] top-0 w-[120px] h-[120px] opacity-0 pointer-events-none"
-        aria-hidden="true"
-      />
 
       <aside
         aria-label="Active Lounge Mini-Player"
@@ -251,11 +72,8 @@ export const MiniPlayerBar: React.FC = () => {
             onClick={() => {
               if (isHost) {
                 togglePlay(true);
-              } else if (miniPlayerRef.current) {
-                try {
-                  if (isPlaying) miniPlayerRef.current.pauseVideo?.();
-                  else miniPlayerRef.current.playVideo?.();
-                } catch {}
+              } else {
+                localTogglePersistentPlayer();
               }
             }}
             className="btn-nocturne-primary w-11 h-11 md:w-8 md:h-8 rounded-full flex items-center justify-center shrink-0 active:scale-95 transition-transform touch-manipulation"

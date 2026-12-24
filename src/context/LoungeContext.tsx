@@ -49,6 +49,30 @@ import {
 
 export type PlaybackStatus = 'idle' | 'loading' | 'playing' | 'muted' | 'paused' | 'unavailable';
 
+export type VideoQualityOption = 'default' | 'hd1080' | 'hd720' | 'large' | 'medium';
+
+export interface VideoSlotRegistration {
+  element: HTMLElement | null;
+  borderRadius?: string;
+  isFullscreen?: boolean;
+}
+
+export interface PersistentMediaUiState {
+  isTrackLoading: boolean;
+  ytErrorNotice: string | null;
+  showTapToUnmute: boolean;
+  isAutoplayMutedFallback: boolean;
+  bufferedPercent: number;
+  activeQualityLabel: string;
+  isSyncingDrift: boolean;
+}
+
+export interface HostMediaControlActions {
+  unmuteAndSync: () => void;
+  notifyProgrammaticSeek: (targetSeconds: number) => void;
+  localTogglePlayPause: () => void;
+}
+
 interface LoungeContextType {
   currentRoom: Room;
   roomLoadState: 'ready' | 'loading' | 'not-found' | 'error' | 'ended';
@@ -98,6 +122,19 @@ interface LoungeContextType {
   registerYouTubePlayer: (player: any) => void;
   registerYouTubeDuration: (duration: number) => void;
   syncYouTubePlaybackState: (isPlaying: boolean) => void;
+  videoSlot: VideoSlotRegistration;
+  registerVideoSlot: (
+    element: HTMLElement | null,
+    options?: { borderRadius?: string; isFullscreen?: boolean }
+  ) => void;
+  mediaUiState: PersistentMediaUiState;
+  setMediaUiState: React.Dispatch<React.SetStateAction<PersistentMediaUiState>>;
+  preferredQuality: VideoQualityOption;
+  setPreferredVideoQuality: (q: VideoQualityOption) => void;
+  registerHostControlActions: (actions: HostMediaControlActions) => void;
+  unmuteAndSyncYouTube: () => void;
+  notifyHostProgrammaticSeek: (targetSeconds: number) => void;
+  localTogglePersistentPlayer: () => void;
   // Actions
   setQuality: (q: GraphicsQuality) => void;
   togglePlay: (broadcast?: boolean) => void;
@@ -692,6 +729,58 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   const [youtubePlaybackBlocked, setYouTubePlaybackBlocked] = useState(false);
   const [audioPlaybackBlocked, setAudioPlaybackBlocked] = useState(false);
   const [sharingTrackId, setSharingTrackId] = useState<string | null>(null);
+  const [videoSlot, setVideoSlot] = useState<VideoSlotRegistration>({ element: null });
+  const [preferredQuality, setPreferredQuality] = useState<VideoQualityOption>('default');
+  const [mediaUiState, setMediaUiState] = useState<PersistentMediaUiState>({
+    isTrackLoading: false,
+    ytErrorNotice: null,
+    showTapToUnmute: false,
+    isAutoplayMutedFallback: false,
+    bufferedPercent: 0,
+    activeQualityLabel: 'Auto',
+    isSyncingDrift: false,
+  });
+  const hostControlActionsRef = useRef<HostMediaControlActions>({
+    unmuteAndSync: () => {},
+    notifyProgrammaticSeek: () => {},
+    localTogglePlayPause: () => {},
+  });
+
+  const registerVideoSlot = useCallback(
+    (element: HTMLElement | null, options?: { borderRadius?: string; isFullscreen?: boolean }) => {
+      setVideoSlot((prev) => {
+        if (
+          prev.element === element &&
+          prev.borderRadius === options?.borderRadius &&
+          prev.isFullscreen === options?.isFullscreen
+        ) {
+          return prev;
+        }
+        return {
+          element,
+          borderRadius: options?.borderRadius,
+          isFullscreen: options?.isFullscreen,
+        };
+      });
+    },
+    []
+  );
+
+  const registerHostControlActions = useCallback((actions: HostMediaControlActions) => {
+    hostControlActionsRef.current = actions;
+  }, []);
+
+  const unmuteAndSyncYouTube = useCallback(() => {
+    hostControlActionsRef.current.unmuteAndSync();
+  }, []);
+
+  const notifyHostProgrammaticSeek = useCallback((targetSeconds: number) => {
+    hostControlActionsRef.current.notifyProgrammaticSeek(targetSeconds);
+  }, []);
+
+  const localTogglePersistentPlayer = useCallback(() => {
+    hostControlActionsRef.current.localTogglePlayPause();
+  }, []);
 
   // Player references
   const audioRef = useRef<HTMLAudioElement | null>(null);
@@ -6851,6 +6940,16 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         registerYouTubePlayer,
         registerYouTubeDuration,
         syncYouTubePlaybackState,
+        videoSlot,
+        registerVideoSlot,
+        mediaUiState,
+        setMediaUiState,
+        preferredQuality,
+        setPreferredVideoQuality: setPreferredQuality,
+        registerHostControlActions,
+        unmuteAndSyncYouTube,
+        notifyHostProgrammaticSeek,
+        localTogglePersistentPlayer,
         setQuality,
         togglePlay,
         seekTo,

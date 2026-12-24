@@ -10,6 +10,7 @@ import { NocturneToaster } from '@/components/ui/NocturneToaster';
 import { Header } from '@/components/layout/Header';
 import { MobileBottomNav } from '@/components/layout/MobileBottomNav';
 import { MiniPlayer } from '@/components/layout/MiniPlayer';
+import { PersistentMediaHost } from '@/components/layout/PersistentMediaHost';
 
 const SearchModal = dynamic(
   () => import('@/components/lounge/SearchModal').then((m) => m.SearchModal),
@@ -42,7 +43,8 @@ export default function App({ Component, pageProps }: AppProps) {
               <main className="flex-1 w-full max-w-full overflow-x-clip">
                 <Component {...pageProps} />
               </main>
-              <MiniPlayer />
+              <PersistentMediaHost />
+            <MiniPlayer />
               <MobileBottomNav />
               <SearchModal />
               <CreateRoomModal />

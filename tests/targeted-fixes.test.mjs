@@ -67,21 +67,23 @@ test('BUG 3: QueueDock does not contain hardcoded 180-second duration fallback',
 // -----------------------------------------------------------------------------
 // BUG 2: YouTube Video Player DOM & Lifecycle Handling
 // -----------------------------------------------------------------------------
-test('BUG 2: VinylStage uses active ref and registerYouTubeDuration without stale closures', () => {
+test('BUG 2: PersistentMediaHost uses active ref and registerYouTubeDuration without stale closures, and VinylStage projects into videoSlotRef', () => {
+  const persistentHost = readFileSync('src/components/layout/PersistentMediaHost.tsx', 'utf8');
   const vinylStage = readFileSync('src/components/lounge/VinylStage.tsx', 'utf8');
-  assert.match(vinylStage, /registerYouTubeDuration/);
-  assert.match(vinylStage, /isPlayingRef/);
-  assert.match(vinylStage, /currentYoutubeIdRef/);
+  assert.match(persistentHost, /registerYouTubeDuration/);
+  assert.match(persistentHost, /isPlayingRef/);
+  assert.match(persistentHost, /currentYoutubeIdRef/);
 
   // Check that onReady uses currentYoutubeIdRef instead of stale currentTrack
-  assert.match(vinylStage, /const activeYtId = currentYoutubeIdRef\.current/);
+  assert.match(persistentHost, /const activeYtId = currentYoutubeIdRef\.current/);
 
   // Check that onStateChange queries live duration from the YouTube player
-  assert.match(vinylStage, /event\.target\.getDuration/);
+  assert.match(persistentHost, /event\.target\.getDuration/);
 
-  // Video container must maintain persistent positioning
-  assert.match(vinylStage, /isVideoVisible\s*\?\s*'(?:relative )?w-full aspect-video/);
-  assert.match(vinylStage, /fixed -left-\[9999px\]/);
+  // Persistent container stays mounted non-zero offscreen and projects cleanly into VinylStage slot
+  assert.match(persistentHost, /left:\s*'-9999px'/);
+  assert.match(vinylStage, /registerVideoSlot\(videoSlotRef\.current/);
+  assert.match(vinylStage, /aspect-video/);
 });
 
 // -----------------------------------------------------------------------------
@@ -407,20 +409,25 @@ test('BACKGROUND PLAYBACK, FULLSCREEN CHAT OVERLAY, & INSTAGRAM TYPING INDICATOR
   const lounge = readFileSync('src/context/LoungeContext.tsx', 'utf8');
   const vinylStage = readFileSync('src/components/lounge/VinylStage.tsx', 'utf8');
   const miniPlayer = readFileSync('src/components/layout/MiniPlayer.tsx', 'utf8');
+  const persistentHost = readFileSync('src/components/layout/PersistentMediaHost.tsx', 'utf8');
+  const appFile = readFileSync('src/pages/_app.tsx', 'utf8');
   const socialDock = readFileSync('src/components/lounge/SocialDock.tsx', 'utf8');
   const css = readFileSync('src/styles/globals.css', 'utf8');
 
-  // 1. Media Session lock-screen controls & MiniPlayerBar background playback & 101/150 auto-skip
+  // 1. Media Session lock-screen controls & PersistentMediaHost + MiniPlayerBar background playback & 101/150 auto-skip
   assert.match(lounge, /navigator\.mediaSession/);
   assert.match(lounge, /MediaMetadata/);
   assert.match(lounge, /setActionHandler/);
+  assert.match(appFile, /<PersistentMediaHost\s*\/>/);
   assert.match(miniPlayer, /MiniPlayerBar/);
   assert.match(miniPlayer, /fixed bottom-\[calc\(4\.5rem\+env\(safe-area-inset-bottom\)\)\] md:bottom-4 inset-x-3 md:left-auto md:right-5 md:w-96/);
-  assert.match(miniPlayer, /nocturne-mini-yt-player/);
-  assert.match(vinylStage, /code === 101 \|\| code === 150 \|\| code === 100/);
-  assert.match(vinylStage, /lastAutoSkippedTrackKeyRef/);
-  assert.match(vinylStage, /skipTrackRef\.current\(/);
-  assert.match(vinylStage, /2600\);/);
+  assert.match(miniPlayer, /localTogglePersistentPlayer/);
+  assert.doesNotMatch(miniPlayer, /new window\.YT\.Player/);
+  assert.match(persistentHost, /nocturne-yt-player/);
+  assert.match(persistentHost, /code === 101 \|\| code === 150 \|\| code === 100/);
+  assert.match(persistentHost, /lastAutoSkippedTrackKeyRef/);
+  assert.match(persistentHost, /skipTrackRef\.current\(/);
+  assert.match(persistentHost, /2600\);/);
 
   // 2. Fullscreen boxless translucent chat overlay & mute toggle persisted in localStorage
   assert.match(vinylStage, /nocturne_fs_chat_overlay_v1/);
@@ -463,10 +470,11 @@ test('ADMIN/CO-HOST PROMOTION, BOTTOM-RIGHT FS OVERLAY, & MOBILE MID-STREAM AUTO
   assert.match(vinylStage, /absolute bottom-3 right-3 sm:bottom-4 sm:right-4 max-w-\[78vw\] sm:max-w-xs flex flex-col items-end text-right z-40/);
 
   // 3. Mobile mid-stream join onReady alignment & 2500ms mute+playVideo fallback with Tap to Unmute
-  assert.match(vinylStage, /getExpectedPlaybackTimeRef\.current\(\)/);
-  assert.match(vinylStage, /isAutoplayMutedFallback/);
-  assert.match(vinylStage, /2500\);/);
-  assert.match(vinylStage, /2800\);/);
+  const persistentHost = readFileSync('src/components/layout/PersistentMediaHost.tsx', 'utf8');
+  assert.match(persistentHost, /getExpectedPlaybackTimeRef\.current\(\)/);
+  assert.match(persistentHost, /isAutoplayMutedFallback/);
+  assert.match(persistentHost, /2500\);/);
+  assert.match(persistentHost, /2800\);/);
   assert.match(vinylStage, /Tap to Unmute/);
 });
 
@@ -516,16 +524,17 @@ test('1-CLICK PAUSE, QUEUE REORDER/CLEAR, FINISHED OVERLAY & PRESENCE CHAT PILLS
   const actionRoute = readFileSync('src/pages/api/rooms/[id]/action.ts', 'utf8');
 
   // 1. 1-click pause & track transition intent shields
+  const persistentHost = readFileSync('src/components/layout/PersistentMediaHost.tsx', 'utf8');
   assert.match(lounge, /pendingPlayStateRef/);
   assert.match(lounge, /pendingTrackTransitionRef/);
   assert.match(lounge, /matchesTrackIdentity/);
-  assert.match(vinylStage, /if \(!isPlayingRef\.current\) \{[\s\S]*?pauseVideo\?\.\(\)/);
-  assert.match(vinylStage, /if \(!isPlayingRef\.current \|\| !isPlaying\) return;/);
+  assert.match(persistentHost, /if \(!isPlayingRef\.current\) \{[\s\S]*?pauseVideo\?\.\(\)/);
+  assert.match(persistentHost, /if \(!isPlayingRef\.current \|\| !isPlaying\) return;/);
 
   // 2. End-of-queue Start Over state & overlay
   assert.match(lounge, /isQueueFinished/);
   assert.match(lounge, /restartQueue/);
-  assert.match(vinylStage, /skipTrackRef\.current\(true, \{ fromEnded: true \}\)/);
+  assert.match(persistentHost, /skipTrackRef\.current\(true, \{ fromEnded: true \}\)/);
   assert.match(vinylStage, /Your queue is finished/);
   assert.match(vinylStage, /Start Over/);
 
@@ -559,12 +568,13 @@ test('MOVIE SYNC SOFT CATCH-UP, REMOTE PAUSE, +/-10S SEEK, TRIGGER SERVICE_ROLE 
   const triggerMigration = readFileSync('supabase/migrations/20261209_allow_service_role_triggers.sql', 'utf8');
 
   // 1. Soft catch-up & 8000ms hard-seek cooldown
+  const persistentHost = readFileSync('src/components/layout/PersistentMediaHost.tsx', 'utf8');
   assert.match(playbackSync, /evaluateMovieDriftStrategy/);
   assert.match(playbackSync, /absDelta <= 0\.35/);
   assert.match(playbackSync, /now - params\.lastDriftSeekAt >= 8000/);
-  assert.match(vinylStage, /softCatchUpRateRef/);
-  assert.match(vinylStage, /lastDriftSeekAtRef/);
-  assert.match(vinylStage, /liveState !== window\.YT\?\.PlayerState\?\.PLAYING/);
+  assert.match(persistentHost, /softCatchUpRateRef/);
+  assert.match(persistentHost, /lastDriftSeekAtRef/);
+  assert.match(persistentHost, /liveState !== window\.YT\?\.PlayerState\?\.PLAYING/);
 
   // 2. Passive heartbeat anchor stabilization (< 2.5s jitter suppressed), no 1000ms YT seek loop, & remote pause override
   assert.match(lounge, /isUnchangedPassiveJitter/);
@@ -608,9 +618,10 @@ test('ADMIN ROLE PERSISTENCE & COALESCED DELTA SEEK BUFFERING RECOVERY', () => {
   assert.match(lounge, /deltaDebounceTimerRef/);
   assert.match(lounge, /expiresAt:\s*now \+ 1200/);
   assert.match(lounge, /},\s*220\);/);
+  const persistentHost = readFileSync('src/components/layout/PersistentMediaHost.tsx', 'utf8');
   assert.match(vinylStage, /seekByDeltaRef\.current\(deltaSeconds\)/);
-  assert.match(vinylStage, /wasBufferingRef/);
-  assert.match(vinylStage, /expectedAfterBuffer/);
+  assert.match(persistentHost, /wasBufferingRef/);
+  assert.match(persistentHost, /expectedAfterBuffer/);
 
   // 3. Real-browser stress fixes: authoritative play state check, serialized RPC chain, clock-skew compensation, and paused track switching
   const clockMigration = readFileSync('supabase/migrations/20261210_get_server_now_ms.sql', 'utf8');
@@ -618,9 +629,9 @@ test('ADMIN ROLE PERSISTENCE & COALESCED DELTA SEEK BUFFERING RECOVERY', () => {
   assert.match(lounge, /playbackSyncChainRef/);
   assert.match(lounge, /seekToRef\.current\(settledTarget, true\)/);
   assert.match(lounge, /preservePlayState/);
-  assert.match(vinylStage, /getAuthoritativeIsPlayingRef\.current\(\)/);
+  assert.match(persistentHost, /getAuthoritativeIsPlayingRef\.current\(\)/);
   assert.match(vinylStage, /previousTrack\(true\)/);
-  assert.match(vinylStage, /tick\.action === 'none' && !tick\.clearInFlight/);
+  assert.match(persistentHost, /tick\.action === 'none' && !tick\.clearInFlight/);
   assert.match(stateRoute, /get_server_now_ms/);
   assert.match(clockMigration, /CREATE OR REPLACE FUNCTION public\.get_server_now_ms/);
 });
@@ -1015,16 +1026,17 @@ test('QUEUE & PLAYBACK AUDIT: double-advance guard, queue reorder persistence, a
   assert.equal(shouldIgnoreDuplicateEndAdvance(stamp, 'tr-2:zzzzzzzzzzz', 10500), false);
   assert.equal(shouldIgnoreDuplicateEndAdvance(stamp, 'tr-1:abcdefghijk', 12500), false);
 
-  const vinyl = readFileSync('src/components/lounge/VinylStage.tsx', 'utf8');
+  const persistentHost = readFileSync('src/components/layout/PersistentMediaHost.tsx', 'utf8');
   const mini = readFileSync('src/components/layout/MiniPlayer.tsx', 'utf8');
   const queueApi = readFileSync('src/pages/api/rooms/[id]/queue.ts', 'utf8');
   const lounge = readFileSync('src/context/LoungeContext.tsx', 'utf8');
 
-  // 2. VinylStage & MiniPlayer protect ENDED and auto-skip on code 2 / restricted codes
-  assert.match(vinyl, /if \(code === 101 \|\| code === 150 \|\| code === 100 \|\| code === 2\)/);
-  assert.match(vinyl, /code === 2\)[\s\S]*?autoSkipTimeoutRef\.current = setTimeout/);
-  assert.match(mini, /skipTrackRef\.current\(true, \{ fromEnded: true \}\)/);
-  assert.match(mini, /onError:/);
+  // 2. PersistentMediaHost protects ENDED and auto-skip on code 2 / restricted codes without duplicate players
+  assert.match(persistentHost, /if \(code === 101 \|\| code === 150 \|\| code === 100 \|\| code === 2\)/);
+  assert.match(persistentHost, /code === 2\)[\s\S]*?autoSkipTimeoutRef\.current = setTimeout/);
+  assert.match(persistentHost, /skipTrackRef\.current\(true, \{ fromEnded: true \}\)/);
+  assert.match(persistentHost, /onError:/);
+  assert.doesNotMatch(mini, /new window\.YT\.Player/);
   assert.match(lounge, /tabActionsRef\.current\.skipTrack\(true, \{ fromEnded: true \}\)/);
 
   // 3. Reorder route requires active cohost membership and updates positions atomically
@@ -1320,11 +1332,12 @@ test('SESSION RECEIPT & MOBILE MEDIA SESSION + WAKE RESYNC', () => {
   assert.match(roomsPage, /My Saved Setlists/);
   assert.match(lounge, /launchSavedPlaylistRoom/);
 
+  const persistentHost = readFileSync('src/components/layout/PersistentMediaHost.tsx', 'utf8');
   assert.match(lounge, /512x512/);
   assert.match(lounge, /seekbackward/);
   assert.match(lounge, /seekforward/);
-  assert.match(vinylStage, /window\.addEventListener\('online', handleVisibilityChange\)/);
-  assert.match(vinylStage, /Math\.abs\(livePlayerTime - targetSec\) > 1\.8/);
+  assert.match(persistentHost, /window\.addEventListener\('online', handleVisibilityChange\)/);
+  assert.match(persistentHost, /Math\.abs\(livePlayerTime - targetSec\) > 1\.8/);
 });
 
 test('DEVICE-AWARE MICRO-TRANSITIONS: toggle squash, hold-to-clear, desktop magnetism, mobile search expand, save morphs, popovers, & liquid heart', () => {
@@ -1717,15 +1730,17 @@ test('STEP 2 BLOCKERS: no nocturne.fm, blank videoId iframe guard, mobile vinyl 
   assert.match(sharePass, /getRoomShareUrl/);
   assert.match(recap, /\/\{roomSlug\}/);
 
-  // 2. Blank videoId iframe guard & Tap to Unmute guard in VinylStage
-  assert.match(vinylStage, /if \(!activeYtId\) \{\s*return;\s*\}/);
+  // 2. Blank videoId iframe guard & Tap to Unmute guard across PersistentMediaHost and VinylStage
+  const persistentHost = readFileSync('src/components/layout/PersistentMediaHost.tsx', 'utf8');
+  assert.match(persistentHost, /if \(!activeYtId \|\| !currentRoomIdRef\.current\) return;/);
   assert.match(vinylStage, /viewMode === 'video' && !currentTrack\?\.youtubeId/);
   assert.match(vinylStage, /No video queued yet/);
   assert.match(vinylStage, /Boolean\(currentTrack\?\.youtubeId\) && \(showTapToUnmute \|\| isAutoplayMutedFallback\)/);
 
-  // 3. Mobile 360px vinyl sleeve + peeking disc centering offset & out-of-flow hidden YouTube container
+  // 3. Mobile 360px vinyl sleeve + peeking disc centering offset & persistent offscreen non-zero YouTube container
   assert.match(vinylStage, /-translate-x-\[23px\] sm:-translate-x-\[35px\] lg:-translate-x-\[45px\]/);
-  assert.match(vinylStage, /isVideoVisible\s*\?\s*'relative w-full aspect-video/);
+  assert.match(persistentHost, /left:\s*'-9999px'/);
+  assert.match(vinylStage, /registerVideoSlot\(videoSlotRef\.current/);
 
   // 4. In-room theme toggle on both desktop bar and mobile room options menu
   assert.match(roomPage, /toggleTheme\(\{ x, y \}\)/);
@@ -2031,9 +2046,11 @@ test('STEP 10 MANUS P1 FIXES: receipt parity, deterministic YT errors, neutral j
   assert.match(roomPage, /const capturedTracks = buildReceiptTracks\(\);/);
 
   // 2. Deterministic YouTube error handling without transient "Skipping to next track..." flash
-  assert.doesNotMatch(vinylStage, /Video restricted by uploader\. Skipping to next track/);
-  assert.match(vinylStage, /Unavailable — Retry or Skip/);
-  assert.match(vinylStage, /shouldIgnoreYouTubeError\(/);
+  const persistentHost = readFileSync('src/components/layout/PersistentMediaHost.tsx', 'utf8');
+  assert.doesNotMatch(persistentHost, /Video restricted by uploader\. Skipping to next track/);
+  assert.match(persistentHost, /Unavailable — Retry or Skip/);
+  assert.match(persistentHost, /shouldIgnoreYouTubeError\(/);
+  assert.match(vinylStage, /ytErrorNotice/);
 
   // 3. Neutral join microcopy (no false "Ready to join")
   assert.doesNotMatch(hero, /Ready to join/);
@@ -2208,8 +2225,9 @@ test('STEP 14: unified playbackStatus, advancing-only receipt clock, 404 vs time
   const roomPage = readFileSync('src/pages/room/[id].tsx', 'utf8');
   const card = readFileSync('src/components/rooms/RoomDirectoryCard.tsx', 'utf8');
 
+  const persistentHost = readFileSync('src/components/layout/PersistentMediaHost.tsx', 'utf8');
   assert.match(lounge, /export type PlaybackStatus = 'idle' \| 'loading' \| 'playing' \| 'muted' \| 'paused' \| 'unavailable'/);
-  assert.match(vinyl, /setPlaybackStatus\(isMutedNow \? 'muted' : advancingNow \? 'playing' : 'loading'\)/);
+  assert.match(persistentHost, /setPlaybackStatus\(isMutedNow \? 'muted' : advancingNow \? 'playing' : 'loading'\)/);
   assert.match(share, /playbackStatus === 'loading'/);
   assert.match(share, /Loading: \$\{trackTitle\}/);
   assert.match(roomPage, /!isPlaybackAdvancing \|\| \(playbackStatus !== 'playing' && playbackStatus !== 'muted'\)/);
@@ -2418,11 +2436,12 @@ test('PHASE 3A: Top Bar, useMediaSession, ListenerAvatarGroup, VinylStage polish
   assert.match(roomPage, /!anyModalOpen/);
   assert.match(roomPage, /<Tooltip\b/);
 
-  // 4. VinylStage polish: NumberFlow, stage-mode-pill, >=36px scrub bar, useMediaSession
+  // 4. VinylStage polish: NumberFlow, stage-mode-pill, >=36px scrub bar; PersistentMediaHost hosts useMediaSession
+  const persistentHost = readFileSync('src/components/layout/PersistentMediaHost.tsx', 'utf8');
   assert.match(vinylStage, /from '@number-flow\/react'/);
   assert.match(vinylStage, /layoutId="stage-mode-pill"/);
   assert.match(vinylStage, /min-h-\[36px\]/);
-  assert.match(vinylStage, /useMediaSession\(/);
+  assert.match(persistentHost, /useMediaSession\(/);
 
   // 5. Zero raw-var /opacity TW v3 silent-drop classes in room/[id].tsx
   assert.doesNotMatch(roomPage, /\[var\(--[^)]+\)\]\//);
