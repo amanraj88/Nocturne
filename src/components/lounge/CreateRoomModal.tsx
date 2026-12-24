@@ -9,6 +9,8 @@ import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { toast } from 'sonner';
 import { useLounge } from '@/context/LoungeContext';
 import type { MoodAtmosphereId } from '@/lib/moodAtmospheres';
+import { extractRoomCode } from '@/lib/roomCode';
+import { TrackArtwork } from '@/components/shared/TrackArtwork';
 import { X, Loader2, Globe, Lock, Check } from 'lucide-react';
 
 const MOOD_OPTIONS: readonly MoodAtmosphereId[] = ['Romantic', 'Sad', 'Party', 'Study', 'English'];
@@ -77,12 +79,27 @@ function useMediaQuery(query: string): { mounted: boolean; matches: boolean } {
   return state;
 }
 
-export const CreateRoomModal: React.FC = () => {
+interface CreateRoomModalProps {
+  initialTab?: 'create' | 'join';
+}
+
+interface MatchedRoomPreview {
+  slug: string;
+  title: string;
+  listenerCount: number;
+  isLive: boolean;
+  trackTitle: string;
+  youtubeId?: string | null;
+  albumArt?: string | null;
+}
+
+export const CreateRoomModal: React.FC<CreateRoomModalProps> = ({ initialTab = 'create' }) => {
   const router = useRouter();
   const { isCreateRoomOpen, setIsCreateRoomOpen, createRoom, addTrackToQueue, isCreatingRoom } = useLounge();
   const { mounted, matches: isDesktop } = useMediaQuery('(min-width: 768px)');
   const prefersReducedMotion = useReducedMotion();
 
+  const [activeTab, setActiveTab] = useState<'create' | 'join'>(initialTab);
   const [title, setTitle] = useState('');
   const [hintIndex, setHintIndex] = useState(0);
   const [selectedMood, setSelectedMood] = useState<MoodAtmosphereId>('Romantic');
@@ -95,24 +112,39 @@ export const CreateRoomModal: React.FC = () => {
   const [createError, setCreateError] = useState<string | null>(null);
   const [isShaking, setIsShaking] = useState(false);
 
+  // Join by Code tab state
+  const [joinInput, setJoinInput] = useState('');
+  const [joinPasteNotice, setJoinPasteNotice] = useState<'idle' | 'pasted' | 'denied'>('idle');
+  const [joinLookupStatus, setJoinLookupStatus] = useState<'idle' | 'loading' | 'found' | 'not-found' | 'closed' | 'error'>('idle');
+  const [matchedRoom, setMatchedRoom] = useState<MatchedRoomPreview | null>(null);
+  const [joinError, setJoinError] = useState<string | null>(null);
+
   const triggerRef = useRef<HTMLElement | null>(null);
   const starterInputRef = useRef<HTMLInputElement | null>(null);
+  const joinInputRef = useRef<HTMLInputElement | null>(null);
   const wasOpenRef = useRef(false);
   const shakeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const pasteTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const joinPasteTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
-    if (isCreateRoomOpen && !wasOpenRef.current && typeof document !== 'undefined') {
-      const active = document.activeElement;
-      triggerRef.current = active instanceof HTMLElement ? active : null;
+    if (isCreateRoomOpen && !wasOpenRef.current) {
+      if (typeof document !== 'undefined') {
+        const active = document.activeElement;
+        triggerRef.current = active instanceof HTMLElement ? active : null;
+      }
+      setActiveTab(initialTab);
+      setCreateError(null);
+      setJoinError(null);
     }
     wasOpenRef.current = isCreateRoomOpen;
-  }, [isCreateRoomOpen]);
+  }, [isCreateRoomOpen, initialTab]);
 
   useEffect(() => {
     return () => {
       if (shakeTimerRef.current) clearTimeout(shakeTimerRef.current);
       if (pasteTimerRef.current) clearTimeout(pasteTimerRef.current);
+      if (joinPasteTimerRef.current) clearTimeout(joinPasteTimerRef.current);
     };
   }, []);
 
@@ -164,6 +196,77 @@ export const CreateRoomModal: React.FC = () => {
     return () => controller.abort();
   }, [parsedVideoId]);
 
+  const resolvedJoinSlug = useMemo(() => extractRoomCode(joinInput), [joinInput]);
+  const isJoinInputInvalid = Boolean(joinInput.trim()) && !resolvedJoinSlug;
+
+  useEffect(() => {
+    if (!isCreateRoomOpen || activeTab !== 'join') return;
+    if (!resolvedJoinSlug) {
+      setMatchedRoom(null);
+      setJoinLookupStatus('idle');
+      return;
+    }
+
+    const controller = new AbortController();
+    setJoinLookupStatus('loading');
+
+    const timer = setTimeout(() => {
+      fetch(`/api/rooms/${encodeURIComponent(resolvedJoinSlug)}/state`, {
+        signal: controller.signal,
+      })
+        .then(async (res) => {
+          if (res.status === 410) {
+            setMatchedRoom(null);
+            setJoinLookupStatus('closed');
+            return;
+          }
+          if (res.status === 404 || !res.ok) {
+            setMatchedRoom(null);
+            setJoinLookupStatus(res.status === 404 ? 'not-found' : 'error');
+            return;
+          }
+          const data = await res.json();
+          const room = data?.room;
+          if (!room) {
+            setMatchedRoom(null);
+            setJoinLookupStatus('not-found');
+            return;
+          }
+          const queue = Array.isArray(data.queue) ? data.queue : [];
+          const currentId = data.playback?.currentTrackId;
+          const activeTrack =
+            queue.find((t: any) => t?.id && t.id === currentId) || queue[0] || null;
+          const listenerCount =
+            typeof room.listenerCount === 'number'
+              ? room.listenerCount
+              : Array.isArray(data.participants)
+                ? data.participants.length
+                : 0;
+
+          setMatchedRoom({
+            slug: room.slug || resolvedJoinSlug,
+            title: room.title || resolvedJoinSlug,
+            listenerCount,
+            isLive: room.isActive !== false && !data.wasDormant,
+            trackTitle: activeTrack?.title || 'No track playing yet',
+            youtubeId: activeTrack?.youtubeId || null,
+            albumArt: activeTrack?.albumArt || null,
+          });
+          setJoinLookupStatus('found');
+        })
+        .catch((err) => {
+          if (err?.name === 'AbortError') return;
+          setMatchedRoom(null);
+          setJoinLookupStatus('error');
+        });
+    }, 250);
+
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [isCreateRoomOpen, activeTab, resolvedJoinSlug]);
+
   const triggerShake = () => {
     setIsShaking(false);
     if (shakeTimerRef.current) clearTimeout(shakeTimerRef.current);
@@ -177,7 +280,56 @@ export const CreateRoomModal: React.FC = () => {
 
   const isSubmitting = creating || createDone || isCreatingRoom;
   const canSubmit = Boolean(title.trim()) && !isStarterUrlInvalid && !isSubmitting;
+  const canJoin =
+    Boolean(resolvedJoinSlug) &&
+    joinLookupStatus !== 'closed' &&
+    joinLookupStatus !== 'not-found';
   const slugPreview = toRoomSlugPreview(title);
+
+  const handlePasteJoinCode = async () => {
+    if (joinPasteTimerRef.current) clearTimeout(joinPasteTimerRef.current);
+    try {
+      const text = await navigator.clipboard?.readText();
+      if (typeof text === 'string' && text.trim()) {
+        setJoinInput(text.trim());
+        setJoinError(null);
+        setJoinPasteNotice(extractRoomCode(text.trim()) ? 'pasted' : 'idle');
+        joinPasteTimerRef.current = setTimeout(() => setJoinPasteNotice('idle'), 1600);
+        return;
+      }
+    } catch {
+      // Clipboard read denied: focus input cleanly
+    }
+    joinInputRef.current?.focus();
+    setJoinPasteNotice('denied');
+    joinPasteTimerRef.current = setTimeout(() => setJoinPasteNotice('idle'), 2200);
+  };
+
+  const handleJoinSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!resolvedJoinSlug) {
+      setJoinError('Enter a valid room code or NOCTURNE invite link.');
+      triggerShake();
+      return;
+    }
+    if (joinLookupStatus === 'closed') {
+      setJoinError('This room has been closed.');
+      triggerShake();
+      return;
+    }
+    if (joinLookupStatus === 'not-found') {
+      setJoinError('Room not found. Check the code or invite link.');
+      triggerShake();
+      return;
+    }
+    const targetSlug = matchedRoom?.slug || resolvedJoinSlug;
+    setJoinError(null);
+    setJoinInput('');
+    setMatchedRoom(null);
+    setJoinLookupStatus('idle');
+    setIsCreateRoomOpen(false);
+    void router.push(`/room/${targetSlug}`);
+  };
 
   const handlePasteStarter = async () => {
     if (pasteTimerRef.current) clearTimeout(pasteTimerRef.current);
@@ -523,42 +675,256 @@ export const CreateRoomModal: React.FC = () => {
     </div>
   );
 
-  const submitFooter = (
-    <button
-      type="submit"
-      aria-disabled={!canSubmit || undefined}
-      onClick={(e) => {
-        if (!canSubmit) {
-          e.preventDefault();
-          if (!title.trim() && !isSubmitting) {
-            setCreateError('Enter a room title to continue.');
-            triggerShake();
-          }
-        }
-      }}
-      className={`w-full h-[46px] rounded-[12px] text-sm font-semibold inline-flex items-center justify-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B53024] dark:focus-visible:ring-[#E55343] focus-visible:ring-offset-2 focus-visible:ring-offset-[#FCFBF8] dark:focus-visible:ring-offset-[#0B0B0C] ${
-        canSubmit
-          ? 'nocturne-pearl-cta'
-          : 'bg-black/[0.06] dark:bg-white/[0.08] border border-black/10 dark:border-white/10 text-[#5C564E] dark:text-[#8A8A91] cursor-not-allowed'
-      }`}
+  const tabSwitcher = (
+    <div
+      role="tablist"
+      aria-label="Enter room mode"
+      data-base-ui-swipe-ignore
+      className="grid grid-cols-2 h-[44px] p-1 rounded-full bg-[#F5F2EB] dark:bg-[#080809] border border-[rgba(20,19,18,0.14)] dark:border-[#222225]"
     >
-      {createDone ? (
-        <span key="done" className="nocturne-icon-blur-swap inline-flex items-center gap-1.5">
-          <Check className="w-4 h-4 shrink-0" aria-hidden="true" />
-          <span>Saved ✓</span>
-        </span>
-      ) : creating || isCreatingRoom ? (
-        <span key="opening" className="nocturne-icon-blur-swap inline-flex items-center gap-1.5">
-          <Loader2 className="w-4 h-4 animate-spin shrink-0" aria-hidden="true" />
-          <span>Opening…</span>
-        </span>
-      ) : (
-        <span key="idle" className="nocturne-icon-blur-swap">
-          Create Room
-        </span>
-      )}
-    </button>
+      <button
+        type="button"
+        role="tab"
+        aria-selected={activeTab === 'create'}
+        onClick={() => {
+          setActiveTab('create');
+          setJoinError(null);
+        }}
+        className={`relative rounded-full text-[13px] font-medium transition-colors flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B53024] dark:focus-visible:ring-[#E55343] ${
+          activeTab === 'create'
+            ? 'text-[#141312] dark:text-[#F5F5F4] font-semibold'
+            : 'text-[#5C564E] dark:text-[#8A8A91] hover:text-[#141312] dark:hover:text-[#F5F5F4]'
+        }`}
+      >
+        {activeTab === 'create' && (
+          <motion.span
+            layoutId="enter-room-tab-pill"
+            transition={
+              prefersReducedMotion
+                ? { duration: 0 }
+                : { type: 'spring', stiffness: 380, damping: 32 }
+            }
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 rounded-full bg-[#EAE5DC] dark:bg-[#27272A] shadow-[inset_0_1px_0_rgba(255,255,255,0.6)] dark:shadow-[inset_0_1px_0_#3F3F46]"
+          />
+        )}
+        <span className="relative z-10">Create Room</span>
+      </button>
+
+      <button
+        type="button"
+        role="tab"
+        aria-selected={activeTab === 'join'}
+        onClick={() => {
+          setActiveTab('join');
+          setCreateError(null);
+        }}
+        className={`relative rounded-full text-[13px] font-medium transition-colors flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B53024] dark:focus-visible:ring-[#E55343] ${
+          activeTab === 'join'
+            ? 'text-[#141312] dark:text-[#F5F5F4] font-semibold'
+            : 'text-[#5C564E] dark:text-[#8A8A91] hover:text-[#141312] dark:hover:text-[#F5F5F4]'
+        }`}
+      >
+        {activeTab === 'join' && (
+          <motion.span
+            layoutId="enter-room-tab-pill"
+            transition={
+              prefersReducedMotion
+                ? { duration: 0 }
+                : { type: 'spring', stiffness: 380, damping: 32 }
+            }
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 rounded-full bg-[#EAE5DC] dark:bg-[#27272A] shadow-[inset_0_1px_0_rgba(255,255,255,0.6)] dark:shadow-[inset_0_1px_0_#3F3F46]"
+          />
+        )}
+        <span className="relative z-10">Join by Code</span>
+      </button>
+    </div>
   );
+
+  const joinFields = (
+    <div className="flex flex-col gap-4">
+      <div>
+        <div className="flex items-baseline justify-between gap-2 mb-1.5">
+          <label
+            htmlFor="join-room-code-input"
+            className="text-xs font-medium text-[#141312] dark:text-[#F5F5F4]"
+          >
+            Room Code or Invite Link
+          </label>
+          {joinPasteNotice === 'denied' && (
+            <span className="text-[11px] text-[#5C564E] dark:text-[#8A8A91]">
+              Press Ctrl+V to paste
+            </span>
+          )}
+        </div>
+
+        <div
+          className={`flex items-center gap-2 rounded-full min-h-[48px] bg-[#F5F2EB] dark:bg-[#080809] border transition-colors pr-2 ${
+            isJoinInputInvalid || joinLookupStatus === 'not-found' || joinLookupStatus === 'closed'
+              ? 'border-[#B53024] dark:border-[#E55343]'
+              : 'border-[rgba(20,19,18,0.14)] dark:border-[#222225] focus-within:border-[rgba(20,19,18,0.40)] dark:focus-within:border-[#52525B]'
+          }`}
+        >
+          <input
+            ref={joinInputRef}
+            id="join-room-code-input"
+            type="text"
+            value={joinInput}
+            onChange={(e) => {
+              setJoinInput(e.target.value);
+              if (joinError) setJoinError(null);
+            }}
+            autoCapitalize="characters"
+            autoCorrect="off"
+            spellCheck={false}
+            enterKeyHint="go"
+            placeholder="NOCT-842K or /room/..."
+            aria-invalid={isJoinInputInvalid || undefined}
+            className="flex-1 min-w-0 min-h-[48px] pl-4 bg-transparent focus:outline-none font-mono text-[16px] text-[#141312] dark:text-[#F5F5F4] placeholder:text-[#5C564E] dark:placeholder:text-[#7A7A82]"
+          />
+          <button
+            type="button"
+            onClick={() => void handlePasteJoinCode()}
+            className="min-h-[34px] h-[34px] px-3 rounded-full bg-white/80 dark:bg-[#1C1C1F] border border-[rgba(20,19,18,0.16)] dark:border-[#323236] text-[12px] font-medium text-[#141312] dark:text-[#F5F5F4] hover:border-[rgba(20,19,18,0.35)] dark:hover:border-[#52525B] transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B53024] dark:focus-visible:ring-[#E55343]"
+          >
+            {joinPasteNotice === 'pasted' ? 'Pasted ✓' : 'Paste'}
+          </button>
+        </div>
+
+        {isJoinInputInvalid && (
+          <p className="mt-2 px-1 text-[12px] text-[#5C564E] dark:text-[#8A8A91]">
+            Enter a valid room slug or NOCTURNE invite link.
+          </p>
+        )}
+        {joinLookupStatus === 'loading' && resolvedJoinSlug && (
+          <p className="mt-2 px-1 text-[12px] text-[#5C564E] dark:text-[#8A8A91] inline-flex items-center gap-1.5">
+            <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
+            <span>Looking up /{resolvedJoinSlug}…</span>
+          </p>
+        )}
+        {joinLookupStatus === 'not-found' && (
+          <p className="mt-2 px-1 text-[12px] text-[#5C564E] dark:text-[#8A8A91]">
+            No active room found for &ldquo;{resolvedJoinSlug}&rdquo;.
+          </p>
+        )}
+        {joinLookupStatus === 'closed' && (
+          <p className="mt-2 px-1 text-[12px] text-[#B53024] dark:text-[#E55343]">
+            This listening room has already ended.
+          </p>
+        )}
+      </div>
+
+      {matchedRoom && joinLookupStatus === 'found' && (
+        <div className="rounded-[18px] bg-[#F5F2EB] dark:bg-[#121214] border border-[rgba(20,19,18,0.14)] dark:border-[#27272A] p-3 flex items-center gap-3">
+          <TrackArtwork
+            src={matchedRoom.albumArt || null}
+            videoId={matchedRoom.youtubeId}
+            alt={matchedRoom.title}
+            size={44}
+            isActive={matchedRoom.isLive}
+            className="w-11 h-11 rounded-[10px] shrink-0"
+          />
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center gap-1.5 text-[11px] font-mono uppercase tracking-[0.04em] text-[#5C564E] dark:text-[#A1A1AA]">
+              <span
+                aria-hidden="true"
+                className={`w-1.5 h-1.5 rounded-full shrink-0 ${
+                  matchedRoom.isLive
+                    ? 'bg-[#B53024] dark:bg-[#E55343]'
+                    : 'bg-[#5C564E]/60 dark:bg-[#8A8A91]'
+                }`}
+              />
+              <span className="nocturne-tabular truncate">
+                {matchedRoom.isLive
+                  ? `LIVE · ${matchedRoom.listenerCount} listening`
+                  : 'SAVED · READY TO WAKE'}
+              </span>
+            </div>
+            <p className="mt-0.5 text-sm font-semibold text-[#141312] dark:text-[#F5F5F4] truncate">
+              {matchedRoom.title}
+            </p>
+            <p className="text-xs text-[#5C564E] dark:text-[#8A8A91] truncate">
+              {matchedRoom.trackTitle}
+            </p>
+          </div>
+        </div>
+      )}
+
+      {joinError && (
+        <div
+          role="alert"
+          className={`p-3 rounded-[12px] bg-[#B53024]/10 dark:bg-[#E55343]/15 border border-[#B53024]/30 dark:border-[#E55343]/40 text-[#B53024] dark:text-[#E55343] text-xs ${
+            isShaking ? 'nocturne-error-shake' : ''
+          }`}
+        >
+          {joinError}
+        </div>
+      )}
+    </div>
+  );
+
+  const submitFooter =
+    activeTab === 'join' ? (
+      <button
+        type="submit"
+        aria-disabled={!canJoin || undefined}
+        onClick={(e) => {
+          if (!canJoin) {
+            e.preventDefault();
+            if (!resolvedJoinSlug) {
+              setJoinError('Enter a valid room code or NOCTURNE invite link.');
+              triggerShake();
+            }
+          }
+        }}
+        className={`w-full h-[48px] rounded-full text-sm font-semibold inline-flex items-center justify-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B53024] dark:focus-visible:ring-[#E55343] focus-visible:ring-offset-2 focus-visible:ring-offset-[#FCFBF8] dark:focus-visible:ring-offset-[#0B0B0C] ${
+          canJoin
+            ? 'nocturne-pearl-cta'
+            : 'bg-black/[0.06] dark:bg-white/[0.08] border border-black/10 dark:border-white/10 text-[#5C564E] dark:text-[#8A8A91] cursor-not-allowed'
+        }`}
+      >
+        <span>Join Room</span>
+      </button>
+    ) : (
+      <button
+        type="submit"
+        aria-disabled={!canSubmit || undefined}
+        onClick={(e) => {
+          if (!canSubmit) {
+            e.preventDefault();
+            if (!title.trim() && !isSubmitting) {
+              setCreateError('Enter a room title to continue.');
+              triggerShake();
+            }
+          }
+        }}
+        className={`w-full h-[48px] rounded-full text-sm font-semibold inline-flex items-center justify-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B53024] dark:focus-visible:ring-[#E55343] focus-visible:ring-offset-2 focus-visible:ring-offset-[#FCFBF8] dark:focus-visible:ring-offset-[#0B0B0C] ${
+          canSubmit
+            ? 'nocturne-pearl-cta'
+            : 'bg-black/[0.06] dark:bg-white/[0.08] border border-black/10 dark:border-white/10 text-[#5C564E] dark:text-[#8A8A91] cursor-not-allowed'
+        }`}
+      >
+        {createDone ? (
+          <span key="done" className="nocturne-icon-blur-swap inline-flex items-center gap-1.5">
+            <Check className="w-4 h-4 shrink-0" aria-hidden="true" />
+            <span>Saved ✓</span>
+          </span>
+        ) : creating || isCreatingRoom ? (
+          <span key="opening" className="nocturne-icon-blur-swap inline-flex items-center gap-1.5">
+            <Loader2 className="w-4 h-4 animate-spin shrink-0" aria-hidden="true" />
+            <span>Opening…</span>
+          </span>
+        ) : (
+          <span key="idle" className="nocturne-icon-blur-swap">
+            Create Room
+          </span>
+        )}
+      </button>
+    );
+
+  const activeFormSubmit = activeTab === 'join' ? handleJoinSubmit : handleSubmit;
+  const activeTabContent = activeTab === 'join' ? joinFields : formFields;
 
   if (isDesktop) {
     return (
@@ -583,7 +949,7 @@ export const CreateRoomModal: React.FC = () => {
                       className="w-1.5 h-1.5 rounded-full bg-[#B53024] dark:bg-[#E55343] shrink-0"
                     />
                     <Dialog.Title className="font-sans text-[19px] font-semibold tracking-[-0.02em] text-[#141312] dark:text-[#F5F5F4] truncate">
-                      Start a Listening Room
+                      Enter a Room
                     </Dialog.Title>
                   </div>
                   <Dialog.Description className="text-xs text-[#5C564E] dark:text-[#A1A1AA] mt-0.5 pl-3.5 truncate">
@@ -605,9 +971,11 @@ export const CreateRoomModal: React.FC = () => {
                 </Dialog.Close>
               </div>
 
-              <form onSubmit={handleSubmit} className="pt-4 flex flex-col gap-5">
-                <div className="max-h-[calc(100dvh-14rem)] overflow-y-auto nocturne-scrollbar pr-0.5">
-                  {formFields}
+              <div className="pt-4">{tabSwitcher}</div>
+
+              <form onSubmit={activeFormSubmit} className="pt-4 flex flex-col gap-5">
+                <div className="max-h-[calc(100dvh-17rem)] overflow-y-auto nocturne-scrollbar pr-0.5">
+                  {activeTabContent}
                 </div>
                 <div>{submitFooter}</div>
               </form>
@@ -632,16 +1000,16 @@ export const CreateRoomModal: React.FC = () => {
           <Drawer.Viewport className="fixed inset-0 z-50 flex items-end justify-center">
             <Drawer.Popup
               finalFocus={triggerRef}
-              className="nocturne-drawer-popup nocturne-create-shell w-full max-h-[90dvh] flex flex-col rounded-t-[20px] rounded-b-none overflow-hidden outline-none"
+              className="nocturne-drawer-popup nocturne-create-shell w-full max-h-[92dvh] flex flex-col rounded-t-[28px] rounded-b-none border-t border-[rgba(20,19,18,0.14)] dark:border-[#52525B] overflow-hidden outline-none"
               style={{ paddingBottom: 'var(--drawer-keyboard-inset, 0px)' }}
             >
-              {/* Drag handle */}
-              <div className="shrink-0 pt-2.5 pb-1 flex justify-center">
-                <span aria-hidden="true" className="w-10 h-1 rounded-full bg-black/15 dark:bg-white/20" />
+              {/* Drag grabber inside 48px vertical touch hit zone */}
+              <div className="shrink-0 h-12 flex items-center justify-center">
+                <span aria-hidden="true" className="w-10 h-1 rounded-full bg-black/15 dark:bg-white/25" />
               </div>
 
               {/* Fixed Header outside Drawer.Content */}
-              <div className="shrink-0 px-4 py-3 border-b border-[rgba(20,19,18,0.10)] dark:border-[#222225] flex items-start justify-between gap-3">
+              <div className="shrink-0 px-4 pb-3 border-b border-[rgba(20,19,18,0.10)] dark:border-[#222225] flex items-start justify-between gap-3">
                 <div className="min-w-0">
                   <div className="flex items-center gap-2">
                     <span
@@ -649,7 +1017,7 @@ export const CreateRoomModal: React.FC = () => {
                       className="w-1.5 h-1.5 rounded-full bg-[#B53024] dark:bg-[#E55343] shrink-0"
                     />
                     <Drawer.Title className="font-sans text-[19px] font-semibold tracking-[-0.02em] text-[#141312] dark:text-[#F5F5F4] truncate">
-                      Start a Listening Room
+                      Enter a Room
                     </Drawer.Title>
                   </div>
                   <Drawer.Description className="text-xs text-[#5C564E] dark:text-[#A1A1AA] mt-0.5 pl-3.5 truncate">
@@ -663,7 +1031,7 @@ export const CreateRoomModal: React.FC = () => {
                       type="button"
                       aria-disabled={creating || undefined}
                       aria-label="Close drawer"
-                      className="min-h-[40px] min-w-[40px] w-10 h-10 rounded-full bg-[#F5F2EB] dark:bg-[#18181B] border border-[rgba(20,19,18,0.14)] dark:border-[#27272A] flex items-center justify-center text-[#5C564E] dark:text-[#A1A1AA] shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B53024] dark:focus-visible:ring-[#E55343]"
+                      className="min-h-[44px] min-w-[44px] w-11 h-11 rounded-full bg-[#F5F2EB] dark:bg-[#18181B] border border-[rgba(20,19,18,0.14)] dark:border-[#27272A] flex items-center justify-center text-[#5C564E] dark:text-[#A1A1AA] shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B53024] dark:focus-visible:ring-[#E55343]"
                     />
                   }
                 >
@@ -671,9 +1039,11 @@ export const CreateRoomModal: React.FC = () => {
                 </Drawer.Close>
               </div>
 
-              <form onSubmit={handleSubmit} className="flex-1 min-h-0 flex flex-col">
+              <div className="shrink-0 px-4 pt-3">{tabSwitcher}</div>
+
+              <form onSubmit={activeFormSubmit} className="flex-1 min-h-0 flex flex-col">
                 <Drawer.Content className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-4 py-4">
-                  {formFields}
+                  {activeTabContent}
                 </Drawer.Content>
                 <div className="shrink-0 px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] border-t border-[rgba(20,19,18,0.10)] dark:border-[#222225]">
                   {submitFooter}
