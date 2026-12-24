@@ -65,6 +65,9 @@ export interface VinylStageProps {
   onToggleFocusChat?: () => void;
   isRainOn?: boolean;
   onToggleRain?: () => void;
+  viewMode?: 'video' | 'artwork';
+  onViewModeChange?: (mode: 'video' | 'artwork') => void;
+  isMobileSheetOpen?: boolean;
 }
 
 export const VinylStage: React.FC<VinylStageProps> = ({
@@ -74,6 +77,9 @@ export const VinylStage: React.FC<VinylStageProps> = ({
   onToggleFocusChat,
   isRainOn: externalRainOn,
   onToggleRain: externalToggleRain,
+  viewMode: controlledViewMode,
+  onViewModeChange,
+  isMobileSheetOpen = false,
 }) => {
   const {
     currentRoom,
@@ -132,7 +138,12 @@ export const VinylStage: React.FC<VinylStageProps> = ({
   );
 
   // View mode: default to 'artwork'
-  const [viewMode, setViewMode] = useState<'video' | 'artwork'>('artwork');
+  const [internalViewMode, setInternalViewMode] = useState<'video' | 'artwork'>('artwork');
+  const viewMode = controlledViewMode ?? internalViewMode;
+  const setViewMode = (nextMode: 'video' | 'artwork') => {
+    if (onViewModeChange) onViewModeChange(nextMode);
+    else setInternalViewMode(nextMode);
+  };
   const isVideoVisible = Boolean(currentTrack?.youtubeId && viewMode === 'video');
   const [likeBurst, setLikeBurst] = useState(false);
   const [likeToast, setLikeToast] = useState<string | null>(null);
@@ -1590,9 +1601,19 @@ export const VinylStage: React.FC<VinylStageProps> = ({
   };
 
   const displayTitle = currentTrack?.title || 'Nothing spinning yet';
+  const adderName = currentTrack?.addedBy?.name?.trim() || '';
   const displaySubtitle = currentTrack
-    ? `${currentTrack.artist || 'NOCTURNE Selection'}, added by ${currentTrack.addedBy?.name || 'Curator'}`
+    ? `${currentTrack.artist || 'NOCTURNE Selection'}, added by ${adderName || 'Curator'}`
     : 'Add any YouTube song or playlist to listen in sync.';
+  const mobileMetaSubtitle = currentTrack
+    ? currentTrack.artist
+      ? adderName
+        ? `${currentTrack.artist} · Added by ${adderName}`
+        : currentTrack.artist
+      : adderName
+      ? `Added by ${adderName}`
+      : 'Queued track'
+    : 'Add any YouTube song or playlist';
   const trackArtworkUrl = currentTrack?.albumArt || null;
 
   return (
@@ -1813,14 +1834,116 @@ export const VinylStage: React.FC<VinylStageProps> = ({
       )}
 
       {/* ================================================================== */}
+      {/* MOBILE SLIM CENTERED VINYL | VIDEO SWITCHER (< md, sheet closed)   */}
+      {/* ================================================================== */}
+      {!isFullscreen && !isMobileSheetOpen && (
+        <div className="flex md:hidden justify-center pt-2 pb-1 z-20 shrink-0">
+          <div className="relative inline-grid grid-cols-2 h-[36px] p-0.5 rounded-full bg-[#EAE5DC] dark:bg-[#0E0E10] border border-black/[0.11] dark:border-[#27272A]">
+            <button
+              type="button"
+              onClick={() => {
+                setIsStickerMenuOpen(false);
+                setViewMode('artwork');
+              }}
+              className={`relative z-10 w-[78px] rounded-full text-xs font-medium flex items-center justify-center transition-colors ${
+                viewMode === 'artwork'
+                  ? 'text-[#141312] dark:text-[#F5F5F4] font-semibold'
+                  : 'text-[#5C564E] dark:text-[#8E8E93]'
+              }`}
+            >
+              {viewMode === 'artwork' && (
+                <motion.span
+                  layoutId="mobile-stage-mode-pill"
+                  transition={{ duration: 0.22, ease: [0.23, 1, 0.32, 1] }}
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 z-0 rounded-full bg-[#FCFBF8] dark:bg-[#27272A] shadow-sm"
+                />
+              )}
+              <span className="relative z-10">Vinyl</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setIsStickerMenuOpen(false);
+                setViewMode('video');
+              }}
+              className={`relative z-10 w-[78px] rounded-full text-xs font-medium flex items-center justify-center transition-colors ${
+                viewMode === 'video'
+                  ? 'text-[#141312] dark:text-[#F5F5F4] font-semibold'
+                  : 'text-[#5C564E] dark:text-[#8E8E93]'
+              }`}
+            >
+              {viewMode === 'video' && (
+                <motion.span
+                  layoutId="mobile-stage-mode-pill"
+                  transition={{ duration: 0.22, ease: [0.23, 1, 0.32, 1] }}
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 z-0 rounded-full bg-[#FCFBF8] dark:bg-[#27272A] shadow-sm"
+                />
+              )}
+              <span className="relative z-10">Video</span>
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* ================================================================== */}
+      {/* MOBILE VINYL SPLIT-VIEW PINNED MINI-STRIP (~60px)                  */}
+      {/* ================================================================== */}
+      {!isFullscreen && isMobileSheetOpen && viewMode === 'artwork' && (
+        <div className="flex md:hidden h-[60px] w-full items-center justify-between gap-3 px-4 border-b border-[var(--border-subtle)] bg-[var(--bg-canvas)] shrink-0 z-20">
+          <div className="flex items-center gap-3 min-w-0 flex-1">
+            <TrackArtwork
+              src={trackArtworkUrl}
+              videoId={currentTrack?.youtubeId}
+              alt={displayTitle}
+              size={40}
+              isActive={isPlaying}
+              className="w-10 h-10 rounded-[8px] shrink-0"
+            />
+            <div className="min-w-0 flex-1">
+              <p className="text-[13px] font-semibold text-[var(--text-primary)] truncate leading-tight">
+                {displayTitle}
+              </p>
+              <p className="text-[11px] text-[var(--text-muted)] truncate mt-0.5">
+                {currentTrack?.artist || mobileMetaSubtitle}
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              if (isHost) togglePlay();
+            }}
+            disabled={!isHost || !currentTrack}
+            aria-label={isPlaying ? 'Pause' : 'Play'}
+            className="w-11 h-11 min-h-[44px] min-w-[44px] rounded-full bg-[#141312] text-[#F5F2EB] dark:bg-[#E8E8E6] dark:text-[#0A0A0B] flex items-center justify-center shrink-0 active:scale-95 transition-transform disabled:opacity-45"
+          >
+            {isPlaying ? (
+              <Pause className="w-4 h-4 fill-current" />
+            ) : (
+              <Play className="w-4 h-4 fill-current translate-x-0.5" />
+            )}
+          </button>
+        </div>
+      )}
+
+      {/* ================================================================== */}
       {/* CENTER STAGE: Frameless Artwork-First Vinyl Stage / Video Display   */}
       {/* ================================================================== */}
       <div className={`flex-1 min-h-0 w-full flex items-center justify-center relative isolate overflow-hidden select-none ${
         isFullscreen
           ? 'p-0'
+          : isMobileSheetOpen && viewMode === 'video'
+          ? 'max-md:p-0 max-md:flex-none max-md:h-auto md:px-4 md:py-3 md:max-lg:flex-none md:max-lg:h-[260px]'
+          : isMobileSheetOpen && viewMode === 'artwork'
+          ? 'max-md:h-0 max-md:min-h-0 max-md:p-0 max-md:flex-none md:px-4 md:py-3 md:max-lg:flex-none md:max-lg:h-[260px]'
           : !currentTrack && viewMode === 'artwork'
-          ? 'px-4 py-4 max-lg:flex-none max-lg:min-h-[220px] max-lg:h-auto'
-          : 'px-4 py-3 max-lg:flex-none max-lg:h-[220px] sm:max-lg:h-[260px]'
+          ? 'px-4 py-4 max-md:flex-1 md:max-lg:flex-none md:max-lg:min-h-[220px] md:max-lg:h-auto'
+          : viewMode === 'video'
+          ? 'max-md:px-0 max-md:py-2 max-md:flex-1 md:px-4 md:py-3 md:max-lg:flex-none md:max-lg:h-[260px]'
+          : 'px-4 py-3 max-md:flex-1 md:max-lg:flex-none md:max-lg:h-[260px]'
       }`}>
         {/* Modern Thumbnail Ambient Aura (Artwork mode only — keeps Video stage pure #0B0A09/#000) */}
         {!isFullscreen && !isVideoVisible && (
@@ -1833,7 +1956,7 @@ export const VinylStage: React.FC<VinylStageProps> = ({
                 src={trackArtworkUrl}
                 alt=""
                 aria-hidden="true"
-                className="w-full h-full object-cover scale-125 blur-3xl saturate-150 opacity-20 dark:opacity-25 transform-gpu transition-opacity duration-700"
+                className="w-full h-full object-cover scale-125 blur-3xl saturate-150 opacity-[0.12] dark:opacity-[0.12] transform-gpu transition-opacity duration-700"
               />
             ) : (
               <div
@@ -1845,7 +1968,7 @@ export const VinylStage: React.FC<VinylStageProps> = ({
                 }}
               />
             )}
-            <div className="absolute inset-0 bg-gradient-to-b from-white/75 via-white/65 to-white/85 dark:from-black/45 dark:via-black/30 dark:to-black/70" />
+            <div className="absolute inset-0 bg-gradient-to-b from-white/75 via-white/65 to-white/85 dark:from-[#0B0B0C]/65 dark:via-[#0B0B0C]/55 dark:to-[#000000]/85" />
           </div>
         )}
         {/* Live Vibe Presence Pill (Top-Left, non-stacking, fades out after 2.8s) */}
@@ -1889,7 +2012,7 @@ export const VinylStage: React.FC<VinylStageProps> = ({
           ref={containerRef}
           className={`z-10 overflow-hidden bg-black transition-opacity duration-300 ${
             isVideoVisible
-              ? 'relative w-full aspect-video opacity-100 flex items-center justify-center' + (isFullscreen ? ' h-full !aspect-auto !max-w-none' : ' max-w-[min(100%,calc((100vh-250px)*16/9))] xl:max-w-[min(100%,calc((100vh-240px)*16/9))] rounded-xl ring-1 ring-black/10 shadow-[0_8px_30px_rgba(0,0,0,0.08)] dark:ring-0 dark:border dark:border-white/[0.08] dark:shadow-2xl')
+              ? 'relative w-full aspect-video opacity-100 flex items-center justify-center' + (isFullscreen ? ' h-full !aspect-auto !max-w-none' : ' max-md:rounded-none max-md:border-0 md:max-w-[min(100%,calc((100vh-250px)*16/9))] xl:max-w-[min(100%,calc((100vh-240px)*16/9))] md:rounded-xl md:ring-1 md:ring-black/10 md:shadow-[0_8px_30px_rgba(0,0,0,0.08)] md:dark:ring-0 md:dark:border md:dark:border-white/[0.08] md:dark:shadow-2xl')
               : 'fixed -left-[9999px] top-0 w-[240px] h-[240px] min-h-[205px] opacity-0 pointer-events-none'
           }`}
         >
@@ -1900,6 +2023,28 @@ export const VinylStage: React.FC<VinylStageProps> = ({
           }`} />
           {/* Transparent Pointer-Shield Overlay: prevents breaking synchronization via native YouTube controls */}
           <div className="absolute inset-0 z-20 pointer-events-auto bg-transparent" />
+          {/* Mobile Subtle Synced Pill Overlay in Video Mode */}
+          {!isFullscreen && isVideoVisible && (
+            <div className="md:hidden pointer-events-none absolute top-2.5 right-2.5 z-30 inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-black/65 backdrop-blur-md border border-white/15 text-[10px] font-mono text-[#F5F5F4]">
+              <span
+                className={`w-1.5 h-1.5 rounded-full ${
+                  isSeekingDueToSyncRef.current
+                    ? 'bg-amber-400 animate-pulse'
+                    : currentRoom?.host?.isListening === false
+                    ? 'bg-amber-400'
+                    : 'bg-emerald-400'
+                }`}
+                aria-hidden="true"
+              />
+              <span>
+                {isSeekingDueToSyncRef.current
+                  ? 'Syncing'
+                  : currentRoom?.host?.isListening === false
+                  ? 'Host Offline'
+                  : 'Synced'}
+              </span>
+            </div>
+          )}
         </div>
 
         {/* Video Mode Empty Placeholder when no valid YouTube videoId is loaded */}
@@ -1973,8 +2118,8 @@ export const VinylStage: React.FC<VinylStageProps> = ({
           </div>
         )}
 
-        {viewMode === 'artwork' && currentTrack && (
-          <div className="w-full flex items-center justify-center relative z-10">
+        {viewMode === 'artwork' && currentTrack && !(isMobileSheetOpen && !isFullscreen) && (
+          <div className={`w-full flex items-center justify-center relative z-10 ${isMobileSheetOpen ? 'hidden md:flex' : ''}`}>
           {trackArtworkUrl && (
             <div
               aria-hidden="true"
@@ -2008,7 +2153,7 @@ export const VinylStage: React.FC<VinylStageProps> = ({
               onPointerUp={handleVinylPointerUp}
               onPointerCancel={handleVinylPointerUp}
               title={isHost ? 'Drag disc to scrub ±15s' : 'Vinyl turntable'}
-              className={`touch-none absolute w-[140px] h-[140px] sm:w-[240px] sm:h-[240px] lg:w-[340px] lg:h-[340px] translate-x-[45px] sm:translate-x-[70px] lg:translate-x-[90px] z-0 ${
+              className={`touch-none absolute w-[184px] h-[184px] sm:w-[240px] sm:h-[240px] lg:w-[340px] lg:h-[340px] translate-x-[52px] sm:translate-x-[70px] lg:translate-x-[90px] z-0 ${
                 isHost && currentTrack ? 'cursor-grab active:cursor-grabbing' : 'cursor-pointer'
               }`}
             >
@@ -2019,7 +2164,7 @@ export const VinylStage: React.FC<VinylStageProps> = ({
                 } ${resolvedMood?.id === 'Party' && isPlaying ? 'nocturne-beat-pulse' : ''}`}
               >
                 {/* Center Spindle Paper Label */}
-                <div className="w-14 h-14 sm:w-20 sm:h-20 lg:w-28 lg:h-28 rounded-full bg-[#1D1B18] ring-1 ring-black/15 dark:ring-white/15 flex flex-col items-center justify-center relative shadow-inner">
+                <div className="w-16 h-16 sm:w-20 sm:h-20 lg:w-28 lg:h-28 rounded-full bg-[#1D1B18] ring-1 ring-black/15 dark:ring-white/15 flex flex-col items-center justify-center relative shadow-inner">
                   <span className="text-[7px] sm:text-[8px] lg:text-[9px] font-syne font-bold tracking-wider text-[#E55343] uppercase">
                     NOCTURNE
                   </span>
@@ -2032,7 +2177,7 @@ export const VinylStage: React.FC<VinylStageProps> = ({
             </div>
 
             {/* Square Album Artwork Sleeve */}
-            <div className="w-[136px] h-[136px] sm:w-56 sm:h-56 lg:w-72 lg:h-72 rounded-[6px] ring-1 ring-inset ring-black/[0.10] dark:ring-white/[0.10] shadow-[0_14px_38px_rgba(0,0,0,0.45)] dark:shadow-[0_14px_38px_rgba(0,0,0,0.65)] relative z-10 overflow-hidden bg-[#EAE5DC] dark:bg-[#1D1B18] shrink-0">
+            <div className="w-[180px] h-[180px] sm:w-56 sm:h-56 lg:w-72 lg:h-72 rounded-[8px] sm:rounded-[6px] ring-1 ring-inset ring-black/[0.10] dark:ring-white/[0.10] shadow-[0_14px_38px_rgba(0,0,0,0.45)] dark:shadow-[0_14px_38px_rgba(0,0,0,0.65)] relative z-10 overflow-hidden bg-[#EAE5DC] dark:bg-[#1D1B18] shrink-0">
               {currentTrack && trackArtworkUrl ? (
                 <TrackArtwork
                   src={trackArtworkUrl}
@@ -2261,11 +2406,48 @@ export const VinylStage: React.FC<VinylStageProps> = ({
                   ? 'opacity-100 translate-y-0 pointer-events-auto'
                   : 'opacity-0 translate-y-2 pointer-events-none'
               }`
-            : 'relative z-30 max-w-[840px] border-t border-[var(--border-subtle)] px-3 sm:px-6 py-2 sm:py-3 gap-1 sm:gap-2 bg-[#F6F5F1]/95 dark:bg-[#09090D]/95'
+            : `${isMobileSheetOpen ? 'hidden md:flex' : 'flex'} relative z-30 max-w-[840px] md:border-t md:border-[var(--border-subtle)] px-4 sm:px-6 pt-1 pb-3 sm:py-3 gap-2 md:bg-[#F6F5F1]/95 md:dark:bg-[#09090D]/95`
         }`}
       >
-        {/* Tier 1: Full-width Track Identity on < sm mobile; single horizontal bar on sm+ */}
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5 sm:gap-3 sm:min-h-[40px] sm:h-10">
+        {/* Mobile (< md) Decluttered Track Meta Row: 17px Semibold Title + Artist · Added by + 44x44 Heart */}
+        <div className="flex md:hidden items-center justify-between gap-3">
+          <div className="min-w-0 flex-1">
+            <h2 className="font-sans text-[17px] font-semibold tracking-[-0.02em] leading-tight truncate text-[var(--text-primary)]">
+              {displayTitle}
+            </h2>
+            <p className="text-[12px] text-[var(--text-muted)] truncate mt-0.5 font-inter">
+              {mobileMetaSubtitle}
+            </p>
+          </div>
+          {currentTrack && (
+            <button
+              type="button"
+              onClick={() => {
+                const nowLiked = toggleLikeCurrentTrack();
+                if (nowLiked) {
+                  setLikeBurst(true);
+                  setTimeout(() => setLikeBurst(false), 900);
+                  triggerReaction('❤️');
+                }
+                setLikeToast(nowLiked ? 'Saved to Liked Songs' : 'Removed from Liked Songs');
+                if (likeToastTimerRef.current) clearTimeout(likeToastTimerRef.current);
+                likeToastTimerRef.current = setTimeout(() => setLikeToast(null), 2200);
+              }}
+              aria-pressed={isCurrentTrackLiked}
+              aria-label={isCurrentTrackLiked ? 'Remove from Liked Songs' : 'Save to Liked Songs'}
+              className={`min-h-[44px] min-w-[44px] w-11 h-11 rounded-full flex items-center justify-center active:scale-90 transition-transform shrink-0 ${
+                isCurrentTrackLiked
+                  ? 'text-[#B53024] dark:text-[#E55343]'
+                  : 'text-[#5C564E] dark:text-[#A1A1AA] hover:text-[var(--text-primary)]'
+              }`}
+            >
+              <Heart className={`w-5 h-5 ${isCurrentTrackLiked ? 'fill-current' : ''}`} />
+            </button>
+          )}
+        </div>
+
+        {/* Desktop & Tablet (>= md) Tier 1: Track Identity + [ Video | Artwork ] + Sticker + Heart + Fullscreen */}
+        <div className="hidden md:flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5 sm:gap-3 sm:min-h-[40px] sm:h-10">
           <div className="min-w-0 w-full sm:flex-1 overflow-hidden sm:pr-2">
             <h2 className={`font-syne text-[14px] sm:text-[18px] font-bold tracking-[-0.02em] leading-tight truncate min-w-0 w-full flex items-center gap-2 ${
               isFullscreen ? 'text-white' : 'text-[var(--text-primary)]'
@@ -2469,6 +2651,7 @@ export const VinylStage: React.FC<VinylStageProps> = ({
             ref={scrubberTrackRef}
             role="slider"
             tabIndex={currentTrack && isHost ? 0 : -1}
+            data-base-ui-swipe-ignore="x"
             aria-label="Seek playback"
             aria-valuemin={0}
             aria-valuemax={Math.max(0, Math.round(durationSeconds || 0))}
@@ -2522,7 +2705,7 @@ export const VinylStage: React.FC<VinylStageProps> = ({
                 </div>
               );
             })()}
-            <div className={`w-full h-[3px] group-hover:scale-y-[2] origin-center transition-transform duration-150 rounded-full relative overflow-hidden ${currentTrack ? 'bg-black/[0.12] dark:bg-white/[0.14]' : 'bg-black/[0.10] dark:bg-white/[0.12]'}`}>
+            <div className={`w-full h-[3px] ${scrubPreviewSeconds !== null ? 'scale-y-[2]' : 'group-hover:scale-y-[2]'} origin-center transition-transform duration-150 rounded-full relative overflow-hidden ${currentTrack ? 'bg-black/[0.12] dark:bg-white/[0.14]' : 'bg-black/[0.10] dark:bg-white/[0.12]'}`}>
               {currentTrack && bufferedPercent > 0 && (
                 <div
                   className="absolute inset-y-0 left-0 bg-black/[0.14] dark:bg-white/[0.16] rounded-full transition-[width] duration-300"
@@ -2561,8 +2744,54 @@ export const VinylStage: React.FC<VinylStageProps> = ({
           </span>
         </div>
 
-        {/* Tier 3 (44px): Role-Aware Transport Controls, Honest Sync Status & Elastic Volume Slider */}
-        <div className="h-[44px] flex flex-nowrap items-center justify-between gap-x-1.5 sm:gap-x-2 w-full">
+        {/* Mobile (< md) Thumb-Zone Transport: Strictly 3 Centered Controls (Prev, 58x58 Satin-Pearl Play/Pause, Next) */}
+        <div className="flex md:hidden items-center justify-center gap-7 py-1">
+          <button
+            type="button"
+            onClick={() => {
+              if (isHost) previousTrack(true);
+            }}
+            disabled={!isHost || !currentTrack}
+            aria-label="Previous track"
+            className="w-11 h-11 min-h-[44px] min-w-[44px] rounded-full flex items-center justify-center text-[#181512] dark:text-[#F5F5F4] active:scale-90 transition-transform disabled:opacity-40"
+          >
+            <SkipBack className="w-5 h-5 fill-current" />
+          </button>
+
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              if (isHost) togglePlay();
+            }}
+            disabled={!isHost || !currentTrack}
+            aria-label={isPlaying ? 'Pause' : 'Play'}
+            className="w-[58px] h-[58px] rounded-full bg-[#141312] text-[#F5F2EB] dark:bg-[#E8E8E6] dark:text-[#0A0A0B] flex items-center justify-center shadow-lg active:scale-95 transition-transform duration-100 disabled:opacity-40 shrink-0"
+          >
+            <span key={isPlaying ? 'm-pause' : 'm-play'} className="nocturne-icon-blur-swap">
+              {isPlaying ? (
+                <Pause className="w-6 h-6 fill-current" />
+              ) : (
+                <Play className="w-6 h-6 fill-current translate-x-0.5" />
+              )}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              if (isHost) skipTrack(true);
+            }}
+            disabled={!isHost || !currentTrack}
+            aria-label="Skip track"
+            className="w-11 h-11 min-h-[44px] min-w-[44px] rounded-full flex items-center justify-center text-[#181512] dark:text-[#F5F5F4] active:scale-90 transition-transform disabled:opacity-40"
+          >
+            <SkipForward className="w-5 h-5 fill-current" />
+          </button>
+        </div>
+
+        {/* Desktop & Tablet (>= md) Tier 3 (44px): Role-Aware Transport Controls, Sync Status & Volume Slider */}
+        <div className="hidden md:flex h-[44px] flex-nowrap items-center justify-between gap-x-1.5 sm:gap-x-2 w-full">
           {/* Left: Transport Cluster (legible disabled controls at 45% opacity, no double-fade) */}
           <div className="flex items-center gap-1 sm:gap-3 shrink-0">
             {/* Previous / Restart Button */}
@@ -2775,8 +3004,8 @@ export const VinylStage: React.FC<VinylStageProps> = ({
                 </span>
               </button>
 
-              {/* Slim Violet Volume Track with 10px Thumb (Hidden on < sm; phones use hardware volume) */}
-              <div className="hidden sm:flex w-20 md:w-24 h-1.5 bg-[#0B0B0F] border border-white/[0.07] rounded-full relative items-center cursor-pointer group">
+              {/* Slim Violet Volume Track with 10px Thumb (Hidden on < md) */}
+              <div className="hidden md:flex w-20 md:w-24 h-1.5 bg-[#0B0B0F] border border-white/[0.07] rounded-full relative items-center cursor-pointer group">
                 <div
                   className="h-full bg-[#8B5CF6] rounded-full transition-all"
                   style={{ width: `${isMuted ? 0 : volume}%` }}

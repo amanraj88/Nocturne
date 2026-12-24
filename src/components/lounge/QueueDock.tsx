@@ -2021,7 +2021,10 @@ export const QueueDock: React.FC<{ embeddedMobileTab?: boolean }> = ({ embeddedM
         </div>
 
         {/* Full Embedded Queue List */}
-        <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-2 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+        <div
+          data-base-ui-swipe-ignore="y"
+          className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-2 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
+        >
           {upcomingQueue.length === 0 ? (
             <div className="nocturne-empty-rise p-6 text-center flex flex-col items-center gap-2.5">
               <svg

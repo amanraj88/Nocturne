@@ -496,7 +496,7 @@ test('MOBILE ROOM OVERHAUL: 2-tab Chat/Queue switcher, mobile ⋯ Room Options s
 
   // 3. Mobile stage decluttered (desktop-only mood ribbon & volume slider hidden on < sm)
   assert.match(vinylStage, /hidden md:flex w-full px-5 pt-2\.5/);
-  assert.match(vinylStage, /hidden sm:flex w-20 md:w-24/);
+  assert.match(vinylStage, /hidden md:flex w-20 md:w-24/);
 
   // 4. Mobile chat pinned composer + scrollable viewport & unified Leave trigger beside "⋯"
   const socialDock = readFileSync('src/components/lounge/SocialDock.tsx', 'utf8');
@@ -1212,13 +1212,13 @@ test('TACTILE MICRO-CRAFT: ambient aura, vinyl slipcover cards, sliding tab pill
   assert.match(slipcover, /group-hover:translate-x-3 group-hover:rotate-45 group-active:translate-x-2/);
   assert.match(slipcover, /<TrackArtwork/);
 
-  assert.match(vinylStage, /from-white\/75 via-white\/65 to-white\/85 dark:from-black\/45 dark:via-black\/30 dark:to-black\/70/);
+  assert.match(vinylStage, /from-white\/75 via-white\/65 to-white\/85 dark:from-\[#0B0B0C\]\/65 dark:via-\[#0B0B0C\]\/55 dark:to-\[#000000\]\/85/);
   assert.match(vinylStage, /layoutId="stage-mode-pill"/);
-  assert.match(vinylStage, /h-\[44px\] flex flex-nowrap items-center/);
+  assert.match(vinylStage, /h-\[44px\] flex-nowrap items-center/);
 
   assert.match(roomPage, /translate-x-\[200%\]/);
   assert.match(queueDock, /<BarVisualizer/);
-  assert.match(socialDock, /btn-nocturne-primary/);
+  assert.match(socialDock, /dark:bg-\[#E8E8E6\] dark:text-\[#0A0A0B\]/);
 });
 
 test('4-TIER BUTTON SYSTEM & THEME-SAFE SEGMENTED PILLS', () => {
@@ -1280,7 +1280,7 @@ test('LAYER 2 CRAFT & POLISH: turntable inertia/scrubbing, vibe pills, sleeve st
   assert.match(vinylStage, /vinylVelocityRef/);
   assert.match(vinylStage, /hoverScrubPercent/);
   assert.match(vinylStage, /★ CERTIFIED/);
-  assert.match(vinylStage, /h-\[44px\] flex flex-nowrap items-center/);
+  assert.match(vinylStage, /h-\[44px\] flex-nowrap items-center/);
 
   assert.match(lounge, /activeVibePill/);
   assert.match(lounge, /sleeveStickers/);
@@ -1379,7 +1379,7 @@ test('DEVICE-AWARE MICRO-TRANSITIONS: toggle squash, hold-to-clear, desktop magn
   assert.match(vinylStage, /nocturne-popover-tr/);
   assert.match(vinylStage, /nocturne-popover-br/);
   assert.match(roomPage, /nocturne-popover-tr/);
-  assert.match(roomPage, /nocturne-popover-br/);
+  assert.match(roomPage, /nocturne-drawer-snap-popup/);
 
   // 7. Liquid heart reaction burst
   assert.match(css, /@keyframes liquidHeart/);
@@ -1691,7 +1691,7 @@ test('DARK MODE HEADER ISOLATION: explicit dark header surface/border and Light-
 
   // 2. Rooms header & VinylStage footer bar avoid broken var() opacity modifiers
   assert.match(rooms, /bg-\[#F5F2EB\] dark:bg-\[#000000\]/);
-  assert.match(vinylStage, /bg-\[#F6F5F1\]\/95 dark:bg-\[#09090D\]\/95/);
+  assert.match(vinylStage, /md:bg-\[#F6F5F1\]\/95 md:dark:bg-\[#09090D\]\/95/);
 
   // 3. .btn-nocturne-chrome rules in globals.css must be strictly scoped to Light Mode
   const chromeMatches = css.match(/[^}\n]*\.btn-nocturne-chrome[^\{]*\{/g) || [];

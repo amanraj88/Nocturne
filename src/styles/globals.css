@@ -1845,6 +1845,29 @@ html.light .nocturne-art-outline,
   transform: translateY(100%);
 }
 
+/* Base UI Snap-Point Split-View Drawer (tracks swipe + snap offset 1:1) */
+.nocturne-drawer-snap-popup {
+  transform: translateY(
+    calc(var(--drawer-snap-point-offset, 0px) + var(--drawer-swipe-movement-y, 0px))
+  );
+  transition: transform calc(360ms * var(--drawer-swipe-strength, 1)) var(--ease-drawer);
+}
+
+.nocturne-drawer-snap-popup[data-swiping] {
+  transition: none;
+}
+
+.nocturne-drawer-snap-popup[data-starting-style],
+.nocturne-drawer-snap-popup[data-ending-style] {
+  transform: translateY(100%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nocturne-drawer-snap-popup {
+    transition: opacity 150ms ease;
+  }
+}
+
 /* ================================================================
    CreateRoomModal: Halo Shell, Progressive Backdrop, Switch & Pearl CTA
    ================================================================ */

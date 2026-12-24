@@ -44,8 +44,8 @@ export const PlaybackDeck: React.FC = () => {
   return (
     <footer className="relative w-full border-t border-graphite bg-carbon/95 backdrop-blur-md px-3 sm:px-6 py-2.5 sm:py-3.5">
       <div className="mx-auto max-w-7xl flex flex-col sm:flex-row items-center justify-between gap-2.5 sm:gap-6">
-        {/* Left: Atmospheric Reaction Signals (Desktop) / Release Mark (Mobile) */}
-        <div className="hidden sm:flex items-center gap-2 order-2 sm:order-1">
+        {/* Left: Atmospheric Reaction Signals (Desktop) */}
+        <div className="hidden md:flex items-center gap-2 order-2 md:order-1">
           <span className="text-xs text-ash mr-1 hidden lg:inline font-sans font-medium">
             Signal:
           </span>
@@ -76,88 +76,50 @@ export const PlaybackDeck: React.FC = () => {
         </div>
 
         {/* Center: Tactile Playback Transport Buttons */}
-        <div className="w-full sm:w-auto flex items-center justify-between sm:justify-center gap-2 sm:gap-6 order-1 sm:order-2 px-1 sm:px-0">
-          {/* Mobile Release Monogram with Physical Audio Indicator */}
-          <div className="flex sm:hidden items-center gap-1.5 text-xs font-mono text-ash shrink-0">
-            <span>[{catalogMark}]</span>
-            <span
-              className={`w-1.5 h-1.5 rounded-full ${
-                hasPhysicalAudio ? 'bg-mineral' : 'bg-ash/40'
-              }`}
-            />
-          </div>
-
+        <div className="w-full md:w-auto flex items-center justify-center gap-6 md:gap-6 order-1 md:order-2 px-1 md:px-0">
           {/* Transport Controls Core */}
-          <div className="flex items-center gap-3 sm:gap-6">
+          <div className="flex items-center gap-6">
             <button
               type="button"
               onClick={() => previousTrack()}
-              className="p-1 sm:p-2 text-ash hover:text-warm-bone transition-colors rounded-full hover:bg-graphite/40"
+              className="w-11 h-11 md:w-auto md:h-auto md:p-2 flex items-center justify-center text-ash hover:text-warm-bone transition-colors rounded-full hover:bg-graphite/40 active:scale-95"
               aria-label="Previous track"
             >
-              <SkipBack className="w-4 h-4 sm:w-5 sm:h-5" />
+              <SkipBack className="w-5 h-5" />
             </button>
 
             <button
               type="button"
               onClick={() => togglePlay()}
-              className={`flex items-center justify-center w-9 h-9 sm:w-12 sm:h-12 rounded-full border transition-transform active:translate-y-0.5 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-mineral focus-visible:ring-offset-2 focus-visible:ring-offset-deep-ink shadow-sm ${
+              className={`flex items-center justify-center w-[58px] h-[58px] md:w-12 md:h-12 rounded-full border transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-mineral focus-visible:ring-offset-2 focus-visible:ring-offset-deep-ink shadow-sm ${
                 !canPlayTrack
                   ? 'bg-graphite text-ash border-graphite cursor-not-allowed'
-                  : isPlaying && !needsPlaybackGesture
-                  ? 'bg-mineral text-deep-ink hover:bg-mineral/90 border-mineral'
-                  : 'bg-warm-bone text-deep-ink hover:bg-white border-warm-bone'
+                  : 'bg-[#141312] text-[#F5F2EB] border-[#141312] dark:bg-[#E8E8E6] dark:text-[#0A0A0B] dark:border-[#E8E8E6]'
               }`}
               disabled={!canPlayTrack}
               aria-label={!canPlayTrack ? 'Queue a track to play' : needsPlaybackGesture ? 'Join room playback on this device' : isPlaying ? 'Pause playback' : 'Start playback'}
               title={!canPlayTrack ? 'Queue a YouTube video or load a local audio file first' : undefined}
             >
               {isPlaying && !needsPlaybackGesture ? (
-                <Pause className="w-4 h-4 sm:w-5 sm:h-5 fill-current" />
+                <Pause className="w-5 h-5 fill-current" />
               ) : (
-                <Play className="w-4 h-4 sm:w-5 sm:h-5 fill-current ml-0.5" />
+                <Play className="w-5 h-5 fill-current ml-0.5" />
               )}
             </button>
 
             <button
               type="button"
               onClick={() => skipTrack()}
-              className="p-1 sm:p-2 text-ash hover:text-warm-bone transition-colors rounded-full hover:bg-graphite/40"
+              className="w-11 h-11 md:w-auto md:h-auto md:p-2 flex items-center justify-center text-ash hover:text-warm-bone transition-colors rounded-full hover:bg-graphite/40 active:scale-95"
               aria-label="Skip to next track"
             >
-              <SkipForward className="w-4 h-4 sm:w-5 sm:h-5" />
+              <SkipForward className="w-5 h-5" />
             </button>
-          </div>
-
-          {/* Mobile Local Volume Monitor */}
-          <div className="flex sm:hidden items-center gap-1 bg-deep-ink px-1.5 py-1 rounded-full border border-graphite shrink-0">
-            <button
-              type="button"
-              onClick={toggleMute}
-              className="text-ash hover:text-warm-bone transition-colors"
-              aria-label={isMuted ? 'Unmute volume' : 'Mute volume'}
-              title="Independent local volume"
-            >
-              {isMuted || volume === 0 ? (
-                <VolumeX className="w-3.5 h-3.5 text-oxide" />
-              ) : (
-                <Volume2 className="w-3.5 h-3.5" />
-              )}
-            </button>
-            <input
-              type="range"
-              min={0}
-              max={100}
-              value={isMuted ? 0 : volume}
-              onChange={(e) => setVolume(Number(e.target.value))}
-              className="w-10 h-1 bg-graphite rounded-lg appearance-none cursor-pointer accent-mineral"
-              aria-label="Local monitor volume"
-            />
           </div>
         </div>
 
         {/* Right: Desktop Volume Monitor & Audio Engine Status */}
-        <div className="hidden sm:flex items-center gap-3 order-3 w-auto justify-end">
+        <div className="hidden md:flex items-center gap-3 order-3 w-auto justify-end">
           <div className="hidden xl:flex items-center gap-1.5 text-[10px] font-mono text-ash/70 px-2 py-1 rounded-[2px] bg-deep-ink border border-graphite">
             <span
               className={`w-1.5 h-1.5 rounded-full ${

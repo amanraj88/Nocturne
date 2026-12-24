@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
+import { Drawer } from '@base-ui/react/drawer';
 import { useLounge } from '@/context/LoungeContext';
-import { Search, X, Plus, Check, Radio, Upload, Link2, AlertCircle } from 'lucide-react';
+import { Search, X, Plus, Check, Upload, Link2, AlertCircle } from 'lucide-react';
 import { ArtworkRenderer } from '@/components/artwork';
 import { parseYouTubeVideoId } from '@/lib/utils';
 import { TrackSourceType } from '@/types';
@@ -52,6 +53,16 @@ export const SearchModal: React.FC = () => {
   const [liveResults, setLiveResults] = useState<SearchCatalogItem[] | null>(null);
   const [searchStatus, setSearchStatus] = useState<'idle' | 'loading' | 'available' | 'unavailable' | 'error'>('idle');
   const [searchError, setSearchError] = useState<string | null>(null);
+  const [isDesktopViewport, setIsDesktopViewport] = useState(true);
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
+    const mql = window.matchMedia('(min-width: 768px)');
+    setIsDesktopViewport(mql.matches);
+    const onChange = (e: MediaQueryListEvent) => setIsDesktopViewport(e.matches);
+    mql.addEventListener('change', onChange);
+    return () => mql.removeEventListener('change', onChange);
+  }, []);
 
   // Validate and fetch metadata when YouTube link is entered
   useEffect(() => {
@@ -161,7 +172,7 @@ export const SearchModal: React.FC = () => {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isSearchOpen, setIsSearchOpen]);
 
-  if (!isSearchOpen) return null;
+  if (!isSearchOpen && isDesktopViewport) return null;
 
   const handleAdd = async (result: SearchCatalogItem) => {
     const didAdd = await addTrackToQueue({
@@ -226,6 +237,260 @@ export const SearchModal: React.FC = () => {
     : MOCK_SEARCH_RESULTS;
   const filtered = searchStatus === 'available' ? liveResults || [] : offlineFiltered;
 
+  const modalBody = (
+    <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain">
+      {/* Section 1: Paste YouTube URL or Video ID */}
+      <div className="p-4 border-b border-[#EDEAF5] dark:border-[#222225] bg-[#F8F7FC] dark:bg-[#0B0B0C]/60 space-y-2.5">
+        <div className="flex items-center gap-1.5 text-xs font-semibold text-[#12101F] dark:text-[#F5F5F4]">
+          <Link2 className="w-3.5 h-3.5 text-[#B53024] dark:text-[#E55343]" />
+          <span>Paste YouTube Video URL or Video ID (No key required)</span>
+        </div>
+        <form onSubmit={handleQueuePastedYouTube} className="space-y-2">
+          <div className="flex flex-col sm:flex-row gap-2">
+            <input
+              type="url"
+              inputMode="url"
+              enterKeyHint="done"
+              value={pasteInput}
+              onChange={(e) => {
+                setPasteInput(e.target.value);
+                if (pasteError) setPasteError(null);
+              }}
+              placeholder="e.g. youtube.com/watch?v=... or youtu.be/..."
+              className="flex-1 rounded-full md:rounded-lg bg-white dark:bg-[#080809] border border-[#EDEAF5] dark:border-[#222225] px-4 md:px-3 min-h-[44px] md:min-h-0 py-2 md:py-1.5 text-[16px] md:text-xs text-[#12101F] dark:text-[#F5F5F4] placeholder-[#8E88A8] dark:placeholder:text-[#7A7A82] focus:outline-none focus:border-[#141312] dark:focus:border-[#52525B] font-sans transition-colors"
+            />
+            <button
+              type="submit"
+              disabled={isFetchingInfo || !pasteInfo || pasteInfo.videoId !== parseYouTubeVideoId(pasteInput)}
+              className="btn-nocturne-primary min-h-[44px] md:min-h-0 px-4 md:px-3.5 py-2 md:py-1.5 rounded-full md:rounded-lg text-xs font-semibold shrink-0 disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              Add to Queue
+            </button>
+          </div>
+
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-2 pt-0.5">
+            <input
+              type="text"
+              value={customTitle}
+              onChange={(e) => setCustomTitle(e.target.value)}
+              placeholder="Optional custom title"
+              className="w-full rounded-full md:rounded-lg bg-white dark:bg-[#080809] border border-[#EDEAF5] dark:border-[#222225] px-4 md:px-2.5 min-h-[42px] md:min-h-0 py-1.5 md:py-1 text-[16px] md:text-[11px] text-[#12101F] dark:text-[#F5F5F4] placeholder-[#8E88A8] dark:placeholder:text-[#7A7A82] focus:outline-none focus:border-[#141312] dark:focus:border-[#52525B] font-sans transition-colors"
+            />
+          </div>
+
+          {isFetchingInfo && (
+            <div className="flex items-center gap-2 text-[11px] text-[#5E5873] dark:text-[#A1A1AA] pt-0.5">
+              <span className="w-1.5 h-1.5 rounded-full bg-[#B53024] dark:bg-[#E55343] animate-pulse" />
+              <span>Fetching YouTube video details...</span>
+            </div>
+          )}
+
+          {pasteInfo && (
+            <div className="flex items-center gap-3 p-2 bg-[#F3F0FA] dark:bg-[#121214] border border-[#EDEAF5] dark:border-[#27272A] rounded-xl mt-1">
+              <img
+                src={pasteInfo.thumbnail}
+                alt=""
+                className="w-12 h-9 object-cover rounded-md bg-[#EDEAF5] dark:bg-black/40 shrink-0"
+              />
+              <div className="min-w-0 flex-1">
+                <p className="text-xs font-semibold text-[#12101F] dark:text-[#F5F5F4] truncate">{pasteInfo.title}</p>
+                <p className="text-[11px] text-[#5E5873] dark:text-[#A1A1AA] truncate">{pasteInfo.artist}</p>
+              </div>
+              <span className="text-[10px] text-[#B53024] dark:text-[#E55343] border border-[#B53024]/30 dark:border-[#E55343]/30 bg-[#B53024]/10 px-2 py-0.5 rounded-full shrink-0 font-medium">
+                Ready
+              </span>
+            </div>
+          )}
+
+          {pasteError && (
+            <div
+              role="alert"
+              aria-live="polite"
+              className="p-2 rounded-lg bg-[#F43F5E]/10 border border-[#F43F5E]/40 text-[#F43F5E] dark:text-[#E55343] text-[11px] flex items-center gap-1.5 mt-1"
+            >
+              <AlertCircle className="w-3 h-3 shrink-0" />
+              <span>{pasteError}</span>
+            </div>
+          )}
+        </form>
+      </div>
+
+      {/* Section 2: Load Local Audio Master */}
+      <div className="p-4 border-b border-[var(--border-subtle)] bg-[var(--bg-recessed)]/50 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shrink-0">
+        <div>
+          <p className="text-xs font-semibold text-[var(--text-primary)] flex items-center gap-1.5">
+            <Upload className="w-3.5 h-3.5 text-[#B53024] dark:text-[#E55343]" />
+            <span>Load local audio master</span>
+          </p>
+          <p className="text-[11px] text-[var(--text-muted)] mt-0.5">
+            Local files stay on this device until you choose Share with room. Shared uploads are limited to 25 MB.
+          </p>
+        </div>
+        <label className="cursor-pointer inline-flex items-center justify-center gap-1.5 min-h-[40px] md:min-h-0 px-3.5 py-2 md:py-1.5 rounded-full bg-[#141312] text-[#F5F2EB] dark:bg-[#E8E8E6] dark:text-[#0A0A0B] text-xs font-semibold shrink-0 transition-transform active:scale-95">
+          <Upload className="w-3.5 h-3.5" />
+          <span>Select file</span>
+          <input
+            type="file"
+            accept="audio/*,.mp3,.wav,.flac,.ogg,.m4a,.aac"
+            multiple
+            className="sr-only"
+            onChange={(e) => {
+              if (e.target.files && e.target.files.length > 0) {
+                loadLocalAudioFiles(e.target.files);
+                setIsSearchOpen(false);
+              }
+            }}
+          />
+        </label>
+      </div>
+
+      {/* Section 3: Live Search API Status Notice */}
+      <div className="px-4 md:px-5 py-2.5 border-b border-[var(--border-subtle)] bg-[var(--bg-recessed)] text-[11px] text-[var(--text-muted)] flex items-start sm:items-center justify-between gap-2">
+        <span>
+          {searchStatus === 'loading'
+            ? 'Searching YouTube…'
+            : searchStatus === 'available'
+            ? 'Live YouTube Data API results.'
+            : searchStatus === 'error'
+            ? (searchError || 'YouTube search could not be reached. Direct video links still work.')
+            : searchStatus === 'unavailable'
+            ? 'Live YouTube search is unavailable because the server YOUTUBE_API_KEY is not configured. Direct video links work without a key.'
+            : 'Type a query to search YouTube. Direct video links work without a search key.'}
+        </span>
+        <span className="font-mono text-[10px] text-[var(--text-muted)] shrink-0">
+          {searchStatus === 'loading' ? '[SEARCHING]' : searchStatus === 'available' ? '[LIVE]' : searchStatus === 'error' ? '[ERROR]' : searchStatus === 'unavailable' ? '[UNSET]' : '[READY]'}
+        </span>
+      </div>
+
+      {/* Section 4: Filterable Catalogue Archive Specimens */}
+      <div className="p-4 border-b border-[var(--border-subtle)] bg-[var(--bg-panel)]">
+        <div className="relative">
+          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--text-muted)]" />
+          <input
+            type="search"
+            inputMode="search"
+            enterKeyHint="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search YouTube or filter catalogue..."
+            aria-label="Search YouTube or filter catalogue"
+            className="w-full rounded-full md:rounded-lg bg-[var(--bg-recessed)] dark:bg-[#080809] border border-[var(--border-subtle)] dark:border-[#222225] pl-10 pr-4 min-h-[44px] md:min-h-0 py-2 md:py-1.5 text-[16px] md:text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[#141312] dark:focus:border-[#52525B] font-sans transition-colors"
+          />
+        </div>
+      </div>
+
+      <div className="px-4 md:px-5 py-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
+        <div className="flex items-center justify-between text-[11px] font-sans font-medium text-[var(--text-muted)] mb-2 pb-1.5 border-b border-[var(--border-subtle)]">
+          <span>{searchStatus === 'available' ? 'YouTube search results' : 'Catalogue archive specimens'}</span>
+          <span className="font-mono text-[10px]">[{filtered.length}]</span>
+        </div>
+
+        <div className="divide-y divide-black/[0.06] dark:divide-white/[0.06]">
+          {filtered.map((item) => {
+            const keyId = item.youtubeId || item.id;
+            const isAdded = addedIds.includes(keyId);
+
+            return (
+              <div
+                key={keyId}
+                className="flex items-center justify-between py-2.5 px-1 gap-2"
+              >
+                <div className="flex items-center gap-3 min-w-0 flex-1">
+                  <div className="relative w-10 h-10 rounded-md overflow-hidden shrink-0 bg-[var(--bg-recessed)] border border-[var(--border-subtle)]">
+                    <ArtworkRenderer artworkId={item.artworkId} className="w-full h-full" />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-xs font-medium text-[var(--text-primary)] truncate">
+                      {item.title}
+                    </p>
+                    <div className="flex items-center gap-1.5 text-[11px] text-[var(--text-muted)] mt-0.5">
+                      <span className="truncate">{item.artist}</span>
+                      <span className="opacity-40 font-mono">/</span>
+                      <span className="font-sans text-[10px] font-medium opacity-75 shrink-0">
+                        {item.isTestFixture ? 'Test tone fixture' : 'YouTube stream'}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => !isAdded && handleAdd(item)}
+                  disabled={isAdded}
+                  className={`flex items-center gap-1.5 min-h-[38px] md:min-h-0 px-3 py-1.5 rounded-full md:rounded-md text-xs font-semibold shrink-0 transition-transform active:scale-95 ${
+                    isAdded
+                      ? 'bg-[var(--bg-recessed)] text-[#B53024] dark:text-[#E55343] border border-[#B53024]/30 dark:border-[#E55343]/30 cursor-default'
+                      : 'btn-nocturne-primary'
+                  }`}
+                >
+                  {isAdded ? (
+                    <>
+                      <Check className="w-3.5 h-3.5" />
+                      <span>Added</span>
+                    </>
+                  ) : (
+                    <>
+                      <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
+                      <span>Queue</span>
+                    </>
+                  )}
+                </button>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    </div>
+  );
+
+  if (!isDesktopViewport) {
+    return (
+      <Drawer.Root
+        open={isSearchOpen}
+        onOpenChange={(open) => setIsSearchOpen(open)}
+        swipeDirection="down"
+      >
+        <Drawer.VirtualKeyboardProvider>
+          <Drawer.Portal>
+            <Drawer.Backdrop className="nocturne-create-backdrop fixed inset-0 z-50" />
+            <Drawer.Viewport className="fixed inset-0 z-50 flex items-end justify-center">
+              <Drawer.Popup
+                className="nocturne-drawer-popup nocturne-create-shell w-full max-h-[90dvh] flex flex-col rounded-t-[28px] rounded-b-none border-t border-[rgba(20,19,18,0.14)] dark:border-[#52525B] overflow-hidden outline-none"
+                style={{ paddingBottom: 'var(--drawer-keyboard-inset, 0px)' }}
+              >
+                <div className="shrink-0 h-12 flex items-center justify-center">
+                  <span aria-hidden="true" className="w-10 h-1 rounded-full bg-black/15 dark:bg-white/25" />
+                </div>
+                <div className="shrink-0 flex items-center justify-between px-4 pb-3 border-b border-[var(--border-subtle)]">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <span className="w-1.5 h-1.5 rounded-full bg-[#B53024] dark:bg-[#E55343] shrink-0" aria-hidden="true" />
+                    <Drawer.Title className="font-sans text-[17px] font-semibold tracking-[-0.02em] text-[#141312] dark:text-[#F5F5F4] truncate">
+                      Add Song to Queue
+                    </Drawer.Title>
+                  </div>
+                  <Drawer.Close
+                    render={
+                      <button
+                        type="button"
+                        aria-label="Close search drawer"
+                        className="min-h-[44px] min-w-[44px] w-11 h-11 rounded-full bg-[#F5F2EB] dark:bg-[#18181B] border border-[rgba(20,19,18,0.14)] dark:border-[#27272A] flex items-center justify-center text-[#5C564E] dark:text-[#A1A1AA] shrink-0"
+                      />
+                    }
+                  >
+                    <X className="w-4 h-4" aria-hidden="true" />
+                  </Drawer.Close>
+                </div>
+                <Drawer.Content className="flex-1 min-h-0 flex flex-col overflow-hidden">
+                  {modalBody}
+                </Drawer.Content>
+              </Drawer.Popup>
+            </Drawer.Viewport>
+          </Drawer.Portal>
+        </Drawer.VirtualKeyboardProvider>
+      </Drawer.Root>
+    );
+  }
+
   return (
     <div
       role="dialog"
@@ -259,204 +524,7 @@ export const SearchModal: React.FC = () => {
           </button>
         </div>
 
-        <div className="flex-1 overflow-y-auto">
-          {/* Section 1: Paste YouTube URL or Video ID */}
-          <div className="p-4 border-b border-[#EDEAF5] dark:border-graphite bg-[#F8F7FC] dark:bg-deep-ink/30 space-y-2.5">
-            <div className="flex items-center gap-1.5 text-xs font-semibold text-[#12101F] dark:text-warm-bone">
-              <Link2 className="w-3.5 h-3.5 text-[#7C3AED] dark:text-mineral" />
-              <span>Paste YouTube Video URL or Video ID (No key required)</span>
-            </div>
-            <form onSubmit={handleQueuePastedYouTube} className="space-y-2">
-              <div className="flex flex-col sm:flex-row gap-2">
-                <input
-                  type="text"
-                  value={pasteInput}
-                  onChange={(e) => {
-                    setPasteInput(e.target.value);
-                    if (pasteError) setPasteError(null);
-                  }}
-                  placeholder="e.g. https://www.youtube.com/watch?v=7P2rX4D5p8E or 7P2rX4D5p8E"
-                  className="flex-1 rounded-lg bg-white dark:bg-deep-ink border border-[#EDEAF5] dark:border-graphite px-3 py-1.5 text-xs text-[#12101F] dark:text-warm-bone placeholder-[#8E88A8] dark:placeholder:text-ash/50 focus:outline-none focus:border-[#7C3AED] dark:focus:border-mineral font-sans transition-colors shadow-sm"
-                />
-                <button
-                  type="submit"
-                  disabled={isFetchingInfo || !pasteInfo || pasteInfo.videoId !== parseYouTubeVideoId(pasteInput)}
-                  className="btn-nocturne-primary px-3.5 py-1.5 rounded-lg text-xs font-semibold shrink-0 disabled:opacity-50 disabled:cursor-not-allowed"
-                >
-                  Add to Queue
-                </button>
-              </div>
-
-              <div className="flex flex-col sm:flex-row items-center justify-between gap-2 pt-0.5">
-                <input
-                  type="text"
-                  value={customTitle}
-                  onChange={(e) => setCustomTitle(e.target.value)}
-                  placeholder="Optional custom title (e.g. Floating Points - Live at Printworks)"
-                  className="w-full rounded-lg bg-white dark:bg-deep-ink/70 border border-[#EDEAF5] dark:border-graphite px-2.5 py-1 text-[11px] text-[#12101F] dark:text-warm-bone placeholder-[#8E88A8] dark:placeholder:text-ash/40 focus:outline-none focus:border-[#7C3AED] dark:focus:border-mineral font-sans transition-colors shadow-sm"
-                />
-              </div>
-
-              {isFetchingInfo && (
-                <div className="flex items-center gap-2 text-[11px] text-[#5E5873] dark:text-ash pt-0.5">
-                  <span className="w-1.5 h-1.5 rounded-full bg-[#7C3AED] dark:bg-mineral animate-pulse" />
-                  <span>Fetching YouTube video details...</span>
-                </div>
-              )}
-
-              {pasteInfo && (
-                <div className="flex items-center gap-3 p-2 bg-[#F3F0FA] dark:bg-deep-ink border border-[#EDEAF5] dark:border-graphite rounded-lg mt-1 shadow-sm">
-                  <img
-                    src={pasteInfo.thumbnail}
-                    alt=""
-                    className="w-12 h-9 object-cover rounded-md bg-[#EDEAF5] dark:bg-carbon border border-[#EDEAF5] dark:border-graphite/40 shrink-0"
-                  />
-                  <div className="min-w-0 flex-1">
-                    <p className="text-xs font-semibold text-[#12101F] dark:text-warm-bone truncate">{pasteInfo.title}</p>
-                    <p className="text-[11px] text-[#5E5873] dark:text-ash truncate">{pasteInfo.artist}</p>
-                  </div>
-                  <span className="text-[10px] text-[#7C3AED] dark:text-mineral border border-[#DDD6FE] dark:border-mineral/40 bg-[#EDEAF5] dark:bg-mineral/10 px-1.5 py-0.5 rounded shrink-0 font-medium">
-                    Link details
-                  </span>
-                </div>
-              )}
-
-              {pasteError && (
-                <div
-                  role="alert"
-                  aria-live="polite"
-                  className="p-2 rounded-lg bg-[#F43F5E]/10 border border-[#F43F5E]/40 text-[#F43F5E] dark:text-oxide text-[11px] flex items-center gap-1.5 mt-1"
-                >
-                  <AlertCircle className="w-3 h-3 shrink-0" />
-                  <span>{pasteError}</span>
-                </div>
-              )}
-            </form>
-          </div>
-
-          {/* Section 2: Load Local Audio Master */}
-          <div className="p-4 border-b border-graphite bg-deep-ink/50 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shrink-0">
-            <div>
-              <p className="text-xs font-semibold text-warm-bone flex items-center gap-1.5">
-                <Upload className="w-3.5 h-3.5 text-mineral" />
-                <span>Load local audio master</span>
-              </p>
-              <p className="text-[11px] text-ash mt-0.5">
-                Local files stay on this device until you choose Share with room. Shared uploads are limited to 25 MB.
-              </p>
-            </div>
-            <label className="cursor-pointer inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-full bg-[#7C3AED] dark:bg-mineral hover:bg-[#6D28D9] dark:hover:bg-mineral/90 text-white text-xs font-semibold shrink-0 transition-transform active:scale-[0.98] shadow-md shadow-purple-500/20">
-              <Upload className="w-3.5 h-3.5" />
-              <span>Select file</span>
-              <input
-                type="file"
-                accept="audio/*,.mp3,.wav,.flac,.ogg,.m4a,.aac"
-                multiple
-                className="sr-only"
-                onChange={(e) => {
-                  if (e.target.files && e.target.files.length > 0) {
-                    loadLocalAudioFiles(e.target.files);
-                    setIsSearchOpen(false);
-                  }
-                }}
-              />
-            </label>
-          </div>
-
-          {/* Section 3: Live Search API Status Notice */}
-          <div className="px-5 py-2.5 border-b border-[#EDEAF5] dark:border-graphite/60 bg-[#F3F0FA] dark:bg-carbon text-[11px] text-[#5E5873] dark:text-ash flex items-start sm:items-center justify-between gap-2">
-            <span>
-              {searchStatus === 'loading'
-                ? 'Searching YouTube…'
-                : searchStatus === 'available'
-                ? 'Live YouTube Data API results.'
-                : searchStatus === 'error'
-                ? (searchError || 'YouTube search could not be reached. Direct video links still work.')
-                : searchStatus === 'unavailable'
-                ? 'Live YouTube search is unavailable because the server YOUTUBE_API_KEY is not configured. Direct video links work without a key.'
-                : 'Type a query to search YouTube. Direct video links work without a search key.'}
-            </span>
-            <span className="font-mono text-[10px] text-ash/60 shrink-0">
-              {searchStatus === 'loading' ? '[SEARCHING]' : searchStatus === 'available' ? '[LIVE]' : searchStatus === 'error' ? '[ERROR]' : searchStatus === 'unavailable' ? '[UNSET]' : '[READY]'}
-            </span>
-          </div>
-
-          {/* Section 4: Filterable Catalogue Archive Specimens */}
-          <div className="p-4 border-b border-graphite bg-carbon">
-            <div className="relative">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-ash" />
-              <input
-                type="text"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder="Search YouTube or filter offline catalogue specimens..."
-                className="w-full rounded-[2px] bg-deep-ink border border-graphite pl-9 pr-4 py-1.5 text-xs text-warm-bone placeholder:text-ash/50 focus:outline-none focus:border-mineral focus:ring-1 focus:ring-mineral font-sans transition-colors"
-              />
-            </div>
-          </div>
-
-          <div className="px-5 py-3">
-            <div className="flex items-center justify-between text-[11px] font-sans font-medium text-ash mb-2 pb-1.5 border-b border-graphite/40">
-              <span>{searchStatus === 'available' ? 'YouTube search results' : 'Catalogue archive specimens (Offline Mock Catalog)'}</span>
-              <span className="font-mono text-[10px] text-ash/60">[{filtered.length}]</span>
-            </div>
-
-            <div className="divide-y divide-graphite/40">
-              {filtered.map((item) => {
-                const keyId = item.youtubeId || item.id;
-                const isAdded = addedIds.includes(keyId);
-
-                return (
-                  <div
-                    key={keyId}
-                    className="flex items-center justify-between py-2.5 px-1 hover:bg-deep-ink/50 transition-colors group"
-                  >
-                    <div className="flex items-center gap-3 min-w-0 pr-3">
-                      <div className="relative w-10 h-10 rounded-[2px] overflow-hidden shrink-0 bg-deep-ink border border-graphite shadow-sm">
-                        <ArtworkRenderer artworkId={item.artworkId} className="w-full h-full" />
-                      </div>
-                      <div className="min-w-0">
-                        <p className="text-xs font-medium text-warm-bone truncate group-hover:text-mineral transition-colors">
-                          {item.title}
-                        </p>
-                        <div className="flex items-center gap-1.5 text-[11px] text-ash mt-0.5">
-                          <span className="truncate">{item.artist}</span>
-                          <span className="text-graphite font-mono">/</span>
-                          <span className="font-sans text-[10px] font-medium text-ash/70 shrink-0">
-                            {item.isTestFixture ? 'Test tone fixture' : 'YouTube stream'}
-                          </span>
-                        </div>
-                      </div>
-                    </div>
-
-                    <button
-                      type="button"
-                      onClick={() => !isAdded && handleAdd(item)}
-                      disabled={isAdded}
-                      className={`flex items-center gap-1.5 px-3 py-1.5 rounded-[2px] text-xs font-semibold shrink-0 transition-transform active:scale-[0.98] ${
-                        isAdded
-                          ? 'bg-deep-ink text-mineral border border-mineral/40 cursor-default'
-                          : 'bg-mineral hover:bg-mineral/90 text-deep-ink shadow-sm'
-                      }`}
-                    >
-                      {isAdded ? (
-                        <>
-                          <Check className="w-3.5 h-3.5" />
-                          <span>Added</span>
-                        </>
-                      ) : (
-                        <>
-                          <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
-                          <span>Queue</span>
-                        </>
-                      )}
-                    </button>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        </div>
+        {modalBody}
       </div>
     </div>
   );

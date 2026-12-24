@@ -16,6 +16,7 @@ import { SocialDock } from '@/components/lounge/SocialDock';
 import { SharePassModal } from '@/components/lounge/SharePassModal';
 import { TearButton } from '@/components/lounge/TearButton';
 import { Dialog as BaseDialog } from '@base-ui/react/dialog';
+import { Drawer } from '@base-ui/react/drawer';
 import { SessionRecapModal } from '@/components/lounge/SessionRecapModal';
 import type { Track } from '@/types';
 import { MoodAtmosphereId, VALID_MOOD_IDS, createRainAmbienceController, resolveMoodAtmosphere } from '@/lib/moodAtmospheres';
@@ -57,6 +58,7 @@ import {
   Power,
   Share2,
   Receipt,
+  Plus,
 } from 'lucide-react';
 
 export default function RoomPage() {
@@ -96,6 +98,8 @@ export default function RoomPage() {
     queuePlaylistStatus,
     lastImportedPlaylistName,
     setIsCreateRoomOpen,
+    isSearchOpen,
+    setIsSearchOpen,
     togglePlay,
     seekByDelta,
     toggleMute,
@@ -121,6 +125,9 @@ export default function RoomPage() {
   const [activeMood, setActiveMood] = useState<MoodAtmosphereId | null>(null);
   const [isFocusChatHidden, setIsFocusChatHidden] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [activeMobileSheet, setActiveMobileSheet] = useState<'none' | 'chat' | 'queue' | 'listeners' | 'more'>('none');
+  const [mobileStageMode, setMobileStageMode] = useState<'video' | 'artwork'>('artwork');
+  const [splitSnapPoint, setSplitSnapPoint] = useState<number | string | null>(0.8);
   const [isSharePassOpen, setIsSharePassOpen] = useState(false);
   const [isShortcutsOpen, setIsShortcutsOpen] = useState(false);
   const shortcutsBtnRef = useRef<HTMLButtonElement | null>(null);
@@ -250,7 +257,27 @@ export default function RoomPage() {
   }, [resolvedMobileMood, isRainOn]);
 
   useEffect(() => {
-    if (mobileTab === 'chat') {
+    if (isSearchOpen) {
+      setActiveMobileSheet('none');
+      setIsMobileMenuOpen(false);
+    }
+  }, [isSearchOpen]);
+
+  const openMobileSheet = (sheet: 'none' | 'chat' | 'queue' | 'listeners' | 'more') => {
+    if (sheet !== 'none') {
+      setIsSearchOpen(false);
+    }
+    if (sheet === 'chat' || sheet === 'queue') {
+      setMobileTab(sheet);
+      setSplitSnapPoint(mobileStageMode === 'video' ? 0.58 : 0.8);
+    }
+    setIsMobileMenuOpen(sheet === 'more');
+    setActiveMobileSheet(sheet);
+  };
+
+  useEffect(() => {
+    const isViewingChat = mobileTab === 'chat' || activeMobileSheet === 'chat';
+    if (isViewingChat) {
       setHasUnreadChat(false);
       prevChatCountRef.current = chatMessages.length;
       return;
@@ -259,7 +286,7 @@ export default function RoomPage() {
       setHasUnreadChat(true);
     }
     prevChatCountRef.current = chatMessages.length;
-  }, [chatMessages.length, mobileTab]);
+  }, [chatMessages.length, mobileTab, activeMobileSheet]);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -678,6 +705,7 @@ export default function RoomPage() {
   const openMidSessionRecap = () => {
     const tracks = buildReceiptTracks();
     setIsMobileMenuOpen(false);
+    setActiveMobileSheet('none');
     setRecapModalData({
       open: true,
       afterEnd: false,
@@ -1219,6 +1247,64 @@ export default function RoomPage() {
           {/* 1. DEDICATED ROOM TOP BAR (48px mobile / 52px desktop)         */}
           {/* ============================================================== */}
           <header className="h-[48px] lg:h-[52px] w-full bg-[var(--bg-canvas)] border-b border-[var(--border-subtle)] px-2.5 sm:px-4 lg:px-6 flex items-center justify-between gap-1.5 sm:gap-3.5 shrink-0 z-30">
+            {/* Mobile (< md) Minimal 48px Bar: Minimize Chevron | Title + Listening Pill | Share + Overflow */}
+            <div className="flex md:hidden w-full items-center justify-between gap-2">
+              <button
+                type="button"
+                onClick={() => void router.push('/rooms')}
+                aria-label="Minimize room"
+                title="Minimize room"
+                className="w-11 h-11 min-h-[44px] min-w-[44px] rounded-full bg-black/[0.05] dark:bg-white/[0.07] border border-black/[0.09] dark:border-white/[0.10] backdrop-blur-md flex items-center justify-center text-[var(--text-primary)] active:scale-95 transition-transform shrink-0"
+              >
+                <ChevronDown className="w-5 h-5" aria-hidden="true" />
+              </button>
+
+              <div className="min-w-0 flex-1 flex flex-col items-center justify-center text-center px-1">
+                <h1 className="font-sans text-[14px] font-semibold text-[var(--text-primary)] tracking-[-0.01em] truncate max-w-full leading-tight">
+                  {currentRoom.title}
+                </h1>
+                <button
+                  type="button"
+                  onClick={() => openMobileSheet('listeners')}
+                  aria-label={`${allParticipants.length} listening, open listeners`}
+                  className="mt-0.5 inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-black/[0.04] dark:bg-white/[0.06] border border-black/[0.08] dark:border-white/[0.08] text-[10px] font-mono text-[var(--text-muted)] active:scale-95 transition-transform"
+                >
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#B53024] dark:bg-[#E55343] shrink-0" aria-hidden="true" />
+                  <span className="nocturne-tabular">{allParticipants.length} listening</span>
+                </button>
+              </div>
+
+              <div className="flex items-center gap-1.5 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => {
+                    openMobileSheet('none');
+                    setIsSharePassOpen(true);
+                  }}
+                  className="w-11 h-11 min-h-[44px] min-w-[44px] rounded-full bg-black/[0.05] dark:bg-white/[0.07] border border-black/[0.09] dark:border-white/[0.10] backdrop-blur-md flex items-center justify-center text-[var(--text-primary)] active:scale-95 transition-transform shrink-0"
+                  title="Share Listening Pass"
+                  aria-label="Open Listening Pass"
+                >
+                  {isCopied ? (
+                    <Check className="w-4 h-4 text-emerald-700 dark:text-emerald-400" />
+                  ) : (
+                    <Share2 className="w-4 h-4" />
+                  )}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => openMobileSheet('more')}
+                  className="w-11 h-11 min-h-[44px] min-w-[44px] rounded-full bg-black/[0.05] dark:bg-white/[0.07] border border-black/[0.09] dark:border-white/[0.10] backdrop-blur-md flex items-center justify-center text-[var(--text-primary)] active:scale-95 transition-transform shrink-0"
+                  title="Room Options"
+                  aria-label="Room Options"
+                >
+                  <MoreHorizontal className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+
+            {/* Desktop & Tablet (>= md) Header Preserved */}
+            <div className="hidden md:flex flex-1 min-w-0 items-center justify-between gap-3.5">
             {/* Left Zone: Back Link + Divider + Room Title (click-to-copy) + Mood Pill */}
             <div className="flex-1 min-w-0 flex items-center gap-1 sm:gap-3">
               <Link
@@ -1678,213 +1764,445 @@ export default function RoomPage() {
                 )}
               </div>
             </div>
+            </div>
           </header>
 
           {/* ============================================================== */}
-          {/* MOBILE "⋯" ROOM OPTIONS SHEET (< md)                           */}
+          {/* MOBILE "•••" OVERFLOW ACTION SHEET (< md, Base UI Drawer)       */}
           {/* ============================================================== */}
-          {isMobileMenuOpen && (
-            <div className="fixed inset-0 z-50 md:hidden">
-              <div
-                className="fixed inset-0 bg-black/60 backdrop-blur-sm animate-in fade-in duration-150"
-                onClick={() => setIsMobileMenuOpen(false)}
-              />
-              <div
-                role="dialog"
-                aria-label="Room Options"
-                className="nocturne-popover-br fixed inset-x-0 bottom-0 rounded-t-2xl bg-[#FCFBF8]/95 dark:bg-[#141311]/95 backdrop-blur-2xl border-t border-black/10 dark:border-white/12 p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] space-y-3.5 shadow-2xl z-10 max-h-[85dvh] overflow-y-auto"
-              >
-                <div className="w-10 h-1 rounded-full bg-[var(--border-subtle)] mx-auto" />
-                <div className="flex items-center justify-between pb-2 border-b border-[var(--border-subtle)]">
-                  <div className="min-w-0">
-                    <p className="text-xs font-mono font-semibold text-[var(--text-primary)] truncate">
-                      {currentRoom.title}
-                    </p>
-                    <p className="text-[11px] text-[var(--text-muted)]">Room Options</p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => setIsMobileMenuOpen(false)}
-                    className="w-8 h-8 rounded-lg flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-primary)]"
-                    aria-label="Close Room Options"
+          <Drawer.Root
+            open={activeMobileSheet === 'more'}
+            onOpenChange={(open) => {
+              if (!open) openMobileSheet('none');
+            }}
+            swipeDirection="down"
+          >
+            <Drawer.VirtualKeyboardProvider>
+              <Drawer.Portal>
+                <Drawer.Backdrop className="nocturne-create-backdrop fixed inset-0 z-50 md:hidden" />
+                <Drawer.Viewport className="fixed inset-0 z-50 flex items-end justify-center md:hidden">
+                  <Drawer.Popup
+                    aria-label="Room Options"
+                    className="nocturne-drawer-popup nocturne-create-shell w-full max-h-[88dvh] flex flex-col rounded-t-[28px] rounded-b-none border-t border-[rgba(20,19,18,0.14)] dark:border-[#52525B] overflow-hidden outline-none"
+                    style={{ paddingBottom: 'var(--drawer-keyboard-inset, 0px)' }}
                   >
-                    <X className="w-4 h-4" />
-                  </button>
-                </div>
-
-                {/* Mood & Rain Controls */}
-                <div className="p-3 rounded-xl bg-[var(--bg-recessed)] border border-[var(--border-subtle)] space-y-2.5">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-medium text-[var(--text-primary)] flex items-center gap-1.5">
-                      <Sparkles className="w-3.5 h-3.5 text-[#8B5CF6]" />
-                      Room Atmosphere
-                    </span>
-                    <span className="text-[11px] font-mono text-[var(--text-muted)]">
-                      {resolvedMobileMood || 'Auto'}
-                    </span>
-                  </div>
-                  <div className="flex flex-wrap gap-1.5">
-                    {VALID_MOOD_IDS.map((m) => (
-                      <button
-                        key={m}
-                        type="button"
-                        onClick={() => setActiveMood(m)}
-                        className={`h-7 px-2.5 rounded-full text-[11px] font-medium border transition-colors ${
-                          resolvedMobileMood === m
-                            ? 'bg-[#F43F5E]/15 border-[#F43F5E]/50 text-[var(--text-primary)] font-semibold'
-                            : 'bg-[var(--bg-panel)] border-[var(--border-subtle)] text-[var(--text-muted)]'
-                        }`}
+                    <div className="shrink-0 h-12 flex items-center justify-center">
+                      <span aria-hidden="true" className="w-10 h-1 rounded-full bg-black/15 dark:bg-white/25" />
+                    </div>
+                    <div className="shrink-0 px-4 pb-3 border-b border-[var(--border-subtle)] flex items-center justify-between gap-3">
+                      <div className="min-w-0">
+                        <Drawer.Title className="font-sans text-[16px] font-semibold text-[#141312] dark:text-[#F5F5F4] truncate">
+                          {currentRoom.title}
+                        </Drawer.Title>
+                        <Drawer.Description className="text-[11px] text-[#5C564E] dark:text-[#A1A1AA]">
+                          Room Options
+                        </Drawer.Description>
+                      </div>
+                      <Drawer.Close
+                        render={
+                          <button
+                            type="button"
+                            aria-label="Close Room Options"
+                            className="min-h-[44px] min-w-[44px] w-11 h-11 rounded-full bg-[#F5F2EB] dark:bg-[#18181B] border border-[rgba(20,19,18,0.14)] dark:border-[#27272A] flex items-center justify-center text-[#5C564E] dark:text-[#A1A1AA] shrink-0"
+                          />
+                        }
                       >
-                        {m}
+                        <X className="w-4 h-4" aria-hidden="true" />
+                      </Drawer.Close>
+                    </div>
+
+                    <Drawer.Content className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] space-y-3">
+                      {/* Display Name / Rename Row */}
+                      <div className="p-3 rounded-2xl bg-[var(--bg-recessed)] border border-[var(--border-subtle)]">
+                        {isEditingName ? (
+                          <form onSubmit={handleSaveName} className="flex items-center gap-2">
+                            <input
+                              type="text"
+                              value={newNameInput}
+                              onChange={(e) => setNewNameInput(e.target.value)}
+                              maxLength={30}
+                              placeholder="Your display name..."
+                              aria-label="Edit your display name"
+                              className="flex-1 min-w-0 min-h-[40px] px-3 rounded-full bg-[var(--bg-panel)] border border-[var(--border-subtle)] text-[16px] text-[var(--text-primary)] focus:outline-none"
+                              autoFocus
+                            />
+                            <button
+                              type="submit"
+                              className="btn-nocturne-primary min-h-[40px] px-4 rounded-full text-xs font-semibold shrink-0"
+                            >
+                              Save
+                            </button>
+                          </form>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setNewNameInput(clientName);
+                              setIsEditingName(true);
+                            }}
+                            className="w-full min-h-[36px] flex items-center justify-between text-xs"
+                          >
+                            <span className="flex items-center gap-2 text-[var(--text-primary)] font-medium">
+                              <Pencil className="w-3.5 h-3.5 text-[var(--text-muted)]" />
+                              <span>Rename Listener Name</span>
+                            </span>
+                            <span className="font-mono text-[11px] text-[var(--text-muted)] truncate max-w-[140px]">
+                              {clientName}
+                            </span>
+                          </button>
+                        )}
+                      </div>
+
+                      {/* Mood & Rain Controls */}
+                      <div className="p-3 rounded-2xl bg-[var(--bg-recessed)] border border-[var(--border-subtle)] space-y-2.5">
+                        <div className="flex items-center justify-between">
+                          <span className="text-xs font-medium text-[var(--text-primary)] flex items-center gap-1.5">
+                            <Sparkles className="w-3.5 h-3.5 text-[#B53024] dark:text-[#E55343]" />
+                            Room Atmosphere
+                          </span>
+                          <span className="text-[11px] font-mono text-[var(--text-muted)]">
+                            {resolvedMobileMood || 'Auto'}
+                          </span>
+                        </div>
+                        <div className="flex flex-wrap gap-1.5">
+                          {VALID_MOOD_IDS.map((m) => (
+                            <button
+                              key={m}
+                              type="button"
+                              onClick={() => setActiveMood(m)}
+                              className={`min-h-[34px] h-8 px-3 rounded-full text-[11px] font-medium border transition-colors ${
+                                resolvedMobileMood === m
+                                  ? 'bg-[#B53024]/15 dark:bg-[#E55343]/15 border-[#B53024]/45 dark:border-[#E55343]/50 text-[var(--text-primary)] font-semibold'
+                                  : 'bg-[var(--bg-panel)] border-[var(--border-subtle)] text-[var(--text-muted)]'
+                              }`}
+                            >
+                              {m}
+                            </button>
+                          ))}
+                        </div>
+                        {resolvedMobileMood === 'Sad' && (
+                          <button
+                            type="button"
+                            onClick={handleToggleRainAmbience}
+                            className="btn-nocturne-glass w-full min-h-[42px] px-3.5 rounded-xl text-xs font-medium flex items-center justify-between"
+                          >
+                            <span className="flex items-center gap-2">
+                              <CloudRain className="w-3.5 h-3.5 text-indigo-700 dark:text-indigo-300" />
+                              Rain Ambience
+                            </span>
+                            <span className="font-mono text-[11px]">{isRainOn ? 'On' : 'Off'}</span>
+                          </button>
+                        )}
+                        {resolvedMobileMood === 'Study' && (
+                          <button
+                            type="button"
+                            onClick={() => setIsFocusChatHidden((h) => !h)}
+                            className="btn-nocturne-glass w-full min-h-[42px] px-3.5 rounded-xl text-xs font-medium flex items-center justify-between"
+                          >
+                            <span className="flex items-center gap-2">
+                              {isFocusChatHidden ? <Eye className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400" /> : <EyeOff className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400" />}
+                              DND Focus Mode
+                            </span>
+                            <span className="font-mono text-[11px]">{isFocusChatHidden ? 'On' : 'Off'}</span>
+                          </button>
+                        )}
+                      </div>
+
+                      {/* Secondary Actions Group */}
+                      <div className="space-y-2">
+                        {isHost && currentRoom?.id && !currentRoom?.isFeatured && (
+                          <button
+                            type="button"
+                            disabled={isTogglingVisibility}
+                            onClick={async () => {
+                              setIsTogglingVisibility(true);
+                              setVisibilityNotice(null);
+                              const result = await toggleRoomVisibility(currentRoom.id);
+                              setIsTogglingVisibility(false);
+                              if (!result.success && result.error) {
+                                setVisibilityNotice(result.error);
+                              }
+                            }}
+                            className="btn-nocturne-glass w-full min-h-[44px] px-3.5 rounded-2xl text-xs font-medium flex items-center justify-between disabled:opacity-50"
+                          >
+                            <span className="flex items-center gap-2">
+                              {currentRoom.isPublic !== false && !currentRoom.isPrivate ? (
+                                <Globe className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400" />
+                              ) : (
+                                <Lock className="w-3.5 h-3.5 text-amber-700 dark:text-amber-300" />
+                              )}
+                              <span>Room Visibility</span>
+                            </span>
+                            <span className="font-mono text-[11px]">
+                              {isTogglingVisibility
+                                ? 'Updating…'
+                                : currentRoom.isPublic !== false && !currentRoom.isPrivate
+                                ? 'Public'
+                                : 'Private'}
+                            </span>
+                          </button>
+                        )}
+
+                        {visibilityNotice && (
+                          <p className="text-[11px] font-mono text-rose-700 dark:text-rose-300 text-center">{visibilityNotice}</p>
+                        )}
+
+                        {(playedHistory.length > 0 || Boolean(currentTrack)) && (
+                          <button
+                            type="button"
+                            onClick={openMidSessionRecap}
+                            className="btn-nocturne-glass w-full min-h-[44px] px-3.5 rounded-2xl text-xs font-medium flex items-center justify-between"
+                          >
+                            <span className="flex items-center gap-2">
+                              <Receipt className="w-3.5 h-3.5 text-[#B53024] dark:text-[#E55343]" />
+                              <span>Session Recap Receipt</span>
+                            </span>
+                            <span className="font-mono text-[11px] text-[var(--text-muted)]">
+                              {playedHistory.length > 0 ? playedHistory.length : 1}{' '}
+                              {(playedHistory.length > 0 ? playedHistory.length : 1) === 1 ? 'track' : 'tracks'}
+                            </span>
+                          </button>
+                        )}
+
+                        {currentRoom?.slug && (
+                          <button
+                            type="button"
+                            onClick={() => toggleSaveRoom(currentRoom)}
+                            className="btn-nocturne-glass w-full min-h-[44px] px-3.5 rounded-2xl text-xs font-medium flex items-center justify-between"
+                          >
+                            <span className="flex items-center gap-2">
+                              {isRoomSaved(currentRoom.slug) ? (
+                                <BookmarkCheck className="w-3.5 h-3.5 text-[#B53024] dark:text-[#E55343]" />
+                              ) : (
+                                <Bookmark className="w-3.5 h-3.5" />
+                              )}
+                              <span>{isRoomSaved(currentRoom.slug) ? 'Saved in My Rooms' : 'Save Room to My Rooms'}</span>
+                            </span>
+                            <span className="text-[11px] font-mono text-[var(--text-muted)]">
+                              {isRoomSaved(currentRoom.slug) ? 'Saved' : 'Save'}
+                            </span>
+                          </button>
+                        )}
+
+                        <button
+                          type="button"
+                          onClick={handleCopyInvite}
+                          className="btn-nocturne-glass w-full min-h-[44px] px-3.5 rounded-2xl text-xs font-medium flex items-center justify-between"
+                        >
+                          <span className="flex items-center gap-2 truncate">
+                            <LinkIcon className="w-3.5 h-3.5 text-[var(--text-muted)]" />
+                            <span className="truncate">{getRoomDisplayUrl(currentRoom.slug || String(id || ''))}</span>
+                          </span>
+                          <span className={isCopied ? 'text-emerald-700 dark:text-emerald-400 font-semibold' : ''}>
+                            {isCopied ? 'Copied ✓' : 'Copy Invite'}
+                          </span>
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            const rect = e.currentTarget.getBoundingClientRect();
+                            toggleTheme({ x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 });
+                          }}
+                          className="btn-nocturne-glass w-full min-h-[44px] px-3.5 rounded-2xl text-xs font-medium flex items-center justify-between"
+                          aria-label="Switch theme"
+                        >
+                          <span className="flex items-center gap-2">
+                            <Moon className="w-3.5 h-3.5 inline-block dark:hidden" aria-hidden="true" />
+                            <Sun className="w-3.5 h-3.5 hidden dark:inline-block" aria-hidden="true" />
+                            <span>Appearance</span>
+                          </span>
+                          <span className="font-mono text-[11px] text-[var(--text-muted)]">
+                            <span className="inline dark:hidden">Light</span>
+                            <span className="hidden dark:inline">Dark</span>
+                          </span>
+                        </button>
+                      </div>
+
+                      {/* Exit & Host Destructive Actions (Never exposed on main mobile canvas) */}
+                      <div className="pt-2 border-t border-[var(--border-subtle)] space-y-2.5">
+                        <button
+                          type="button"
+                          onClick={() => void handleLeaveOnly()}
+                          className="btn-nocturne-glass w-full min-h-[44px] px-3.5 rounded-2xl text-xs font-medium flex items-center justify-between text-[var(--text-primary)]"
+                        >
+                          <span className="flex items-center gap-2">
+                            <LogOut className="w-3.5 h-3.5 text-[var(--text-muted)]" />
+                            <span>Leave Room</span>
+                          </span>
+                          <span className="text-[11px] font-mono text-[var(--text-muted)]">Keep live</span>
+                        </button>
+
+                        {isHost && (
+                          <div className="pt-1">
+                            <TearButton
+                              onConfirm={executeEndRoom}
+                              disabled={isEndingSession}
+                            />
+                          </div>
+                        )}
+                      </div>
+                    </Drawer.Content>
+                  </Drawer.Popup>
+                </Drawer.Viewport>
+              </Drawer.Portal>
+            </Drawer.VirtualKeyboardProvider>
+          </Drawer.Root>
+
+          {/* ============================================================== */}
+          {/* MOBILE LISTENERS BOTTOM SHEET (< md, Base UI Drawer)           */}
+          {/* ============================================================== */}
+          <Drawer.Root
+            open={activeMobileSheet === 'listeners'}
+            onOpenChange={(open) => {
+              if (!open) openMobileSheet('none');
+            }}
+            swipeDirection="down"
+          >
+            <Drawer.VirtualKeyboardProvider>
+              <Drawer.Portal>
+                <Drawer.Backdrop className="nocturne-create-backdrop fixed inset-0 z-50 md:hidden" />
+                <Drawer.Viewport className="fixed inset-0 z-50 flex items-end justify-center md:hidden">
+                  <Drawer.Popup
+                    aria-label="Room Listeners"
+                    className="nocturne-drawer-popup nocturne-create-shell w-full max-h-[82dvh] flex flex-col rounded-t-[28px] rounded-b-none border-t border-[rgba(20,19,18,0.14)] dark:border-[#52525B] overflow-hidden outline-none"
+                    style={{ paddingBottom: 'var(--drawer-keyboard-inset, 0px)' }}
+                  >
+                    <div className="shrink-0 h-12 flex items-center justify-center">
+                      <span aria-hidden="true" className="w-10 h-1 rounded-full bg-black/15 dark:bg-white/25" />
+                    </div>
+                    <div className="shrink-0 px-4 pb-3 border-b border-[var(--border-subtle)] flex items-center justify-between gap-3">
+                      <div>
+                        <Drawer.Title className="font-sans text-[16px] font-semibold text-[#141312] dark:text-[#F5F5F4]">
+                          Listeners
+                        </Drawer.Title>
+                        <Drawer.Description className="text-[11px] font-mono text-[#5C564E] dark:text-[#A1A1AA]">
+                          {allParticipants.length} in room
+                        </Drawer.Description>
+                      </div>
+                      <Drawer.Close
+                        render={
+                          <button
+                            type="button"
+                            aria-label="Close listeners"
+                            className="min-h-[44px] min-w-[44px] w-11 h-11 rounded-full bg-[#F5F2EB] dark:bg-[#18181B] border border-[rgba(20,19,18,0.14)] dark:border-[#27272A] flex items-center justify-center text-[#5C564E] dark:text-[#A1A1AA] shrink-0"
+                          />
+                        }
+                      >
+                        <X className="w-4 h-4" aria-hidden="true" />
+                      </Drawer.Close>
+                    </div>
+
+                    <Drawer.Content className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 space-y-2">
+                      {allParticipants.map((p) => {
+                        const isSelf =
+                          (Boolean(authUid) && p.id === authUid) || p.id === clientId;
+                        const userIsHost = p.role === 'host' || p.id === currentRoom.host?.id;
+                        const userIsAdmin = !userIsHost && (p.role === 'cohost' || p.role === 'admin');
+
+                        return (
+                          <div
+                            key={p.id}
+                            className="flex items-center justify-between gap-2 p-2.5 rounded-2xl bg-[#EAE5DC] dark:bg-[#141416] border border-[var(--border-subtle)]"
+                          >
+                            <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                              {renderRosterAvatar(p.name, userIsHost, userIsAdmin, 'md')}
+                              {isSelf && isEditingName ? (
+                                <form onSubmit={handleSaveName} className="flex items-center gap-1.5 flex-1 min-w-0">
+                                  <input
+                                    type="text"
+                                    value={newNameInput}
+                                    onChange={(e) => setNewNameInput(e.target.value)}
+                                    maxLength={30}
+                                    placeholder="Your nickname..."
+                                    aria-label="Edit your display name"
+                                    className="flex-1 min-w-0 h-9 px-3 rounded-full bg-[var(--bg-panel)] border border-[var(--border-subtle)] text-[16px] font-medium text-[var(--text-primary)] focus:outline-none"
+                                    autoFocus
+                                  />
+                                  <button
+                                    type="submit"
+                                    className="btn-nocturne-primary min-h-[36px] min-w-[36px] w-9 h-9 rounded-full inline-flex items-center justify-center shrink-0"
+                                    aria-label="Save display name"
+                                  >
+                                    <Check className="w-4 h-4" />
+                                  </button>
+                                </form>
+                              ) : (
+                                <div className="min-w-0">
+                                  <div className="flex items-center gap-1.5">
+                                    <span className="text-xs font-semibold text-[var(--text-primary)] truncate">
+                                      {p.name}
+                                    </span>
+                                    {isSelf && (
+                                      <span className="text-[10px] font-mono text-[var(--text-muted)]">(You)</span>
+                                    )}
+                                  </div>
+                                  <div className="flex items-center gap-1.5 mt-0.5">
+                                    {renderRoleBadge(userIsHost, userIsAdmin) || (
+                                      <span className="text-[10px] font-mono text-[var(--text-muted)]">Listener</span>
+                                    )}
+                                  </div>
+                                </div>
+                              )}
+                            </div>
+
+                            {(!isSelf || !isEditingName) && (
+                              <div className="flex items-center gap-1.5 shrink-0">
+                                {isHost && !userIsHost && !isSelf && (
+                                  <>
+                                    <button
+                                      type="button"
+                                      onClick={() => handlePromoteAdmin(p.id, p.name, userIsAdmin)}
+                                      disabled={Boolean(promotingId)}
+                                      className="btn-nocturne-glass h-8 px-2.5 rounded-full text-[11px] font-medium disabled:opacity-50"
+                                    >
+                                      {promotingId === p.id ? 'Saving...' : userIsAdmin ? 'Demote' : 'Make Admin'}
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => handlePromoteHost(p.id, p.name)}
+                                      disabled={Boolean(promotingId)}
+                                      className="btn-nocturne-glass h-8 px-2.5 rounded-full text-[11px] font-medium disabled:opacity-50"
+                                    >
+                                      {confirmingPromoteId === p.id ? 'Confirm Host?' : 'Make Host'}
+                                    </button>
+                                  </>
+                                )}
+                                {isSelf && (
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setNewNameInput(clientName);
+                                      setIsEditingName(true);
+                                    }}
+                                    className="min-h-[36px] min-w-[36px] w-9 h-9 rounded-full inline-flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                                    aria-label="Edit display name"
+                                  >
+                                    <Pencil className="w-3.5 h-3.5" />
+                                  </button>
+                                )}
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </Drawer.Content>
+
+                    <div className="shrink-0 p-4 border-t border-[var(--border-subtle)] pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+                      <button
+                        type="button"
+                        onClick={() => void handleNativeShare()}
+                        className="nocturne-pearl-cta min-h-[46px] w-full rounded-full text-xs font-semibold inline-flex items-center justify-center gap-2"
+                      >
+                        <Share2 className="w-4 h-4" />
+                        <span>{isCopied ? 'Copied ✓' : 'Invite Friends'}</span>
                       </button>
-                    ))}
-                  </div>
-                  {resolvedMobileMood === 'Sad' && (
-                    <button
-                      type="button"
-                      onClick={handleToggleRainAmbience}
-                      className="btn-nocturne-glass w-full h-9 px-3 rounded-lg text-xs font-medium flex items-center justify-between"
-                    >
-                      <span className="flex items-center gap-2">
-                        <CloudRain className="w-3.5 h-3.5 text-indigo-700 dark:text-indigo-300" />
-                        Rain Ambience
-                      </span>
-                      <span className="font-mono text-[11px]">{isRainOn ? 'On' : 'Off'}</span>
-                    </button>
-                  )}
-                  {resolvedMobileMood === 'Study' && (
-                    <button
-                      type="button"
-                      onClick={() => setIsFocusChatHidden((h) => !h)}
-                      className="btn-nocturne-glass w-full h-9 px-3 rounded-lg text-xs font-medium flex items-center justify-between"
-                    >
-                      <span className="flex items-center gap-2">
-                        {isFocusChatHidden ? <Eye className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400" /> : <EyeOff className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400" />}
-                        DND Focus Mode
-                      </span>
-                      <span className="font-mono text-[11px]">{isFocusChatHidden ? 'On' : 'Off'}</span>
-                    </button>
-                  )}
-                </div>
-
-                {/* Mid-Session Setlist Recap (Mobile Menu) */}
-                {(playedHistory.length > 0 || Boolean(currentTrack)) && (
-                  <button
-                    type="button"
-                    onClick={openMidSessionRecap}
-                    className="btn-nocturne-glass w-full h-10 px-3.5 rounded-xl text-xs font-medium flex items-center justify-between"
-                  >
-                    <span className="flex items-center gap-2">
-                      <Receipt className="w-3.5 h-3.5 text-[#F43F5E]" />
-                      <span>Tonight&apos;s Setlist Receipt</span>
-                    </span>
-                    <span className="font-mono text-[11px] text-[var(--text-muted)]">
-                      {playedHistory.length > 0 ? playedHistory.length : 1}{' '}
-                      {(playedHistory.length > 0 ? playedHistory.length : 1) === 1 ? 'track' : 'tracks'}
-                    </span>
-                  </button>
-                )}
-
-                {/* Theme Toggle (Mobile Menu) */}
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    const rect = e.currentTarget.getBoundingClientRect();
-                    const isKeyboard = e.clientX === 0 && e.clientY === 0;
-                    const x = isKeyboard ? rect.left + rect.width / 2 : e.clientX;
-                    const y = isKeyboard ? rect.top + rect.height / 2 : e.clientY;
-                    toggleTheme({ x, y });
-                  }}
-                  className="btn-nocturne-glass w-full h-10 px-3.5 rounded-xl text-xs font-medium flex items-center justify-between"
-                  aria-label="Switch theme"
-                >
-                  <span className="flex items-center gap-2">
-                    <Moon className="w-3.5 h-3.5 text-[#7C3AED] inline-block dark:hidden" aria-hidden="true" />
-                    <Sun className="w-3.5 h-3.5 text-[#FBBF24] hidden dark:inline-block" aria-hidden="true" />
-                    <span>Appearance</span>
-                  </span>
-                  <span className="font-mono text-[11px] text-[var(--text-muted)]">
-                    <span className="inline dark:hidden">Light</span>
-                    <span className="hidden dark:inline">Dark</span>
-                  </span>
-                </button>
-
-                {/* Copy Invite Link */}
-                <button
-                  type="button"
-                  onClick={handleCopyInvite}
-                  className="btn-nocturne-glass w-full h-10 px-3.5 rounded-xl text-xs font-medium flex items-center justify-between"
-                >
-                  <span className="flex items-center gap-2 truncate">
-                    <LinkIcon className="w-3.5 h-3.5 text-[#8B5CF6]" />
-                    <span className="truncate">{getRoomDisplayUrl(currentRoom.slug || String(id || ''))}</span>
-                  </span>
-                  <span className={isCopied ? 'text-emerald-700 dark:text-emerald-400 font-semibold' : ''}>
-                    {isCopied ? 'Copied ✓' : 'Copy Invite'}
-                  </span>
-                </button>
-
-                {/* Save Room Toggle */}
-                {currentRoom?.slug && (
-                  <button
-                    type="button"
-                    onClick={() => toggleSaveRoom(currentRoom)}
-                    className="btn-nocturne-glass w-full h-10 px-3.5 rounded-xl text-xs font-medium flex items-center justify-between"
-                  >
-                    <span className="flex items-center gap-2">
-                      {isRoomSaved(currentRoom.slug) ? (
-                        <BookmarkCheck className="w-3.5 h-3.5 text-[#8B5CF6]" />
-                      ) : (
-                        <Bookmark className="w-3.5 h-3.5" />
-                      )}
-                      <span>{isRoomSaved(currentRoom.slug) ? 'Saved in My Rooms' : 'Save Room to My Rooms'}</span>
-                    </span>
-                    <span className="text-[11px] font-mono text-[var(--text-muted)]">
-                      {isRoomSaved(currentRoom.slug) ? 'Saved' : 'Save'}
-                    </span>
-                  </button>
-                )}
-
-                {/* Host Public / Private Visibility Toggle */}
-                {isHost && currentRoom?.id && !currentRoom?.isFeatured && (
-                  <button
-                    type="button"
-                    disabled={isTogglingVisibility}
-                    onClick={async () => {
-                      setIsTogglingVisibility(true);
-                      setVisibilityNotice(null);
-                      const result = await toggleRoomVisibility(currentRoom.id);
-                      setIsTogglingVisibility(false);
-                      if (!result.success && result.error) {
-                        setVisibilityNotice(result.error);
-                      }
-                    }}
-                    className="btn-nocturne-glass w-full h-10 px-3.5 rounded-xl text-xs font-medium flex items-center justify-between disabled:opacity-50"
-                  >
-                    <span className="flex items-center gap-2">
-                      {currentRoom.isPublic !== false && !currentRoom.isPrivate ? (
-                        <Globe className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400" />
-                      ) : (
-                        <Lock className="w-3.5 h-3.5 text-amber-700 dark:text-amber-300" />
-                      )}
-                      <span>Room Visibility</span>
-                    </span>
-                    <span className="font-mono text-[11px]">
-                      {isTogglingVisibility
-                        ? 'Updating…'
-                        : currentRoom.isPublic !== false && !currentRoom.isPrivate
-                        ? 'Public, listed when live'
-                        : 'Private, invite-only'}
-                    </span>
-                  </button>
-                )}
-
-                {visibilityNotice && (
-                  <p className="text-[11px] font-mono text-rose-700 dark:text-rose-300 text-center">{visibilityNotice}</p>
-                )}
-              </div>
-            </div>
-          )}
+                    </div>
+                  </Drawer.Popup>
+                </Drawer.Viewport>
+              </Drawer.Portal>
+            </Drawer.VirtualKeyboardProvider>
+          </Drawer.Root>
 
           {/* ============================================================== */}
           {/* SMART HOST "END ROOM" CONFIRMATION MODAL (Base UI Dialog + TearButton) */}
@@ -1945,11 +2263,17 @@ export default function RoomPage() {
           )}
 
           {/* ============================================================== */}
-          {/* 2. 2-ZONE MAIN WORKSPACE (Desktop 2-Column / Mobile 2-Zone Tabs) */}
+          {/* 2. 2-ZONE MAIN WORKSPACE (Desktop 2-Column / Mobile 3-Zone)    */}
           {/* ============================================================== */}
           <div className="flex-1 min-h-0 w-full max-w-[1600px] mx-auto flex flex-col lg:flex-row overflow-hidden lg:h-[calc(100dvh-52px)]">
             {/* Top / Left Zone — Vinyl Stage + Playback Deck */}
-            <section className="w-full lg:flex-1 shrink-0 lg:shrink min-w-0 flex flex-col justify-start lg:justify-between relative overflow-hidden bg-[var(--bg-canvas)]">
+            <section
+              className={`w-full lg:flex-1 min-w-0 flex flex-col justify-start lg:justify-between relative overflow-hidden bg-[var(--bg-canvas)] ${
+                activeMobileSheet === 'chat' || activeMobileSheet === 'queue'
+                  ? 'max-md:shrink-0 md:shrink-0 lg:shrink'
+                  : 'max-md:flex-1 md:shrink-0 lg:shrink'
+              }`}
+            >
               <VinylStage
                 activeMood={activeMood}
                 onMoodChange={(mood) => {
@@ -1960,16 +2284,184 @@ export default function RoomPage() {
                 onToggleFocusChat={() => setIsFocusChatHidden((h) => !h)}
                 isRainOn={isRainOn}
                 onToggleRain={handleToggleRainAmbience}
+                viewMode={mobileStageMode}
+                onViewModeChange={setMobileStageMode}
+                isMobileSheetOpen={activeMobileSheet === 'chat' || activeMobileSheet === 'queue'}
               />
             </section>
 
-            {/* Bottom Mobile/Tablet Zone (< lg): Segmented 3-Tab Sheet (Queue | Chat | People) */}
+            {/* Mobile (< md): Anchored Bottom Sheet Handle Dock + Non-Modal Split-View Drawer */}
+            {(() => {
+              const currentIdx = queue.findIndex((t) => t.id === currentTrack?.id);
+              const upcomingCount = currentIdx >= 0 ? queue.slice(currentIdx + 1).length : queue.length;
+              const isSplitSheetOpen = activeMobileSheet === 'chat' || activeMobileSheet === 'queue';
+
+              return (
+                <>
+                  {activeMobileSheet === 'none' && !isSearchOpen && (
+                    <div className="md:hidden shrink-0 rounded-t-[24px] bg-[#FAF8F3] dark:bg-[#0E0E10] border-t border-black/[0.11] dark:border-[#3F3F46] px-3 pt-2 pb-[max(0.625rem,env(safe-area-inset-bottom))] z-30 shadow-[0_-8px_28px_rgba(0,0,0,0.08)] dark:shadow-[0_-10px_30px_rgba(0,0,0,0.6)]">
+                      <div aria-hidden="true" className="w-9 h-1 rounded-full bg-black/15 dark:bg-white/25 mx-auto mb-2" />
+                      <div className="grid grid-cols-3 items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => openMobileSheet('queue')}
+                          className="min-h-[44px] px-2 rounded-full flex items-center justify-center gap-1.5 text-xs font-medium text-[#181512] dark:text-[#F5F5F4] active:scale-95 transition-transform"
+                        >
+                          <ListMusic className="w-4 h-4 text-[#5C564E] dark:text-[#A1A1AA] shrink-0" aria-hidden="true" />
+                          <span className="truncate">Up Next · {upcomingCount}</span>
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => openMobileSheet('chat')}
+                          className="min-h-[44px] px-2 rounded-full flex items-center justify-center gap-1.5 text-xs font-medium text-[#181512] dark:text-[#F5F5F4] active:scale-95 transition-transform"
+                        >
+                          <MessageSquare className="w-4 h-4 text-[#5C564E] dark:text-[#A1A1AA] shrink-0" aria-hidden="true" />
+                          <span>Chat</span>
+                          {hasUnreadChat && (
+                            <span
+                              aria-label="Unread messages"
+                              className="w-2 h-2 rounded-full bg-[#B53024] dark:bg-[#E55343] shrink-0"
+                            />
+                          )}
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => {
+                            openMobileSheet('none');
+                            setIsSearchOpen(true);
+                          }}
+                          className="min-h-[44px] px-2 rounded-full flex items-center justify-center gap-1 text-xs font-semibold text-[#B53024] dark:text-[#E55343] active:scale-95 transition-transform"
+                        >
+                          <Plus className="w-4 h-4 shrink-0" aria-hidden="true" />
+                          <span>Add Song</span>
+                        </button>
+                      </div>
+                    </div>
+                  )}
+
+                  <Drawer.Root
+                    open={isSplitSheetOpen}
+                    modal={false}
+                    disablePointerDismissal
+                    swipeDirection="down"
+                    snapPoints={mobileStageMode === 'video' ? [0.58, 0.88] : [0.8]}
+                    snapPoint={splitSnapPoint}
+                    onSnapPointChange={setSplitSnapPoint}
+                    onOpenChange={(open) => {
+                      if (!open) openMobileSheet('none');
+                    }}
+                  >
+                    <Drawer.VirtualKeyboardProvider>
+                      <Drawer.Portal>
+                        <Drawer.Viewport className="fixed inset-0 z-40 flex items-end justify-center pointer-events-none md:hidden">
+                          <Drawer.Popup
+                            aria-label={mobileTab === 'queue' ? 'Up Next queue' : 'Room chat'}
+                            className={`nocturne-drawer-snap-popup pointer-events-auto w-full flex flex-col rounded-t-[28px] border-t border-black/[0.12] dark:border-[#3F3F46] bg-[#FCFBF8] dark:bg-[#0B0B0C] shadow-[0_-12px_40px_rgba(0,0,0,0.22)] dark:shadow-[0_-12px_40px_rgba(0,0,0,0.65)] overflow-hidden outline-none ${
+                              mobileStageMode === 'video' ? 'h-[88dvh]' : 'h-[80dvh]'
+                            }`}
+                            style={{
+                              paddingBottom:
+                                'calc(var(--drawer-snap-point-offset, 0px) + var(--drawer-keyboard-inset, 0px))',
+                            }}
+                          >
+                            {/* Drag grabber inside 48px vertical touch hit zone */}
+                            <div className="shrink-0 pt-2 flex flex-col">
+                              <div className="h-6 flex items-center justify-center">
+                                <span aria-hidden="true" className="w-10 h-1 rounded-full bg-black/15 dark:bg-white/25" />
+                              </div>
+
+                              {/* Split-View Header: Curved Pill Switcher [ Chat | Up Next ] + Close */}
+                              <div className="px-4 pb-2.5 border-b border-[var(--border-subtle)] flex items-center justify-between gap-2">
+                                <div
+                                  role="tablist"
+                                  aria-label="Room panel"
+                                  data-base-ui-swipe-ignore
+                                  className="inline-grid grid-cols-2 h-[38px] p-1 rounded-full bg-[#EAE5DC] dark:bg-[#141416] border border-black/[0.10] dark:border-[#27272A]"
+                                >
+                                  <button
+                                    type="button"
+                                    role="tab"
+                                    aria-selected={activeMobileSheet === 'chat'}
+                                    onClick={() => openMobileSheet('chat')}
+                                    className={`px-3.5 rounded-full text-xs font-medium inline-flex items-center justify-center gap-1.5 transition-colors ${
+                                      activeMobileSheet === 'chat'
+                                        ? 'bg-[#FCFBF8] dark:bg-[#27272A] text-[#141312] dark:text-[#F5F5F4] font-semibold shadow-sm'
+                                        : 'text-[#5C564E] dark:text-[#8E8E93]'
+                                    }`}
+                                  >
+                                    <span>Chat</span>
+                                    {hasUnreadChat && activeMobileSheet !== 'chat' && (
+                                      <span className="w-1.5 h-1.5 rounded-full bg-[#B53024] dark:bg-[#E55343]" aria-hidden="true" />
+                                    )}
+                                  </button>
+                                  <button
+                                    type="button"
+                                    role="tab"
+                                    aria-selected={activeMobileSheet === 'queue'}
+                                    onClick={() => openMobileSheet('queue')}
+                                    className={`px-3.5 rounded-full text-xs font-medium inline-flex items-center justify-center gap-1 transition-colors whitespace-nowrap ${
+                                      activeMobileSheet === 'queue'
+                                        ? 'bg-[#FCFBF8] dark:bg-[#27272A] text-[#141312] dark:text-[#F5F5F4] font-semibold shadow-sm'
+                                        : 'text-[#5C564E] dark:text-[#8E8E93]'
+                                    }`}
+                                  >
+                                    <span>Up Next · {upcomingCount}</span>
+                                  </button>
+                                </div>
+
+                                <Drawer.Close
+                                  render={
+                                    <button
+                                      type="button"
+                                      aria-label="Close panel"
+                                      className="min-h-[44px] min-w-[44px] w-11 h-11 rounded-full bg-[#F5F2EB] dark:bg-[#18181B] border border-[rgba(20,19,18,0.14)] dark:border-[#27272A] flex items-center justify-center text-[#5C564E] dark:text-[#A1A1AA] shrink-0"
+                                    />
+                                  }
+                                >
+                                  <X className="w-4 h-4" aria-hidden="true" />
+                                </Drawer.Close>
+                              </div>
+                            </div>
+
+                            <Drawer.Content className="flex-1 min-h-0 flex flex-col overflow-hidden">
+                              {activeMobileSheet === 'queue' ? (
+                                <QueueDock embeddedMobileTab />
+                              ) : isFocusChatHidden ? (
+                                <div className="flex-1 flex flex-col items-center justify-center p-6 text-center bg-[var(--bg-panel)]">
+                                  <p className="text-xs font-mono font-medium text-emerald-700 dark:text-emerald-400">Focus mode</p>
+                                  <p className="text-xs text-[var(--text-muted)] mt-1.5 max-w-[220px]">
+                                    Room chat is tucked away while you study.
+                                  </p>
+                                  <button
+                                    type="button"
+                                    onClick={() => setIsFocusChatHidden(false)}
+                                    className="btn-nocturne-glass mt-4 px-4 py-1.5 rounded-full text-xs font-medium"
+                                  >
+                                    Show Chat
+                                  </button>
+                                </div>
+                              ) : (
+                                <SocialDock insideDrawer />
+                              )}
+                            </Drawer.Content>
+                          </Drawer.Popup>
+                        </Drawer.Viewport>
+                      </Drawer.Portal>
+                    </Drawer.VirtualKeyboardProvider>
+                  </Drawer.Root>
+                </>
+              );
+            })()}
+
+            {/* Tablet Zone (md to lg): Segmented 3-Tab Sheet (Queue | Chat | People) Preserved */}
             {(() => {
               const currentIdx = queue.findIndex((t) => t.id === currentTrack?.id);
               const upcomingCount = currentIdx >= 0 ? queue.slice(currentIdx + 1).length : queue.length;
 
               return (
-                <section className="lg:hidden flex-1 min-h-0 flex flex-col bg-[var(--bg-panel)] border-t border-[var(--border-subtle)] overflow-hidden">
+                <section className="hidden md:flex lg:hidden flex-1 min-h-0 flex-col bg-[var(--bg-panel)] border-t border-[var(--border-subtle)] overflow-hidden">
                   {/* 3-Tab Bar: Queue (N) | Chat (unread dot) | People (N) with theme-safe sliding indicator */}
                   <div className="px-2.5 py-1.5 border-b border-[var(--border-subtle)] bg-[#EAE5DC] dark:bg-[#0A0A0B] shrink-0">
                     <div className="relative grid grid-cols-3 bg-[var(--bg-recessed)] border border-[var(--border-subtle)] p-1 rounded-xl items-center">
