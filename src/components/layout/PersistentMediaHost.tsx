@@ -13,15 +13,17 @@ import {
 } from '@/lib/trackLoadGuard';
 
 const QUALITY_LABELS: Record<string, string> = {
-  highres: '4K',
-  hd2160: '4K',
-  hd1440: '1440p',
-  hd1080: '1080p',
-  hd720: '720p',
-  large: '480p',
-  medium: '360p',
-  small: '240p',
-  tiny: '144p',
+  highres: 'HD',
+  hd2160: 'HD',
+  hd1440: 'HD',
+  hd1080: 'HD',
+  hd720: 'HD',
+  large: 'SD',
+  medium: 'SD',
+  small: 'SD',
+  tiny: 'SD',
+  auto: 'Auto',
+  default: 'Auto',
 };
 
 const OFFSCREEN_STYLE: React.CSSProperties = {
@@ -531,19 +533,21 @@ export const PersistentMediaHost: React.FC = () => {
               registerYouTubePlayerRef.current(event.target);
 
               try {
+                const iframe = event.target?.getIframe?.();
+                if (iframe) {
+                  iframe.setAttribute('allow', 'autoplay; encrypted-media; fullscreen; picture-in-picture');
+                  iframe.setAttribute('allowfullscreen', 'true');
+                }
                 if (isMutedRef.current || volumeRef.current === 0) {
                   event.target.mute();
                 } else {
                   event.target.unMute();
                   event.target.setVolume(Math.round(volumeRef.current));
                 }
-                event.target.setPlaybackRate?.(playbackRateRef.current);
-                if (preferredQualityRef.current !== 'default') {
-                  event.target.setPlaybackQuality?.(preferredQualityRef.current);
-                  event.target.setPlaybackQualityRange?.(
-                    preferredQualityRef.current,
-                    preferredQualityRef.current
-                  );
+                event.target.setPlaybackRate?.(Number(playbackRateRef.current));
+                const rates = event.target.getAvailablePlaybackRates?.();
+                if (Array.isArray(rates) && rates.length > 0) {
+                  updateMediaUi({ availablePlaybackRates: rates.map(Number).filter(Number.isFinite) });
                 }
               } catch {}
 
@@ -620,10 +624,20 @@ export const PersistentMediaHost: React.FC = () => {
                 setPlaybackStatus(isMutedNow ? 'muted' : advancingNow ? 'playing' : 'loading');
 
                 try {
-                  player?.setPlaybackRate?.(playbackRateRef.current);
+                  player?.setPlaybackRate?.(Number(playbackRateRef.current));
+                  const rates = player?.getAvailablePlaybackRates?.();
                   const liveQuality = player?.getPlaybackQuality?.();
-                  if (liveQuality) {
-                    updateMediaUi({ activeQualityLabel: QUALITY_LABELS[liveQuality] || 'Auto' });
+                  const mappedQuality =
+                    typeof liveQuality === 'string' && QUALITY_LABELS[liveQuality]
+                      ? QUALITY_LABELS[liveQuality]
+                      : undefined;
+                  if (Array.isArray(rates) && rates.length > 0 || mappedQuality) {
+                    updateMediaUi({
+                      ...(Array.isArray(rates) && rates.length > 0
+                        ? { availablePlaybackRates: rates.map(Number).filter(Number.isFinite) }
+                        : {}),
+                      ...(mappedQuality ? { activeQualityLabel: mappedQuality } : {}),
+                    });
                   }
                 } catch {}
 
@@ -751,7 +765,7 @@ export const PersistentMediaHost: React.FC = () => {
             onPlaybackQualityChange: (event: any) => {
               const q = event?.data;
               if (typeof q === 'string') {
-                updateMediaUi({ activeQualityLabel: QUALITY_LABELS[q] || 'Auto' });
+                updateMediaUi({ activeQualityLabel: QUALITY_LABELS[q] || '' });
               }
             },
             onError: (event: any) => {
@@ -1061,27 +1075,9 @@ export const PersistentMediaHost: React.FC = () => {
       (typeof window !== 'undefined' ? (window as any).__nocturneYtPlayer : null);
     if (!player) return;
     try {
-      player.setPlaybackRate?.(playbackRate);
+      player.setPlaybackRate?.(Number(playbackRate));
     } catch {}
   }, [playbackRate]);
-
-  // Synchronize per-viewer video quality preference
-  useEffect(() => {
-    const labelMap: Record<string, string> = {
-      default: 'Auto',
-      hd1080: '1080p',
-      hd720: '720p',
-      large: '480p',
-      medium: '360p',
-    };
-    updateMediaUi({ activeQualityLabel: labelMap[preferredQuality] || 'Auto' });
-    const player = ytPlayerInstanceRef.current;
-    if (!player) return;
-    try {
-      player.setPlaybackQuality?.(preferredQuality);
-      player.setPlaybackQualityRange?.(preferredQuality, preferredQuality);
-    } catch {}
-  }, [preferredQuality, updateMediaUi]);
 
   // Synchronize volume and mute states
   useEffect(() => {

@@ -64,6 +64,7 @@ export interface PersistentMediaUiState {
   isAutoplayMutedFallback: boolean;
   bufferedPercent: number;
   activeQualityLabel: string;
+  availablePlaybackRates: number[];
   isSyncingDrift: boolean;
 }
 
@@ -737,7 +738,8 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     showTapToUnmute: false,
     isAutoplayMutedFallback: false,
     bufferedPercent: 0,
-    activeQualityLabel: 'Auto',
+    activeQualityLabel: '',
+    availablePlaybackRates: [0.5, 0.75, 1, 1.25, 1.5, 2],
     isSyncingDrift: false,
   });
   const hostControlActionsRef = useRef<HostMediaControlActions>({
@@ -1243,7 +1245,7 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       }
 
       // 6b. Apply synced playbackRate if present
-      const allowedRates = [0.75, 1, 1.25, 1.5, 2];
+      const allowedRates = [0.5, 0.75, 1, 1.25, 1.5, 2];
       const prevRate = playbackRateRef.current;
       const incomingRate = typeof payload.playbackRate === 'number' && allowedRates.includes(payload.playbackRate)
         ? payload.playbackRate
@@ -1251,9 +1253,14 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       if (incomingRate !== playbackRateRef.current) {
         playbackRateRef.current = incomingRate;
         setPlaybackRateState(incomingRate);
-        try { ytPlayerRef.current?.setPlaybackRate?.(incomingRate); } catch (err) {}
+        try { ytPlayerRef.current?.setPlaybackRate?.(Number(incomingRate)); } catch (err) {}
         if (audioRef.current) {
-          try { audioRef.current.playbackRate = incomingRate; } catch (err) {}
+          try {
+            audioRef.current.preservesPitch = true;
+            (audioRef.current as any).webkitPreservesPitch = true;
+            audioRef.current.defaultPlaybackRate = Number(incomingRate);
+            audioRef.current.playbackRate = Number(incomingRate);
+          } catch (err) {}
         }
       }
 
@@ -2778,6 +2785,10 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     audio.preload = 'auto';
     audio.volume = volume / 100;
     audio.muted = isMuted;
+    audio.preservesPitch = true;
+    (audio as any).webkitPreservesPitch = true;
+    audio.defaultPlaybackRate = playbackRateRef.current;
+    audio.playbackRate = playbackRateRef.current;
     audioRef.current = audio;
 
     const handleTimeUpdate = () => {
@@ -3247,14 +3258,17 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     }
   };
 
-  // Host-controlled synced playback rate (0.75x - 2x)
+  // Host/solo-controlled synced playback rate (0.5x - 2x)
   const setPlaybackRate = useCallback(
     (rate: number) => {
-      const allowed = [0.75, 1, 1.25, 1.5, 2];
-      if (!allowed.includes(rate)) return;
+      const nextRate = Number(rate);
+      const allowed = [0.5, 0.75, 1, 1.25, 1.5, 2];
+      if (!allowed.includes(nextRate)) return;
       const room = currentRoomRef.current;
       const effectiveMyId = authUidRef.current || clientId;
+      const listenerTotal = Math.max(membersRef.current.length, room?.listenerCount ?? 1);
       const callerCanControl = Boolean(
+        listenerTotal <= 1 ||
         (room?.host?.id && room.host.id === effectiveMyId) ||
         membersRef.current.some(
           (m) =>
@@ -3264,30 +3278,42 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       );
       if (!callerCanControl) return;
 
-      playbackRateRef.current = rate;
-      setPlaybackRateState(rate);
+      const track = currentTrackRef.current;
+      const liveTime =
+        isYouTubeActiveRef.current && ytPlayerRef.current?.getCurrentTime
+          ? ytPlayerRef.current.getCurrentTime() || progressSecondsRef.current
+          : progressSecondsRef.current;
+
+      playbackRateRef.current = nextRate;
+      setPlaybackRateState(nextRate);
+      playbackAnchorRef.current = {
+        anchorPosition: Math.max(0, liveTime),
+        anchorTimestamp: Date.now(),
+        isPlaying: isPlayingRef.current,
+        playbackRate: nextRate,
+        seq: playbackSeqRef.current,
+      };
+
       try {
-        ytPlayerRef.current?.setPlaybackRate?.(rate);
+        ytPlayerRef.current?.setPlaybackRate?.(Number(nextRate));
       } catch (e) {}
       if (audioRef.current) {
         try {
-          audioRef.current.playbackRate = rate;
+          audioRef.current.preservesPitch = true;
+          (audioRef.current as any).webkitPreservesPitch = true;
+          audioRef.current.defaultPlaybackRate = Number(nextRate);
+          audioRef.current.playbackRate = Number(nextRate);
         } catch (e) {}
       }
 
-      const track = currentTrackRef.current;
       if (track && !isBrowserLocalTrack(track)) {
-        const liveTime =
-          isYouTubeActiveRef.current && ytPlayerRef.current?.getCurrentTime
-            ? ytPlayerRef.current.getCurrentTime() || progressSecondsRef.current
-            : progressSecondsRef.current;
         void broadcastPlayback({
           type: isPlayingRef.current ? 'PLAY' : 'PAUSE',
           intentKind: 'RATE_CHANGE',
           isPlaying: isPlayingRef.current,
           progressSeconds: liveTime,
           trackId: track.id,
-          playbackRate: rate,
+          playbackRate: nextRate,
         });
       }
     },
@@ -3667,6 +3693,10 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       if (audioRef.current) {
         audioRef.current.src = targetTrack.audioUrl;
         audioRef.current.currentTime = 0;
+        audioRef.current.preservesPitch = true;
+        (audioRef.current as any).webkitPreservesPitch = true;
+        audioRef.current.defaultPlaybackRate = Number(playbackRateRef.current);
+        audioRef.current.playbackRate = Number(playbackRateRef.current);
         if (shouldPlay) {
           audioRef.current.play().catch(() => {
             setAudioPlaybackBlocked(true);
@@ -5274,7 +5304,7 @@ export const LoungeProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         isPlayingRef.current = isPlayingNow;
 
         let initialProgress = nextIndex >= 0 && Number.isFinite(data.playback.progressSeconds) ? Math.max(0, data.playback.progressSeconds) : 0;
-        const initialRate = typeof data.playback.playbackRate === 'number' && [0.75, 1, 1.25, 1.5, 2].includes(data.playback.playbackRate)
+        const initialRate = typeof data.playback.playbackRate === 'number' && [0.5, 0.75, 1, 1.25, 1.5, 2].includes(data.playback.playbackRate)
           ? data.playback.playbackRate
           : 1;
         playbackRateRef.current = initialRate;

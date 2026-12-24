@@ -106,7 +106,7 @@ test('Playback Synchronization & Light Theme Invariants', async (t) => {
     assert.ok(loungeCtxSrc.includes('transitDelaySec * incomingRate'), 'Transit delay compensation must scale by playbackRate');
     assert.ok(persistentHostSrc.includes('setPlaybackRate'), 'PersistentMediaHost must call player.setPlaybackRate');
     assert.ok(vinylStageSrc.includes('1.25') && vinylStageSrc.includes('1.5') && vinylStageSrc.includes('2'), 'Speed selector must support 1.25x, 1.5x, and 2x');
-    assert.ok(vinylStageSrc.includes('preferredQuality') && persistentHostSrc.includes('setPlaybackQuality'), 'Video quality selector must wire through to PersistentMediaHost');
+    assert.ok(persistentHostSrc.includes('onPlaybackQualityChange') && vinylStageSrc.includes('activeQualityLabel'), 'Adaptive stream quality badge must update passively from onPlaybackQualityChange without deprecated setPlaybackQuality');
   });
 
   await t.test('13. Play/Pause toggle updates isPlayingRef synchronously and Play/Pause button has high-z click target', () => {

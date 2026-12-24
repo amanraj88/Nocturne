@@ -1900,7 +1900,7 @@ test('STEP 6 MOBILE 360×800: >=40px touch targets, >=16px inputs, Stamp parity,
 
   // 3. Stamp chrome parity, hidden orphaned sync dot on <sm, concise placeholder & responsive Roster popover
   assert.match(vinylStage, /btn-nocturne-glass min-h-\[40px\] min-w-\[40px\] w-10 h-10 sm:min-h-0 sm:min-w-0 sm:w-8 sm:h-8 rounded-\[10px\][\s\S]{0,140}<Sticker/);
-  assert.match(vinylStage, /hidden sm:inline-flex items-center gap-1\.5 text-xs font-mono text-emerald-700 dark:text-emerald-400/);
+  assert.match(vinylStage, /hidden sm:inline-flex items-center gap-1\.5 text-xs font-mono text-\[#5C564E\] dark:text-\[#8E8E93\]/);
   assert.match(queueDock, /placeholder="Song or link\.\.\."/);
   assert.match(roomPage, /fixed inset-x-3 top-\[58px\] sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-2 sm:w-\[320px\]/);
 });

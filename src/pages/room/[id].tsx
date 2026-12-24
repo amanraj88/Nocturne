@@ -2357,7 +2357,7 @@ export default function RoomPage() {
                             openMobileSheet('none');
                             setIsSearchOpen(true);
                           }}
-                          className="min-h-[44px] px-2 rounded-full flex items-center justify-center gap-1.5 text-xs font-semibold text-[#B53024] dark:text-[#E55343] active:scale-95 transition-transform"
+                          className="min-h-[44px] px-2 rounded-full flex items-center justify-center gap-1.5 text-xs font-medium text-[#5C564E] dark:text-[#A1A1AA] active:text-[#141312] dark:active:text-[#F5F5F4] active:scale-95 transition-transform"
                         >
                           <Search className="w-4 h-4 shrink-0" aria-hidden="true" />
                           <span>Add Song</span>

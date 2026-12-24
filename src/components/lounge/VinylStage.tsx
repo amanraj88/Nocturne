@@ -97,6 +97,7 @@ export const VinylStage: React.FC<VinylStageProps> = ({
     setVolume,
     isMuted,
     toggleMute,
+    members,
     clientId,
     clientName,
     isHost: contextIsHost,
@@ -105,8 +106,6 @@ export const VinylStage: React.FC<VinylStageProps> = ({
     getExpectedPlaybackTime,
     registerVideoSlot,
     mediaUiState,
-    preferredQuality,
-    setPreferredVideoQuality,
     unmuteAndSyncYouTube,
     notifyHostProgrammaticSeek,
     triggerReaction,
@@ -128,6 +127,9 @@ export const VinylStage: React.FC<VinylStageProps> = ({
     (currentRoom?.host?.id && (currentRoom.host.id === clientId || currentRoom.host.name === clientName))
   );
 
+  const listenerCount = Math.max(members.length, currentRoom?.listenerCount ?? 1);
+  const canChangeSpeed = Boolean(isHost || listenerCount <= 1);
+
   // View mode: default to 'artwork'
   const [internalViewMode, setInternalViewMode] = useState<'video' | 'artwork'>('artwork');
   const viewMode = controlledViewMode ?? internalViewMode;
@@ -140,7 +142,10 @@ export const VinylStage: React.FC<VinylStageProps> = ({
   const [likeToast, setLikeToast] = useState<string | null>(null);
   const likeToastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const isCssFullscreenRef = useRef(false);
   const [controlsVisible, setControlsVisible] = useState(true);
+  const [isSpeedMenuOpen, setIsSpeedMenuOpen] = useState(false);
+  const speedMenuRef = useRef<HTMLDivElement | null>(null);
   const {
     isTrackLoading,
     ytErrorNotice,
@@ -148,6 +153,7 @@ export const VinylStage: React.FC<VinylStageProps> = ({
     isAutoplayMutedFallback,
     bufferedPercent,
     activeQualityLabel,
+    availablePlaybackRates,
     isSyncingDrift,
   } = mediaUiState;
   const [localMoodOverride, setLocalMoodOverride] = useState<MoodAtmosphereId | null>(null);
@@ -629,16 +635,70 @@ export const VinylStage: React.FC<VinylStageProps> = ({
     commitSeekSeconds(targetSeconds);
   };
 
-  // Fullscreen toggle handler (uses documentElement so PersistentMediaHost participates in top-layer cleanly)
+  useEffect(() => {
+    if (!isSpeedMenuOpen) return;
+    const handlePointerDown = (event: MouseEvent) => {
+      if (speedMenuRef.current && !speedMenuRef.current.contains(event.target as Node)) {
+        setIsSpeedMenuOpen(false);
+      }
+    };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setIsSpeedMenuOpen(false);
+    };
+    document.addEventListener('mousedown', handlePointerDown);
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handlePointerDown);
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [isSpeedMenuOpen]);
+
+  // Fullscreen toggle handler (direct in click gesture + auto-landscape lock + iOS CSS viewport fallback)
   const toggleFullscreen = useCallback(() => {
     if (typeof document === 'undefined' || !stageRootRef.current) return;
-    if (!document.fullscreenElement) {
+    const isCoarseOrNarrow =
+      window.matchMedia?.('(pointer: coarse)')?.matches || window.innerWidth < 768;
+
+    if (!isFullscreen) {
       const targetEl = document.documentElement || stageRootRef.current;
-      targetEl.requestFullscreen?.().then(() => setIsFullscreen(true)).catch(() => {});
+      if (typeof targetEl?.requestFullscreen === 'function') {
+        try {
+          const fsAttempt = targetEl.requestFullscreen({ navigationUI: 'hide' });
+          isCssFullscreenRef.current = false;
+          setIsFullscreen(true);
+          if (isCoarseOrNarrow) {
+            (window.screen?.orientation as any)?.lock?.('landscape')?.catch?.(() => {});
+          }
+          fsAttempt?.catch?.(() => {
+            isCssFullscreenRef.current = true;
+            setIsFullscreen(true);
+          });
+        } catch {
+          isCssFullscreenRef.current = true;
+          setIsFullscreen(true);
+        }
+      } else {
+        isCssFullscreenRef.current = true;
+        setIsFullscreen(true);
+        if (isCoarseOrNarrow) {
+          (window.screen?.orientation as any)?.lock?.('landscape')?.catch?.(() => {});
+        }
+      }
+    } else if (document.fullscreenElement) {
+      isCssFullscreenRef.current = false;
+      document.exitFullscreen?.().catch?.(() => {});
+      setIsFullscreen(false);
+      try {
+        (window.screen?.orientation as any)?.unlock?.();
+      } catch {}
     } else {
-      document.exitFullscreen?.().then(() => setIsFullscreen(false)).catch(() => {});
+      isCssFullscreenRef.current = false;
+      setIsFullscreen(false);
+      try {
+        (window.screen?.orientation as any)?.unlock?.();
+      } catch {}
     }
-  }, []);
+  }, [isFullscreen]);
 
   useEffect(() => {
     const handleFsEvent = () => toggleFullscreen();
@@ -658,7 +718,18 @@ export const VinylStage: React.FC<VinylStageProps> = ({
   }, [toggleFullscreen]);
 
   useEffect(() => {
-    const handleFsChange = () => setIsFullscreen(Boolean(document.fullscreenElement));
+    const handleFsChange = () => {
+      const nativeActive = Boolean(document.fullscreenElement);
+      if (nativeActive) {
+        isCssFullscreenRef.current = false;
+        setIsFullscreen(true);
+      } else if (!isCssFullscreenRef.current) {
+        setIsFullscreen(false);
+        try {
+          (window.screen?.orientation as any)?.unlock?.();
+        } catch {}
+      }
+    };
     document.addEventListener('fullscreenchange', handleFsChange);
     return () => document.removeEventListener('fullscreenchange', handleFsChange);
   }, []);
@@ -1111,7 +1182,7 @@ export const VinylStage: React.FC<VinylStageProps> = ({
       {/* ================================================================== */}
       {/* CENTER STAGE: Frameless Artwork-First Vinyl Stage / Video Display   */}
       {/* ================================================================== */}
-      <div className={`flex-1 min-h-0 w-full flex items-center justify-center relative ${!isVideoVisible ? 'isolate' : ''} overflow-hidden select-none ${
+      <div className={`flex-1 min-h-0 w-full flex flex-col items-center justify-center relative ${!isVideoVisible ? 'isolate' : ''} overflow-hidden select-none ${
         isFullscreen
           ? 'p-0'
           : isMobileSheetOpen && viewMode === 'video'
@@ -1121,7 +1192,7 @@ export const VinylStage: React.FC<VinylStageProps> = ({
           : !currentTrack && viewMode === 'artwork'
           ? 'px-4 py-4 max-md:flex-1 md:max-lg:flex-none md:max-lg:min-h-[220px] md:max-lg:h-auto'
           : viewMode === 'video'
-          ? 'max-md:px-0 max-md:py-2 max-md:flex-1 md:px-4 md:py-3 md:max-lg:flex-none md:max-lg:h-[260px]'
+          ? 'max-md:px-0 max-md:py-0 max-md:flex-1 max-md:gap-0 md:px-4 md:py-3 md:max-lg:flex-none md:max-lg:h-[260px]'
           : 'px-4 py-3 max-md:flex-1 md:max-lg:flex-none md:max-lg:h-[260px]'
       }`}>
         {/* Modern Thumbnail Ambient Aura (Artwork mode only — keeps Video stage pure #0B0A09/#000) */}
@@ -1188,37 +1259,142 @@ export const VinylStage: React.FC<VinylStageProps> = ({
         {/* Video Mode Container: YouTube IFrame displayed in 16:9 with pointer shield */}
         {/* Invariant: Room Audio • Stereo — Zero-Reparenting Video Projection Slot (PersistentMediaHost aligns #nocturne-yt-player over this rect) */}
         {isVideoVisible && (
-          <div
-            ref={videoSlotRef}
-            className={`overflow-hidden bg-black ${
-              isFullscreen
-                ? 'relative w-full h-full max-w-screen max-h-screen aspect-video flex items-center justify-center'
-                : 'relative w-full aspect-video max-md:rounded-none max-md:border-0 md:max-w-[min(100%,calc((100vh-250px)*16/9))] xl:max-w-[min(100%,calc((100vh-240px)*16/9))] md:rounded-xl md:ring-1 md:ring-black/10 md:shadow-[0_8px_30px_rgba(0,0,0,0.08)] md:dark:ring-0 md:dark:border md:dark:border-white/[0.08] md:dark:shadow-2xl'
-            }`}
-          >
-            {/* Mobile Subtle Synced Pill Overlay in Video Mode */}
-            {!isFullscreen && (
-              <div className="md:hidden pointer-events-none fixed sm:absolute top-2.5 right-2.5 z-30 inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-black/65 backdrop-blur-md border border-white/15 text-[10px] font-mono text-[#F5F5F4]">
-                <span
-                  className={`w-1.5 h-1.5 rounded-full ${
-                    isSyncingDrift
-                      ? 'bg-amber-400 animate-pulse'
-                      : currentRoom?.host?.isListening === false
-                      ? 'bg-amber-400'
-                      : 'bg-emerald-400'
-                  }`}
-                  aria-hidden="true"
-                />
-                <span>
-                  {isSyncingDrift
-                    ? 'Syncing'
-                    : currentRoom?.host?.isListening === false
-                    ? 'Host Offline'
-                    : 'Synced'}
-                </span>
+          <>
+            <div
+              ref={videoSlotRef}
+              onClick={
+                isFullscreen
+                  ? () => {
+                      setControlsVisible((prev) => {
+                        const next = !prev;
+                        if (next) resetFullscreenIdleTimer();
+                        return next;
+                      });
+                    }
+                  : undefined
+              }
+              className={`overflow-hidden bg-black ${
+                isFullscreen
+                  ? 'relative w-full h-full max-w-screen max-h-screen aspect-video flex items-center justify-center'
+                  : 'relative w-full aspect-video max-md:rounded-none max-md:border-0 md:max-w-[min(100%,calc((100vh-250px)*16/9))] xl:max-w-[min(100%,calc((100vh-240px)*16/9))] md:rounded-xl md:ring-1 md:ring-black/10 md:shadow-[0_8px_30px_rgba(0,0,0,0.08)] md:dark:ring-0 md:dark:border md:dark:border-white/[0.08] md:dark:shadow-2xl'
+              }`}
+            >
+              {/* Split-View Video Mode: Single 36x36 top-right Fullscreen button inside 16:9 frame */}
+              {!isFullscreen && isMobileSheetOpen && (
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    toggleFullscreen();
+                  }}
+                  aria-label="Fullscreen video"
+                  className="md:hidden absolute top-2 right-2 z-30 w-9 h-9 rounded-full bg-black/55 text-white border border-white/15 backdrop-blur-md flex items-center justify-center active:scale-95 transition-transform"
+                >
+                  <Maximize2 className="w-4 h-4" aria-hidden="true" />
+                </button>
+              )}
+            </div>
+
+            {/* Mobile Under-Video Control Strip (< md, below 16:9 frame so subtitles stay uncovered) */}
+            {!isFullscreen && !isMobileSheetOpen && (
+              <div className="flex md:hidden w-full h-[40px] px-4 items-center justify-between shrink-0 mt-2">
+                <div className="flex items-center gap-2 min-w-0">
+                  <span className="inline-flex items-center gap-1.5 text-[12px] font-mono text-[#5C564E] dark:text-[#8E8E93]">
+                    <span
+                      aria-hidden="true"
+                      className={`w-1.5 h-1.5 rounded-full ${
+                        isSyncingDrift
+                          ? 'bg-[#B53024] dark:bg-[#E55343] animate-pulse'
+                          : 'bg-[#5C564E] dark:bg-[#8E8E93]'
+                      }`}
+                    />
+                    <span>
+                      {isSyncingDrift
+                        ? 'Syncing'
+                        : currentRoom?.host?.isListening === false
+                        ? 'Host Offline'
+                        : 'Synced'}
+                    </span>
+                  </span>
+                  {activeQualityLabel && (
+                    <span className="px-2 py-0.5 rounded-full bg-black/[0.06] dark:bg-white/[0.07] border border-black/[0.08] dark:border-white/[0.10] text-[10px] font-mono text-[#5C564E] dark:text-[#A1A1AA]">
+                      {activeQualityLabel}
+                    </span>
+                  )}
+                </div>
+
+                <div className="flex items-center gap-1.5 shrink-0">
+                  {canChangeSpeed ? (
+                    <div ref={speedMenuRef} className="relative">
+                      <button
+                        type="button"
+                        onClick={() => setIsSpeedMenuOpen((open) => !open)}
+                        aria-expanded={isSpeedMenuOpen}
+                        aria-haspopup="menu"
+                        aria-label="Playback speed"
+                        className="min-w-[46px] min-h-[34px] h-[34px] px-2.5 rounded-full bg-black/[0.05] dark:bg-white/[0.07] border border-black/[0.10] dark:border-white/[0.10] text-xs font-mono tabular-nums text-[var(--text-primary)] inline-flex items-center justify-center active:scale-95 transition-transform"
+                      >
+                        <NumberFlow
+                          value={playbackRate}
+                          suffix="×"
+                          format={{ minimumFractionDigits: 0, maximumFractionDigits: 2 }}
+                        />
+                      </button>
+                      {isSpeedMenuOpen && (
+                        <div
+                          role="menu"
+                          aria-label="Playback speed options"
+                          className="nocturne-popover-br absolute bottom-full right-0 mb-2 w-28 rounded-2xl bg-[#FCFBF8]/95 dark:bg-[#141416]/95 backdrop-blur-xl border border-black/10 dark:border-white/15 shadow-2xl p-1 z-50 space-y-0.5"
+                        >
+                          {([0.5, 0.75, 1, 1.25, 1.5, 2] as const)
+                            .filter((r) => !availablePlaybackRates?.length || availablePlaybackRates.includes(r))
+                            .map((rateOption) => {
+                              const isSelected = playbackRate === rateOption;
+                              return (
+                                <button
+                                  key={rateOption}
+                                  type="button"
+                                  role="menuitemradio"
+                                  aria-checked={isSelected}
+                                  onClick={() => {
+                                    setPlaybackRate(Number(rateOption));
+                                    setIsSpeedMenuOpen(false);
+                                  }}
+                                  className={`w-full min-h-[36px] px-2.5 rounded-xl text-xs font-mono tabular-nums flex items-center justify-between transition-colors ${
+                                    isSelected
+                                      ? 'bg-black/[0.07] dark:bg-white/[0.10] text-[var(--text-primary)] font-semibold'
+                                      : 'text-[#5C564E] dark:text-[#A1A1AA] hover:text-[var(--text-primary)]'
+                                  }`}
+                                >
+                                  <span>{rateOption}×</span>
+                                  {isSelected && <Check className="w-3.5 h-3.5 text-[#B53024] dark:text-[#E55343]" aria-hidden="true" />}
+                                </button>
+                              );
+                            })}
+                        </div>
+                      )}
+                    </div>
+                  ) : (
+                    <span
+                      className="min-w-[42px] h-[34px] px-2 inline-flex items-center justify-center text-xs font-mono tabular-nums text-[#5C564E] dark:text-[#8E8E93]"
+                      title="Playback speed (Host controlled)"
+                    >
+                      {playbackRate}×
+                    </span>
+                  )}
+
+                  <button
+                    type="button"
+                    onClick={toggleFullscreen}
+                    aria-label="Fullscreen video"
+                    className="w-10 h-10 min-w-[40px] min-h-[40px] rounded-full flex items-center justify-center text-[#5C564E] dark:text-[#A1A1AA] hover:text-[var(--text-primary)] active:scale-95 transition-transform"
+                  >
+                    <Maximize2 className="w-[18px] h-[18px]" aria-hidden="true" />
+                  </button>
+                </div>
               </div>
             )}
-          </div>
+          </>
         )}
 
         {/* Video Mode Empty Placeholder when no valid YouTube videoId is loaded */}
@@ -1499,13 +1675,25 @@ export const VinylStage: React.FC<VinylStageProps> = ({
           </div>
         )}
 
-        {/* Fullscreen Boxless Translucent Chat Overlay + 1-Tap Mute Toggle */}
+        {/* Fullscreen Boxless Translucent Chat Overlay + Top Controls HUD */}
         {isFullscreen && (
           <>
             <button
               type="button"
+              onClick={toggleFullscreen}
+              aria-label="Exit fullscreen"
+              className={`absolute top-4 left-4 z-40 h-9 px-3 rounded-full bg-black/50 hover:bg-black/70 text-white border border-white/15 backdrop-blur-md text-xs font-medium inline-flex items-center gap-1.5 transition-all duration-300 active:scale-95 ${
+                controlsVisible ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
+              }`}
+            >
+              <Minimize2 className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>Exit</span>
+            </button>
+
+            <button
+              type="button"
               onClick={toggleFsChatOverlay}
-              className={`absolute top-4 right-4 z-40 h-8 px-2.5 rounded-full bg-black/35 hover:bg-black/55 text-white/80 hover:text-white backdrop-blur-sm text-[11px] font-medium inline-flex items-center gap-1.5 transition-all duration-300 ${
+              className={`absolute top-4 right-4 z-40 h-9 px-3 rounded-full bg-black/45 hover:bg-black/65 text-white/85 hover:text-white border border-white/15 backdrop-blur-md text-[11px] font-medium inline-flex items-center gap-1.5 transition-all duration-300 ${
                 controlsVisible ? 'opacity-100' : 'opacity-25 hover:opacity-100'
               }`}
               title={isFsChatOverlayEnabled ? 'Mute fullscreen chat overlay' : 'Show fullscreen chat overlay'}
@@ -1561,15 +1749,28 @@ export const VinylStage: React.FC<VinylStageProps> = ({
             : `${isMobileSheetOpen ? 'hidden md:flex' : 'flex'} relative z-30 max-w-[840px] md:border-t md:border-[var(--border-subtle)] px-4 sm:px-6 pt-1 pb-3 sm:py-3 gap-2 md:bg-[#F6F5F1]/95 md:dark:bg-[#09090D]/95`
         }`}
       >
-        {/* Mobile (< md) Decluttered Track Meta Row: 17px Semibold Title + Artist · Added by + 44x44 Heart */}
+        {/* Mobile (< md) Decluttered Track Meta Row: 17px Semibold Title + Artist · Added by (non-truncating) + 44x44 Heart */}
         <div className="flex md:hidden items-center justify-between gap-3">
           <div className="min-w-0 flex-1">
             <h2 className="font-sans text-[17px] font-semibold tracking-[-0.02em] leading-tight truncate text-[var(--text-primary)]">
               {displayTitle}
             </h2>
-            <p className="text-[12px] text-[var(--text-muted)] truncate mt-0.5 font-inter">
-              {mobileMetaSubtitle}
-            </p>
+            {currentTrack ? (
+              <p className="flex items-center min-w-0 text-[12px] text-[var(--text-muted)] mt-0.5 font-inter">
+                <span className="truncate min-w-0">
+                  {currentTrack.artist || (adderName ? '' : 'Queued track')}
+                </span>
+                {adderName && (
+                  <span className="shrink-0 whitespace-nowrap">
+                    {currentTrack.artist ? ` · Added by ${adderName}` : `Added by ${adderName}`}
+                  </span>
+                )}
+              </p>
+            ) : (
+              <p className="text-[12px] text-[var(--text-muted)] truncate mt-0.5 font-inter">
+                {mobileMetaSubtitle}
+              </p>
+            )}
           </div>
           {currentTrack && (
             <button
@@ -1896,7 +2097,78 @@ export const VinylStage: React.FC<VinylStageProps> = ({
           </span>
         </div>
 
-        {/* Mobile (< md) Thumb-Zone Transport: Strictly 3 Centered Controls (Prev, 58x58 Satin-Pearl Play/Pause, Next) */}
+        {/* Mobile (< md) Thumb-Zone Transport (Normal vs Compact Fullscreen HUD) */}
+        {isFullscreen ? (
+          <div className="flex md:hidden items-center justify-between gap-3 py-1">
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  if (isHost) togglePlay();
+                }}
+                disabled={!isHost || !currentTrack}
+                aria-label={isPlaying ? 'Pause' : 'Play'}
+                className="w-11 h-11 min-h-[44px] min-w-[44px] rounded-full bg-[#E8E8E6] text-[#0A0A0B] flex items-center justify-center shadow-lg active:scale-95 transition-transform disabled:opacity-40 shrink-0"
+              >
+                {isPlaying ? (
+                  <Pause className="w-5 h-5 fill-current" />
+                ) : (
+                  <Play className="w-5 h-5 fill-current translate-x-0.5" />
+                )}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  if (isHost) skipTrack(true);
+                }}
+                disabled={!isHost || !currentTrack}
+                aria-label="Skip track"
+                className="w-10 h-10 rounded-full text-white/90 hover:bg-white/10 flex items-center justify-center active:scale-90 transition-transform disabled:opacity-40"
+              >
+                <SkipForward className="w-4 h-4 fill-current" />
+              </button>
+            </div>
+
+            <div className="flex items-center gap-2">
+              {currentTrack && (
+                canChangeSpeed ? (
+                  <button
+                    type="button"
+                    aria-label="Playback speed"
+                    onClick={() => {
+                      const rates = ([0.5, 0.75, 1, 1.25, 1.5, 2] as const).filter(
+                        (r) => !availablePlaybackRates?.length || availablePlaybackRates.includes(r)
+                      );
+                      const idx = rates.indexOf(playbackRate as any);
+                      const nextRate = rates[(idx + 1) % rates.length] ?? 1;
+                      setPlaybackRate(Number(nextRate));
+                    }}
+                    className="min-w-[46px] min-h-[36px] px-2.5 rounded-full bg-white/15 border border-white/20 text-xs font-mono tabular-nums text-white inline-flex items-center justify-center active:scale-95"
+                  >
+                    <NumberFlow
+                      value={playbackRate}
+                      suffix="×"
+                      format={{ minimumFractionDigits: 0, maximumFractionDigits: 2 }}
+                    />
+                  </button>
+                ) : (
+                  <span className="min-w-[40px] px-2 text-xs font-mono tabular-nums text-white/75 text-center">
+                    {playbackRate}×
+                  </span>
+                )
+              )}
+              <button
+                type="button"
+                onClick={toggleFullscreen}
+                aria-label="Exit fullscreen"
+                className="w-10 h-10 rounded-full bg-white/15 border border-white/20 text-white flex items-center justify-center active:scale-95"
+              >
+                <Minimize2 className="w-4 h-4" aria-hidden="true" />
+              </button>
+            </div>
+          </div>
+        ) : (
         <div className="flex md:hidden items-center justify-center gap-7 py-1">
           <button
             type="button"
@@ -1941,6 +2213,7 @@ export const VinylStage: React.FC<VinylStageProps> = ({
             <SkipForward className="w-5 h-5 fill-current" />
           </button>
         </div>
+        )}
 
         {/* Desktop & Tablet (>= md) Tier 3 (44px): Role-Aware Transport Controls, Sync Status & Volume Slider */}
         <div className="hidden md:flex h-[44px] flex-nowrap items-center justify-between gap-x-1.5 sm:gap-x-2 w-full">
@@ -2044,60 +2317,53 @@ export const VinylStage: React.FC<VinylStageProps> = ({
           <div className="flex items-center gap-1.5 sm:gap-3 min-w-0 ml-auto">
             {/* Synced Playback Speed Cycler Pill (<NumberFlow>) */}
             {currentTrack && (
-              isHost ? (
+              canChangeSpeed ? (
                 <button
                   type="button"
                   aria-label="Playback speed"
                   onClick={() => {
-                    const rates = [0.75, 1, 1.25, 1.5, 2];
-                    const idx = rates.indexOf(playbackRate);
-                    const nextRate = rates[(idx + 1) % rates.length];
-                    setPlaybackRate(nextRate);
+                    const rates = ([0.5, 0.75, 1, 1.25, 1.5, 2] as const).filter(
+                      (r) => !availablePlaybackRates?.length || availablePlaybackRates.includes(r)
+                    );
+                    const idx = rates.indexOf(playbackRate as any);
+                    const nextRate = rates[(idx + 1) % rates.length] ?? 1;
+                    setPlaybackRate(Number(nextRate));
                   }}
                   className="nocturne-pressable nocturne-tabular hidden md:inline-flex items-center justify-center min-w-[54px] h-7 px-2 rounded-md bg-[var(--bg-recessed)] border border-[var(--border-subtle)] text-xs font-mono text-[var(--text-primary)] cursor-pointer hover:border-black/[0.22] dark:hover:border-white/[0.22]"
                   title="Cycle synced playback speed"
                 >
                   <NumberFlow
                     value={playbackRate}
-                    suffix="x"
+                    suffix="×"
                     format={{ minimumFractionDigits: 0, maximumFractionDigits: 2 }}
                   />
                 </button>
-              ) : playbackRate !== 1 ? (
+              ) : (
                 <span
-                  className="nocturne-tabular min-w-[54px] inline-flex items-center justify-center px-2 py-0.5 rounded-md bg-[#EAE5DC] dark:bg-[#1D1B18] border border-black/[0.11] dark:border-white/[0.10] text-xs font-mono text-[#181512] dark:text-[#F5F2EB] shrink-0"
+                  className="nocturne-tabular min-w-[54px] hidden md:inline-flex items-center justify-center px-2 py-0.5 rounded-md bg-[#EAE5DC] dark:bg-[#1D1B18] border border-black/[0.11] dark:border-white/[0.10] text-xs font-mono text-[#181512] dark:text-[#F5F2EB] shrink-0"
                   title="Synced playback speed (Host controlled)"
                 >
                   <NumberFlow
                     value={playbackRate}
-                    suffix="x"
+                    suffix="×"
                     format={{ minimumFractionDigits: 0, maximumFractionDigits: 2 }}
                   />
                 </span>
-              ) : null
+              )
             )}
 
-            {/* Local Video Quality Pill (per-viewer, never broadcast) */}
-            {isVideoVisible && (
-              <select
-                aria-label="Video quality"
-                value={preferredQuality}
-                onChange={(e) => {
-                  const q = e.target.value as 'default' | 'hd1080' | 'hd720' | 'large' | 'medium';
-                  setPreferredVideoQuality(q);
-                }}
-                className="hidden md:inline-flex h-7 px-1.5 rounded-md bg-[var(--bg-recessed)] border border-[var(--border-subtle)] text-[10px] sm:text-xs font-mono text-[var(--text-primary)] cursor-pointer focus:outline-none focus:border-[#8B5CF6]"
-                title={`Local video quality (${activeQualityLabel})`}
+            {/* Passive Read-Only Adaptive Quality Badge (updated via onPlaybackQualityChange) */}
+            {isVideoVisible && activeQualityLabel && (
+              <span
+                aria-label={`Stream quality ${activeQualityLabel}`}
+                className="hidden md:inline-flex items-center h-7 px-2 rounded-md bg-[var(--bg-recessed)] border border-[var(--border-subtle)] text-[10px] sm:text-xs font-mono text-[var(--text-muted)]"
+                title={`Adaptive stream quality: ${activeQualityLabel}`}
               >
-                <option value="default">Auto</option>
-                <option value="hd1080">1080p</option>
-                <option value="hd720">720p</option>
-                <option value="large">480p</option>
-                <option value="medium">360p</option>
-              </select>
+                {activeQualityLabel}
+              </span>
             )}
 
-            {/* Honest Sync Indicator (Hidden on narrow <sm mobile to avoid an unexplained bare dot beside Mute) */}
+            {/* Honest Sync Indicator (Hidden on narrow <sm mobile) */}
             {!currentTrack ? (
               <span className="hidden sm:inline-flex items-center gap-1.5 text-xs font-mono text-[var(--text-muted)] shrink-0" title="No track playing">
                 <span className="w-1.5 h-1.5 rounded-full bg-zinc-500" />
@@ -2109,13 +2375,13 @@ export const VinylStage: React.FC<VinylStageProps> = ({
                 <span>Host Offline</span>
               </span>
             ) : isSyncingDrift ? (
-              <span className="hidden sm:inline-flex items-center gap-1.5 text-xs font-mono text-amber-700 dark:text-amber-300 shrink-0" title="Synchronizing drift">
-                <span className="w-1.5 h-1.5 rounded-full bg-amber-700 dark:bg-amber-300 animate-pulse" />
+              <span className="hidden sm:inline-flex items-center gap-1.5 text-xs font-mono text-[#B53024] dark:text-[#E55343] shrink-0" title="Synchronizing drift">
+                <span className="w-1.5 h-1.5 rounded-full bg-[#B53024] dark:bg-[#E55343] animate-pulse" />
                 <span>Syncing</span>
               </span>
             ) : (
-              <span className="hidden sm:inline-flex items-center gap-1.5 text-xs font-mono text-emerald-700 dark:text-emerald-400 shrink-0" title="Playback in lockstep">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-700 dark:bg-emerald-400" />
+              <span className="hidden sm:inline-flex items-center gap-1.5 text-xs font-mono text-[#5C564E] dark:text-[#8E8E93] shrink-0" title="Playback in lockstep">
+                <span className="w-1.5 h-1.5 rounded-full bg-[#5C564E] dark:bg-[#8E8E93]" />
                 <span>Synced</span>
               </span>
             )}
