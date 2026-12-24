@@ -119,8 +119,12 @@ test('Cross-Browser Joining Test Suite (Simulating Browser A & Browser B / Incog
     assert.equal(ghostRoom, null, 'Non-existent room must return null for 404 handling');
   });
 
-  await t.test('5. Public room listing returns the created room with Service Role', async () => {
-    const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY || 'REDACTED_SUPABASE_SECRET';
+  await t.test('5. Public room listing returns the created room with Service Role', async (st) => {
+    const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+    if (!serviceKey) {
+      st.skip('Missing SUPABASE_SERVICE_ROLE_KEY in environment');
+      return;
+    }
     const adminClient = createClient(SUPABASE_URL, serviceKey, {
       auth: { persistSession: false, autoRefreshToken: false },
     });

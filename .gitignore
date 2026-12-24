@@ -11,6 +11,8 @@ tsconfig.tsbuildinfo
 
 # Environment variables & secrets
 .env
+.env.local
+.env.*.local
 .env*
 !.env.example
 *.pem
@@ -32,6 +34,10 @@ Thumbs.db
 .vscode/
 .idea/
 
-# Local AI agent config folders
+# Local AI agent config & scratch files
 .agent/
 .agents/
+.cursorrules
+AGENTS.md
+skills-lock.json
+output.txt
