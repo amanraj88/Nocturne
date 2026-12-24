@@ -23,7 +23,7 @@ export default function Home() {
         <meta name="twitter:title" content={title} />
         <meta name="twitter:description" content={description} />
       </Head>
-      <div className="flex flex-col w-full max-w-full min-w-0 overflow-x-clip min-h-full pb-[calc(5.25rem+env(safe-area-inset-bottom))] md:pb-0">
+      <div className="flex flex-col w-full max-w-full min-w-0 overflow-x-clip min-h-full pb-[calc(8.5rem+env(safe-area-inset-bottom))] md:pb-0">
         <HeroSection />
         <LiveLoungesGrid />
         <Footer />

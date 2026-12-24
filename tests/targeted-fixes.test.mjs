@@ -1357,10 +1357,10 @@ test('DEVICE-AWARE MICRO-TRANSITIONS: toggle squash, hold-to-clear, desktop magn
   assert.match(hero, /translate3d\(/);
   assert.match(hero, /computeMagneticPull/);
 
-  // 4. Mobile-only expanding search pill on /rooms
-  assert.match(roomsPage, /isMobileSearchOpen/);
-  assert.match(roomsPage, /aria-label="Open room search"/);
-  assert.match(roomsPage, /aria-label="Collapse search"/);
+  // 4. Mobile-only recessed search pill on /rooms
+  assert.match(roomsPage, /aria-label="Search rooms mobile"/);
+  assert.match(roomsPage, /Search rooms, tracks, or code\.\.\./);
+  assert.match(roomsPage, /aria-label="Clear search"/);
 
   // 5. Button-to-progress morphs
   assert.match(queueDock, /Saved ✓/);
@@ -2007,7 +2007,7 @@ test('STEP 9 FINAL POLISH: zero Axe mismatches, emerald-800/400 contrast, focusa
     assert.doesNotMatch(src, /text-\[#10B981\]|text-\[#8B5CF6\]/, `${name} must not use raw low-contrast emerald/violet text`);
   }
   assert.match(hero, /min-w-0 max-w-full/);
-  assert.match(rooms, /text-\[#B53024\] dark:text-\[#E55343\]/);
+  assert.match(rooms, /bg-\[#B53024\] dark:bg-\[#E55343\]/);
 
   // 3. scrollable-region-focusable on SocialDock chat log
   assert.match(socialDock, /tabIndex=\{0\}[\s\S]{0,80}aria-label="Room chat messages"/);

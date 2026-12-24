@@ -7,6 +7,7 @@ import { Room } from '@/types';
 import { STARTER_TAPES } from '@/data/starterTapes';
 import { VinylSlipcover } from '@/components/ui/VinylSlipcover';
 import { TrackArtwork } from '@/components/shared/TrackArtwork';
+import { PlayingEqualizer } from '@/components/shared/PlayingEqualizer';
 import { formatRoomTitle } from '@/lib/utils';
 import { extractRoomCode } from '@/lib/roomCode';
 import { Disc, Loader2, X } from 'lucide-react';
@@ -144,9 +145,105 @@ export const HeroSection: React.FC = () => {
     ? 'Code entered'
     : null;
 
+  const spotlightCover = spotlightRoom ? getLiveRoomCover(spotlightRoom) : defaultTape.coverImage;
+  const spotlightCurrent = (spotlightRoom as any)?.currentTrack;
+  const spotlightTrackLine = spotlightRoom
+    ? spotlightCurrent?.title
+      ? `${spotlightCurrent.title}${spotlightCurrent.artist ? ` · ${spotlightCurrent.artist}` : ''}`
+      : `Hosted by ${spotlightRoom.host?.name || 'Curator'}`
+    : `${defaultTape.tracks[0]?.title || defaultTape.subtitle} · ${defaultTape.tracks[0]?.artist || defaultTape.mood}`;
+
   return (
-    <section className="w-full max-w-[1280px] min-w-0 mx-auto px-4 sm:px-6 pt-4 pb-6 md:pt-8 md:pb-12 overflow-x-clip">
-      <div className="flex flex-col lg:flex-row items-stretch gap-6 lg:gap-10 w-full min-w-0 max-w-full">
+    <section className="w-full max-w-[1280px] min-w-0 mx-auto px-4 sm:px-6 pt-3 pb-4 md:pt-8 md:pb-12 overflow-x-clip">
+      {/* Mobile (< md): Music-First ON AIR NOW Spotlight Card (Zero bulky hero / duplicate CTA) */}
+      <div className="md:hidden w-full min-w-0">
+        <h1 className="sr-only">NOCTURNE Live Listening Rooms</h1>
+        <p className="text-[11px] font-mono uppercase tracking-[0.14em] text-[#5C564E] dark:text-[#8E8E93] mb-2.5">
+          ON AIR NOW
+        </p>
+
+        <div className="rounded-[22px] overflow-hidden bg-[#FCFBF8] dark:bg-[#0B0B0C] border border-black/[0.11] dark:border-[#27272A] shadow-sm dark:shadow-[inset_0_1px_0_#3F3F46]">
+          <div className="relative w-full aspect-[16/10] bg-[#EAE5DC] dark:bg-[#060607] overflow-hidden">
+            {spotlightCover ? (
+              <TrackArtwork
+                src={spotlightCover}
+                alt={spotlightRoom ? formatRoomTitle(spotlightRoom.title, spotlightRoom.slug, spotlightRoom.id) : defaultTape.title}
+                aspect="video"
+                priority
+                knownAspect={!spotlightRoom ? defaultTape.coverAspect : undefined}
+                className="w-full h-full !rounded-none !ring-0 !shadow-none"
+              />
+            ) : (
+              <NocturneCoverFallback
+                mood={spotlightRoom?.vibeTag || defaultTape.mood}
+              />
+            )}
+
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#FCFBF8] via-[#FCFBF8]/30 to-transparent dark:from-[#0B0B0C] dark:via-[#0B0B0C]/35 dark:to-transparent"
+            />
+
+            <div className="absolute top-3 left-3 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/85 dark:bg-black/65 backdrop-blur-md border border-black/10 dark:border-white/15 text-[11px] font-mono font-medium nocturne-tabular text-[#141312] dark:text-[#F5F5F4]">
+              <span
+                aria-hidden="true"
+                className={`w-1.5 h-1.5 rounded-full shrink-0 ${
+                  spotlightRoom
+                    ? 'bg-[#B53024] dark:bg-[#E55343] nocturne-live-pulse'
+                    : 'bg-[#5C564E] dark:bg-[#A1A1AA]'
+                }`}
+              />
+              <span>
+                {spotlightRoom ? `LIVE · ${spotlightRoom.listenerCount}` : 'CURATED · READY'}
+              </span>
+            </div>
+          </div>
+
+          <div className="px-4 pb-4 pt-1.5 flex items-center justify-between gap-3">
+            <div className="min-w-0 flex-1">
+              <h2 className="font-syne font-bold text-[18px] tracking-[-0.02em] text-[#141312] dark:text-[#F5F5F4] truncate leading-tight">
+                {spotlightRoom
+                  ? formatRoomTitle(spotlightRoom.title, spotlightRoom.slug, spotlightRoom.id)
+                  : defaultTape.title}
+              </h2>
+              <div className="mt-1 flex items-center gap-1.5 text-[12px] text-[#5C564E] dark:text-[#A1A1AA] min-w-0">
+                <PlayingEqualizer isPlaying={Boolean(spotlightRoom)} />
+                <span className="truncate">{spotlightTrackLine}</span>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              disabled={!spotlightRoom && (isLaunching || isCreatingRoom)}
+              onClick={() => {
+                if (spotlightRoom) {
+                  void router.push(`/room/${spotlightRoom.slug}`);
+                } else {
+                  void handleLaunchTape();
+                }
+              }}
+              className="rounded-full min-h-[38px] px-4 bg-[#EAE5DC] dark:bg-[#1C1C1F] border border-black/[0.10] dark:border-[#3F3F46] text-[13px] font-semibold text-[#141312] dark:text-[#F5F5F4] inline-flex items-center justify-center gap-1.5 shrink-0 active:scale-95 transition-transform disabled:opacity-50"
+            >
+              {!spotlightRoom && (isLaunching || isCreatingRoom) ? (
+                <>
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  <span>Opening</span>
+                </>
+              ) : (
+                <span>Tune In</span>
+              )}
+            </button>
+          </div>
+        </div>
+        {launchError && (
+          <p role="alert" className="mt-2 text-xs text-[#B53024] dark:text-[#E55343] text-center">
+            {launchError}
+          </p>
+        )}
+      </div>
+
+      {/* Desktop (>= md): Full Editorial Hero Preserved */}
+      <div className="hidden md:flex flex-col lg:flex-row items-stretch gap-6 lg:gap-10 w-full min-w-0 max-w-full">
         {/* ============================================================== */}
         {/* Left Zone (lg:w-[58%] flex flex-col justify-center)            */}
         {/* ============================================================== */}

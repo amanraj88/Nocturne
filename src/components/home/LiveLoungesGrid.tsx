@@ -103,8 +103,8 @@ export const LiveLoungesGrid: React.FC = () => {
 
   return (
     <section id="explore" className="w-full max-w-[1280px] min-w-0 mx-auto px-4 sm:px-6 pt-3 pb-4 md:py-6 overflow-x-clip">
-      {/* Header & Filter Chips Row */}
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-3 md:gap-4 pb-3 border-b border-[var(--border-subtle)] w-full max-w-full min-w-0">
+      {/* Header & Filter Chips Row (Desktop >= md; Mobile shows clean Curated Tapes rail below) */}
+      <div className="hidden md:flex flex-col md:flex-row md:items-end justify-between gap-3 md:gap-4 pb-3 border-b border-[var(--border-subtle)] w-full max-w-full min-w-0">
         <div className="flex items-center justify-between gap-3">
           <h2 className="font-syne font-bold text-lg md:text-xl text-[var(--text-primary)]">
             Rooms
@@ -170,26 +170,29 @@ export const LiveLoungesGrid: React.FC = () => {
         </div>
       )}
 
-      {/* Mobile Horizontal Carousels (< md) */}
-      <div className="md:hidden mt-4 space-y-5">
+      {/* Mobile Horizontal Vinyl-Sleeve Carousel (< md) */}
+      <div className="md:hidden mt-2 space-y-4">
         {filteredLiveRooms.length > 0 && (
           <div>
-            <p className="text-[11px] font-mono uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-2">
+            <p className="text-[11px] font-mono uppercase tracking-[0.12em] text-[#5C564E] dark:text-[#8E8E93] mb-2">
               Live Now
             </p>
-            <div className="flex overflow-x-auto overscroll-x-contain gap-2.5 w-full max-w-full min-w-0 pb-1 no-scrollbar touch-pan-x">
+            <div
+              data-base-ui-swipe-ignore="x"
+              className="flex overflow-x-auto overscroll-x-contain gap-2.5 w-full max-w-full min-w-0 pb-1 no-scrollbar touch-pan-x"
+            >
               {filteredLiveRooms.map((room) => (
                 <button
                   key={room.id}
                   type="button"
                   onClick={() => void router.push(`/room/${room.slug}`)}
-                  className="shrink-0 rounded-full bg-[var(--bg-panel)] border border-[#E7E3ED] dark:border-white/10 px-3.5 py-2 inline-flex items-center gap-2 text-xs font-medium text-[var(--text-primary)] active:scale-95 transition-transform shadow-sm"
+                  className="shrink-0 rounded-full bg-[#FCFBF8] dark:bg-[#0B0B0C] border border-black/[0.10] dark:border-[#27272A] px-3.5 py-2 inline-flex items-center gap-2 text-xs font-medium text-[var(--text-primary)] active:scale-95 transition-transform"
                 >
                   <span className="w-2 h-2 rounded-full bg-[#B53024] dark:bg-[#E55343] animate-pulse shrink-0" />
                   <span className="max-w-[140px] truncate font-semibold">
                     {formatRoomTitle(room.title, room.slug, room.id)}
                   </span>
-                  <span className="text-[11px] font-mono text-zinc-500 dark:text-zinc-400">
+                  <span className="text-[11px] font-mono nocturne-tabular text-[#5C564E] dark:text-[#8E8E93]">
                     {room.listenerCount}
                   </span>
                 </button>
@@ -198,65 +201,79 @@ export const LiveLoungesGrid: React.FC = () => {
           </div>
         )}
 
-        <div className="flex overflow-x-auto overscroll-x-contain snap-x snap-proximity gap-3.5 -mx-4 px-4 pb-2 no-scrollbar touch-pan-x">
-          {visibleTapes.map((tape, tapeIdx) => {
-            const isCurrentTapeActive = Boolean(
-              currentRoom?.id &&
-                (currentRoom.slug === tape.id ||
-                  currentRoom.title?.trim().toLowerCase() === tape.title.trim().toLowerCase())
-            );
-            const isLoadingThis = launchingTapeId === tape.id;
-            const cover = tape.coverImage;
+        <div>
+          <div className="flex items-center justify-between gap-3 mb-3">
+            <h2 className="font-syne font-semibold text-[18px] tracking-[-0.02em] text-[var(--text-primary)]">
+              Curated Tapes
+            </h2>
+            <Link
+              href="/rooms"
+              className="text-xs font-medium text-[#5C564E] dark:text-[#A1A1AA] hover:text-[var(--text-primary)] inline-flex items-center shrink-0 min-h-[36px] px-1 active:scale-95 transition-transform"
+            >
+              <span>See all</span>
+            </Link>
+          </div>
 
-            return (
-              <button
-                key={tape.id}
-                type="button"
-                disabled={Boolean(launchingTapeId) || isCreatingRoom}
-                onClick={() => {
-                  if (isCurrentTapeActive && currentRoom?.slug) {
-                    void router.push(`/room/${currentRoom.slug}`);
-                  } else {
-                    void handleLaunchTape(tape);
-                  }
-                }}
-                style={{ '--stagger-i': tapeIdx } as React.CSSProperties}
-                className="nocturne-stagger-item nocturne-card-pressable nocturne-card-hover group w-[176px] shrink-0 snap-start text-left rounded-[16px] bg-[var(--bg-panel)] border border-black/[0.08] hover:border-black/[0.16] dark:border-white/10 dark:hover:border-white/20 overflow-hidden disabled:opacity-60 shadow-[0_1px_2px_rgba(0,0,0,0.04),0_6px_16px_-8px_rgba(0,0,0,0.06)]"
-              >
-                <div className="relative px-3 pt-3 pb-2 bg-black/[0.03] dark:bg-white/[0.025] border-b border-black/[0.05] dark:border-white/[0.06] flex flex-col items-start gap-2">
-                  <div className="w-full flex items-center justify-between gap-1.5">
-                    <span className="px-2 py-0.5 rounded-full text-[10px] font-medium bg-black/[0.06] dark:bg-white/[0.08] text-zinc-700 dark:text-zinc-200 border border-black/[0.08] dark:border-white/10">
-                      {tape.mood}
-                    </span>
-                    <span className="text-[12px] font-mono tabular-nums text-[#625C54] dark:text-[#968F86]">
-                      {tape.catalogNumber}
-                    </span>
-                  </div>
-                  <div className="w-full flex items-center justify-center py-0.5 pr-1">
+          <div
+            data-base-ui-swipe-ignore="x"
+            className="flex overflow-x-auto overscroll-x-contain snap-x snap-mandatory gap-3.5 -mx-4 px-4 pb-2 no-scrollbar touch-pan-x"
+          >
+            {STARTER_TAPES.map((tape, tapeIdx) => {
+              const matchedLiveRoom = activeRooms.find(
+                (r) =>
+                  r.slug === tape.id ||
+                  r.title?.trim().toLowerCase() === tape.title.trim().toLowerCase()
+              );
+              const isCurrentTapeActive = Boolean(
+                currentRoom?.id &&
+                  (currentRoom.slug === tape.id ||
+                    currentRoom.title?.trim().toLowerCase() === tape.title.trim().toLowerCase())
+              );
+              const isLoadingThis = launchingTapeId === tape.id;
+              const cover = tape.coverImage;
+              const subText = matchedLiveRoom
+                ? `${matchedLiveRoom.listenerCount} listening`
+                : `${tape.mood} · 12 tracks`;
+
+              return (
+                <button
+                  key={tape.id}
+                  type="button"
+                  disabled={Boolean(launchingTapeId) || isCreatingRoom}
+                  onClick={() => {
+                    if (isCurrentTapeActive && currentRoom?.slug) {
+                      void router.push(`/room/${currentRoom.slug}`);
+                    } else if (matchedLiveRoom?.slug) {
+                      void router.push(`/room/${matchedLiveRoom.slug}`);
+                    } else {
+                      void handleLaunchTape(tape);
+                    }
+                  }}
+                  style={{ '--stagger-i': tapeIdx } as React.CSSProperties}
+                  className="nocturne-stagger-item nocturne-card-pressable nocturne-card-hover group w-[43vw] max-w-[168px] shrink-0 snap-start text-left disabled:opacity-60"
+                >
+                  <div className="w-full pr-2">
                     <VinylSlipcover
                       coverUrl={cover}
                       title={tape.title}
                       mood={tape.mood}
-                      sizeClass="w-24 h-24 nocturne-card-artwork"
+                      sizeClass="w-full aspect-square nocturne-art-outline nocturne-card-artwork"
                       knownAspect={tape.coverAspect}
                       isLoading={isLoadingThis}
                     />
                   </div>
-                </div>
-                <div className="p-2.5">
-                  <h3 className="font-syne font-bold text-sm text-[var(--text-primary)] truncate">
-                    {tape.title}
-                  </h3>
-                  <p className="cursor-default text-xs text-zinc-600 dark:text-zinc-300 truncate mt-0.5">
-                    {tape.subtitle}
-                  </p>
-                  <p className="cursor-default text-[11px] font-mono tabular-nums text-[var(--text-muted)] mt-1">
-                    12 tracks, {tape.totalDurationLabel?.match(/\d+m/)?.[0] || '52m'}
-                  </p>
-                </div>
-              </button>
-            );
-          })}
+                  <div className="mt-2.5 pr-1">
+                    <h3 className="font-syne font-semibold text-[14px] text-[var(--text-primary)] truncate leading-tight">
+                      {tape.title}
+                    </h3>
+                    <p className="text-[12px] text-[#5C564E] dark:text-[#8E8E93] truncate mt-0.5 nocturne-tabular">
+                      {subText}
+                    </p>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
         </div>
       </div>
 
