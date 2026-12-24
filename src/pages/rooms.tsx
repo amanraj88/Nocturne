@@ -341,18 +341,9 @@ export default function RoomsPage() {
               {/* Mobile Top Page Bar (< md) */}
               {activeTab === 'my' ? (
                 <div className="md:hidden space-y-3.5">
-                  <div className="flex items-center justify-between gap-3">
-                    <h1 className="font-sans text-[26px] font-semibold tracking-[-0.025em] text-[#141312] dark:text-[#F5F5F4] leading-tight">
-                      My Rooms
-                    </h1>
-                    <button
-                      type="button"
-                      onClick={() => setIsCreateRoomOpen(true)}
-                      className="rounded-full min-h-[38px] px-4 bg-[#141312] text-[#F5F2EB] dark:bg-[#E8E8E6] dark:text-[#0A0A0B] text-[13px] font-semibold inline-flex items-center justify-center shrink-0 active:scale-95 transition-transform"
-                    >
-                      New Room
-                    </button>
-                  </div>
+                  <h1 className="font-sans text-[26px] font-semibold tracking-[-0.025em] text-[#141312] dark:text-[#F5F5F4] leading-tight">
+                    My Rooms
+                  </h1>
 
                   {/* Curved-Pill Personal Sub-Switcher [ Hosted & Recent | Saved Tapes ] */}
                   <div
@@ -749,7 +740,7 @@ export default function RoomsPage() {
                               <button
                                 type="button"
                                 onClick={() => setIsCreateRoomOpen(true)}
-                                className="rounded-full min-h-[40px] px-5 bg-[#141312] text-[#F5F2EB] dark:bg-[#E8E8E6] dark:text-[#0A0A0B] text-xs font-semibold"
+                                className="rounded-full min-h-[40px] px-5 bg-[#EAE5DC] border border-black/[0.11] text-[#141312] dark:bg-white/[0.08] dark:border-white/[0.12] dark:text-[#F5F5F4] text-xs font-semibold active:scale-95 transition-transform"
                               >
                                 Create Room
                               </button>

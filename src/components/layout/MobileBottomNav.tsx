@@ -1,29 +1,58 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { motion, useReducedMotion } from 'framer-motion';
 import { Home, Compass, Bookmark } from 'lucide-react';
 
+type MobileNavTab = 'home' | 'discover' | 'my';
+
 export const MobileBottomNav: React.FC = () => {
   const router = useRouter();
   const prefersReducedMotion = useReducedMotion();
+
+  const tabParam = typeof router.query.tab === 'string' ? router.query.tab : '';
+  const routeTab: MobileNavTab | null =
+    router.pathname === '/'
+      ? 'home'
+      : router.pathname === '/rooms' && (tabParam === 'my' || tabParam === 'my-rooms')
+      ? 'my'
+      : router.pathname === '/rooms'
+      ? 'discover'
+      : null;
+
+  const [optimisticTab, setOptimisticTab] = useState<MobileNavTab | null>(routeTab);
+
+  useEffect(() => {
+    setOptimisticTab(routeTab);
+  }, [routeTab]);
 
   const isRoomPage = router.pathname === '/room' || router.pathname.startsWith('/room/');
   if (isRoomPage) {
     return null;
   }
 
-  const tabParam = typeof router.query.tab === 'string' ? router.query.tab : '';
-  const isHomeActive = router.pathname === '/';
-  const isMyRoomsActive =
-    router.pathname === '/rooms' && (tabParam === 'my' || tabParam === 'my-rooms');
-  const isDiscoverActive = router.pathname === '/rooms' && !isMyRoomsActive;
+  const isHomeActive = optimisticTab === 'home';
+  const isMyRoomsActive = optimisticTab === 'my';
+  const isDiscoverActive = optimisticTab === 'discover';
 
-  const handleTabClick = (e: React.MouseEvent<HTMLAnchorElement>, isActive: boolean) => {
+  const pillTransition = prefersReducedMotion
+    ? { duration: 0 }
+    : { type: 'spring' as const, stiffness: 520, damping: 36, mass: 0.6 };
+
+  const pillClassName =
+    'pointer-events-none absolute inset-0 z-0 rounded-full will-change-transform bg-gradient-to-b from-[#141312]/[0.10] to-[#141312]/[0.05] border border-[#141312]/[0.12] shadow-[inset_0_1px_0_rgba(255,255,255,0.8),0_2px_8px_rgba(20,19,18,0.06)] dark:bg-gradient-to-b dark:from-white/[0.16] dark:to-white/[0.07] dark:border-white/[0.15] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.32),0_4px_12px_rgba(0,0,0,0.3)]';
+
+  const handleTabClick = (
+    e: React.MouseEvent<HTMLAnchorElement>,
+    targetTab: MobileNavTab,
+    isActive: boolean
+  ) => {
     if (isActive && typeof window !== 'undefined') {
       e.preventDefault();
       window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
     }
+    setOptimisticTab(targetTab);
   };
 
   return (
@@ -34,7 +63,7 @@ export const MobileBottomNav: React.FC = () => {
       <div className="nocturne-bottom-dock pointer-events-auto max-w-md mx-auto grid grid-cols-3 items-center gap-1 rounded-full bg-[#FAF8F3]/[0.92] dark:bg-[#0B0B0C]/[0.92] backdrop-blur-xl border border-black/[0.12] dark:border-[#27272A] p-1 shadow-[0_8px_30px_rgba(0,0,0,0.14)] dark:shadow-[0_10px_32px_rgba(0,0,0,0.65)] transition-colors duration-200">
         <Link
           href="/"
-          onClick={(e) => handleTabClick(e, isHomeActive)}
+          onClick={(e) => handleTabClick(e, 'home', isHomeActive)}
           aria-current={isHomeActive ? 'page' : undefined}
           className={`relative z-10 min-h-[46px] rounded-full flex flex-col items-center justify-center gap-1 text-[11px] leading-none whitespace-nowrap active:scale-95 transition-colors duration-150 touch-manipulation select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B53024] dark:focus-visible:ring-[#E55343] ${
             isHomeActive
@@ -45,13 +74,9 @@ export const MobileBottomNav: React.FC = () => {
           {isHomeActive && (
             <motion.span
               layoutId="mobile-nav-liquid-pill"
-              transition={
-                prefersReducedMotion
-                  ? { duration: 0 }
-                  : { type: 'spring', stiffness: 360, damping: 24, mass: 0.75 }
-              }
+              transition={pillTransition}
               aria-hidden="true"
-              className="pointer-events-none absolute inset-0 z-0 rounded-full bg-[#141312]/[0.08] border border-[#141312]/[0.10] shadow-[inset_0_1px_0_rgba(255,255,255,0.75)] dark:bg-white/[0.11] dark:border-white/[0.14] dark:backdrop-blur-md dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_4px_14px_rgba(0,0,0,0.38)]"
+              className={pillClassName}
             />
           )}
           <Home
@@ -65,7 +90,7 @@ export const MobileBottomNav: React.FC = () => {
 
         <Link
           href="/rooms"
-          onClick={(e) => handleTabClick(e, isDiscoverActive)}
+          onClick={(e) => handleTabClick(e, 'discover', isDiscoverActive)}
           aria-current={isDiscoverActive ? 'page' : undefined}
           className={`relative z-10 min-h-[46px] rounded-full flex flex-col items-center justify-center gap-1 text-[11px] leading-none whitespace-nowrap active:scale-95 transition-colors duration-150 touch-manipulation select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B53024] dark:focus-visible:ring-[#E55343] ${
             isDiscoverActive
@@ -76,13 +101,9 @@ export const MobileBottomNav: React.FC = () => {
           {isDiscoverActive && (
             <motion.span
               layoutId="mobile-nav-liquid-pill"
-              transition={
-                prefersReducedMotion
-                  ? { duration: 0 }
-                  : { type: 'spring', stiffness: 360, damping: 24, mass: 0.75 }
-              }
+              transition={pillTransition}
               aria-hidden="true"
-              className="pointer-events-none absolute inset-0 z-0 rounded-full bg-[#141312]/[0.08] border border-[#141312]/[0.10] shadow-[inset_0_1px_0_rgba(255,255,255,0.75)] dark:bg-white/[0.11] dark:border-white/[0.14] dark:backdrop-blur-md dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_4px_14px_rgba(0,0,0,0.38)]"
+              className={pillClassName}
             />
           )}
           <Compass
@@ -96,7 +117,7 @@ export const MobileBottomNav: React.FC = () => {
 
         <Link
           href="/rooms?tab=my"
-          onClick={(e) => handleTabClick(e, isMyRoomsActive)}
+          onClick={(e) => handleTabClick(e, 'my', isMyRoomsActive)}
           aria-current={isMyRoomsActive ? 'page' : undefined}
           className={`relative z-10 min-h-[46px] rounded-full flex flex-col items-center justify-center gap-1 text-[11px] leading-none whitespace-nowrap active:scale-95 transition-colors duration-150 touch-manipulation select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B53024] dark:focus-visible:ring-[#E55343] ${
             isMyRoomsActive
@@ -107,13 +128,9 @@ export const MobileBottomNav: React.FC = () => {
           {isMyRoomsActive && (
             <motion.span
               layoutId="mobile-nav-liquid-pill"
-              transition={
-                prefersReducedMotion
-                  ? { duration: 0 }
-                  : { type: 'spring', stiffness: 360, damping: 24, mass: 0.75 }
-              }
+              transition={pillTransition}
               aria-hidden="true"
-              className="pointer-events-none absolute inset-0 z-0 rounded-full bg-[#141312]/[0.08] border border-[#141312]/[0.10] shadow-[inset_0_1px_0_rgba(255,255,255,0.75)] dark:bg-white/[0.11] dark:border-white/[0.14] dark:backdrop-blur-md dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_4px_14px_rgba(0,0,0,0.38)]"
+              className={pillClassName}
             />
           )}
           <Bookmark

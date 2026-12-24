@@ -122,10 +122,49 @@ export const CreateRoomModal: React.FC<CreateRoomModalProps> = ({ initialTab = '
   const triggerRef = useRef<HTMLElement | null>(null);
   const starterInputRef = useRef<HTMLInputElement | null>(null);
   const joinInputRef = useRef<HTMLInputElement | null>(null);
+  const panelMeasureRef = useRef<HTMLDivElement | null>(null);
+  const [measuredPanelHeight, setMeasuredPanelHeight] = useState<number | null>(null);
   const wasOpenRef = useRef(false);
   const shakeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const pasteTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const joinPasteTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    if (!isCreateRoomOpen) {
+      setMeasuredPanelHeight(null);
+      return;
+    }
+
+    let ro: ResizeObserver | null = null;
+    let rafId = 0;
+
+    const attachObserver = () => {
+      const el = panelMeasureRef.current;
+      if (!el) {
+        rafId = window.requestAnimationFrame(attachObserver);
+        return;
+      }
+
+      const syncHeight = () => {
+        const nextHeight = Math.ceil(el.getBoundingClientRect().height);
+        if (nextHeight > 0) {
+          setMeasuredPanelHeight(nextHeight);
+        }
+      };
+
+      syncHeight();
+      if (typeof ResizeObserver === 'function') {
+        ro = new ResizeObserver(syncHeight);
+        ro.observe(el);
+      }
+    };
+
+    attachObserver();
+    return () => {
+      if (rafId) window.cancelAnimationFrame(rafId);
+      ro?.disconnect();
+    };
+  }, [isCreateRoomOpen, isDesktop, activeTab]);
 
   useEffect(() => {
     if (isCreateRoomOpen && !wasOpenRef.current) {
@@ -926,6 +965,37 @@ export const CreateRoomModal: React.FC<CreateRoomModalProps> = ({ initialTab = '
   const activeFormSubmit = activeTab === 'join' ? handleJoinSubmit : handleSubmit;
   const activeTabContent = activeTab === 'join' ? joinFields : formFields;
 
+  const renderAnimatedTabPanel = (innerClassName = '') => (
+    <motion.div
+      initial={false}
+      animate={measuredPanelHeight !== null ? { height: measuredPanelHeight } : undefined}
+      transition={
+        prefersReducedMotion
+          ? { duration: 0 }
+          : { duration: 0.24, ease: [0.32, 0.72, 0, 1] }
+      }
+      className="overflow-hidden"
+    >
+      <div ref={panelMeasureRef} className={innerClassName}>
+        <AnimatePresence mode="wait" initial={false}>
+          <motion.div
+            key={activeTab}
+            initial={prefersReducedMotion ? false : { opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={prefersReducedMotion ? undefined : { opacity: 0 }}
+            transition={
+              prefersReducedMotion
+                ? { duration: 0 }
+                : { duration: 0.16, ease: [0.23, 1, 0.32, 1] }
+            }
+          >
+            {activeTabContent}
+          </motion.div>
+        </AnimatePresence>
+      </div>
+    </motion.div>
+  );
+
   if (isDesktop) {
     return (
       <Dialog.Root
@@ -975,7 +1045,7 @@ export const CreateRoomModal: React.FC<CreateRoomModalProps> = ({ initialTab = '
 
               <form onSubmit={activeFormSubmit} className="pt-4 flex flex-col gap-5">
                 <div className="max-h-[calc(100dvh-17rem)] overflow-y-auto nocturne-scrollbar pr-0.5">
-                  {activeTabContent}
+                  {renderAnimatedTabPanel()}
                 </div>
                 <div>{submitFooter}</div>
               </form>
@@ -1000,7 +1070,7 @@ export const CreateRoomModal: React.FC<CreateRoomModalProps> = ({ initialTab = '
           <Drawer.Viewport className="fixed inset-0 z-50 flex items-end justify-center">
             <Drawer.Popup
               finalFocus={triggerRef}
-              className="nocturne-drawer-popup nocturne-create-shell w-full max-h-[92dvh] flex flex-col rounded-t-[28px] rounded-b-none border-t border-[rgba(20,19,18,0.14)] dark:border-[#52525B] overflow-hidden outline-none"
+              className="nocturne-drawer-popup nocturne-create-shell w-full max-h-[82dvh] flex flex-col rounded-t-[28px] rounded-b-none border-t border-[rgba(20,19,18,0.14)] dark:border-[#52525B] overflow-hidden outline-none"
               style={{ paddingBottom: 'var(--drawer-keyboard-inset, 0px)' }}
             >
               {/* Drag grabber inside 48px vertical touch hit zone */}
@@ -1042,8 +1112,8 @@ export const CreateRoomModal: React.FC<CreateRoomModalProps> = ({ initialTab = '
               <div className="shrink-0 px-4 pt-3">{tabSwitcher}</div>
 
               <form onSubmit={activeFormSubmit} className="flex-1 min-h-0 flex flex-col">
-                <Drawer.Content className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-4 py-4">
-                  {activeTabContent}
+                <Drawer.Content className="flex-1 min-h-0 overflow-y-auto overscroll-contain">
+                  {renderAnimatedTabPanel('px-4 py-4')}
                 </Drawer.Content>
                 <div className="shrink-0 px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] border-t border-[rgba(20,19,18,0.10)] dark:border-[#222225]">
                   {submitFooter}
