@@ -463,7 +463,7 @@ test('ADMIN/CO-HOST PROMOTION, BOTTOM-RIGHT FS OVERLAY, & MOBILE MID-STREAM AUTO
   assert.match(lounge, /canControlPlayback/);
   assert.match(lounge, /member_role_updated/);
   assert.match(roomPage, /Make Admin/);
-  assert.match(roomPage, /ADMIN/);
+  assert.match(roomPage, /Co-host/);
   assert.match(roomPage, /Demote/);
 
   // 2. Fullscreen boxless chat overlay anchored in tight bottom-right corner
@@ -1655,33 +1655,33 @@ test('LIVE ROOM ROSTER (room/[id].tsx): IN THE ROOM header, live dot, inline Pen
   const lounge = readFileSync('src/context/LoungeContext.tsx', 'utf8');
   const css = readFileSync('src/styles/globals.css', 'utf8');
 
-  // 1. Portaled Live Room Roster card with transparent unblurred backdrop, mobile 360px safe sizing & theme parity
-  assert.match(roomPage, /import \{ createPortal \} from 'react-dom'/);
+  // 1. Portaled Base UI Live Room Roster popover above video (z-[70]), mobile 360px safe sizing & theme parity
+  assert.match(roomPage, /import \{ Popover \} from '@base-ui\/react\/popover'/);
   assert.match(roomPage, /aria-label="Live Room Roster"/);
-  assert.match(roomPage, /fixed inset-x-3 top-\[58px\] sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-2 sm:w-\[320px\] z-\[120\]/);
-  assert.match(roomPage, /document\.addEventListener\('mousedown', handlePointerDown\)/);
-  assert.match(roomPage, /w-\[320px\] z-\[120\]/);
+  assert.match(roomPage, /side="bottom" align="end" sideOffset=\{10\} className="z-\[70\]"/);
+  assert.match(roomPage, /w-\[300px\] sm:w-\[320px\]/);
   assert.match(roomPage, /nocturne-popover-tr/);
   assert.match(css, /180ms cubic-bezier\(0\.22, 1, 0\.36, 1\)/);
 
-  // 2. Compact header strip + count pill + close target (no fake IN THE ROOM stamp or ping dot)
+  // 2. Compact header strip + count pill (no fake IN THE ROOM stamp or redundant close button)
   assert.match(roomPage, /Listeners/);
   assert.doesNotMatch(roomPage, /IN THE ROOM/);
   assert.match(roomPage, /\{allParticipants\.length\} in room/);
-  assert.match(roomPage, /aria-label="Close Live Room Roster"/);
+  assert.doesNotMatch(roomPage, /aria-label="Close Live Room Roster"/);
   assert.match(roomPage, /min-h-\[34px\] min-w-\[34px\]/);
 
-  // 3. Elevated avatar rings, embossed HOST/ADMIN pills, staggered rows & inline Pencil rename with 16px mobile font
+  // 3. Monochrome/satin-pearl avatars, Crown Host & Co-host pills, staggered rows & inline Pencil rename with 16px mobile font
   assert.match(roomPage, /renderRosterAvatar/);
   assert.match(roomPage, /renderRoleBadge/);
+  assert.match(roomPage, /Crown/);
   assert.match(roomPage, /nocturne-stagger-item/);
   assert.match(roomPage, /Pencil/);
   assert.match(roomPage, /aria-label="Edit display name"/);
   assert.match(roomPage, /text-base sm:text-sm/);
 
-  // 4. Quick Invite Friends footer button with locked width & .nocturne-icon-swap
+  // 4. Satin-pearl Invite footer button & .nocturne-icon-swap
   assert.match(roomPage, /Copy Invite Link/);
-  assert.match(roomPage, /Copied ✓/);
+  assert.match(roomPage, /Invite Link Copied/);
   assert.match(roomPage, /nocturne-icon-swap/);
 
   // 5. Core presence / role controls preserved untouched
@@ -1747,8 +1747,8 @@ test('STEP 2 BLOCKERS: no nocturne.fm, blank videoId iframe guard, mobile vinyl 
   assert.match(roomPage, /aria-label="Switch theme"/);
   assert.match(roomPage, /Appearance/);
 
-  // 5. Anchored Roster popover & unified Header identity + above-nav z-index
-  assert.match(roomPage, /fixed inset-x-3 top-\[58px\] sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-2 sm:w-\[320px\] z-\[120\]/);
+  // 5. Portaled Roster popover & unified Header identity + above-nav z-index
+  assert.match(roomPage, /side="bottom" align="end" sideOffset=\{10\} className="z-\[70\]"/);
   assert.match(header, /z-\[130\]/);
   assert.doesNotMatch(header, /Listener #/);
   assert.match(header, /isEditingNameRef\.current = false/);
@@ -1855,8 +1855,8 @@ test('STEP 5 LIVE ROOM CRAFT: empty onboarding, semantic vermilion, Artwork pari
   assert.match(header, /Keeps your name and saved rooms synced across devices\./);
 
   // 3. Single-listener invite nudge in Roster popover & Mobile People tab
-  const nudgeMatches = roomPage.match(/You&apos;re listening solo — invite friends to listen in sync/g) || [];
-  assert.equal(nudgeMatches.length, 2, 'Solo nudge must appear in both desktop Roster popover and mobile People tab');
+  assert.match(roomPage, /Listening solo — share the link to sync up/);
+  assert.match(roomPage, /You&apos;re listening solo — invite friends to listen in sync/);
 
   // 4. Touch-safe muted vermilion destructive actions at rest
   assert.match(roomPage, /text-\[#A8281D\] dark:text-\[#F26D5E\][\s\S]{0,260}End Room/);
@@ -1902,7 +1902,7 @@ test('STEP 6 MOBILE 360×800: >=40px touch targets, >=16px inputs, Stamp parity,
   assert.match(vinylStage, /btn-nocturne-glass min-h-\[40px\] min-w-\[40px\] w-10 h-10 sm:min-h-0 sm:min-w-0 sm:w-8 sm:h-8 rounded-\[10px\][\s\S]{0,140}<Sticker/);
   assert.match(vinylStage, /hidden sm:inline-flex items-center gap-1\.5 text-xs font-mono text-\[#5C564E\] dark:text-\[#8E8E93\]/);
   assert.match(queueDock, /placeholder="Song or link\.\.\."/);
-  assert.match(roomPage, /fixed inset-x-3 top-\[58px\] sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-2 sm:w-\[320px\]/);
+  assert.match(roomPage, /w-\[300px\] sm:w-\[320px\] rounded-2xl/);
 });
 
 test('STEP 7 MOTION & RECEIPT PNG: PlayingEqualizer, sliding pills, ambient wash, shimmers & CORS-safe receipt export', () => {

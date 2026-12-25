@@ -17,6 +17,7 @@ import { SharePassModal } from '@/components/lounge/SharePassModal';
 import { TearButton } from '@/components/lounge/TearButton';
 import { Dialog as BaseDialog } from '@base-ui/react/dialog';
 import { Drawer } from '@base-ui/react/drawer';
+import { Popover } from '@base-ui/react/popover';
 import { Switch } from '@base-ui/react/switch';
 import { SessionRecapModal } from '@/components/lounge/SessionRecapModal';
 import { TrackArtwork } from '@/components/shared/TrackArtwork';
@@ -59,6 +60,8 @@ import {
   Share2,
   Receipt,
   Search,
+  Crown,
+  Link2,
 } from 'lucide-react';
 
 export default function RoomPage() {
@@ -244,7 +247,6 @@ export default function RoomPage() {
   }, [queue.length]);
   const [isRainOn, setIsRainOn] = useState(false);
   const rainControllerRef = useRef<ReturnType<typeof createRainAmbienceController> | null>(null);
-  const popoverRef = useRef<HTMLDivElement | null>(null);
   const rosterNameInputRef = useRef<HTMLInputElement | null>(null);
   const leaveMenuRef = useRef<HTMLDivElement | null>(null);
   const userOverrodeMoodRef = useRef<boolean>(false);
@@ -498,34 +500,6 @@ export default function RoomPage() {
     setIsEditingName(false);
     setConfirmingPromoteId(null);
   };
-
-  // Close Live Room Roster on Escape (or cancel inline rename first without closing roster) or outside click
-  useEffect(() => {
-    if (!isAvatarPopoverOpen) return;
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape') return;
-      if (isEditingNameRef.current) {
-        e.preventDefault();
-        e.stopPropagation();
-        isEditingNameRef.current = false;
-        setIsEditingName(false);
-        return;
-      }
-      e.preventDefault();
-      closeRoster();
-    };
-    const handlePointerDown = (e: MouseEvent) => {
-      if (popoverRef.current && !popoverRef.current.contains(e.target as Node)) {
-        closeRoster();
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown, true);
-    document.addEventListener('mousedown', handlePointerDown);
-    return () => {
-      window.removeEventListener('keydown', handleKeyDown, true);
-      document.removeEventListener('mousedown', handlePointerDown);
-    };
-  }, [isAvatarPopoverOpen]);
 
   useEffect(() => {
     if (!isEditingName) return;
@@ -820,30 +794,24 @@ export default function RoomPage() {
   const renderRosterAvatar = (
     name: string,
     userIsHost: boolean,
-    userIsAdmin: boolean,
-    size: 'sm' | 'md' = 'sm'
+    _userIsAdmin: boolean,
+    _size: 'sm' | 'md' = 'sm'
   ) => {
-    const ringClass = userIsHost
-      ? 'bg-gradient-to-br from-amber-300/85 via-amber-500/60 to-amber-700/45'
-      : userIsAdmin
-      ? 'bg-gradient-to-br from-[#A78BFA]/80 to-[#7C3AED]/50'
-      : 'bg-gradient-to-br from-black/15 to-black/5 dark:from-white/25 dark:to-white/5';
-    const discClass = userIsHost
-      ? 'bg-[#F4E9D6] text-amber-800 dark:bg-[#231C14] dark:text-amber-300'
-      : userIsAdmin
-      ? 'bg-[#ECE7F8] text-violet-800 dark:bg-[#1E1929] dark:text-violet-300'
-      : 'bg-[var(--bg-recessed)] text-[var(--text-primary)]';
-    const dim = size === 'md' ? 'w-8 h-8 text-[11px]' : 'w-7 h-7 text-[10px]';
+    const avatarTone = userIsHost
+      ? 'bg-[#141312] text-[#F5F2EB] ring-1 ring-black/15 dark:bg-[#E8E8E6] dark:text-[#0A0A0B] dark:ring-white/25'
+      : 'bg-[#E7E2D8] text-[#1C1917] border border-black/[0.08] dark:bg-[#222227] dark:text-[#E4E4E7] dark:border-white/[0.10]';
 
     return (
       <div className="relative shrink-0">
-        <span className={`inline-flex rounded-full p-[1.5px] ${ringClass}`}>
-          <span
-            className={`${dim} rounded-full ${discClass} font-mono font-semibold flex items-center justify-center`}
-          >
-            {getInitials(name)}
-          </span>
+        <span
+          className={`w-8 h-8 text-[11px] rounded-full ${avatarTone} font-semibold flex items-center justify-center`}
+        >
+          {getInitials(name)}
         </span>
+        <span
+          aria-hidden="true"
+          className="absolute bottom-0 right-0 w-2 h-2 rounded-full bg-[#E55343] ring-2 ring-[#F7F4EE] dark:ring-[#111114]"
+        />
       </div>
     );
   };
@@ -851,15 +819,16 @@ export default function RoomPage() {
   const renderRoleBadge = (userIsHost: boolean, userIsAdmin: boolean) => {
     if (userIsHost) {
       return (
-        <span className="px-1.5 py-0.5 rounded-md bg-gradient-to-b from-amber-400/20 to-amber-500/8 border border-amber-500/35 text-amber-700 dark:text-amber-300 font-mono text-[9px] font-semibold uppercase tracking-[0.12em] shadow-[inset_0_1px_0_rgba(255,255,255,0.18)]">
-          HOST
+        <span className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium bg-[#141312]/[0.08] text-[#141312] border border-black/[0.10] dark:bg-white/[0.10] dark:text-[#F5F5F4] dark:border-white/[0.14]">
+          <Crown className="w-[11px] h-[11px]" aria-hidden="true" />
+          <span>Host</span>
         </span>
       );
     }
     if (userIsAdmin) {
       return (
-        <span className="px-1.5 py-0.5 rounded-md bg-gradient-to-b from-[#8B5CF6]/20 to-[#7C3AED]/10 border border-[#8B5CF6]/35 text-[#7C3AED] dark:text-[#C4B5FD] font-mono text-[9px] font-semibold uppercase tracking-[0.12em]">
-          ADMIN
+        <span className="inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-medium bg-black/[0.04] text-[#5C564E] border border-black/[0.08] dark:bg-white/[0.06] dark:text-[#A1A1AA] dark:border-white/[0.10]">
+          Co-host
         </span>
       );
     }
@@ -1374,190 +1343,204 @@ export default function RoomPage() {
 
             {/* Right Zone: Avatar Stack / Popover + Invite Ticket/Button + Exit Action */}
             <div className="flex items-center gap-1 sm:gap-2.5 shrink-0 relative">
-              {/* Participant Avatar Stack & Live Room Roster Trigger (Desktop lg+ only; mobile uses People tab) */}
-              <div className="relative hidden lg:flex items-center" ref={popoverRef}>
-                <ListenerAvatarGroup
-                  participants={allParticipants}
-                  hostId={currentRoom.host?.id}
-                  selfClientId={clientId}
-                  selfAuthUid={authUid}
-                  isOpen={isAvatarPopoverOpen}
-                  onToggle={() => setIsAvatarPopoverOpen((open) => !open)}
-                  getInitials={getInitials}
-                />
+              {/* Participant Avatar Stack & Portaled Listeners Popover (Desktop lg+ only; mobile uses People tab) */}
+              <div className="hidden lg:flex items-center">
+                <Popover.Root
+                  open={isAvatarPopoverOpen}
+                  onOpenChange={(open, eventDetails) => {
+                    if (open) {
+                      setIsAvatarPopoverOpen(true);
+                      return;
+                    }
+                    if (eventDetails.reason === 'escape-key' && isEditingNameRef.current) {
+                      eventDetails.cancel();
+                      isEditingNameRef.current = false;
+                      setIsEditingName(false);
+                      return;
+                    }
+                    closeRoster();
+                  }}
+                >
+                  <Popover.Trigger
+                    render={
+                      <ListenerAvatarGroup
+                        participants={allParticipants}
+                        hostId={currentRoom.host?.id}
+                        selfClientId={clientId}
+                        selfAuthUid={authUid}
+                        isOpen={isAvatarPopoverOpen}
+                        getInitials={getInitials}
+                      />
+                    }
+                  />
+                  <Popover.Portal>
+                    <Popover.Positioner side="bottom" align="end" sideOffset={10} className="z-[70]">
+                      <Popover.Popup
+                        aria-label="Live Room Roster"
+                        className="nocturne-popover-tr w-[300px] sm:w-[320px] rounded-2xl overflow-hidden border shadow-2xl backdrop-blur-xl bg-[#F7F4EE]/95 border-black/[0.08] dark:bg-[#111114]/95 dark:border-white/[0.10] outline-none"
+                      >
+                        {/* Header (outside-click and Escape dismiss cleanly) */}
+                        <div className="px-4 py-3 border-b border-black/[0.06] dark:border-white/[0.06] flex items-center justify-between">
+                          <span className="text-[13px] font-semibold tracking-tight text-[#141312] dark:text-[#F5F5F4]">
+                            Listeners
+                          </span>
+                          <span className="inline-flex items-center gap-1.5 text-[11px] font-medium tabular-nums text-[#5C564E] dark:text-[#A1A1AA] shrink-0">
+                            <span className="w-1.5 h-1.5 rounded-full bg-[#E55343]" aria-hidden="true" />
+                            <span>{allParticipants.length} in room</span>
+                          </span>
+                        </div>
 
-                {/* Live Room Roster Popover (anchored directly below trigger button) */}
-                {isMounted && isAvatarPopoverOpen && (
-                  <div
-                    role="dialog"
-                    aria-modal="false"
-                    aria-label="Live Room Roster"
-                    className="nocturne-popover-tr fixed inset-x-3 top-[58px] sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-2 sm:w-[320px] z-[120] rounded-2xl overflow-hidden bg-[#FCFBF8]/95 dark:bg-[#141311]/95 backdrop-blur-xl border border-[var(--border-strong)] shadow-2xl"
-                  >
-                    <div className="relative z-10 p-3.5 space-y-3">
-                            {/* Compact Header */}
-                            <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-[var(--border-subtle)]">
-                              <div className="flex items-center gap-2 min-w-0">
-                                <span className="text-xs font-semibold text-[var(--text-primary)] tracking-tight">
-                                  Listeners
-                                </span>
-                                <span className="px-2 py-0.5 rounded-full bg-[var(--bg-recessed)] border border-[var(--border-subtle)] text-[10px] font-mono text-[var(--text-muted)] shrink-0">
-                                  {allParticipants.length} in room
-                                </span>
-                              </div>
-                              <button
-                                type="button"
-                                onClick={closeRoster}
-                                className="btn-nocturne-ghost min-h-[34px] min-w-[34px] w-[34px] h-[34px] -mr-1 rounded-lg inline-flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-primary)] shrink-0"
-                                aria-label="Close Live Room Roster"
+                        {promoteNotice && (
+                          <div className="mx-3 mt-2.5 p-2 rounded-xl bg-black/[0.04] dark:bg-white/[0.05] border border-black/[0.06] dark:border-white/[0.08] text-[11px] font-medium text-[#141312] dark:text-[#F5F5F4] text-center whitespace-normal break-words leading-snug">
+                            {promoteNotice}
+                          </div>
+                        )}
+
+                        {/* Host, Co-Host & Listener Rows */}
+                        <div className="px-2 py-2 max-h-[260px] overflow-y-auto space-y-0.5">
+                          {allParticipants.map((p, idx) => {
+                            const isSelf =
+                              (Boolean(authUid) && p.id === authUid) ||
+                              p.id === clientId;
+                            const userIsHost = p.role === 'host' || p.id === currentRoom.host?.id;
+                            const userIsAdmin = !userIsHost && (p.role === 'cohost' || p.role === 'admin');
+
+                            return (
+                              <div
+                                key={p.id}
+                                style={{ '--stagger-i': idx } as React.CSSProperties}
+                                className="nocturne-stagger-item group flex items-center justify-between gap-2.5 px-2.5 py-2 rounded-xl hover:bg-black/[0.04] dark:hover:bg-white/[0.04] transition-colors"
                               >
-                                <X className="w-4 h-4" />
-                              </button>
-                            </div>
+                                <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                                  {renderRosterAvatar(p.name, userIsHost, userIsAdmin, 'sm')}
 
-                            {promoteNotice && (
-                              <div className="p-2 rounded-lg bg-[var(--bg-recessed)] border border-[var(--border-subtle)] text-[11px] font-mono text-[#7C3AED] dark:text-[#C4B5FD] text-center whitespace-normal break-words leading-snug">
-                                {promoteNotice}
-                              </div>
-                            )}
-
-                            {/* Staggered Elevated Listener Rows */}
-                            <div className="space-y-1 max-h-60 overflow-y-auto pr-0.5">
-                              {allParticipants.map((p, idx) => {
-                                const isSelf =
-                                  (Boolean(authUid) && p.id === authUid) ||
-                                  p.id === clientId;
-                                const userIsHost = p.role === 'host' || p.id === currentRoom.host?.id;
-                                const userIsAdmin = !userIsHost && (p.role === 'cohost' || p.role === 'admin');
-
-                                return (
-                                  <div
-                                    key={p.id}
-                                    style={{ '--stagger-i': idx } as React.CSSProperties}
-                                    className="nocturne-stagger-item flex items-center justify-between p-1.5 rounded-xl hover:bg-black/[0.04] dark:hover:bg-white/[0.06] transition-colors text-xs gap-2"
-                                  >
-                                    <div className="flex items-center gap-2.5 min-w-0 flex-1">
-                                      {renderRosterAvatar(p.name, userIsHost, userIsAdmin, 'sm')}
-
-                                      {isSelf && isEditingName ? (
-                                        <form onSubmit={handleSaveName} className="flex items-center gap-1.5 flex-1 min-w-0">
-                                          <input
-                                            ref={rosterNameInputRef}
-                                            type="text"
-                                            value={newNameInput}
-                                            onChange={(e) => setNewNameInput(e.target.value)}
-                                            onKeyDown={(e) => {
-                                              if (e.key === 'Escape') {
-                                                e.preventDefault();
-                                                e.stopPropagation();
-                                                setIsEditingName(false);
-                                              }
-                                            }}
-                                            maxLength={30}
-                                            placeholder="Your nickname..."
-                                            aria-label="Edit your display name"
-                                            className="flex-1 min-w-0 h-8 px-2.5 rounded-lg bg-[var(--bg-recessed)] border border-[#F43F5E]/60 text-base sm:text-sm font-medium text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:ring-2 focus:ring-[#F43F5E]/25"
-                                          />
-                                          <button
-                                            type="submit"
-                                            className="btn-nocturne-primary min-h-[32px] min-w-[32px] w-8 h-8 rounded-lg inline-flex items-center justify-center shrink-0"
-                                            aria-label="Save display name"
-                                          >
-                                            <Check className="w-3.5 h-3.5" />
-                                          </button>
-                                        </form>
-                                      ) : (
-                                        <div className="min-w-0 flex items-center gap-1.5 flex-1">
-                                          <span className="font-medium text-[var(--text-primary)] truncate">
-                                            {p.name}
-                                          </span>
-                                          {isSelf && (
-                                            <span className="text-[10px] text-[var(--text-muted)] font-mono shrink-0">
-                                              (You)
-                                            </span>
-                                          )}
-                                          {isSelf && (
-                                            <button
-                                              type="button"
-                                              onClick={() => {
-                                                setNewNameInput(clientName);
-                                                setIsEditingName(true);
-                                              }}
-                                              className="min-h-[28px] min-w-[28px] w-7 h-7 rounded-md inline-flex items-center justify-center text-[var(--text-muted)] hover:text-[#F43F5E] hover:bg-[var(--bg-recessed)] transition-colors shrink-0"
-                                              aria-label="Edit display name"
-                                              title="Edit display name"
-                                            >
-                                              <Pencil className="w-3 h-3" />
-                                            </button>
-                                          )}
-                                        </div>
+                                  {isSelf && isEditingName ? (
+                                    <form onSubmit={handleSaveName} className="flex items-center gap-1.5 flex-1 min-w-0">
+                                      <input
+                                        ref={rosterNameInputRef}
+                                        type="text"
+                                        value={newNameInput}
+                                        onChange={(e) => setNewNameInput(e.target.value)}
+                                        onKeyDown={(e) => {
+                                          if (e.key === 'Escape') {
+                                            e.preventDefault();
+                                            e.stopPropagation();
+                                            isEditingNameRef.current = false;
+                                            setIsEditingName(false);
+                                          }
+                                        }}
+                                        maxLength={30}
+                                        placeholder="Your nickname..."
+                                        aria-label="Edit your display name"
+                                        className="flex-1 min-w-0 h-8 px-2.5 rounded-lg bg-black/[0.04] dark:bg-white/[0.06] border border-black/[0.14] dark:border-white/[0.18] text-base sm:text-sm font-medium text-[#141312] dark:text-[#F5F5F4] placeholder:text-[#78716C] dark:placeholder:text-[#71717A] focus:outline-none focus:ring-2 focus:ring-black/15 dark:focus:ring-white/20"
+                                      />
+                                      <button
+                                        type="submit"
+                                        className="min-h-[32px] min-w-[32px] w-8 h-8 rounded-lg bg-[#141312] text-[#F5F2EB] dark:bg-[#E8E8E6] dark:text-[#0A0A0B] inline-flex items-center justify-center shrink-0"
+                                        aria-label="Save display name"
+                                      >
+                                        <Check className="w-3.5 h-3.5" aria-hidden="true" />
+                                      </button>
+                                    </form>
+                                  ) : (
+                                    <div className="min-w-0 flex items-center gap-1.5 flex-1">
+                                      <span className="text-[13px] font-medium text-[#141312] dark:text-[#F5F5F4] truncate">
+                                        {p.name}
+                                      </span>
+                                      {isSelf && (
+                                        <span className="text-[11px] text-[#78716C] dark:text-[#71717A] shrink-0">
+                                          You
+                                        </span>
+                                      )}
+                                      {isSelf && (
+                                        <button
+                                          type="button"
+                                          onClick={() => {
+                                            setNewNameInput(clientName);
+                                            setIsEditingName(true);
+                                          }}
+                                          className="min-h-[28px] min-w-[28px] w-7 h-7 rounded-lg inline-flex items-center justify-center text-[#78716C] dark:text-[#71717A] opacity-70 group-hover:opacity-100 focus-visible:opacity-100 hover:text-[#141312] dark:hover:text-[#F5F5F4] hover:bg-black/[0.05] dark:hover:bg-white/[0.06] transition-all shrink-0"
+                                          aria-label="Edit display name"
+                                          title="Edit display name"
+                                        >
+                                          <Pencil className="w-3 h-3" aria-hidden="true" />
+                                        </button>
                                       )}
                                     </div>
+                                  )}
+                                </div>
 
-                                    {(!isSelf || !isEditingName) && (
-                                      <div className="flex items-center gap-1.5 shrink-0">
-                                        {renderRoleBadge(userIsHost, userIsAdmin)}
-                                        {isHost && !userIsHost && !isSelf && (
-                                          <>
-                                            <button
-                                              type="button"
-                                              onClick={() => handlePromoteAdmin(p.id, p.name, userIsAdmin)}
-                                              disabled={Boolean(promotingId)}
-                                              className="btn-nocturne-glass h-7 px-2 rounded-lg text-[10px] font-medium flex items-center gap-1 disabled:opacity-50"
-                                              title={userIsAdmin ? `Demote ${p.name} to listener` : `Grant ${p.name} playback & queue control`}
-                                            >
-                                              {promotingId === p.id
-                                                ? 'Saving...'
-                                                : userIsAdmin
-                                                ? 'Demote'
-                                                : 'Make Admin'}
-                                            </button>
-                                            <button
-                                              type="button"
-                                              onClick={() => handlePromoteHost(p.id, p.name)}
-                                              disabled={Boolean(promotingId)}
-                                              className="sr-only"
-                                              title={`Transfer host ownership to ${p.name}`}
-                                            >
-                                              {confirmingPromoteId === p.id ? 'Confirm?' : 'Make Host'}
-                                            </button>
-                                          </>
-                                        )}
+                                {(!isSelf || !isEditingName) && (
+                                  <div className="flex items-center gap-1.5 shrink-0">
+                                    {isHost && !userIsHost && !isSelf && (
+                                      <div
+                                        className={`flex items-center gap-1 transition-opacity ${
+                                          promotingId === p.id
+                                            ? 'opacity-100'
+                                            : 'opacity-0 group-hover:opacity-100 focus-within:opacity-100'
+                                        }`}
+                                      >
+                                        <button
+                                          type="button"
+                                          onClick={() => handlePromoteAdmin(p.id, p.name, userIsAdmin)}
+                                          disabled={Boolean(promotingId)}
+                                          className="h-6 px-2 rounded-full border border-black/[0.10] dark:border-white/[0.14] bg-black/[0.04] dark:bg-white/[0.06] text-[11px] font-medium text-[#141312] dark:text-[#F5F5F4] hover:bg-black/[0.08] dark:hover:bg-white/[0.12] transition-colors disabled:opacity-50"
+                                          title={userIsAdmin ? `Demote ${p.name} to listener` : `Grant ${p.name} playback & queue control`}
+                                        >
+                                          {promotingId === p.id
+                                            ? 'Saving...'
+                                            : userIsAdmin
+                                            ? 'Demote'
+                                            : 'Make Admin'}
+                                        </button>
+                                        <button
+                                          type="button"
+                                          onClick={() => handlePromoteHost(p.id, p.name)}
+                                          disabled={Boolean(promotingId)}
+                                          className="sr-only"
+                                          title={`Transfer host ownership to ${p.name}`}
+                                        >
+                                          {confirmingPromoteId === p.id ? 'Confirm?' : 'Make Host'}
+                                        </button>
                                       </div>
                                     )}
+                                    {renderRoleBadge(userIsHost, userIsAdmin)}
                                   </div>
-                                );
-                              })}
-                            </div>
-
-                            {/* Quick "Invite Friends" Footer Action */}
-                            <div className="pt-2.5 border-t border-dashed border-[var(--border-strong)] space-y-2">
-                              {allParticipants.length <= 1 && (
-                                <p className="text-[11px] font-mono text-[var(--text-muted)] text-center leading-snug">
-                                  You&apos;re listening solo — invite friends to listen in sync
-                                </p>
-                              )}
-                              <button
-                                type="button"
-                                onClick={() => void handleCopyInvite()}
-                                className="btn-nocturne-glass w-full min-w-[160px] min-h-[38px] h-[38px] px-3 rounded-xl text-xs font-medium inline-flex items-center justify-center gap-1.5"
-                              >
-                                <span
-                                  key={isCopied ? 'roster-invite-copied' : 'roster-invite-copy'}
-                                  className="nocturne-icon-swap inline-flex items-center"
-                                >
-                                  {isCopied ? (
-                                    <Check className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400" />
-                                  ) : (
-                                    <Copy className="w-3.5 h-3.5 text-[#B53024] dark:text-[#E55343]" />
-                                  )}
-                                </span>
-                                <span>{isCopied ? 'Copied' : 'Copy Invite Link'}</span>
-                              </button>
-                            </div>
-                          </div>
+                                )}
+                              </div>
+                            );
+                          })}
                         </div>
-                )}
+
+                        {/* Clean Tinted Invite Footer */}
+                        <div className="px-3 py-3 border-t border-black/[0.06] dark:border-white/[0.06] bg-black/[0.02] dark:bg-white/[0.02] space-y-2.5">
+                          {allParticipants.length <= 1 && (
+                            <p className="text-[12px] text-[#5C564E] dark:text-[#8E8E93] text-center">
+                              Listening solo — share the link to sync up
+                            </p>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => void handleCopyInvite()}
+                            className="w-full h-9 rounded-full text-[12.5px] font-medium flex items-center justify-center gap-2 transition-colors bg-[#141312] text-[#F5F2EB] hover:bg-[#272421] dark:bg-[#E8E8E6] dark:text-[#0A0A0B] dark:hover:bg-white"
+                          >
+                            <span
+                              key={isCopied ? 'roster-invite-copied' : 'roster-invite-copy'}
+                              className="nocturne-icon-swap inline-flex items-center"
+                            >
+                              {isCopied ? (
+                                <Check className="w-3.5 h-3.5" aria-hidden="true" />
+                              ) : (
+                                <Link2 className="w-3.5 h-3.5" aria-hidden="true" />
+                              )}
+                            </span>
+                            <span>{isCopied ? 'Invite Link Copied' : 'Copy Invite Link'}</span>
+                          </button>
+                        </div>
+                      </Popover.Popup>
+                    </Popover.Positioner>
+                  </Popover.Portal>
+                </Popover.Root>
               </div>
 
               {/* In-Room Theme Toggle (Desktop & Tablet >= md) */}

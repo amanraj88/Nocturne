@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { motion } from 'framer-motion';
 import NumberFlow from '@number-flow/react';
+import { Popover } from '@base-ui/react/popover';
 import { useLounge } from '@/context/LoungeContext';
 import { ArtworkRenderer } from '@/components/artwork';
 import { ExpressiveEmoji, EXPRESSIVE_REACTIONS } from '@/components/ui/ExpressiveEmoji';
@@ -182,7 +183,6 @@ export const VinylStage: React.FC<VinylStageProps> = ({
   const skipKickTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [isStickerMenuOpen, setIsStickerMenuOpen] = useState(false);
   const [isMoodMenuOpen, setIsMoodMenuOpen] = useState(false);
-  const moodMenuRef = useRef<HTMLDivElement | null>(null);
   const [partyHeartTick, setPartyHeartTick] = useState(0);
   const [partyHeartPulsing, setPartyHeartPulsing] = useState(false);
   const partyHeartTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -219,24 +219,6 @@ export const VinylStage: React.FC<VinylStageProps> = ({
       if (partyHeartTimerRef.current) clearTimeout(partyHeartTimerRef.current);
     };
   }, []);
-
-  useEffect(() => {
-    if (!isMoodMenuOpen) return;
-    const handlePointerDown = (event: MouseEvent) => {
-      if (moodMenuRef.current && !moodMenuRef.current.contains(event.target as Node)) {
-        setIsMoodMenuOpen(false);
-      }
-    };
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setIsMoodMenuOpen(false);
-    };
-    document.addEventListener('mousedown', handlePointerDown);
-    window.addEventListener('keydown', handleKeyDown);
-    return () => {
-      document.removeEventListener('mousedown', handlePointerDown);
-      window.removeEventListener('keydown', handleKeyDown);
-    };
-  }, [isMoodMenuOpen]);
 
   // Study Pomodoro timer (25:00 Focus / 05:00 Break)
   useEffect(() => {
@@ -1038,60 +1020,64 @@ export const VinylStage: React.FC<VinylStageProps> = ({
               </>
             )}
 
-            {/* Compact Mood Switcher Pill + Origin-Aware Top-Right Popover */}
-            <div ref={moodMenuRef} className="relative">
-              <button
-                type="button"
-                aria-expanded={isMoodMenuOpen}
-                aria-haspopup="menu"
-                onClick={() => setIsMoodMenuOpen((open) => !open)}
-                className="h-7 px-2.5 rounded-full bg-[var(--bg-recessed)] border border-[var(--border-subtle)] text-[10px] sm:text-[11px] font-mono text-[var(--text-muted)] hover:text-[var(--text-primary)] inline-flex items-center gap-1.5 cursor-pointer transition-colors"
-                title="Switch room atmosphere"
+            {/* Compact Mood Switcher Pill + Portaled Top-Right Popover (above inline video z-20) */}
+            <Popover.Root open={isMoodMenuOpen} onOpenChange={setIsMoodMenuOpen}>
+              <Popover.Trigger
+                render={
+                  <button
+                    type="button"
+                    className="h-7 px-2.5 rounded-full bg-[var(--bg-recessed)] border border-[var(--border-subtle)] text-[10px] sm:text-[11px] font-mono text-[var(--text-muted)] hover:text-[var(--text-primary)] inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+                    title="Switch room atmosphere"
+                  />
+                }
               >
                 <span>{effectiveMoodId || resolvedMood?.id ? `Mood: ${effectiveMoodId || resolvedMood?.id}` : 'Atmosphere: Auto'}</span>
                 <ChevronDown className={`w-3 h-3 opacity-70 transition-transform duration-150 ${isMoodMenuOpen ? 'rotate-180' : ''}`} />
-              </button>
-              {isMoodMenuOpen && (
-                <div
-                  role="menu"
-                  aria-label="Mood atmosphere options"
-                  className="nocturne-popover-tr absolute right-0 top-full mt-1.5 w-44 max-w-[calc(100vw-1.5rem)] rounded-xl dark:bg-[#13131A]/95 bg-white/95 backdrop-blur-xl border border-black/10 dark:border-white/15 shadow-2xl p-1.5 z-50 space-y-0.5"
-                >
-                  <button
-                    type="button"
-                    role="menuitem"
-                    onClick={() => {
-                      if (onMoodChange) onMoodChange(null);
-                      else setLocalMoodOverride(null);
-                      setIsMoodMenuOpen(false);
-                    }}
-                    className="btn-nocturne-ghost w-full px-2.5 py-1.5 rounded-lg text-left text-[11px] font-mono flex items-center justify-between text-[var(--text-primary)]"
+              </Popover.Trigger>
+              <Popover.Portal>
+                <Popover.Positioner side="bottom" align="end" sideOffset={8} className="z-[70]">
+                  <Popover.Popup
+                    aria-label="Mood atmosphere options"
+                    className="nocturne-popover-tr w-48 max-w-[calc(100vw-1.5rem)] rounded-2xl bg-[#F7F4EE]/95 dark:bg-[#121215]/95 backdrop-blur-xl border border-black/[0.08] dark:border-white/[0.10] shadow-2xl p-1.5 space-y-0.5 outline-none"
                   >
-                    <span>Atmosphere: Auto</span>
-                    {!(effectiveMoodId || resolvedMood?.id) && <Check className="w-3 h-3 text-[#F43F5E]" />}
-                  </button>
-                  {VALID_MOOD_IDS.map((m) => {
-                    const isSelected = (effectiveMoodId || resolvedMood?.id) === m;
-                    return (
-                      <button
-                        key={m}
-                        type="button"
-                        role="menuitem"
-                        onClick={() => {
-                          if (onMoodChange) onMoodChange(m);
-                          else setLocalMoodOverride(m);
-                          setIsMoodMenuOpen(false);
-                        }}
-                        className="btn-nocturne-ghost w-full px-2.5 py-1.5 rounded-lg text-left text-[11px] font-mono flex items-center justify-between text-[var(--text-primary)]"
-                      >
-                        <span>Mood: {m}</span>
-                        {isSelected && <Check className="w-3 h-3 text-[#F43F5E]" />}
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (onMoodChange) onMoodChange(null);
+                        else setLocalMoodOverride(null);
+                        setIsMoodMenuOpen(false);
+                      }}
+                      className="w-full px-2.5 py-1.5 rounded-xl text-left text-[12px] font-medium flex items-center justify-between text-[#141312] dark:text-[#F5F5F4] hover:bg-black/[0.05] dark:hover:bg-white/[0.06] transition-colors"
+                    >
+                      <span>Atmosphere: Auto</span>
+                      {!(effectiveMoodId || resolvedMood?.id) && (
+                        <Check className="w-3.5 h-3.5 text-[#E55343] shrink-0" aria-hidden="true" />
+                      )}
+                    </button>
+                    {VALID_MOOD_IDS.map((m) => {
+                      const isSelected = (effectiveMoodId || resolvedMood?.id) === m;
+                      return (
+                        <button
+                          key={m}
+                          type="button"
+                          onClick={() => {
+                            if (onMoodChange) onMoodChange(m);
+                            else setLocalMoodOverride(m);
+                            setIsMoodMenuOpen(false);
+                          }}
+                          className="w-full px-2.5 py-1.5 rounded-xl text-left text-[12px] font-medium flex items-center justify-between text-[#141312] dark:text-[#F5F5F4] hover:bg-black/[0.05] dark:hover:bg-white/[0.06] transition-colors"
+                        >
+                          <span>Mood: {m}</span>
+                          {isSelected && (
+                            <Check className="w-3.5 h-3.5 text-[#E55343] shrink-0" aria-hidden="true" />
+                          )}
+                        </button>
+                      );
+                    })}
+                  </Popover.Popup>
+                </Popover.Positioner>
+              </Popover.Portal>
+            </Popover.Root>
           </div>
         </div>
       )}
