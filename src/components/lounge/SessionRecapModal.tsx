@@ -32,6 +32,7 @@ interface UnifiedReceiptTrack {
   status: UnifiedTrackStatus;
 }
 
+const MAX_PRINTED_TRACKS = 6;
 const DEAD_ZONE_PX = 8;
 const COMMIT_PROGRESS = 0.72;
 const MAX_THRESHOLD_PX = 220;
@@ -151,7 +152,13 @@ export const SessionRecapModal: React.FC<SessionRecapModalProps> = ({
     };
   }, [tracks, fullQueueTracks, currentTrackId]);
 
-  const restLabel = '← PLAYED · RIP TO SAVE · ALL SONGS →';
+  const displayedTracks = useMemo(
+    () => unifiedTracks.slice(0, MAX_PRINTED_TRACKS),
+    [unifiedTracks]
+  );
+  const remainingTracks = Math.max(0, unifiedTracks.length - displayedTracks.length);
+
+  const restLabel = 'NOCTURNE LEDGER · RIP STUB TO SAVE';
 
   const resetVisualTear = useCallback(() => {
     const stub = stubRef.current;
@@ -426,11 +433,12 @@ export const SessionRecapModal: React.FC<SessionRecapModalProps> = ({
       <Dialog.Portal>
         <Dialog.Backdrop className="fixed inset-0 z-[120] bg-black/75 backdrop-blur-sm nocturne-dialog-backdrop" />
 
-        <Dialog.Popup
-          finalFocus={finalFocus}
-          aria-label="Session Receipt"
-          className="nocturne-dialog-popup fixed left-1/2 top-1/2 z-[121] -translate-x-1/2 -translate-y-1/2 w-[calc(100vw-2rem)] max-w-[388px] max-h-[92dvh] flex flex-col items-center outline-none"
-        >
+        <Dialog.Viewport className="fixed inset-0 z-[121] flex items-start justify-center px-4 py-8 sm:py-10 overflow-y-auto">
+          <Dialog.Popup
+            finalFocus={finalFocus}
+            aria-label="Session Receipt"
+            className="nocturne-dialog-popup relative w-full max-w-[388px] flex flex-col items-center outline-none"
+          >
           {/* Slim Matte Hardware Bezel */}
           <div className="nocturne-printer-bezel relative z-10 w-full rounded-t-xl rounded-b-[4px] px-4 pt-2.5 pb-2 shrink-0">
             <div className="flex items-center justify-between gap-2">
@@ -528,7 +536,7 @@ export const SessionRecapModal: React.FC<SessionRecapModalProps> = ({
                     </div>
                     <div>
                       <p className="font-mono text-[9.5px] uppercase tracking-[0.12em] text-[#5C564E]">
-                        GUESTS
+                        LISTENERS
                       </p>
                       <p className="font-mono text-[15px] font-semibold text-[#141312] nocturne-tabular mt-0.5">
                         <NumberFlow
@@ -556,92 +564,99 @@ export const SessionRecapModal: React.FC<SessionRecapModalProps> = ({
                         No tracks in this session yet
                       </p>
                     ) : (
-                      <ol
-                        ref={trackListRef}
-                        tabIndex={0}
-                        aria-label="Session tracklist"
-                        style={{ touchAction: 'pan-y' }}
-                        className="max-h-[250px] overflow-y-auto pr-1 flex flex-col gap-2 nocturne-scrollbar focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B53024] focus-visible:rounded-sm"
-                      >
-                        {unifiedTracks.map(({ track, uniqueKey, status }, idx) => {
-                          const num = String(idx + 1).padStart(2, '0');
-                          const dur = formatTrackDuration(track.durationSeconds);
-                          const isPlayed = status === 'played';
-                          const isNowPlaying = status === 'now-playing';
-                          const isQueued = status === 'queued';
+                      <>
+                        <ol
+                          ref={trackListRef}
+                          tabIndex={0}
+                          aria-label="Session tracklist"
+                          style={{ touchAction: 'pan-y' }}
+                          className="max-h-[260px] overflow-y-auto pr-1 flex flex-col gap-2 nocturne-scrollbar focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B53024] focus-visible:rounded-sm"
+                        >
+                          {displayedTracks.map(({ track, uniqueKey, status }, idx) => {
+                            const num = String(idx + 1).padStart(2, '0');
+                            const dur = formatTrackDuration(track.durationSeconds);
+                            const isPlayed = status === 'played';
+                            const isNowPlaying = status === 'now-playing';
+                            const isQueued = status === 'queued';
 
-                          return (
-                            <li
-                              key={uniqueKey}
-                              style={
-                                isQueued
-                                  ? { opacity: 'var(--queued-opacity, 1)' }
-                                  : undefined
-                              }
-                              className="flex items-baseline justify-between gap-2 text-xs transition-opacity duration-150"
-                            >
-                              <div className="flex items-baseline gap-2 min-w-0 flex-1">
-                                <span className="inline-flex items-center gap-1.5 shrink-0">
-                                  {isPlayed && (
-                                    <span
-                                      aria-hidden="true"
-                                      className="w-1.5 h-1.5 rounded-full bg-[#B53024] self-center"
-                                    />
-                                  )}
-                                  {isNowPlaying && (
-                                    <span
-                                      aria-hidden="true"
-                                      className="nocturne-receipt-live-dot w-1.5 h-1.5 rounded-full bg-[#B53024] self-center"
-                                    />
-                                  )}
-                                  {isQueued && (
-                                    <span
-                                      aria-hidden="true"
-                                      className="w-1.5 h-1.5 rounded-full border border-[#5C564E] self-center"
-                                    />
-                                  )}
-                                  <span
-                                    className={`font-mono text-[11px] nocturne-tabular w-5 ${
-                                      isNowPlaying
-                                        ? 'text-[#B53024] font-semibold'
-                                        : 'text-[#5C564E]'
-                                    }`}
-                                  >
-                                    {num}
-                                  </span>
-                                </span>
-
-                                <div className="min-w-0 flex-1">
-                                  <span
-                                    className={`block truncate text-[12.5px] leading-snug ${
-                                      isNowPlaying
-                                        ? 'text-[#B53024] font-semibold'
-                                        : isPlayed
-                                        ? 'text-[#141312] font-medium'
-                                        : 'text-[#5C564E] font-normal'
-                                    }`}
-                                  >
-                                    {track.title}
-                                  </span>
-                                  {track.artist && (
-                                    <span className="block truncate text-[10.5px] text-[#5C564E]">
-                                      {track.artist}
-                                    </span>
-                                  )}
-                                </div>
-                              </div>
-
-                              <span
-                                className={`font-mono text-[10.5px] nocturne-tabular shrink-0 ${
-                                  isNowPlaying ? 'text-[#B53024] font-semibold' : 'text-[#5C564E]'
-                                }`}
+                            return (
+                              <li
+                                key={uniqueKey}
+                                style={
+                                  isQueued
+                                    ? { opacity: 'var(--queued-opacity, 1)' }
+                                    : undefined
+                                }
+                                className="flex items-baseline justify-between gap-2 text-xs transition-opacity duration-150"
                               >
-                                {dur}
-                              </span>
-                            </li>
-                          );
-                        })}
-                      </ol>
+                                <div className="flex items-baseline gap-2 min-w-0 flex-1">
+                                  <span className="inline-flex items-center gap-1.5 shrink-0">
+                                    {isPlayed && (
+                                      <span
+                                        aria-hidden="true"
+                                        className="w-1.5 h-1.5 rounded-full bg-[#B53024] self-center"
+                                      />
+                                    )}
+                                    {isNowPlaying && (
+                                      <span
+                                        aria-hidden="true"
+                                        className="nocturne-receipt-live-dot w-1.5 h-1.5 rounded-full bg-[#B53024] self-center"
+                                      />
+                                    )}
+                                    {isQueued && (
+                                      <span
+                                        aria-hidden="true"
+                                        className="w-1.5 h-1.5 rounded-full border border-[#5C564E] self-center"
+                                      />
+                                    )}
+                                    <span
+                                      className={`font-mono text-[11px] nocturne-tabular w-5 ${
+                                        isNowPlaying
+                                          ? 'text-[#B53024] font-semibold'
+                                          : 'text-[#5C564E]'
+                                      }`}
+                                    >
+                                      {num}
+                                    </span>
+                                  </span>
+
+                                  <div className="min-w-0 flex-1">
+                                    <span
+                                      className={`block truncate text-[12.5px] leading-snug ${
+                                        isNowPlaying
+                                          ? 'text-[#B53024] font-semibold'
+                                          : isPlayed
+                                          ? 'text-[#141312] font-medium'
+                                          : 'text-[#5C564E] font-normal'
+                                      }`}
+                                    >
+                                      {track.title}
+                                    </span>
+                                    {track.artist && (
+                                      <span className="block truncate text-[10.5px] text-[#5C564E]">
+                                        {track.artist}
+                                      </span>
+                                    )}
+                                  </div>
+                                </div>
+
+                                <span
+                                  className={`font-mono text-[10.5px] nocturne-tabular shrink-0 ${
+                                    isNowPlaying ? 'text-[#B53024] font-semibold' : 'text-[#5C564E]'
+                                  }`}
+                                >
+                                  {dur}
+                                </span>
+                              </li>
+                            );
+                          })}
+                        </ol>
+                        {remainingTracks > 0 && (
+                          <p className="font-mono text-[10px] tracking-[0.12em] uppercase text-[#5C564E] opacity-55 text-center py-1.5">
+                            ··· +{remainingTracks} MORE IN QUEUE
+                          </p>
+                        )}
+                      </>
                     )}
                   </div>
 
@@ -786,10 +801,10 @@ export const SessionRecapModal: React.FC<SessionRecapModalProps> = ({
                   </svg>
 
                   {/* Seamless Flat Paper Face Below Sawtooth */}
-                  <div className="nocturne-receipt-stub-face h-[46px] px-4 flex items-center justify-center">
+                  <div className="nocturne-receipt-stub-face h-[46px] px-3 flex items-center justify-center">
                     <span
                       ref={stubLabelRef}
-                      className="font-mono text-[10px] font-medium tracking-[0.1em] uppercase text-[#5C564E] whitespace-nowrap"
+                      className="font-mono text-[9.5px] font-medium tracking-[0.08em] uppercase text-[#5C564E] whitespace-nowrap"
                     >
                       {restLabel}
                     </span>
@@ -806,7 +821,8 @@ export const SessionRecapModal: React.FC<SessionRecapModalProps> = ({
               </div>
             </div>
           </div>
-        </Dialog.Popup>
+          </Dialog.Popup>
+        </Dialog.Viewport>
       </Dialog.Portal>
     </Dialog.Root>
   );

@@ -2209,18 +2209,18 @@ html.light .nocturne-pass-foil,
   width: 12px;
   height: 12px;
   border-radius: 9999px;
-  background-color: #0F0F10;
-  border: 1px solid #242426;
+  background-color: #111114;
+  border: 1px solid rgba(255, 255, 255, 0.11);
   pointer-events: none;
-  z-index: 10;
+  z-index: 30;
 }
 
 html.light .nocturne-tear-notch-t,
 html.light .nocturne-tear-notch-b,
 [data-theme='light'] .nocturne-tear-notch-t,
 [data-theme='light'] .nocturne-tear-notch-b {
-  background-color: #FCFBF8;
-  border-color: rgba(24, 21, 18, 0.14);
+  background-color: #F5F2EB;
+  border-color: rgba(20, 19, 18, 0.12);
 }
 
 .nocturne-tear-notch-t {
@@ -2231,6 +2231,27 @@ html.light .nocturne-tear-notch-b,
 .nocturne-tear-notch-b {
   bottom: -6px;
   left: -6px;
+}
+
+.nocturne-tear-knurl {
+  background-image: repeating-linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0.04) 0px,
+    rgba(255, 255, 255, 0.04) 1px,
+    transparent 1px,
+    transparent 4px
+  );
+}
+
+html.light .nocturne-tear-knurl,
+[data-theme='light'] .nocturne-tear-knurl {
+  background-image: repeating-linear-gradient(
+    90deg,
+    rgba(20, 19, 18, 0.045) 0px,
+    rgba(20, 19, 18, 0.045) 1px,
+    transparent 1px,
+    transparent 4px
+  );
 }
 
 @media (prefers-reduced-motion: reduce) {

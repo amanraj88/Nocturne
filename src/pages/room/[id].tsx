@@ -117,6 +117,7 @@ export default function RoomPage() {
   const [isLeaveMenuOpen, setIsLeaveMenuOpen] = useState(false);
   const [isEndModalOpen, setIsEndModalOpen] = useState(false);
   const [isEndingSession, setIsEndingSession] = useState(false);
+  const [isClosingSessionFlow, setIsClosingSessionFlow] = useState(false);
   const [isCopied, setIsCopied] = useState(false);
   const [isTogglingVisibility, setIsTogglingVisibility] = useState(false);
   const [visibilityNotice, setVisibilityNotice] = useState<string | null>(null);
@@ -704,6 +705,7 @@ export default function RoomPage() {
   const executeEndRoom = async () => {
     if (isEndingSession) return;
     setIsEndingSession(true);
+    setIsClosingSessionFlow(true);
     const capturedFullQueue = [...queue];
     const capturedTracks = buildReceiptTracks();
     const capturedDuration = formatListeningDuration(getCapturedListenedSeconds());
@@ -739,9 +741,9 @@ export default function RoomPage() {
       clearPersistedReceiptState(receiptRoomKeyRef.current);
       setIsEndingSession(false);
       if (capturedSnapshot) {
+        setRecapModalData(capturedSnapshot);
         isLeavingRef.current = false;
         setIsLeaving(false);
-        setRecapModalData(capturedSnapshot);
       } else {
         void router.replace('/rooms');
       }
@@ -985,10 +987,15 @@ export default function RoomPage() {
       </Head>
 
       {isLeaving ? (
-        <div className="min-h-screen bg-[var(--bg-canvas)] text-[var(--text-primary)] flex items-center justify-center p-4">
+        <div className="min-h-screen bg-[#F5F2EB] dark:bg-[#000000] text-[#181512] dark:text-[#F5F5F4] flex items-center justify-center p-4">
           <div className="flex flex-col items-center gap-3">
-            <span className="w-3 h-3 rounded-full bg-[#8B5CF6] inline-block animate-ping" />
-            <p className="text-xs font-mono text-[var(--text-muted)]">Leaving room...</p>
+            <span
+              aria-hidden="true"
+              className="w-2.5 h-2.5 rounded-full bg-[#E55343] shadow-[0_0_12px_rgba(229,83,67,0.7)] inline-block animate-pulse motion-reduce:animate-none"
+            />
+            <p className="text-xs font-mono tracking-[0.04em] text-[#5C564E] dark:text-[#A1A1AA]">
+              {isClosingSessionFlow || isEndingSession ? 'Closing session...' : 'Leaving room...'}
+            </p>
           </div>
         </div>
       ) : !isMounted || roomLoadState !== 'ready' || !currentRoom?.id ? (
@@ -1039,6 +1046,8 @@ export default function RoomPage() {
               </div>
             </div>
           </div>
+        ) : roomLoadState === 'ended' && (isClosingSessionFlow || isEndingSession || Boolean(recapModalData?.open)) ? (
+        <div className="min-h-[calc(100dvh-52px)] bg-[#F5F2EB] dark:bg-[#000000]" />
         ) : (
         <div className="min-h-[calc(100dvh-52px)] bg-[#F5F2EB] dark:bg-[#000000] text-[var(--text-primary)] flex items-center justify-center px-4 py-12">
           <section
@@ -2420,7 +2429,7 @@ export default function RoomPage() {
                   <BaseDialog.Popup
                     finalFocus={leaveBtnRef}
                     aria-label="End Room Confirmation"
-                    className="nocturne-dialog-popup relative w-full max-w-md rounded-2xl bg-[#FCFBF8] dark:bg-[#0F0F10] border border-black/[0.11] dark:border-[#242426] p-5 shadow-2xl space-y-4"
+                    className="nocturne-dialog-popup relative w-full max-w-md overflow-visible rounded-2xl bg-[#F5F2EB] dark:bg-[#111114] border border-black/[0.10] dark:border-white/[0.11] p-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.85),0_24px_52px_rgba(20,19,18,0.16)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.14),0_28px_64px_rgba(0,0,0,0.85)] space-y-4"
                   >
                     <div className="flex items-start justify-between gap-3">
                       <div>
@@ -2916,6 +2925,11 @@ export default function RoomPage() {
         finalFocus={!recapModalData?.afterEnd ? recapBtnRef : undefined}
         onClose={() => {
           const wasAfterEnd = recapModalData?.afterEnd;
+          if (wasAfterEnd) {
+            isLeavingRef.current = true;
+            setIsLeaving(true);
+            setIsClosingSessionFlow(true);
+          }
           setRecapModalData(null);
           if (wasAfterEnd) void router.replace('/rooms');
         }}
