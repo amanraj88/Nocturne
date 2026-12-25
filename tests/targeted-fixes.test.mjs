@@ -1655,33 +1655,35 @@ test('LIVE ROOM ROSTER (room/[id].tsx): IN THE ROOM header, live dot, inline Pen
   const lounge = readFileSync('src/context/LoungeContext.tsx', 'utf8');
   const css = readFileSync('src/styles/globals.css', 'utf8');
 
-  // 1. Portaled Base UI Live Room Roster popover above video (z-[70]), mobile 360px safe sizing & theme parity
+  // 1. Portaled Base UI Anodized Hardware Listener Pass popover above video (z-[70])
   assert.match(roomPage, /import \{ Popover \} from '@base-ui\/react\/popover'/);
   assert.match(roomPage, /aria-label="Live Room Roster"/);
   assert.match(roomPage, /side="bottom" align="end" sideOffset=\{10\} className="z-\[70\]"/);
-  assert.match(roomPage, /w-\[300px\] sm:w-\[320px\]/);
+  assert.match(roomPage, /w-\[336px\] sm:w-\[356px\] rounded-\[20px\] overflow-hidden nocturne-pass-chassis/);
   assert.match(roomPage, /nocturne-popover-tr/);
   assert.match(css, /180ms cubic-bezier\(0\.22, 1, 0\.36, 1\)/);
 
-  // 2. Compact header strip + count pill (no fake IN THE ROOM stamp or redundant close button)
-  assert.match(roomPage, /Listeners/);
+  // 2. Hardware pass header + live LED + LISTENER PASS + ON DECK // HOST
+  assert.match(roomPage, /LISTENER PASS/);
+  assert.match(roomPage, /ON DECK \/\/ HOST/);
+  assert.match(roomPage, /IN THE LOUNGE \/\/ SYNCED PARTICIPANTS/);
   assert.doesNotMatch(roomPage, /IN THE ROOM/);
   assert.match(roomPage, /\{allParticipants\.length\} in room/);
   assert.doesNotMatch(roomPage, /aria-label="Close Live Room Roster"/);
   assert.match(roomPage, /min-h-\[34px\] min-w-\[34px\]/);
 
-  // 3. Monochrome/satin-pearl avatars, Crown Host & Co-host pills, staggered rows & inline Pencil rename with 16px mobile font
-  assert.match(roomPage, /renderRosterAvatar/);
-  assert.match(roomPage, /renderRoleBadge/);
-  assert.match(roomPage, /Crown/);
+  // 3. Hardware vinyl host disc, engraved HOST nameplate, listener discs & inline Pencil rename
+  assert.match(roomPage, /nocturne-pass-host-disc/);
+  assert.match(roomPage, /nocturne-pass-listener-disc/);
+  assert.match(roomPage, /nocturne-pass-nameplate/);
   assert.match(roomPage, /nocturne-stagger-item/);
   assert.match(roomPage, /Pencil/);
   assert.match(roomPage, /aria-label="Edit display name"/);
   assert.match(roomPage, /text-base sm:text-sm/);
 
-  // 4. Satin-pearl Invite footer button & .nocturne-icon-swap
-  assert.match(roomPage, /Copy Invite Link/);
-  assert.match(roomPage, /Invite Link Copied/);
+  // 4. Tactile hardware keycap invite CTA & .nocturne-icon-swap
+  assert.match(roomPage, /Copy Pass Link/);
+  assert.match(roomPage, /Pass Link Copied/);
   assert.match(roomPage, /nocturne-icon-swap/);
 
   // 5. Core presence / role controls preserved untouched
@@ -1854,8 +1856,8 @@ test('STEP 5 LIVE ROOM CRAFT: empty onboarding, semantic vermilion, Artwork pari
   assert.match(createModal, /Invite link only/);
   assert.match(header, /Keeps your name and saved rooms synced across devices\./);
 
-  // 3. Single-listener invite nudge in Roster popover & Mobile People tab
-  assert.match(roomPage, /Listening solo — share the link to sync up/);
+  // 3. Single-listener invite nudge in Hardware Listener Pass & Mobile People tab
+  assert.match(roomPage, /Awaiting sync · Tap to invite/);
   assert.match(roomPage, /You&apos;re listening solo — invite friends to listen in sync/);
 
   // 4. Touch-safe muted vermilion destructive actions at rest
@@ -1902,7 +1904,7 @@ test('STEP 6 MOBILE 360×800: >=40px touch targets, >=16px inputs, Stamp parity,
   assert.match(vinylStage, /btn-nocturne-glass min-h-\[40px\] min-w-\[40px\] w-10 h-10 sm:min-h-0 sm:min-w-0 sm:w-8 sm:h-8 rounded-\[10px\][\s\S]{0,140}<Sticker/);
   assert.match(vinylStage, /hidden sm:inline-flex items-center gap-1\.5 text-xs font-mono text-\[#5C564E\] dark:text-\[#8E8E93\]/);
   assert.match(queueDock, /placeholder="Song or link\.\.\."/);
-  assert.match(roomPage, /w-\[300px\] sm:w-\[320px\] rounded-2xl/);
+  assert.match(roomPage, /w-\[336px\] sm:w-\[356px\] rounded-\[20px\] overflow-hidden nocturne-pass-chassis/);
 });
 
 test('STEP 7 MOTION & RECEIPT PNG: PlayingEqualizer, sliding pills, ambient wash, shimmers & CORS-safe receipt export', () => {
