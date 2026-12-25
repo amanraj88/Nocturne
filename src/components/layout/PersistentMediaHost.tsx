@@ -112,13 +112,42 @@ export const PersistentMediaHost: React.FC = () => {
   const [playerState, setPlayerState] = useState<number>(-1);
   const isCssFullscreenRef = useRef(false);
   const wasNativeFullscreenRef = useRef(false);
-  const [isFsSpeedOpen, setIsFsSpeedOpen] = useState(false);
+  const [hudVisible, setHudVisible] = useState(true);
+  const [showSpeedPicker, setShowSpeedPicker] = useState(false);
+  const [isScrubbing, setIsScrubbing] = useState(false);
+  const [scrubPreviewSeconds, setScrubPreviewSeconds] = useState<number | null>(null);
+  const [hudInteractionTick, setHudInteractionTick] = useState(0);
+  const hudHideTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const scrubPointerIdRef = useRef<number | null>(null);
 
   const listenerCount = Math.max(members.length, currentRoom?.listenerCount ?? 1);
   const canChangeSpeed = Boolean(isHost || listenerCount <= 1);
   const isVideoFullscreen = Boolean(
     isFullscreen && currentTrack?.youtubeId && currentRoom?.id && videoSlot.element
   );
+  const isVideoFullscreenRef = useRef(isVideoFullscreen);
+  isVideoFullscreenRef.current = isVideoFullscreen;
+
+  const clearHudHideTimer = useCallback(() => {
+    if (hudHideTimerRef.current) {
+      clearTimeout(hudHideTimerRef.current);
+      hudHideTimerRef.current = null;
+    }
+  }, []);
+
+  const bumpHudActivity = useCallback(() => {
+    setHudVisible(true);
+    setHudInteractionTick((n) => n + 1);
+  }, []);
+
+  const syncIframePointerEvents = useCallback((disabled: boolean) => {
+    try {
+      const iframe = ytPlayerInstanceRef.current?.getIframe?.();
+      if (iframe) {
+        iframe.style.pointerEvents = disabled ? 'none' : 'auto';
+      }
+    } catch {}
+  }, []);
 
   const autoSkipTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const lastAutoSkippedTrackKeyRef = useRef<string | null>(null);
@@ -252,6 +281,13 @@ export const PersistentMediaHost: React.FC = () => {
         const isCoarseOrNarrow =
           typeof window !== 'undefined' &&
           (window.matchMedia?.('(pointer: coarse)')?.matches || window.innerWidth < 768);
+        clearHudHideTimer();
+        setHudVisible(true);
+        setShowSpeedPicker(false);
+        setIsScrubbing(false);
+        setScrubPreviewSeconds(null);
+        setHudInteractionTick((n) => n + 1);
+        syncIframePointerEvents(true);
         setIsFullscreen(true);
         if (typeof wrapper.requestFullscreen === 'function') {
           try {
@@ -280,7 +316,12 @@ export const PersistentMediaHost: React.FC = () => {
       exitFullscreen: () => {
         isCssFullscreenRef.current = false;
         wasNativeFullscreenRef.current = false;
-        setIsFsSpeedOpen(false);
+        clearHudHideTimer();
+        setShowSpeedPicker(false);
+        setIsScrubbing(false);
+        setScrubPreviewSeconds(null);
+        setHudVisible(true);
+        syncIframePointerEvents(false);
         if (typeof document !== 'undefined' && document.fullscreenElement) {
           document.exitFullscreen().catch(() => {});
         }
@@ -291,7 +332,14 @@ export const PersistentMediaHost: React.FC = () => {
         requestVideoSlotSync();
       },
     });
-  }, [registerHostControlActions, updateMediaUi, setIsFullscreen, requestVideoSlotSync]);
+  }, [
+    registerHostControlActions,
+    updateMediaUi,
+    setIsFullscreen,
+    requestVideoSlotSync,
+    clearHudHideTimer,
+    syncIframePointerEvents,
+  ]);
 
   // Keep document fullscreenchange synced (e.g. Android Back button or Escape exits cleanly & unlocks portrait)
   useEffect(() => {
@@ -303,11 +351,22 @@ export const PersistentMediaHost: React.FC = () => {
           isCssFullscreenRef.current = false;
         }
         wasNativeFullscreenRef.current = true;
+        setHudVisible(true);
+        setShowSpeedPicker(false);
+        setIsScrubbing(false);
+        setScrubPreviewSeconds(null);
+        setHudInteractionTick((n) => n + 1);
+        syncIframePointerEvents(true);
         setIsFullscreen(true);
       } else if (wasNativeFullscreenRef.current) {
         wasNativeFullscreenRef.current = false;
         isCssFullscreenRef.current = false;
-        setIsFsSpeedOpen(false);
+        clearHudHideTimer();
+        setShowSpeedPicker(false);
+        setIsScrubbing(false);
+        setScrubPreviewSeconds(null);
+        setHudVisible(true);
+        syncIframePointerEvents(false);
         try {
           (window.screen?.orientation as any)?.unlock?.();
         } catch {}
@@ -317,12 +376,17 @@ export const PersistentMediaHost: React.FC = () => {
     };
     document.addEventListener('fullscreenchange', handleFullscreenChange);
     return () => document.removeEventListener('fullscreenchange', handleFullscreenChange);
-  }, [setIsFullscreen, requestVideoSlotSync]);
+  }, [setIsFullscreen, requestVideoSlotSync, clearHudHideTimer, syncIframePointerEvents]);
 
   // Escape exits CSS fullscreen fallback & auto-exits if track/room unmounts
   useEffect(() => {
     if (!isFullscreen) {
-      setIsFsSpeedOpen(false);
+      clearHudHideTimer();
+      setShowSpeedPicker(false);
+      setIsScrubbing(false);
+      setScrubPreviewSeconds(null);
+      setHudVisible(true);
+      syncIframePointerEvents(false);
       return;
     }
     if (!currentRoom?.id || !currentTrack?.youtubeId) {
@@ -339,7 +403,37 @@ export const PersistentMediaHost: React.FC = () => {
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isFullscreen, currentRoom?.id, currentTrack?.youtubeId, exitFullscreen]);
+  }, [
+    isFullscreen,
+    currentRoom?.id,
+    currentTrack?.youtubeId,
+    exitFullscreen,
+    clearHudHideTimer,
+    syncIframePointerEvents,
+  ]);
+
+  // Keep iframe pointer-events disabled strictly during fullscreen so cross-origin YouTube never traps taps
+  useEffect(() => {
+    syncIframePointerEvents(isVideoFullscreen);
+  }, [isVideoFullscreen, syncIframePointerEvents]);
+
+  // Auto-hide fullscreen HUD after 3000ms of inactivity; pause while scrubbing or speed picker is open
+  useEffect(() => {
+    if (!isVideoFullscreen) {
+      clearHudHideTimer();
+      return;
+    }
+    if (!hudVisible || isScrubbing || showSpeedPicker) {
+      clearHudHideTimer();
+      return;
+    }
+    clearHudHideTimer();
+    hudHideTimerRef.current = setTimeout(() => {
+      hudHideTimerRef.current = null;
+      setHudVisible(false);
+    }, 3000);
+    return clearHudHideTimer;
+  }, [isVideoFullscreen, hudVisible, isScrubbing, showSpeedPicker, hudInteractionTick, clearHudHideTimer]);
 
   // Persistent Media Session lock-screen controls across all routes while in a room
   useMediaSession({
@@ -536,6 +630,7 @@ export const PersistentMediaHost: React.FC = () => {
       if (autoSkipTimeoutRef.current) clearTimeout(autoSkipTimeoutRef.current);
       if (autoplayMuteFallbackTimerRef.current) clearTimeout(autoplayMuteFallbackTimerRef.current);
       if (autoplayUnblockedPromptTimerRef.current) clearTimeout(autoplayUnblockedPromptTimerRef.current);
+      if (hudHideTimerRef.current) clearTimeout(hudHideTimerRef.current);
     };
   }, []);
 
@@ -672,6 +767,7 @@ export const PersistentMediaHost: React.FC = () => {
                 if (iframe) {
                   iframe.setAttribute('allow', 'autoplay; encrypted-media; fullscreen; picture-in-picture');
                   iframe.setAttribute('allowfullscreen', 'true');
+                  iframe.style.pointerEvents = isVideoFullscreenRef.current ? 'none' : 'auto';
                 }
                 if (isMutedRef.current || volumeRef.current === 0) {
                   event.target.mute();
@@ -1302,22 +1398,75 @@ export const PersistentMediaHost: React.FC = () => {
     };
   }, [updateMediaUi]);
 
+  const displayedFsSeconds = scrubPreviewSeconds !== null ? scrubPreviewSeconds : progressSeconds;
   const fsProgressPercent =
     durationSeconds > 0
-      ? Math.min(100, Math.max(0, (progressSeconds / durationSeconds) * 100))
+      ? Math.min(100, Math.max(0, (displayedFsSeconds / durationSeconds) * 100))
       : 0;
   const fsAvailableRates = ([0.5, 0.75, 1, 1.25, 1.5, 2] as const).filter(
     (r) => !mediaUiState.availablePlaybackRates?.length || mediaUiState.availablePlaybackRates.includes(r)
   );
 
-  const handleFsScrub = (e: React.PointerEvent<HTMLDivElement>) => {
+  const computeFsScrubSeconds = (clientX: number, el: HTMLDivElement) => {
+    const rect = el.getBoundingClientRect();
+    if (rect.width <= 0 || durationSeconds <= 0) return 0;
+    const ratio = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+    return Math.round(ratio * durationSeconds);
+  };
+
+  const handleFsScrubStart = (e: React.PointerEvent<HTMLDivElement>) => {
+    e.stopPropagation();
+    bumpHudActivity();
     if (!isHost || durationSeconds <= 0) return;
-    const rect = e.currentTarget.getBoundingClientRect();
-    if (rect.width <= 0) return;
-    const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
-    const targetSec = Math.round(ratio * durationSeconds);
-    notifyHostProgrammaticSeek(targetSec);
-    seekTo(targetSec, true);
+    scrubPointerIdRef.current = e.pointerId;
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId);
+    } catch {}
+    setIsScrubbing(true);
+    setScrubPreviewSeconds(computeFsScrubSeconds(e.clientX, e.currentTarget));
+  };
+
+  const handleFsScrubMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!isScrubbing || scrubPointerIdRef.current !== e.pointerId) return;
+    setScrubPreviewSeconds(computeFsScrubSeconds(e.clientX, e.currentTarget));
+  };
+
+  const handleFsScrubEnd = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (scrubPointerIdRef.current !== e.pointerId) return;
+    scrubPointerIdRef.current = null;
+    try {
+      if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+        e.currentTarget.releasePointerCapture(e.pointerId);
+      }
+    } catch {}
+    const targetSec = computeFsScrubSeconds(e.clientX, e.currentTarget);
+    setIsScrubbing(false);
+    setScrubPreviewSeconds(null);
+    bumpHudActivity();
+    if (isHost && durationSeconds > 0) {
+      notifyHostProgrammaticSeek(targetSec);
+      seekTo(targetSec, true);
+    }
+  };
+
+  const handleFsScrubCancel = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (scrubPointerIdRef.current !== e.pointerId) return;
+    scrubPointerIdRef.current = null;
+    setIsScrubbing(false);
+    setScrubPreviewSeconds(null);
+    bumpHudActivity();
+  };
+
+  const handleScrimToggle = () => {
+    setHudVisible((prev) => {
+      const next = !prev;
+      if (!next) {
+        setShowSpeedPicker(false);
+      } else {
+        setHudInteractionTick((n) => n + 1);
+      }
+      return next;
+    });
   };
 
   return (
@@ -1325,148 +1474,208 @@ export const PersistentMediaHost: React.FC = () => {
       ref={hostWrapperRef}
       style={OFFSCREEN_STYLE}
       aria-hidden={!videoSlot.element || !currentTrack?.youtubeId}
-      className="overflow-hidden bg-black select-none"
+      className={`overflow-hidden bg-black select-none ${
+        isVideoFullscreen ? 'inset-0 w-full h-full rounded-none' : ''
+      }`}
     >
-      <div ref={ytContainerRef} className="w-full h-full">
+      <div
+        ref={ytContainerRef}
+        className={
+          isVideoFullscreen
+            ? 'w-full h-full rounded-none pointer-events-none'
+            : 'w-full h-full pointer-events-auto'
+        }
+      >
         <div id="nocturne-yt-player" className="w-full h-full" />
       </div>
-      {/* Pointer-Shield Overlay: prevents breaking synchronization via native YouTube controls */}
-      <div className="absolute inset-0 z-20 pointer-events-auto bg-transparent" />
+      {/* Pointer-Shield Overlay: prevents breaking synchronization via native YouTube controls outside fullscreen */}
+      {!isVideoFullscreen && (
+        <div className="absolute inset-0 z-20 pointer-events-auto bg-transparent" />
+      )}
 
-      {/* Fullscreen HUD (owned inside wrapper so both native RequestFullscreen & CSS fallback stay interactive) */}
+      {/* Fullscreen Tap-to-Toggle Scrim + Auto-Hiding HUD */}
       {isVideoFullscreen && (
         <>
-          {/* Always-visible, always-tappable Exit Fullscreen button (never auto-hides behind iframe) */}
-          <button
-            type="button"
-            onClick={exitFullscreen}
-            aria-label="Exit fullscreen"
-            className="absolute top-[max(12px,env(safe-area-inset-top))] right-[max(12px,env(safe-area-inset-right))] z-[9999] pointer-events-auto w-11 h-11 min-w-[44px] min-h-[44px] rounded-full bg-black/65 hover:bg-black/80 text-white border border-white/20 backdrop-blur-md flex items-center justify-center shadow-xl active:scale-95 transition-transform"
+          {/* Transparent full-screen gesture scrim above iframe and below HUD */}
+          <div
+            role="presentation"
+            onClick={handleScrimToggle}
+            className="fixed inset-0 z-[9997] bg-transparent cursor-pointer"
+          />
+
+          {/* Auto-hiding HUD overlay */}
+          <div
+            aria-hidden={!hudVisible}
+            className={`fixed inset-0 z-[9998] transition-opacity duration-200 pointer-events-none ${
+              hudVisible ? 'opacity-100' : 'opacity-0 pointer-events-none'
+            }`}
           >
-            <Minimize2 className="w-5 h-5" aria-hidden="true" />
-          </button>
-
-          {/* Tap to Unmute pill inside fullscreen */}
-          {(youtubePlaybackBlocked || mediaUiState.showTapToUnmute || mediaUiState.isAutoplayMutedFallback) && (
-            <div className="absolute bottom-24 left-1/2 -translate-x-1/2 z-[9998] pointer-events-auto">
-              <button
-                type="button"
-                onClick={unmuteAndSyncYouTube}
-                className="px-4 py-2 rounded-full bg-[#E8E8E6] text-[#0A0A0B] text-xs font-semibold shadow-xl inline-flex items-center gap-2 active:scale-95 transition-transform"
-              >
-                <Volume2 className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>Tap to Unmute</span>
-              </button>
+            {/* Top edge: clean track title only */}
+            <div className="absolute inset-x-0 top-0 pointer-events-none bg-gradient-to-b from-black/70 to-transparent pt-[max(12px,env(safe-area-inset-top))] pb-6 px-[max(16px,env(safe-area-inset-left))] pr-[max(16px,env(safe-area-inset-right))]">
+              <p className="text-sm font-medium text-white/95 truncate">
+                {currentTrack?.title || 'Now Playing'}
+              </p>
             </div>
-          )}
 
-          {/* Slim non-blocking bottom fullscreen control bar */}
-          <div className="absolute inset-x-0 bottom-0 z-[9998] pointer-events-auto bg-gradient-to-t from-black/90 via-black/60 to-transparent pt-8 pb-[max(12px,env(safe-area-inset-bottom))] pl-[max(16px,env(safe-area-inset-left))] pr-[max(16px,env(safe-area-inset-right))] flex flex-col gap-2">
-            {/* Scrubber Row */}
-            <div className="flex items-center gap-2.5">
-              <span className="font-mono text-[11px] tabular-nums text-white/80 w-10 shrink-0">
-                {formatTime(progressSeconds)}
-              </span>
+            {/* Tap to Unmute pill inside fullscreen */}
+            {(youtubePlaybackBlocked || mediaUiState.showTapToUnmute || mediaUiState.isAutoplayMutedFallback) && (
               <div
-                role="slider"
-                tabIndex={isHost ? 0 : -1}
-                aria-label="Seek playback"
-                aria-valuemin={0}
-                aria-valuemax={Math.max(0, Math.round(durationSeconds || 0))}
-                aria-valuenow={Math.round(progressSeconds)}
-                onPointerDown={handleFsScrub}
-                className={`flex-1 h-9 flex items-center touch-none ${isHost ? 'cursor-pointer' : 'cursor-default'}`}
+                onClick={(e) => e.stopPropagation()}
+                className={`absolute bottom-28 left-1/2 -translate-x-1/2 ${
+                  hudVisible ? 'pointer-events-auto' : 'pointer-events-none'
+                }`}
               >
-                <div className="w-full h-[3px] rounded-full bg-white/25 overflow-hidden relative">
-                  <div
-                    className="h-full rounded-full bg-[#E55343]"
-                    style={{ width: `${fsProgressPercent}%` }}
-                  />
-                </div>
-              </div>
-              <span className="font-mono text-[11px] tabular-nums text-white/80 w-10 text-right shrink-0">
-                {formatTime(durationSeconds)}
-              </span>
-            </div>
-
-            {/* Bottom Controls Row: Play/Pause + Horizontal Speed Pill + Exit */}
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2 shrink-0">
                 <button
                   type="button"
-                  onClick={() => {
-                    if (isHost) togglePlay();
+                  tabIndex={hudVisible ? 0 : -1}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    bumpHudActivity();
+                    unmuteAndSyncYouTube();
                   }}
-                  disabled={!isHost}
-                  aria-label={isPlaying ? 'Pause' : 'Play'}
-                  className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-full bg-[#E8E8E6] text-[#0A0A0B] flex items-center justify-center shadow-lg active:scale-95 transition-transform disabled:opacity-45"
+                  className="px-4 py-2 rounded-full bg-[#E8E8E6] text-[#0A0A0B] text-xs font-semibold shadow-xl inline-flex items-center gap-2 active:scale-95 transition-transform"
                 >
-                  {isPlaying ? (
-                    <Pause className="w-4 h-4 fill-current" />
-                  ) : (
-                    <Play className="w-4 h-4 fill-current translate-x-0.5" />
-                  )}
+                  <Volume2 className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Tap to Unmute</span>
                 </button>
               </div>
+            )}
 
-              <div className="flex items-center gap-2 min-w-0">
-                {canChangeSpeed ? (
-                  isFsSpeedOpen ? (
-                    <div className="rounded-full overflow-x-auto no-scrollbar flex items-center gap-1 p-1 bg-black/65 border border-white/20 backdrop-blur-md max-w-[60vw]">
-                      {fsAvailableRates.map((rateOption) => {
-                        const isSelected = playbackRate === rateOption;
-                        return (
-                          <button
-                            key={rateOption}
-                            type="button"
-                            onClick={() => {
-                              setPlaybackRate(Number(rateOption));
-                              setIsFsSpeedOpen(false);
-                            }}
-                            className={`min-h-[32px] h-8 px-2.5 rounded-full text-xs font-mono tabular-nums whitespace-nowrap shrink-0 transition-colors ${
-                              isSelected
-                                ? 'bg-[#E8E8E6] text-[#0A0A0B] font-semibold'
-                                : 'text-white/80 hover:text-white'
-                            }`}
-                          >
-                            {rateOption}×
-                          </button>
-                        );
-                      })}
+            {/* Bottom edge: compact gradient container with stopPropagation */}
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className={`absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 via-black/45 to-transparent pt-8 pb-[max(12px,env(safe-area-inset-bottom))] pl-[max(16px,env(safe-area-inset-left))] pr-[max(16px,env(safe-area-inset-right))] flex flex-col gap-2 ${
+                hudVisible ? 'pointer-events-auto' : 'pointer-events-none'
+              }`}
+            >
+              {/* Row 1: Compact Scrubber Bar */}
+              <div className="flex items-center gap-2.5">
+                <span className="font-mono text-[11px] tabular-nums text-white/85 w-10 shrink-0">
+                  {formatTime(displayedFsSeconds)}
+                </span>
+                <div
+                  role="slider"
+                  tabIndex={hudVisible && isHost ? 0 : -1}
+                  aria-label="Seek playback"
+                  aria-valuemin={0}
+                  aria-valuemax={Math.max(0, Math.round(durationSeconds || 0))}
+                  aria-valuenow={Math.round(displayedFsSeconds)}
+                  onPointerDown={handleFsScrubStart}
+                  onPointerMove={handleFsScrubMove}
+                  onPointerUp={handleFsScrubEnd}
+                  onPointerCancel={handleFsScrubCancel}
+                  className={`flex-1 h-9 flex items-center touch-none ${isHost ? 'cursor-pointer' : 'cursor-default'}`}
+                >
+                  <div className="w-full h-[3px] rounded-full bg-white/25 overflow-hidden relative">
+                    <div
+                      className="h-full rounded-full bg-[#E55343]"
+                      style={{ width: `${fsProgressPercent}%` }}
+                    />
+                  </div>
+                </div>
+                <span className="font-mono text-[11px] tabular-nums text-white/85 w-10 text-right shrink-0">
+                  {formatTime(durationSeconds)}
+                </span>
+              </div>
+
+              {/* Row 2: Play/Pause (left) + Inline Speed Pill & single 44x44 Exit Fullscreen (right) */}
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    tabIndex={hudVisible ? 0 : -1}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      bumpHudActivity();
+                      if (isHost) togglePlay();
+                    }}
+                    disabled={!isHost}
+                    aria-label={isPlaying ? 'Pause' : 'Play'}
+                    className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-full bg-[#E8E8E6] text-[#0A0A0B] flex items-center justify-center shadow-lg active:scale-95 transition-transform disabled:opacity-45"
+                  >
+                    {isPlaying ? (
+                      <Pause className="w-4 h-4 fill-current" />
+                    ) : (
+                      <Play className="w-4 h-4 fill-current translate-x-0.5" />
+                    )}
+                  </button>
+                </div>
+
+                <div className="flex items-center gap-2 min-w-0">
+                  {canChangeSpeed ? (
+                    showSpeedPicker ? (
+                      <div className="rounded-full overflow-x-auto no-scrollbar flex items-center gap-1 p-1 bg-black/65 border border-white/20 backdrop-blur-md max-w-[calc(100vw-152px)] sm:max-w-[60vw]">
+                        {fsAvailableRates.map((rateOption) => {
+                          const isSelected = playbackRate === rateOption;
+                          return (
+                            <button
+                              key={rateOption}
+                              type="button"
+                              tabIndex={hudVisible ? 0 : -1}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setPlaybackRate(Number(rateOption));
+                                setShowSpeedPicker(false);
+                                bumpHudActivity();
+                              }}
+                              className={`min-h-[32px] h-8 px-2.5 rounded-full text-xs font-mono tabular-nums whitespace-nowrap shrink-0 transition-colors ${
+                                isSelected
+                                  ? 'bg-[#E8E8E6] text-[#0A0A0B] font-semibold'
+                                  : 'text-white/80 hover:text-white'
+                              }`}
+                            >
+                              {rateOption}×
+                            </button>
+                          );
+                        })}
+                        <button
+                          type="button"
+                          tabIndex={hudVisible ? 0 : -1}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setShowSpeedPicker(false);
+                            bumpHudActivity();
+                          }}
+                          aria-label="Close speed selector"
+                          className="w-7 h-7 rounded-full flex items-center justify-center text-white/75 hover:text-white shrink-0"
+                        >
+                          <X className="w-3.5 h-3.5" aria-hidden="true" />
+                        </button>
+                      </div>
+                    ) : (
                       <button
                         type="button"
-                        onClick={() => setIsFsSpeedOpen(false)}
-                        aria-label="Close speed selector"
-                        className="w-7 h-7 rounded-full flex items-center justify-center text-white/75 hover:text-white shrink-0"
+                        tabIndex={hudVisible ? 0 : -1}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setShowSpeedPicker(true);
+                          bumpHudActivity();
+                        }}
+                        aria-label="Playback speed"
+                        className="min-w-[48px] min-h-[36px] h-9 px-3 rounded-full bg-white/15 border border-white/20 backdrop-blur-md text-xs font-mono tabular-nums text-white inline-flex items-center justify-center active:scale-95 transition-transform"
                       >
-                        <X className="w-3.5 h-3.5" aria-hidden="true" />
+                        {playbackRate}×
                       </button>
-                    </div>
+                    )
                   ) : (
-                    <button
-                      type="button"
-                      onClick={() => setIsFsSpeedOpen(true)}
-                      aria-label="Playback speed"
-                      className="min-w-[48px] min-h-[36px] h-9 px-3 rounded-full bg-white/15 border border-white/20 text-xs font-mono tabular-nums text-white inline-flex items-center justify-center active:scale-95 transition-transform"
-                    >
+                    <span className="min-w-[42px] px-2 text-xs font-mono tabular-nums text-white/75 text-center">
                       {playbackRate}×
-                    </button>
-                  )
-                ) : (
-                  <span className="min-w-[42px] px-2 text-xs font-mono tabular-nums text-white/75 text-center">
-                    {playbackRate}×
-                  </span>
-                )}
+                    </span>
+                  )}
 
-                <button
-                  type="button"
-                  onClick={exitFullscreen}
-                  aria-label="Exit fullscreen bar button"
-                  className="min-h-[36px] h-9 px-3 rounded-full bg-white/15 border border-white/20 text-xs font-medium text-white inline-flex items-center gap-1.5 active:scale-95 transition-transform shrink-0"
-                >
-                  <Minimize2 className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span>Exit</span>
-                </button>
+                  <button
+                    type="button"
+                    tabIndex={hudVisible ? 0 : -1}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      exitFullscreen();
+                    }}
+                    aria-label="Exit fullscreen"
+                    className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-full bg-white/15 hover:bg-white/25 border border-white/20 backdrop-blur-md text-white flex items-center justify-center shadow-lg active:scale-95 transition-transform shrink-0"
+                  >
+                    <Minimize2 className="w-5 h-5" aria-hidden="true" />
+                  </button>
+                </div>
               </div>
             </div>
           </div>
