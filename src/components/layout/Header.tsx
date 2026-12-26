@@ -8,7 +8,7 @@ import { Tooltip } from '@/components/ui/Tooltip';
 import { LetterSwap } from '@/components/ui/LetterSwap';
 import { TactileLetterSwap } from '@/components/ui/tactile/TactileLetterSwap';
 import { playClick } from '@/lib/tactileAudio';
-import { Sun, Moon, KeyRound, Copy, Check, RefreshCw, X, ChevronDown, Pencil, ArrowLeftRight, Plus } from 'lucide-react';
+import { Sun, Moon, KeyRound, Copy, Check, RefreshCw, X, ChevronDown, Pencil, ArrowLeftRight } from 'lucide-react';
 
 export const Header: React.FC = () => {
   const router = useRouter();
@@ -403,9 +403,8 @@ export const Header: React.FC = () => {
               playClick();
               setIsCreateRoomOpen(true);
             }}
-            className="nocturne-hw-btn-primary rounded-[4px] min-h-[40px] sm:min-h-0 sm:h-9 px-3.5 text-[13px] font-medium inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#DF4A38] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--kissa-canvas)]"
+            className="nocturne-hw-btn-primary rounded-[4px] min-h-[40px] sm:min-h-0 sm:h-9 px-3.5 text-[13px] font-medium inline-flex items-center justify-center whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#DF4A38] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--kissa-canvas)]"
           >
-            <Plus className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
             <TactileLetterSwap label={isCreateRoomPending ? 'Opening…' : 'Open a room'} />
           </button>
         </div>

@@ -64,7 +64,7 @@ export const VinylSleeveCard: React.FC<VinylSleeveCardProps> = ({
           onPreview?.(tape);
         }}
         onBlur={() => setIsHovered(false)}
-        className="relative w-full text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#DF4A38] focus-visible:ring-offset-4 focus-visible:ring-offset-[var(--kissa-canvas)] rounded-[2px] disabled:opacity-60 disabled:cursor-not-allowed"
+        className="relative w-full mb-3.5 isolate text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#DF4A38] focus-visible:ring-offset-4 focus-visible:ring-offset-[var(--kissa-canvas)] rounded-[2px] disabled:opacity-60 disabled:cursor-not-allowed"
         aria-label={
           isActive
             ? `Return to ${tape.title}`
@@ -83,24 +83,28 @@ export const VinylSleeveCard: React.FC<VinylSleeveCardProps> = ({
           }}
         />
 
-        {/* Vinyl Disc (z-0, strictly sibling behind sleeve — zero image bleed across black grooves) */}
-        <motion.div
+        {/* Vinyl Disc (z-0, static vertical-center wrapper so Motion transform never clobbers -translate-y-1/2) */}
+        <div
           aria-hidden="true"
-          animate={
-            shouldReduceMotion
-              ? { x: '0%', rotate: 0 }
-              : isHovered
-              ? { x: '18%', rotate: 18 }
-              : { x: '0%', rotate: 0 }
-          }
-          transition={DISC_SPRING}
-          className="nocturne-vinyl-disc pointer-events-none absolute top-1/2 left-[24%] -translate-y-1/2 w-[68%] aspect-square rounded-full overflow-hidden flex items-center justify-center z-0"
+          className="pointer-events-none absolute z-0 top-1/2 left-[24%] -translate-y-1/2 w-[68%] aspect-square"
         >
-          {/* Warm bronze-paper center label + dark spindle hole */}
-          <div className="w-[34%] h-[34%] rounded-full overflow-hidden bg-gradient-to-br from-[#D9C3A3] to-[#C89B6E] border border-[#141210]/25 flex items-center justify-center shadow-inner">
-            <span className="w-2 h-2 rounded-full bg-[#12100E] border border-[#EFECE4]/35" />
-          </div>
-        </motion.div>
+          <motion.div
+            animate={
+              shouldReduceMotion
+                ? { x: '0%', rotate: 0 }
+                : isHovered
+                ? { x: '18%', rotate: 18 }
+                : { x: '0%', rotate: 0 }
+            }
+            transition={DISC_SPRING}
+            className="nocturne-vinyl-disc w-full h-full rounded-full overflow-hidden flex items-center justify-center"
+          >
+            {/* Warm bronze-paper center label + dark spindle hole */}
+            <div className="w-[34%] h-[34%] rounded-full overflow-hidden bg-gradient-to-br from-[#D9C3A3] to-[#C89B6E] border border-[#141210]/25 flex items-center justify-center shadow-inner">
+              <span className="w-2 h-2 rounded-full bg-[#12100E] border border-[#EFECE4]/35" />
+            </div>
+          </motion.div>
+        </div>
 
         {/* Record Sleeve (z-10, left 68% width, isolated overflow-hidden image) */}
         <motion.div
@@ -155,7 +159,7 @@ export const VinylSleeveCard: React.FC<VinylSleeveCardProps> = ({
       </button>
 
       {/* Unboxed Canvas Metadata (3 Clean Lines, Zero Track-Count Truncation) */}
-      <div className="mt-3 min-w-0 space-y-0.5">
+      <div className="relative z-20 w-full min-w-0 space-y-0.5">
         <h3 className="font-serif text-[16px] font-normal leading-snug tracking-[-0.01em] text-[var(--kissa-ink)] truncate">
           {tape.title}
         </h3>

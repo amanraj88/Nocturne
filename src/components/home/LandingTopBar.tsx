@@ -1,8 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { Sun, Moon, Plus } from 'lucide-react';
+import { Sun, Moon } from 'lucide-react';
 import { useLounge } from '@/context/LoungeContext';
 import { playClick } from '@/lib/tactileAudio';
+import { LetterSwap } from '@/components/ui/LetterSwap';
 import { TactileLetterSwap } from '@/components/ui/tactile/TactileLetterSwap';
 
 export const LandingTopBar: React.FC = () => {
@@ -14,30 +15,51 @@ export const LandingTopBar: React.FC = () => {
   }, []);
 
   return (
-    <header className="nocturne-kissa-header w-full border-b border-[var(--kissa-hairline)] bg-[var(--kissa-canvas)] transition-colors duration-200">
+    <header className="nocturne-kissa-header sticky top-0 z-50 w-full border-b border-[var(--kissa-hairline)] bg-[var(--kissa-canvas)] transition-colors duration-200">
       <div className="max-w-[1160px] mx-auto px-5 sm:px-8 h-16 flex items-center justify-between gap-4">
-        <Link
-          href="/"
-          className="font-serif text-[21px] leading-none tracking-[-0.02em] text-[var(--kissa-ink)] hover:opacity-85 transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kissa-ink)] rounded-[2px]"
-        >
-          nocturne
-        </Link>
-
-        <nav aria-label="Primary" className="flex items-center gap-3 sm:gap-5">
+        {/* Left Zone: Lowercase editorial serif wordmark + borderless underline nav (unified with Header.tsx) */}
+        <div className="flex items-center gap-6 min-w-0 shrink-0">
           <Link
-            href="/rooms"
-            className="min-h-[40px] px-1.5 inline-flex items-center text-[13.5px] font-medium text-[var(--kissa-muted)] hover:text-[var(--kissa-ink)] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kissa-ink)] rounded-[2px]"
+            href="/"
+            className="font-serif text-[21px] leading-none tracking-[-0.02em] text-[var(--kissa-ink)] hover:opacity-85 transition-opacity shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kissa-ink)] rounded-[2px]"
           >
-            Rooms
+            nocturne
           </Link>
 
-          <Link
-            href="/rooms?tab=my"
-            className="hidden sm:inline-flex min-h-[40px] px-1.5 items-center text-[13.5px] font-medium text-[var(--kissa-muted)] hover:text-[var(--kissa-ink)] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kissa-ink)] rounded-[2px]"
+          <nav
+            aria-label="Main Navigation"
+            className="hidden md:flex items-center gap-5 shrink-0"
           >
-            My rooms
-          </Link>
+            <Link
+              href="/"
+              aria-current="page"
+              className="relative py-1.5 text-[13.5px] font-medium text-[var(--kissa-ink)] transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kissa-ink)] rounded-[2px]"
+            >
+              <LetterSwap label="Home" className="relative z-10" />
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute left-0 right-0 -bottom-[1px] h-[1.5px] bg-[#181512] dark:bg-[#EFECE4]"
+              />
+            </Link>
 
+            <Link
+              href="/rooms"
+              className="relative py-1.5 text-[13.5px] font-medium text-[var(--kissa-muted)] hover:text-[var(--kissa-ink)] transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kissa-ink)] rounded-[2px]"
+            >
+              <LetterSwap label="Rooms" className="relative z-10" />
+            </Link>
+
+            <Link
+              href="/rooms?tab=my"
+              className="relative py-1.5 text-[13.5px] font-medium text-[var(--kissa-muted)] hover:text-[var(--kissa-ink)] transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kissa-ink)] rounded-[2px]"
+            >
+              <LetterSwap label="My rooms" className="relative z-10" />
+            </Link>
+          </nav>
+        </div>
+
+        {/* Right Zone: Borderless Theme Toggle + Open a room */}
+        <div className="flex items-center justify-end gap-2.5 sm:gap-4 min-w-0 shrink">
           <button
             type="button"
             onClick={(e) => {
@@ -51,7 +73,7 @@ export const LandingTopBar: React.FC = () => {
                   : 'Switch to dark theme'
                 : 'Switch theme'
             }
-            className="nocturne-pressable min-h-[40px] min-w-[40px] w-10 h-10 inline-flex items-center justify-center text-[var(--kissa-muted)] hover:text-[var(--kissa-ink)] transition-colors rounded-[4px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kissa-ink)]"
+            className="nocturne-pressable min-h-[40px] min-w-[40px] w-10 h-10 inline-flex items-center justify-center text-[var(--kissa-muted)] hover:text-[var(--kissa-ink)] transition-colors rounded-[4px] shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kissa-ink)]"
           >
             <span
               key={isMounted ? theme : 'ssr'}
@@ -68,12 +90,11 @@ export const LandingTopBar: React.FC = () => {
               playClick();
               setIsCreateRoomOpen(true);
             }}
-            className="nocturne-hw-btn-primary rounded-[4px] min-h-[40px] sm:min-h-0 sm:h-9 px-3.5 text-[13px] font-medium inline-flex items-center justify-center gap-1.5 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#DF4A38] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--kissa-canvas)]"
+            className="nocturne-hw-btn-primary rounded-[4px] min-h-[40px] sm:min-h-0 sm:h-9 px-3.5 text-[13px] font-medium inline-flex items-center justify-center whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#DF4A38] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--kissa-canvas)]"
           >
-            <Plus className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
             <TactileLetterSwap label="Open a room" />
           </button>
-        </nav>
+        </div>
       </div>
     </header>
   );

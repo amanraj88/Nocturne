@@ -961,22 +961,18 @@ export default function RoomsPage() {
                 {activeTab === 'my' ? 'My rooms' : 'Listening rooms'}
               </h1>
               <h2 className="sr-only">Rooms directory</h2>
-              <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5">
+              <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1.5">
                 <p className="text-[14.5px] sm:text-[15px] text-[var(--kissa-muted)] leading-relaxed">
                   {activeTab === 'my'
-                    ? 'Reopen rooms you saved or return to a live session.'
-                    : 'Drop into an open session or put a curated record on the platter.'}
+                    ? 'Reopen rooms you saved or return to a live session'
+                    : 'Drop into an open session or put a curated record on the platter'}
                 </p>
-                <span className="inline-flex items-center gap-2 text-[12.5px] font-mono tabular-nums text-[var(--kissa-muted)] shrink-0">
-                  <span
-                    aria-hidden="true"
-                    className={`w-1.5 h-1.5 rounded-full ${
-                      activeUserRooms.length > 0 ? 'bg-[#DF4A38]' : 'bg-[#6E675E]/50 dark:bg-[#9E978E]/50'
-                    }`}
-                  />
+                <span className="inline-flex items-center gap-3 text-[12.5px] font-mono tabular-nums text-[var(--kissa-muted)] shrink-0">
                   <span className="inline-flex items-center gap-1">
                     <SlidingNumber value={activeUserRooms.length} />
-                    <span>open ·</span>
+                    <span>open</span>
+                  </span>
+                  <span className="inline-flex items-center gap-1">
                     <SlidingNumber value={totalListeners} />
                     <span>listening</span>
                   </span>
