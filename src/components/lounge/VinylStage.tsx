@@ -851,15 +851,15 @@ export const VinylStage: React.FC<VinylStageProps> = ({
   const displayTitle = currentTrack?.title || 'Nothing spinning yet';
   const adderName = currentTrack?.addedBy?.name?.trim() || '';
   const displaySubtitle = currentTrack
-    ? `${currentTrack.artist || 'NOCTURNE Selection'}, added by ${adderName || 'Curator'}`
+    ? `${currentTrack.artist || 'NOCTURNE Selection'} · queued by ${adderName || 'Curator'}`
     : 'Add any YouTube song or playlist to listen in sync.';
   const mobileMetaSubtitle = currentTrack
     ? currentTrack.artist
       ? adderName
-        ? `${currentTrack.artist} · Added by ${adderName}`
+        ? `${currentTrack.artist} · queued by ${adderName}`
         : currentTrack.artist
       : adderName
-      ? `Added by ${adderName}`
+      ? `queued by ${adderName}`
       : 'Queued track'
     : 'Add any YouTube song or playlist';
   const trackArtworkUrl = currentTrack?.albumArt || null;
@@ -1026,7 +1026,7 @@ export const VinylStage: React.FC<VinylStageProps> = ({
                 render={
                   <button
                     type="button"
-                    className="h-7 px-2.5 rounded-full bg-[var(--bg-recessed)] border border-[var(--border-subtle)] text-[10px] sm:text-[11px] font-mono text-[var(--text-muted)] hover:text-[var(--text-primary)] inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+                    className="h-7 px-2 rounded-[4px] bg-transparent hover:bg-[#181512]/[0.05] dark:hover:bg-[#EFECE4]/[0.05] text-[11px] font-mono text-[var(--kissa-muted)] hover:text-[var(--kissa-ink)] inline-flex items-center gap-1.5 cursor-pointer transition-colors"
                     title="Switch room atmosphere"
                   />
                 }
@@ -1038,7 +1038,7 @@ export const VinylStage: React.FC<VinylStageProps> = ({
                 <Popover.Positioner side="bottom" align="end" sideOffset={8} className="z-[70]">
                   <Popover.Popup
                     aria-label="Mood atmosphere options"
-                    className="nocturne-popover-tr w-48 max-w-[calc(100vw-1.5rem)] rounded-2xl bg-[#F7F4EE]/95 dark:bg-[#121215]/95 backdrop-blur-xl border border-black/[0.08] dark:border-white/[0.10] shadow-2xl p-1.5 space-y-0.5 outline-none"
+                    className="nocturne-popover-tr w-48 max-w-[calc(100vw-1.5rem)] rounded-xl bg-[#F3EFE6]/95 dark:bg-[#1A1714]/95 backdrop-blur-xl border border-[#181512]/[0.12] dark:border-[#EFECE4]/[0.10] shadow-2xl p-1.5 space-y-0.5 outline-none"
                   >
                     <button
                       type="button"
@@ -1047,11 +1047,11 @@ export const VinylStage: React.FC<VinylStageProps> = ({
                         else setLocalMoodOverride(null);
                         setIsMoodMenuOpen(false);
                       }}
-                      className="w-full px-2.5 py-1.5 rounded-xl text-left text-[12px] font-medium flex items-center justify-between text-[#141312] dark:text-[#F5F5F4] hover:bg-black/[0.05] dark:hover:bg-white/[0.06] transition-colors"
+                      className="w-full px-2.5 py-1.5 rounded-lg text-left text-[12px] font-medium flex items-center justify-between text-[#181512] dark:text-[#EFECE4] hover:bg-[#181512]/[0.05] dark:hover:bg-[#EFECE4]/[0.05] transition-colors"
                     >
                       <span>Atmosphere: Auto</span>
                       {!(effectiveMoodId || resolvedMood?.id) && (
-                        <Check className="w-3.5 h-3.5 text-[#E55343] shrink-0" aria-hidden="true" />
+                        <Check className="w-3.5 h-3.5 text-[#DF4A38] shrink-0" aria-hidden="true" />
                       )}
                     </button>
                     {VALID_MOOD_IDS.map((m) => {
@@ -1065,11 +1065,11 @@ export const VinylStage: React.FC<VinylStageProps> = ({
                             else setLocalMoodOverride(m);
                             setIsMoodMenuOpen(false);
                           }}
-                          className="w-full px-2.5 py-1.5 rounded-xl text-left text-[12px] font-medium flex items-center justify-between text-[#141312] dark:text-[#F5F5F4] hover:bg-black/[0.05] dark:hover:bg-white/[0.06] transition-colors"
+                          className="w-full px-2.5 py-1.5 rounded-lg text-left text-[12px] font-medium flex items-center justify-between text-[#181512] dark:text-[#EFECE4] hover:bg-[#181512]/[0.05] dark:hover:bg-[#EFECE4]/[0.05] transition-colors"
                         >
                           <span>Mood: {m}</span>
                           {isSelected && (
-                            <Check className="w-3.5 h-3.5 text-[#E55343] shrink-0" aria-hidden="true" />
+                            <Check className="w-3.5 h-3.5 text-[#DF4A38] shrink-0" aria-hidden="true" />
                           )}
                         </button>
                       );
@@ -1083,32 +1083,32 @@ export const VinylStage: React.FC<VinylStageProps> = ({
       )}
 
       {/* ================================================================== */}
-      {/* MOBILE SLIM CENTERED VINYL | VIDEO SWITCHER (< md, sheet closed)   */}
+      {/* MOBILE SLIM CENTERED ARTWORK | VIDEO TEXT TOGGLE (< md)            */}
       {/* ================================================================== */}
       {!isFullscreen && !isMobileSheetOpen && (
         <div className="flex md:hidden justify-center pt-2 pb-1 z-20 shrink-0">
-          <div className="relative inline-grid grid-cols-2 h-[36px] p-0.5 rounded-full bg-[#EAE5DC] dark:bg-[#0E0E10] border border-black/[0.11] dark:border-[#27272A]">
+          <div className="inline-flex items-center gap-5 border-b border-[var(--kissa-hairline)]">
             <button
               type="button"
               onClick={() => {
                 setIsStickerMenuOpen(false);
                 setViewMode('artwork');
               }}
-              className={`relative z-10 w-[78px] rounded-full text-xs font-medium flex items-center justify-center transition-colors ${
+              className={`relative pb-1.5 text-xs font-medium transition-colors ${
                 viewMode === 'artwork'
-                  ? 'text-[#141312] dark:text-[#F5F5F4] font-semibold'
-                  : 'text-[#5C564E] dark:text-[#8E8E93]'
+                  ? 'text-[var(--kissa-ink)]'
+                  : 'text-[var(--kissa-muted)]'
               }`}
             >
+              <span>Artwork</span>
               {viewMode === 'artwork' && (
                 <motion.span
                   layoutId="mobile-stage-mode-pill"
                   transition={{ duration: 0.22, ease: [0.23, 1, 0.32, 1] }}
                   aria-hidden="true"
-                  className="pointer-events-none absolute inset-0 z-0 rounded-full bg-[#FCFBF8] dark:bg-[#27272A] shadow-sm"
+                  className="pointer-events-none absolute left-0 right-0 -bottom-[1px] h-[1.5px] bg-[#181512] dark:bg-[#EFECE4]"
                 />
               )}
-              <span className="relative z-10">Vinyl</span>
             </button>
             <button
               type="button"
@@ -1116,21 +1116,21 @@ export const VinylStage: React.FC<VinylStageProps> = ({
                 setIsStickerMenuOpen(false);
                 setViewMode('video');
               }}
-              className={`relative z-10 w-[78px] rounded-full text-xs font-medium flex items-center justify-center transition-colors ${
+              className={`relative pb-1.5 text-xs font-medium transition-colors ${
                 viewMode === 'video'
-                  ? 'text-[#141312] dark:text-[#F5F5F4] font-semibold'
-                  : 'text-[#5C564E] dark:text-[#8E8E93]'
+                  ? 'text-[var(--kissa-ink)]'
+                  : 'text-[var(--kissa-muted)]'
               }`}
             >
+              <span>Video</span>
               {viewMode === 'video' && (
                 <motion.span
                   layoutId="mobile-stage-mode-pill"
                   transition={{ duration: 0.22, ease: [0.23, 1, 0.32, 1] }}
                   aria-hidden="true"
-                  className="pointer-events-none absolute inset-0 z-0 rounded-full bg-[#FCFBF8] dark:bg-[#27272A] shadow-sm"
+                  className="pointer-events-none absolute left-0 right-0 -bottom-[1px] h-[1.5px] bg-[#181512] dark:bg-[#EFECE4]"
                 />
               )}
-              <span className="relative z-10">Video</span>
             </button>
           </div>
         </div>
@@ -1217,7 +1217,7 @@ export const VinylStage: React.FC<VinylStageProps> = ({
                 }}
               />
             )}
-            <div className="absolute inset-0 bg-gradient-to-b from-white/75 via-white/65 to-white/85 dark:from-[#0B0B0C]/65 dark:via-[#0B0B0C]/55 dark:to-[#000000]/85" />
+            <div className="absolute inset-0 bg-gradient-to-b from-[#F3EFE6]/78 via-[#F3EFE6]/68 to-[#F3EFE6]/88 dark:from-[#12100E]/70 dark:via-[#12100E]/60 dark:to-[#12100E]/88" />
           </div>
         )}
         {/* Live Vibe Presence Pill (Top-Left, non-stacking, fades out after 2.8s) */}
@@ -1275,7 +1275,7 @@ export const VinylStage: React.FC<VinylStageProps> = ({
               className={`overflow-hidden bg-black ${
                 isFullscreen
                   ? 'relative w-full h-full max-w-screen max-h-screen aspect-video flex items-center justify-center'
-                  : 'relative w-full aspect-video max-md:rounded-none max-md:border-0 md:max-w-[min(100%,calc((100vh-250px)*16/9))] xl:max-w-[min(100%,calc((100vh-240px)*16/9))] md:rounded-xl md:ring-1 md:ring-black/10 md:shadow-[0_8px_30px_rgba(0,0,0,0.08)] md:dark:ring-0 md:dark:border md:dark:border-white/[0.08] md:dark:shadow-2xl'
+                  : 'relative w-full aspect-video max-md:rounded-none md:max-w-[min(100%,calc((100vh-250px)*16/9))] xl:max-w-[min(100%,calc((100vh-240px)*16/9))] md:rounded-[4px]'
               }`}
             >
               {/* Split-View Video Mode: Single 36x36 top-right Fullscreen button inside 16:9 frame */}
@@ -1445,12 +1445,12 @@ export const VinylStage: React.FC<VinylStageProps> = ({
 
         {/* Video Mode Empty Placeholder when no valid YouTube videoId is loaded */}
         {viewMode === 'video' && !currentTrack?.youtubeId && (
-          <div className="relative z-10 w-full aspect-video min-h-[205px] max-w-[min(100%,calc((100vh-250px)*16/9))] xl:max-w-[min(100%,calc((100vh-240px)*16/9))] rounded-xl border border-black/10 dark:border-white/10 bg-[#EAE5DC] dark:bg-[#141311] flex flex-col items-center justify-center gap-2 px-6 text-center">
-            <Tv className="w-6 h-6 text-[#625C54] dark:text-[#968F86]" aria-hidden="true" />
-            <p className="text-sm font-medium text-[#181512] dark:text-[#F5F2EB]">
+          <div className="relative z-10 w-full aspect-video min-h-[205px] max-w-[min(100%,calc((100vh-250px)*16/9))] xl:max-w-[min(100%,calc((100vh-240px)*16/9))] rounded-[4px] border border-[var(--kissa-hairline)] bg-[var(--kissa-surface)] flex flex-col items-center justify-center gap-2 px-6 text-center">
+            <Tv className="w-6 h-6 text-[var(--kissa-muted)]" aria-hidden="true" />
+            <p className="font-serif text-lg text-[var(--kissa-ink)]">
               No video queued yet
             </p>
-            <p className="text-xs text-[#5C564E] dark:text-[#ABA49A] max-w-xs">
+            <p className="text-xs text-[var(--kissa-muted)] max-w-xs">
               Add a YouTube song or playlist to start watching together in sync.
             </p>
           </div>
@@ -1467,18 +1467,18 @@ export const VinylStage: React.FC<VinylStageProps> = ({
               </span>
             </div>
 
-            <h2 className="font-syne text-lg sm:text-2xl font-bold tracking-[-0.025em] text-[#181512] dark:text-[#F5F2EB]">
+            <h2 className="font-serif text-xl sm:text-[26px] font-normal tracking-[-0.02em] text-[var(--kissa-ink)]">
               Nothing spinning yet
             </h2>
-            <p className="mt-1.5 text-xs sm:text-sm text-[#5C564E] dark:text-[#ABA49A] max-w-sm leading-relaxed">
+            <p className="mt-1.5 text-xs sm:text-sm text-[var(--kissa-muted)] max-w-sm leading-relaxed">
               Add any YouTube song or playlist and everyone in the room hears it in sync.
             </p>
 
-            {/* Single unmistakable primary keycap CTA */}
+            {/* Single unmistakable primary CTA */}
             <button
               type="button"
               onClick={handleOpenAddSong}
-              className="btn-nocturne-primary mt-4 min-h-[40px] h-10 px-5 rounded-[10px] text-sm font-medium inline-flex items-center justify-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#181512] dark:focus-visible:ring-[#F5F2EB] focus-visible:ring-offset-2 focus-visible:ring-offset-[#F5F2EB] dark:focus-visible:ring-offset-[#000000]"
+              className="nocturne-pressable mt-4 min-h-[40px] h-10 px-5 rounded-[4px] bg-[#DF4A38] hover:bg-[#C93E2D] text-[#FAF8F4] text-sm font-medium inline-flex items-center justify-center gap-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#DF4A38] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--kissa-canvas)]"
             >
               <Plus className="w-4 h-4" />
               <span>Add a song</span>
@@ -1792,28 +1792,28 @@ export const VinylStage: React.FC<VinylStageProps> = ({
                   ? 'opacity-100 translate-y-0 pointer-events-auto'
                   : 'opacity-0 translate-y-2 pointer-events-none'
               }`
-            : `${isMobileSheetOpen ? 'hidden md:flex' : 'flex'} relative z-30 max-w-[840px] md:border-t md:border-[var(--border-subtle)] px-4 sm:px-6 pt-1 pb-3 sm:py-3 gap-2 md:bg-[#F6F5F1]/95 md:dark:bg-[#09090D]/95`
+            : `${isMobileSheetOpen ? 'hidden md:flex' : 'flex'} relative z-30 max-w-[840px] md:border-t md:border-[var(--kissa-hairline)] px-4 sm:px-6 pt-1 pb-3 sm:py-3.5 gap-2.5 bg-transparent`
         }`}
       >
-        {/* Mobile (< md) Decluttered Track Meta Row: 17px Semibold Title + Artist · Added by (non-truncating) + 44x44 Heart */}
+        {/* Mobile (< md) Decluttered Track Meta Row */}
         <div className="flex md:hidden items-center justify-between gap-3">
           <div className="min-w-0 flex-1">
-            <h2 className="font-sans text-[17px] font-semibold tracking-[-0.02em] leading-tight truncate text-[var(--text-primary)]">
+            <h2 className="font-serif text-[20px] font-normal tracking-[-0.02em] leading-tight truncate text-[var(--kissa-ink)]">
               {displayTitle}
             </h2>
             {currentTrack ? (
-              <p className="flex items-center min-w-0 text-[12px] text-[var(--text-muted)] mt-0.5 font-inter">
+              <p className="flex items-center min-w-0 text-[12.5px] text-[var(--kissa-muted)] mt-0.5 font-sans">
                 <span className="truncate min-w-0">
                   {currentTrack.artist || (adderName ? '' : 'Queued track')}
                 </span>
                 {adderName && (
                   <span className="shrink-0 whitespace-nowrap">
-                    {currentTrack.artist ? ` · Added by ${adderName}` : `Added by ${adderName}`}
+                    {currentTrack.artist ? ` · queued by ${adderName}` : `queued by ${adderName}`}
                   </span>
                 )}
               </p>
             ) : (
-              <p className="text-[12px] text-[var(--text-muted)] truncate mt-0.5 font-inter">
+              <p className="text-[12.5px] text-[var(--kissa-muted)] truncate mt-0.5 font-sans">
                 {mobileMetaSubtitle}
               </p>
             )}
@@ -1834,10 +1834,10 @@ export const VinylStage: React.FC<VinylStageProps> = ({
               }}
               aria-pressed={isCurrentTrackLiked}
               aria-label={isCurrentTrackLiked ? 'Remove from Liked Songs' : 'Save to Liked Songs'}
-              className={`min-h-[44px] min-w-[44px] w-11 h-11 rounded-full flex items-center justify-center active:scale-90 transition-transform shrink-0 ${
+              className={`min-h-[44px] min-w-[44px] w-11 h-11 rounded-[4px] flex items-center justify-center active:scale-90 transition-transform shrink-0 ${
                 isCurrentTrackLiked
-                  ? 'text-[#B53024] dark:text-[#E55343]'
-                  : 'text-[#5C564E] dark:text-[#A1A1AA] hover:text-[var(--text-primary)]'
+                  ? 'text-[#DF4A38]'
+                  : 'text-[var(--kissa-muted)] hover:text-[var(--kissa-ink)]'
               }`}
             >
               <Heart className={`w-5 h-5 ${isCurrentTrackLiked ? 'fill-current' : ''}`} />
@@ -1845,11 +1845,11 @@ export const VinylStage: React.FC<VinylStageProps> = ({
           )}
         </div>
 
-        {/* Desktop & Tablet (>= md) Tier 1: Track Identity + [ Video | Artwork ] + Sticker + Heart + Fullscreen */}
-        <div className="hidden md:flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5 sm:gap-3 sm:min-h-[40px] sm:h-10">
+        {/* Desktop & Tablet (>= md) Tier 1: Editorial Serif Track Title + Borderless Video / Artwork Toggle + Sticker + Heart + Fullscreen */}
+        <div className="hidden md:flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5 sm:gap-3 sm:min-h-[44px]">
           <div className="min-w-0 w-full sm:flex-1 overflow-hidden sm:pr-2">
-            <h2 className={`font-syne text-[14px] sm:text-[18px] font-bold tracking-[-0.02em] leading-tight truncate min-w-0 w-full flex items-center gap-2 ${
-              isFullscreen ? 'text-white' : 'text-[var(--text-primary)]'
+            <h2 className={`font-serif text-[22px] sm:text-[26px] font-normal tracking-[-0.02em] leading-snug truncate min-w-0 w-full flex items-center gap-2.5 ${
+              isFullscreen ? 'text-white' : 'text-[var(--kissa-ink)]'
             }`}>
               {currentTrack && <PlayingEqualizer isPlaying={isPlaying} />}
               <motion.span
@@ -1862,26 +1862,26 @@ export const VinylStage: React.FC<VinylStageProps> = ({
                 {displayTitle}
               </motion.span>
             </h2>
-            <p className={`text-[11px] sm:text-xs truncate mt-0.5 font-inter ${
-              isFullscreen ? 'text-white/60' : 'text-[var(--text-muted)]'
+            <p className={`text-[13px] truncate mt-0.5 font-sans ${
+              isFullscreen ? 'text-white/65' : 'text-[var(--kissa-muted)]'
             }`}>
               {displaySubtitle}
             </p>
           </div>
 
-          <div className="flex items-center justify-between sm:justify-end gap-1.5 sm:gap-2.5 shrink-0 w-full sm:w-auto">
-            {/* Contextual Segmented Control [ Video | Artwork ] with shared layoutId pill */}
-            <div className="relative grid grid-cols-2 bg-[var(--bg-recessed)] border border-[var(--border-subtle)] p-0.5 rounded-xl text-xs shrink-0">
+          <div className="flex items-center justify-between sm:justify-end gap-2 sm:gap-3 shrink-0 w-full sm:w-auto">
+            {/* Understated Borderless [ Video / Artwork ] Text Toggle with Active Ink Underline */}
+            <div className="inline-flex items-center gap-4 border-b border-[var(--kissa-hairline)] text-[13px] shrink-0">
               <button
                 type="button"
                 onClick={() => {
                   setIsStickerMenuOpen(false);
                   setViewMode('video');
                 }}
-                className={`nocturne-pressable relative z-10 w-[82px] sm:w-[90px] py-1 rounded-lg font-medium flex items-center justify-center gap-1 sm:gap-1.5 transition-colors duration-150 min-h-[40px] sm:min-h-[32px] shrink-0 ${
+                className={`nocturne-pressable relative pb-1.5 -mb-[1px] font-medium flex items-center justify-center gap-1.5 transition-colors duration-150 ${
                   viewMode === 'video'
-                    ? 'nocturne-segment-tab-active'
-                    : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                    ? isFullscreen ? 'text-white' : 'text-[var(--kissa-ink)]'
+                    : isFullscreen ? 'text-white/60 hover:text-white' : 'text-[var(--kissa-muted)] hover:text-[var(--kissa-ink)]'
                 }`}
                 title="Video View"
               >
@@ -1890,21 +1890,22 @@ export const VinylStage: React.FC<VinylStageProps> = ({
                     layoutId="stage-mode-pill"
                     transition={{ duration: 0.22, ease: [0.23, 1, 0.32, 1] }}
                     aria-hidden="true"
-                    className="nocturne-segment-pill pointer-events-none absolute inset-0 z-0 rounded-lg"
+                    className={`pointer-events-none absolute left-0 right-0 bottom-0 h-[1.5px] ${
+                      isFullscreen ? 'bg-white' : 'bg-[#181512] dark:bg-[#EFECE4]'
+                    }`}
                   />
                 )}
-                <Tv className="relative z-10 w-3.5 h-3.5 text-[#5C564E] dark:text-[#ABA49A] shrink-0" />
-                <span className="relative z-10">Video</span>
+                <span>Video</span>
               </button>
               <button
                 type="button"
                 onClick={() => {
                   setViewMode('artwork');
                 }}
-                className={`nocturne-pressable relative z-10 w-[82px] sm:w-[90px] py-1 rounded-lg font-medium flex items-center justify-center gap-1 sm:gap-1.5 transition-colors duration-150 min-h-[40px] sm:min-h-[32px] shrink-0 ${
+                className={`nocturne-pressable relative pb-1.5 -mb-[1px] font-medium flex items-center justify-center gap-1.5 transition-colors duration-150 ${
                   viewMode === 'artwork'
-                    ? 'nocturne-segment-tab-active'
-                    : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                    ? isFullscreen ? 'text-white' : 'text-[var(--kissa-ink)]'
+                    : isFullscreen ? 'text-white/60 hover:text-white' : 'text-[var(--kissa-muted)] hover:text-[var(--kissa-ink)]'
                 }`}
                 title="Artwork View"
               >
@@ -1913,15 +1914,16 @@ export const VinylStage: React.FC<VinylStageProps> = ({
                     layoutId="stage-mode-pill"
                     transition={{ duration: 0.22, ease: [0.23, 1, 0.32, 1] }}
                     aria-hidden="true"
-                    className="nocturne-segment-pill pointer-events-none absolute inset-0 z-0 rounded-lg"
+                    className={`pointer-events-none absolute left-0 right-0 bottom-0 h-[1.5px] ${
+                      isFullscreen ? 'bg-white' : 'bg-[#181512] dark:bg-[#EFECE4]'
+                    }`}
                   />
                 )}
-                <ImageIcon className="relative z-10 w-3.5 h-3.5 text-[#5C564E] dark:text-[#ABA49A] shrink-0" />
-                <span className="relative z-10">Artwork</span>
+                <span>Artwork</span>
               </button>
             </div>
 
-            {/* Collectible Vinyl Sleeve Stamp Trigger (Reserved slot so Video | Artwork toggle never shifts) */}
+            {/* Collectible Vinyl Sleeve Stamp Trigger (Reserved slot so toggle never shifts) */}
             {!isFullscreen && (
               <div
                 aria-hidden={viewMode !== 'artwork'}
@@ -1941,7 +1943,7 @@ export const VinylStage: React.FC<VinylStageProps> = ({
                   aria-expanded={viewMode === 'artwork' ? isStickerMenuOpen : false}
                   aria-label="Stamp artwork sleeve"
                   title="Stamp sleeve sticker"
-                  className="btn-nocturne-glass min-h-[40px] min-w-[40px] w-10 h-10 sm:min-h-0 sm:min-w-0 sm:w-8 sm:h-8 rounded-[10px] flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                  className="min-h-[40px] min-w-[40px] w-10 h-10 sm:min-h-0 sm:min-w-0 sm:w-8 sm:h-8 rounded-[4px] flex items-center justify-center text-[var(--kissa-muted)] hover:text-[var(--kissa-ink)] hover:bg-[#181512]/[0.06] dark:hover:bg-[#EFECE4]/[0.06] transition-colors"
                 >
                   <Sticker className="w-4 h-4" />
                 </button>
@@ -1949,7 +1951,7 @@ export const VinylStage: React.FC<VinylStageProps> = ({
                   <div
                     role="dialog"
                     aria-label="Sleeve Stickers"
-                    className="nocturne-segment-pill nocturne-popover-br absolute bottom-full right-0 mb-2 w-44 max-w-[calc(100vw-1.5rem)] rounded-xl backdrop-blur-xl p-1.5 z-50 shadow-2xl space-y-1 bg-[var(--bg-panel)]"
+                    className="nocturne-popover-br absolute bottom-full right-0 mb-2 w-44 max-w-[calc(100vw-1.5rem)] rounded-xl bg-[#F3EFE6]/95 dark:bg-[#1A1714]/95 border border-[var(--kissa-hairline)] backdrop-blur-xl p-1.5 z-50 shadow-2xl space-y-1"
                   >
                     {(
                       [
@@ -1966,7 +1968,7 @@ export const VinylStage: React.FC<VinylStageProps> = ({
                           sendSleeveSticker(st.id);
                           setIsStickerMenuOpen(false);
                         }}
-                        className="btn-nocturne-ghost w-full px-2.5 py-1.5 rounded-lg text-left text-[11px] font-mono font-semibold text-[var(--text-primary)]"
+                        className="btn-nocturne-ghost w-full px-2.5 py-1.5 rounded-lg text-left text-[11px] font-mono font-semibold text-[var(--kissa-ink)]"
                       >
                         {st.label}
                       </button>
@@ -1978,7 +1980,7 @@ export const VinylStage: React.FC<VinylStageProps> = ({
                           clearSleeveStickers();
                           setIsStickerMenuOpen(false);
                         }}
-                        className="btn-nocturne-ghost w-full px-2.5 py-1 rounded-lg text-left text-[10px] font-mono text-[#A8281D] dark:text-[#F26D5E] border-t border-[var(--border-subtle)] mt-1 pt-1.5"
+                        className="btn-nocturne-ghost w-full px-2.5 py-1 rounded-lg text-left text-[10px] font-mono text-[#A8281D] dark:text-[#F26D5E] border-t border-[var(--kissa-hairline)] mt-1 pt-1.5"
                       >
                         Clear stickers
                       </button>
@@ -1988,7 +1990,7 @@ export const VinylStage: React.FC<VinylStageProps> = ({
               </div>
             )}
 
-            {/* Heart / Like Song Button (Hidden when Idle) */}
+            {/* Borderless Heart / Like Song Button (Hidden when Idle) */}
             {currentTrack && (
               <button
                 type="button"
@@ -2005,30 +2007,36 @@ export const VinylStage: React.FC<VinylStageProps> = ({
                 }}
                 aria-pressed={isCurrentTrackLiked}
                 aria-label={isCurrentTrackLiked ? 'Remove from Liked Songs' : 'Save to Liked Songs'}
-                className={`btn-nocturne-glass relative min-h-[40px] min-w-[40px] w-10 h-10 sm:min-h-0 sm:min-w-0 sm:w-8 sm:h-8 rounded-[10px] flex items-center justify-center active:scale-90 transition-all ${
+                className={`relative min-h-[40px] min-w-[40px] w-10 h-10 sm:min-h-0 sm:min-w-0 sm:w-8 sm:h-8 rounded-[4px] flex items-center justify-center active:scale-90 transition-colors ${
                   isCurrentTrackLiked
-                    ? 'bg-rose-500/15 border-rose-500/35 text-[#E11D48]'
-                    : 'text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-white hover:border-rose-500/30'
+                    ? 'text-[#DF4A38]'
+                    : isFullscreen
+                    ? 'text-white/75 hover:text-white hover:bg-white/10'
+                    : 'text-[var(--kissa-muted)] hover:text-[var(--kissa-ink)] hover:bg-[#181512]/[0.06] dark:hover:bg-[#EFECE4]/[0.06]'
                 }`}
                 title={isCurrentTrackLiked ? 'Remove from Liked Songs' : 'Save to Liked Songs'}
               >
                 {likeBurst && (
                   <span
                     aria-hidden="true"
-                    className="animate-liquid-heart-ring pointer-events-none absolute inset-0 rounded-lg border border-rose-400/80"
+                    className="animate-liquid-heart-ring pointer-events-none absolute inset-0 rounded-[4px] border border-[#DF4A38]/80"
                   />
                 )}
-                <Heart className={`w-4 h-4 ${isCurrentTrackLiked ? 'text-[#E11D48] fill-[#E11D48]' : ''} ${likeBurst ? 'animate-liquid-heart' : ''}`} />
+                <Heart className={`w-4 h-4 ${isCurrentTrackLiked ? 'text-[#DF4A38] fill-[#DF4A38]' : ''} ${likeBurst ? 'animate-liquid-heart' : ''}`} />
               </button>
             )}
 
-            {/* Fullscreen Toggle Button (Hidden when Idle) */}
+            {/* Borderless Fullscreen Toggle Button (Hidden when Idle) */}
             {currentTrack && (
               <button
                 type="button"
                 onClick={toggleFullscreen}
                 aria-label={isFullscreen ? 'Exit fullscreen' : 'Fullscreen stage'}
-                className="btn-nocturne-glass nocturne-pressable nocturne-fs-btn min-h-[40px] min-w-[40px] w-10 h-10 sm:min-h-0 sm:min-w-0 sm:w-8 sm:h-8 rounded-[10px] flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                className={`nocturne-pressable nocturne-fs-btn min-h-[40px] min-w-[40px] w-10 h-10 sm:min-h-0 sm:min-w-0 sm:w-8 sm:h-8 rounded-[4px] flex items-center justify-center transition-colors ${
+                  isFullscreen
+                    ? 'text-white/75 hover:text-white hover:bg-white/10'
+                    : 'text-[var(--kissa-muted)] hover:text-[var(--kissa-ink)] hover:bg-[#181512]/[0.06] dark:hover:bg-[#EFECE4]/[0.06]'
+                }`}
                 title={isFullscreen ? 'Exit Fullscreen' : 'Fullscreen Stage'}
               >
                 <span key={isFullscreen ? 'fs-exit' : 'fs-enter'} className="nocturne-icon-blur-swap">
@@ -2039,13 +2047,13 @@ export const VinylStage: React.FC<VinylStageProps> = ({
           </div>
         </div>
 
-        {/* Tier 2 (52px): Flat Progress Scrubber (>= 36px hit zone) & Monospace Timestamps */}
-        <div className="h-10 sm:h-11 flex items-center gap-2 sm:gap-3">
-          <span className="nocturne-tabular font-mono text-[11px] sm:text-xs text-[var(--text-muted)] tabular-nums shrink-0 w-9 sm:w-11">
+        {/* Tier 2: Precision Whisper-Thin Hairline Scrubber with Studio Vermilion Needle */}
+        <div className="h-9 sm:h-10 flex items-center gap-2.5 sm:gap-3">
+          <span className="nocturne-tabular font-mono text-[11.5px] sm:text-xs text-[var(--kissa-muted)] tabular-nums shrink-0 w-9 sm:w-11">
             {formatTime(displayedProgressSeconds)}
           </span>
 
-          {/* Straight Horizontal Timeline Scrubber with >=36px Hit Zone & Keyboard Slider Support */}
+          {/* Straight Horizontal Hairline Scrubber with >=36px Hit Zone & Vertical #DF4A38 Playhead Needle */}
           <div
             ref={scrubberTrackRef}
             role="slider"
@@ -2083,7 +2091,7 @@ export const VinylStage: React.FC<VinylStageProps> = ({
             }}
             onPointerLeave={() => setHoverScrubPercent(null)}
             onClick={handleWaveformSeek}
-            className={`flex-1 relative min-h-[36px] h-10 flex items-center group touch-none rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#181512] dark:focus-visible:ring-[#F5F2EB] ${isHost && currentTrack ? 'cursor-pointer' : 'cursor-default'}`}
+            className={`flex-1 relative min-h-[36px] h-9 flex items-center group touch-none rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#181512] dark:focus-visible:ring-[#EFECE4] ${isHost && currentTrack ? 'cursor-pointer' : 'cursor-default'}`}
             title={isHost ? 'Seek playback' : 'Host controls playback position'}
           >
             {(scrubPreviewSeconds !== null || hoverScrubPercent !== null) && durationSeconds > 0 && (() => {
@@ -2098,47 +2106,43 @@ export const VinylStage: React.FC<VinylStageProps> = ({
               return (
                 <div
                   style={{ left: `${previewPct}%` }}
-                  className="nocturne-segment-pill nocturne-segment-tab-active nocturne-tabular pointer-events-none absolute bottom-full mb-1 -translate-x-1/2 px-2 py-0.5 rounded-md text-[10px] font-mono tabular-nums shadow-md z-30 transition-opacity duration-150 delay-[250ms]"
+                  className="nocturne-tabular pointer-events-none absolute bottom-full mb-1 -translate-x-1/2 px-2 py-0.5 rounded-[3px] bg-[#181512] text-[#F3EFE6] dark:bg-[#EFECE4] dark:text-[#12100E] text-[10px] font-mono tabular-nums shadow-md z-30 transition-opacity duration-150 delay-[250ms]"
                 >
                   {formatTime(previewSec)}
                 </div>
               );
             })()}
-            <div className={`w-full h-[3px] ${scrubPreviewSeconds !== null ? 'scale-y-[2]' : 'group-hover:scale-y-[2]'} origin-center transition-transform duration-150 rounded-full relative overflow-hidden ${currentTrack ? 'bg-black/[0.12] dark:bg-white/[0.14]' : 'bg-black/[0.10] dark:bg-white/[0.12]'}`}>
+            <div className={`w-full h-[2px] ${scrubPreviewSeconds !== null ? 'scale-y-[1.5]' : 'group-hover:scale-y-[1.5]'} origin-center transition-transform duration-150 rounded-full relative overflow-hidden ${currentTrack ? 'bg-[#181512]/[0.14] dark:bg-[#EFECE4]/[0.14]' : 'bg-[#181512]/[0.10] dark:bg-[#EFECE4]/[0.10]'}`}>
               {currentTrack && bufferedPercent > 0 && (
                 <div
-                  className="absolute inset-y-0 left-0 bg-black/[0.14] dark:bg-white/[0.16] rounded-full transition-[width] duration-300"
+                  className="absolute inset-y-0 left-0 bg-[#181512]/[0.14] dark:bg-[#EFECE4]/[0.16] rounded-full transition-[width] duration-300"
                   style={{ width: `${bufferedPercent}%` }}
                 />
               )}
               <div
                 className={`relative z-10 h-full rounded-full transition-[width] duration-150 ease-linear ${
-                  currentTrack ? 'bg-[#B53024] dark:bg-[#E55343]' : 'bg-black/[0.22] dark:bg-white/[0.22]'
+                  currentTrack ? 'bg-[#DF4A38]' : 'bg-[#181512]/[0.22] dark:bg-[#EFECE4]/[0.22]'
                 }`}
                 style={{ width: `${currentTrack ? progressPercent : 0}%` }}
               />
             </div>
 
-            {/* Precision Thumb (scales 0 -> 1 on hover/focus/drag) */}
+            {/* Precision Studio Vermilion Playhead Needle */}
             <div
               className="absolute -translate-x-1/2 flex flex-col items-center pointer-events-none transition-[left] duration-150 ease-linear"
               style={{ left: `${currentTrack ? progressPercent : 0}%` }}
             >
               <span
-                className={`w-3 h-3 rounded-full transition-transform duration-150 ${
-                  scrubPreviewSeconds !== null
-                    ? 'scale-100'
-                    : 'scale-0 group-hover:scale-100 group-focus-visible:scale-100'
-                } ${
+                className={`w-[2px] h-3.5 rounded-full transition-transform duration-150 ${
                   currentTrack
-                    ? 'bg-[#B53024] dark:bg-[#E55343]'
-                    : 'bg-[#625C54]/55 dark:bg-[#968F86]/55'
+                    ? 'bg-[#DF4A38] scale-y-100 group-hover:scale-y-110'
+                    : 'bg-[#6E675E]/55 dark:bg-[#9E978E]/55 scale-y-75'
                 }`}
               />
             </div>
           </div>
 
-          <span className="nocturne-tabular font-mono text-[11px] sm:text-xs text-[var(--text-muted)] tabular-nums shrink-0 w-9 sm:w-11 text-right">
+          <span className="nocturne-tabular font-mono text-[11.5px] sm:text-xs text-[var(--kissa-muted)] tabular-nums shrink-0 w-9 sm:w-11 text-right">
             {formatTime(durationSeconds)}
           </span>
         </div>
@@ -2455,14 +2459,14 @@ export const VinylStage: React.FC<VinylStageProps> = ({
                 </span>
               </button>
 
-              {/* Slim Violet Volume Track with 10px Thumb (Hidden on < md) */}
-              <div className="hidden md:flex w-20 md:w-24 h-1.5 bg-[#0B0B0F] border border-white/[0.07] rounded-full relative items-center cursor-pointer group">
+              {/* Slim Warm Volume Track (Hidden on < md) */}
+              <div className="hidden md:flex w-20 md:w-24 h-1 bg-[#181512]/[0.14] dark:bg-[#EFECE4]/[0.14] rounded-full relative items-center cursor-pointer group">
                 <div
-                  className="h-full bg-[#8B5CF6] rounded-full transition-all"
+                  className="h-full bg-[#181512] dark:bg-[#EFECE4] rounded-full transition-all"
                   style={{ width: `${isMuted ? 0 : volume}%` }}
                 />
                 <div
-                  className="w-2.5 h-2.5 rounded-full bg-white absolute -translate-x-1/2 shadow transition-all"
+                  className="w-2.5 h-2.5 rounded-full bg-[#181512] dark:bg-[#EFECE4] absolute -translate-x-1/2 shadow transition-all"
                   style={{ left: `${isMuted ? 0 : volume}%` }}
                 />
                 <input

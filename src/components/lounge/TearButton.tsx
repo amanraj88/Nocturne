@@ -23,7 +23,7 @@ const TEAR_OFF_MS = 180;
  * transition, plus accessible 2-step keyboard Enter/Space confirmation.
  */
 export const TearButton: React.FC<TearButtonProps> = ({
-  label = 'END ROOM',
+  label = 'Close session',
   description = 'Pull stub right to close session',
   stubLabel = 'Tear →',
   confirmedLabel = 'Room closed',
@@ -169,17 +169,17 @@ export const TearButton: React.FC<TearButtonProps> = ({
   return (
     <div className={`space-y-2 ${className}`}>
       <div
-        className="relative w-full rounded-xl overflow-visible border border-black/[0.12] dark:border-white/[0.12] bg-[#FAF7F0] dark:bg-[#141417] shadow-[inset_0_1px_0_rgba(255,255,255,0.85)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] select-none"
+        className="relative w-full rounded-xl overflow-visible border border-[#181512]/[0.12] dark:border-[#EFECE4]/[0.12] bg-[#F3EFE6] dark:bg-[#1A1714] shadow-[inset_0_1px_0_rgba(255,255,255,0.85)] dark:shadow-[inset_0_1px_0_rgba(239,236,228,0.08)] select-none"
         data-tear-confirmed={isConfirmed ? 'true' : 'false'}
       >
         {/* Two layered horizontal ticket tracks */}
         <div className="relative flex items-stretch min-h-[64px]">
           {/* Left Ticket Body */}
-          <div className="relative z-10 flex-1 min-w-0 rounded-l-[11px] px-3.5 py-2.5 flex flex-col justify-center bg-[#FAF7F0] dark:bg-[#141417] border-r border-dotted border-black/[0.24] dark:border-white/[0.22]">
-            <span className="text-[10px] font-mono tracking-[0.14em] uppercase opacity-50 text-[#181512] dark:text-[#F5F5F4] truncate">
+          <div className="relative z-10 flex-1 min-w-0 rounded-l-[11px] px-3.5 py-2.5 flex flex-col justify-center bg-[#F3EFE6] dark:bg-[#1A1714] border-r border-dotted border-[#181512]/[0.24] dark:border-[#EFECE4]/[0.22]">
+            <span className="text-[11px] font-medium text-[#6E675E] dark:text-[#9E978E] truncate">
               {isConfirmed ? confirmedLabel : label}
             </span>
-            <span className="text-[13px] font-medium text-[#181512] dark:text-[#F5F5F4] leading-snug mt-0.5">
+            <span className="text-[13px] font-medium text-[#181512] dark:text-[#EFECE4] leading-snug mt-0.5">
               {isConfirmed
                 ? confirmedDescription
                 : isArmed
@@ -197,7 +197,7 @@ export const TearButton: React.FC<TearButtonProps> = ({
             {/* Recessed Sunken Vermilion Channel Revealed Behind Stub */}
             <div
               aria-hidden="true"
-              className="absolute inset-0 rounded-r-[11px] bg-[#E55343]/[0.10] dark:bg-[#E55343]/[0.14] border-y border-dashed border-[#E55343]/35 dark:border-[#E55343]/40 shadow-[inset_0_2px_6px_rgba(20,19,18,0.08)] dark:shadow-[inset_0_2px_8px_rgba(0,0,0,0.45)] flex items-center justify-center px-2"
+              className="absolute inset-0 rounded-r-[11px] bg-[#DF4A38]/[0.10] dark:bg-[#DF4A38]/[0.14] border-y border-dashed border-[#DF4A38]/35 dark:border-[#DF4A38]/40 shadow-[inset_0_2px_6px_rgba(24,21,18,0.08)] dark:shadow-[inset_0_2px_8px_rgba(0,0,0,0.45)] flex items-center justify-center px-2"
             >
               {isConfirmed ? (
                 <span className="inline-flex items-center gap-1.5 text-[11.5px] font-medium text-[#B53024] dark:text-[#F28B82] whitespace-nowrap">
@@ -237,10 +237,10 @@ export const TearButton: React.FC<TearButtonProps> = ({
                   ? 'transform 180ms cubic-bezier(0.22, 1, 0.36, 1), opacity 180ms ease-out'
                   : 'transform 280ms cubic-bezier(0.23, 1, 0.32, 1), background-color 150ms ease-out, color 150ms ease-out, box-shadow 150ms ease-out',
               }}
-              className={`relative z-20 min-w-[104px] w-full h-full rounded-r-[11px] px-3 flex items-center justify-center select-none touch-none cursor-grab active:cursor-grabbing focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#E55343] dark:focus-visible:ring-[#F5F5F4] disabled:opacity-50 ${
+              className={`relative z-20 min-w-[104px] w-full h-full rounded-r-[11px] px-3 flex items-center justify-center select-none touch-none cursor-grab active:cursor-grabbing focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#DF4A38] dark:focus-visible:ring-[#EFECE4] disabled:opacity-50 ${
                 isStubArmed
-                  ? 'bg-[#E55343] text-white shadow-[0_8px_24px_rgba(229,83,67,0.4)]'
-                  : 'nocturne-tear-knurl bg-[#EBE5D9] hover:bg-[#E2DBCD] text-[#B53024] dark:bg-[#1C1C21] dark:hover:bg-[#232329] dark:text-[#E55343] shadow-[inset_0_1px_0_rgba(255,255,255,0.75)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.10)]'
+                  ? 'bg-[#DF4A38] text-[#FAF8F4] shadow-[0_8px_24px_rgba(223,74,56,0.38)]'
+                  : 'nocturne-tear-knurl bg-[#EAE4D7] hover:bg-[#E1D9C8] text-[#B53024] dark:bg-[#26221E] dark:hover:bg-[#2F2A25] dark:text-[#DF4A38] shadow-[inset_0_1px_0_rgba(255,255,255,0.75)] dark:shadow-[inset_0_1px_0_rgba(239,236,228,0.10)]'
               }`}
             >
               <span className="text-[12.5px] font-semibold tracking-[0.01em] whitespace-nowrap">

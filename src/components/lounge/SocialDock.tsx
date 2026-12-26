@@ -208,7 +208,13 @@ export const SocialDock: React.FC<{ insideDrawer?: boolean }> = ({ insideDrawer 
   }, [chatMessages]);
 
   return (
-    <div className="h-full flex-1 min-h-0 min-w-0 w-full max-w-full overflow-hidden flex flex-col bg-[var(--bg-panel)]">
+    <div className="h-full flex-1 min-h-0 min-w-0 w-full max-w-full overflow-hidden flex flex-col bg-[var(--kissa-canvas)]">
+      {/* Calm editorial section header */}
+      <div className="px-3.5 py-2.5 border-b border-[var(--kissa-hairline)] flex items-center justify-between gap-2 shrink-0">
+        <span className="font-serif text-[17px] leading-none font-normal text-[var(--kissa-ink)]">
+          Room chat
+        </span>
+      </div>
       {/* ================================================================== */}
       {/* 1. SCROLLABLE MESSAGE STREAM (Borderless participant rows)          */}
       {/* ================================================================== */}
@@ -219,13 +225,13 @@ export const SocialDock: React.FC<{ insideDrawer?: boolean }> = ({ insideDrawer 
         role="log"
         aria-label="Room chat messages"
         data-base-ui-swipe-ignore="y"
-        className={`flex-1 min-h-0 w-full max-w-full overflow-y-auto overflow-x-hidden overscroll-contain px-3 py-2 custom-scrollbar focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#181512] dark:focus-visible:ring-[#F5F2EB] focus-visible:ring-inset ${
+        className={`flex-1 min-h-0 w-full max-w-full overflow-y-auto overflow-x-hidden overscroll-contain px-3.5 py-2.5 custom-scrollbar focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#181512] dark:focus-visible:ring-[#EFECE4] focus-visible:ring-inset ${
           !insideDrawer && keyboardBottom > 80 ? 'max-lg:pb-[120px]' : ''
         }`}
       >
         <div ref={contentRef} className="flex flex-col gap-2.5 min-h-full">
         <div className="flex justify-center pt-0.5 pb-1">
-          <span className="text-[10px] font-mono text-[var(--text-muted)] tracking-wide">
+          <span className="text-[10px] font-mono text-[var(--kissa-muted)] tracking-wide">
             Messages auto-delete after 15m
           </span>
         </div>
@@ -256,7 +262,7 @@ export const SocialDock: React.FC<{ insideDrawer?: boolean }> = ({ insideDrawer 
               /^(?:Queued (?:YouTube stream|track):|Queued · |Imported \d+ tracks?\b|(?:Room|Lounge) "[^"]+" opened\.)/i.test(msg.text)
             );
 
-            // Understated Inline System / Queue / Presence Activity Row
+            // Understated Inline System / Queue / Presence Activity Row (quiet italic footnote, zero boxes)
             if (isSystemMessage) {
               const isPresenceNotice = Boolean(
                 msg.isSystem && (msg.text.endsWith(' joined') || msg.text.endsWith(' left'))
@@ -266,24 +272,18 @@ export const SocialDock: React.FC<{ insideDrawer?: boolean }> = ({ insideDrawer 
                 .replace(/^Queued YouTube stream:\s*["']?(.+?)["']?$/i, 'Queued: $1');
               if (isPresenceNotice) {
                 return (
-                  <div key={msg.id} className="nocturne-msg-enter w-full max-w-full min-w-0 flex justify-center my-0.5 overflow-hidden">
-                    <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[var(--bg-recessed)] border border-[var(--border-subtle)] text-[10px] text-[#5C564E] dark:text-[#ABA49A] font-mono">
-                      <span
-                        className={`w-1.5 h-1.5 rounded-full shrink-0 ${
-                          msg.text.endsWith(' joined') ? 'bg-emerald-600 dark:bg-emerald-400' : 'bg-zinc-500'
-                        }`}
-                      />
-                      <span className="truncate max-w-[220px]">{cleanText}</span>
-                    </span>
+                  <div key={msg.id} className="nocturne-msg-enter w-full max-w-full min-w-0 py-0.5 overflow-hidden">
+                    <p className="italic text-[12.5px] leading-snug text-[var(--kissa-ink)] opacity-55 truncate">
+                      {cleanText}
+                    </p>
                   </div>
                 );
               }
               return (
-                <div key={msg.id} className="nocturne-msg-enter w-full max-w-full min-w-0 flex justify-center my-1 overflow-hidden">
-                  <div className="w-full max-w-full min-w-0 px-2.5 py-1 rounded-md bg-[var(--bg-recessed)] border border-[var(--border-subtle)] text-[11px] text-[#5C564E] dark:text-[#ABA49A] flex items-center gap-1.5 shadow-sm font-mono overflow-hidden">
-                    <Music className="w-3.5 h-3.5 text-[#625C54] dark:text-[#ABA49A] shrink-0" />
-                    <span className="min-w-0 flex-1 break-words whitespace-normal">{cleanText}</span>
-                  </div>
+                <div key={msg.id} className="nocturne-msg-enter w-full max-w-full min-w-0 py-0.5 overflow-hidden">
+                  <p className="italic text-[12.5px] leading-snug text-[var(--kissa-ink)] opacity-55 break-words whitespace-normal">
+                    {cleanText}
+                  </p>
                 </div>
               );
             }
@@ -455,7 +455,7 @@ export const SocialDock: React.FC<{ insideDrawer?: boolean }> = ({ insideDrawer 
       <div
         data-base-ui-swipe-ignore
         style={!insideDrawer && keyboardBottom > 80 ? { bottom: `${keyboardBottom}px` } : undefined}
-        className={`shrink-0 p-3 pb-[max(0.5rem,env(safe-area-inset-bottom))] border-t border-black/10 dark:border-white/10 bg-[#FCFBF8]/95 dark:bg-[#0E0E10]/95 md:backdrop-blur-md ${
+        className={`shrink-0 p-3 pb-[max(0.5rem,env(safe-area-inset-bottom))] border-t border-[var(--kissa-hairline)] bg-[var(--kissa-canvas)] ${
           !insideDrawer && keyboardBottom > 80
             ? 'max-lg:fixed max-lg:inset-x-0 max-lg:z-50 max-lg:pb-2.5 nocturne-bottom-dock max-lg:shadow-2xl'
             : ''
@@ -572,7 +572,7 @@ export const SocialDock: React.FC<{ insideDrawer?: boolean }> = ({ insideDrawer 
             </div>
           )}
 
-          <div className="min-h-[44px] lg:min-h-0 lg:h-10 rounded-full lg:rounded-lg bg-[var(--bg-recessed)] dark:bg-[#080809] border border-black/[0.12] dark:border-[#222225] focus-within:bg-white dark:focus-within:bg-[#080809] focus-within:border-[#141416] focus-within:ring-2 focus-within:ring-black/[0.06] dark:focus-within:border-[#52525B] dark:focus-within:ring-0 px-3.5 lg:px-3 flex items-center gap-1.5 transition-all">
+          <div className="min-h-[44px] lg:min-h-0 lg:h-9 bg-transparent border-b border-[var(--kissa-hairline)] focus-within:border-[#181512]/55 dark:focus-within:border-[#EFECE4]/50 px-1 flex items-center gap-1.5 transition-colors">
             <input
               ref={chatInputRef}
               type="text"
@@ -603,18 +603,18 @@ export const SocialDock: React.FC<{ insideDrawer?: boolean }> = ({ insideDrawer 
                 }
               }}
               enterKeyHint="send"
-              placeholder="Message room..."
-              className="flex-1 bg-transparent border-0 p-0 text-[16px] lg:text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:ring-0 focus:outline-none outline-none min-w-0"
+              placeholder="Say something..."
+              className="flex-1 bg-transparent border-0 p-0 text-base lg:text-xs text-[var(--kissa-ink)] placeholder:text-[var(--kissa-muted)] focus:ring-0 focus:outline-none outline-none min-w-0"
             />
             <button
               type="button"
               onClick={() => setIsEmojiPickerOpen((open) => !open)}
               aria-expanded={isEmojiPickerOpen}
               aria-label="Toggle emoji picker"
-              className={`min-h-[40px] min-w-[40px] w-10 h-10 lg:min-h-0 lg:min-w-0 lg:w-auto lg:h-auto inline-flex items-center justify-center transition-colors p-1 rounded-full lg:rounded-md shrink-0 ${
+              className={`min-h-[40px] min-w-[40px] w-10 h-10 lg:min-h-0 lg:min-w-0 lg:w-auto lg:h-auto inline-flex items-center justify-center transition-colors p-1 rounded-[4px] shrink-0 ${
                 isEmojiPickerOpen
-                  ? 'text-[#B53024] dark:text-[#E55343] bg-[#B53024]/10 dark:bg-[#E55343]/15'
-                  : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                  ? 'text-[#DF4A38] bg-[#DF4A38]/10'
+                  : 'text-[var(--kissa-muted)] hover:text-[var(--kissa-ink)]'
               }`}
               title="Emoji picker"
             >
@@ -623,10 +623,10 @@ export const SocialDock: React.FC<{ insideDrawer?: boolean }> = ({ insideDrawer 
             <button
               type="submit"
               disabled={!chatInput.trim()}
-              className={`min-h-[36px] min-w-[36px] w-9 h-9 lg:min-h-0 lg:min-w-0 lg:w-7 lg:h-7 rounded-full lg:rounded-md flex items-center justify-center shrink-0 transition-transform duration-150 active:scale-95 ${
+              className={`min-h-[36px] min-w-[36px] w-9 h-9 lg:min-h-0 lg:min-w-0 lg:w-7 lg:h-7 rounded-[4px] flex items-center justify-center shrink-0 transition-transform duration-150 active:scale-95 ${
                 chatInput.trim()
-                  ? 'bg-[#141312] text-[#F5F2EB] dark:bg-[#E8E8E6] dark:text-[#0A0A0B] shadow-sm'
-                  : 'bg-black/[0.05] dark:bg-white/[0.06] border border-[var(--border-subtle)] text-[var(--text-muted)] opacity-50 cursor-not-allowed'
+                  ? 'bg-[#181512] text-[#F3EFE6] dark:bg-[#E8E8E6] dark:text-[#0A0A0B] shadow-sm'
+                  : 'text-[var(--kissa-muted)] opacity-45 cursor-not-allowed'
               }`}
               title="Send Message"
               aria-label="Send message"

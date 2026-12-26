@@ -2209,8 +2209,8 @@ html.light .nocturne-pass-foil,
   width: 12px;
   height: 12px;
   border-radius: 9999px;
-  background-color: #111114;
-  border: 1px solid rgba(255, 255, 255, 0.11);
+  background-color: #12100E;
+  border: 1px solid rgba(239, 236, 228, 0.12);
   pointer-events: none;
   z-index: 30;
 }
@@ -2219,8 +2219,8 @@ html.light .nocturne-tear-notch-t,
 html.light .nocturne-tear-notch-b,
 [data-theme='light'] .nocturne-tear-notch-t,
 [data-theme='light'] .nocturne-tear-notch-b {
-  background-color: #F5F2EB;
-  border-color: rgba(20, 19, 18, 0.12);
+  background-color: #F3EFE6;
+  border-color: rgba(24, 21, 18, 0.12);
 }
 
 .nocturne-tear-notch-t {
@@ -2236,8 +2236,8 @@ html.light .nocturne-tear-notch-b,
 .nocturne-tear-knurl {
   background-image: repeating-linear-gradient(
     90deg,
-    rgba(255, 255, 255, 0.04) 0px,
-    rgba(255, 255, 255, 0.04) 1px,
+    rgba(239, 236, 228, 0.045) 0px,
+    rgba(239, 236, 228, 0.045) 1px,
     transparent 1px,
     transparent 4px
   );
@@ -2247,8 +2247,8 @@ html.light .nocturne-tear-knurl,
 [data-theme='light'] .nocturne-tear-knurl {
   background-image: repeating-linear-gradient(
     90deg,
-    rgba(20, 19, 18, 0.045) 0px,
-    rgba(20, 19, 18, 0.045) 1px,
+    rgba(24, 21, 18, 0.045) 0px,
+    rgba(24, 21, 18, 0.045) 1px,
     transparent 1px,
     transparent 4px
   );
@@ -2270,58 +2270,58 @@ html.light .nocturne-tear-knurl,
 }
 
 /* ================================================================
-   Pass 6B: Anodized Hardware Listener Pass Material Utilities
+   Pass 7C: Warm Charcoal-Bronze Hardware Listener Pass Materials
    ================================================================ */
 .nocturne-pass-trigger {
-  background: linear-gradient(180deg, #222227 0%, #151518 100%);
-  border: 1px solid rgba(255, 255, 255, 0.13);
+  background: linear-gradient(180deg, #26221E 0%, #171411 100%);
+  border: 1px solid rgba(239, 236, 228, 0.13);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.16),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.6),
-    0 2px 6px rgba(0, 0, 0, 0.45);
-  color: #F5F5F4;
+    inset 0 1px 0 rgba(239, 236, 228, 0.16),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.55),
+    0 2px 6px rgba(0, 0, 0, 0.4);
+  color: #EFECE4;
 }
 
 .nocturne-pass-trigger:hover {
-  background: linear-gradient(180deg, #29292F 0%, #1A1A1E 100%);
-  border-color: rgba(255, 255, 255, 0.2);
+  background: linear-gradient(180deg, #2D2823 0%, #1C1814 100%);
+  border-color: rgba(239, 236, 228, 0.22);
 }
 
 html.light .nocturne-pass-trigger,
 [data-theme='light'] .nocturne-pass-trigger {
-  background: linear-gradient(180deg, #F7F4EE 0%, #EAE4D8 100%);
-  border: 1px solid rgba(20, 19, 18, 0.14);
+  background: linear-gradient(180deg, #F5F1E8 0%, #EAE3D5 100%);
+  border: 1px solid rgba(24, 21, 18, 0.14);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.9),
-    inset 0 -1px 0 rgba(20, 19, 18, 0.08),
-    0 2px 6px rgba(20, 19, 18, 0.08);
+    inset 0 1px 0 rgba(255, 255, 255, 0.85),
+    inset 0 -1px 0 rgba(24, 21, 18, 0.08),
+    0 2px 6px rgba(24, 21, 18, 0.08);
   color: #181512;
 }
 
 html.light .nocturne-pass-trigger:hover,
 [data-theme='light'] .nocturne-pass-trigger:hover {
-  background: linear-gradient(180deg, #FCFBF8 0%, #EFEAE0 100%);
-  border-color: rgba(20, 19, 18, 0.22);
+  background: linear-gradient(180deg, #FAF7F0 0%, #EFE8DA 100%);
+  border-color: rgba(24, 21, 18, 0.22);
 }
 
 .nocturne-pass-chassis {
-  background: linear-gradient(160deg, #242428 0%, #17171A 45%, #101012 100%);
+  background: linear-gradient(160deg, #26221E 0%, #1A1714 48%, #12100E 100%);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    inset 0 1px 0 rgba(239, 236, 228, 0.16),
     inset 0 -1px 0 rgba(0, 0, 0, 0.65),
     0 28px 64px rgba(0, 0, 0, 0.82),
-    0 0 0 1px rgba(255, 255, 255, 0.1);
-  color: #F5F5F4;
+    0 0 0 1px rgba(239, 236, 228, 0.10);
+  color: #EFECE4;
 }
 
 html.light .nocturne-pass-chassis,
 [data-theme='light'] .nocturne-pass-chassis {
-  background: linear-gradient(160deg, #F5F2EB 0%, #EAE5DA 52%, #DFD9CC 100%);
+  background: linear-gradient(160deg, #F5F1E8 0%, #EAE3D5 52%, #DFD7C6 100%);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.85),
-    inset 0 -1px 0 rgba(20, 19, 18, 0.1),
-    0 24px 52px rgba(20, 19, 18, 0.16),
-    0 0 0 1px rgba(20, 19, 18, 0.12);
+    inset 0 -1px 0 rgba(24, 21, 18, 0.10),
+    0 24px 52px rgba(24, 21, 18, 0.16),
+    0 0 0 1px rgba(24, 21, 18, 0.12);
   color: #181512;
 }
 
@@ -2329,8 +2329,8 @@ html.light .nocturne-pass-chassis,
   width: 26px;
   height: 26px;
   background-image:
-    radial-gradient(circle at center, rgba(0, 0, 0, 0.78) 1.15px, transparent 1.35px),
-    radial-gradient(circle at 50% 62%, rgba(255, 255, 255, 0.1) 1px, transparent 1.35px);
+    radial-gradient(circle at center, rgba(12, 10, 8, 0.8) 1.15px, transparent 1.35px),
+    radial-gradient(circle at 50% 62%, rgba(239, 236, 228, 0.11) 1px, transparent 1.35px);
   background-size: 5.5px 5.5px;
   background-position: 0 0, 0 0.5px;
   pointer-events: none;
@@ -2339,7 +2339,7 @@ html.light .nocturne-pass-chassis,
 html.light .nocturne-pass-grille,
 [data-theme='light'] .nocturne-pass-grille {
   background-image:
-    radial-gradient(circle at center, rgba(20, 19, 18, 0.42) 1.15px, transparent 1.35px),
+    radial-gradient(circle at center, rgba(24, 21, 18, 0.42) 1.15px, transparent 1.35px),
     radial-gradient(circle at 50% 62%, rgba(255, 255, 255, 0.65) 1px, transparent 1.35px);
 }
 
@@ -2347,20 +2347,20 @@ html.light .nocturne-pass-grille,
   width: 9px;
   height: 9px;
   border-radius: 9999px;
-  background: radial-gradient(circle at 35% 35%, #FFA399 0%, #E55343 52%, #991E12 100%);
+  background: radial-gradient(circle at 35% 35%, #FF9F92 0%, #DF4A38 54%, #962214 100%);
   box-shadow:
-    0 0 10px rgba(229, 83, 67, 0.75),
+    0 0 10px rgba(223, 74, 56, 0.72),
     inset 0 1px 1px rgba(255, 255, 255, 0.55),
-    0 0 0 2px rgba(0, 0, 0, 0.45);
+    0 0 0 2px rgba(12, 10, 8, 0.45);
   flex-shrink: 0;
 }
 
 html.light .nocturne-pass-led,
 [data-theme='light'] .nocturne-pass-led {
   box-shadow:
-    0 0 8px rgba(181, 48, 36, 0.52),
+    0 0 8px rgba(223, 74, 56, 0.5),
     inset 0 1px 1px rgba(255, 255, 255, 0.65),
-    0 0 0 1.5px rgba(20, 19, 18, 0.22);
+    0 0 0 1.5px rgba(24, 21, 18, 0.22);
 }
 
 .nocturne-pass-host-disc {
@@ -2370,18 +2370,18 @@ html.light .nocturne-pass-led,
   background-image:
     repeating-radial-gradient(
       circle at 50% 50%,
-      rgba(255, 255, 255, 0.065) 0px,
-      rgba(255, 255, 255, 0.065) 1px,
+      rgba(239, 236, 228, 0.065) 0px,
+      rgba(239, 236, 228, 0.065) 1px,
       transparent 1px,
       transparent 3px
     ),
-    radial-gradient(circle at 32% 28%, #34343B 0%, #17171A 56%, #0B0B0D 100%);
+    radial-gradient(circle at 32% 28%, #3A342E 0%, #1C1814 56%, #0F0D0B 100%);
   box-shadow:
-    inset 0 1px 1px rgba(255, 255, 255, 0.32),
+    inset 0 1px 1px rgba(239, 236, 228, 0.28),
     inset 0 -2px 5px rgba(0, 0, 0, 0.85),
     0 6px 14px rgba(0, 0, 0, 0.65),
-    0 0 0 1px rgba(255, 255, 255, 0.12);
-  color: #F5F5F4;
+    0 0 0 1px rgba(239, 236, 228, 0.12);
+  color: #EFECE4;
 }
 
 html.light .nocturne-pass-host-disc,
@@ -2389,8 +2389,8 @@ html.light .nocturne-pass-host-disc,
   background-image:
     repeating-radial-gradient(
       circle at 50% 50%,
-      rgba(255, 250, 240, 0.075) 0px,
-      rgba(255, 250, 240, 0.075) 1px,
+      rgba(243, 239, 230, 0.075) 0px,
+      rgba(243, 239, 230, 0.075) 1px,
       transparent 1px,
       transparent 3px
     ),
@@ -2398,38 +2398,38 @@ html.light .nocturne-pass-host-disc,
   box-shadow:
     inset 0 1px 1px rgba(255, 255, 255, 0.35),
     inset 0 -2px 5px rgba(0, 0, 0, 0.65),
-    0 6px 14px rgba(20, 19, 18, 0.24),
-    0 0 0 1px rgba(20, 19, 18, 0.22);
-  color: #F5F2EB;
+    0 6px 14px rgba(24, 21, 18, 0.24),
+    0 0 0 1px rgba(24, 21, 18, 0.22);
+  color: #EFECE4;
 }
 
 .nocturne-pass-listener-disc {
   width: 44px;
   height: 44px;
   border-radius: 9999px;
-  background: linear-gradient(155deg, #27272C 0%, #151518 100%);
+  background: linear-gradient(155deg, #2B2621 0%, #171411 100%);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    inset 0 1px 0 rgba(239, 236, 228, 0.16),
     inset 0 -1px 2px rgba(0, 0, 0, 0.65),
     0 4px 10px rgba(0, 0, 0, 0.45),
-    0 0 0 1px rgba(255, 255, 255, 0.09);
-  color: #E4E4E7;
+    0 0 0 1px rgba(239, 236, 228, 0.10);
+  color: #EFECE4;
 }
 
 html.light .nocturne-pass-listener-disc,
 [data-theme='light'] .nocturne-pass-listener-disc {
-  background: linear-gradient(155deg, #E7E2D6 0%, #D7D0C2 100%);
+  background: linear-gradient(155deg, #EAE3D5 0%, #D9D0BF 100%);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.78),
-    inset 0 -1px 2px rgba(20, 19, 18, 0.12),
-    0 3px 8px rgba(20, 19, 18, 0.1),
-    0 0 0 1px rgba(20, 19, 18, 0.12);
+    inset 0 -1px 2px rgba(24, 21, 18, 0.12),
+    0 3px 8px rgba(24, 21, 18, 0.10),
+    0 0 0 1px rgba(24, 21, 18, 0.12);
   color: #181512;
 }
 
 .nocturne-pass-nameplate {
-  background: linear-gradient(180deg, #D8D8DE 0%, #A1A1AA 100%);
-  color: #111113;
+  background: linear-gradient(180deg, #E2DCD0 0%, #ACA497 100%);
+  color: #12100E;
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.75),
     0 1px 3px rgba(0, 0, 0, 0.65);
@@ -2437,43 +2437,43 @@ html.light .nocturne-pass-listener-disc,
 
 html.light .nocturne-pass-nameplate,
 [data-theme='light'] .nocturne-pass-nameplate {
-  background: linear-gradient(180deg, #2C2A28 0%, #171615 100%);
-  color: #F5F2EB;
+  background: linear-gradient(180deg, #2D2823 0%, #181512 100%);
+  color: #F3EFE6;
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.2),
-    0 1px 3px rgba(20, 19, 18, 0.22);
+    0 1px 3px rgba(24, 21, 18, 0.22);
 }
 
 .nocturne-pass-key-well {
   padding: 3px;
   border-radius: 10px;
-  background: rgba(0, 0, 0, 0.45);
+  background: rgba(12, 10, 8, 0.45);
   box-shadow:
     inset 0 1px 3px rgba(0, 0, 0, 0.85),
-    0 1px 0 rgba(255, 255, 255, 0.08);
+    0 1px 0 rgba(239, 236, 228, 0.08);
 }
 
 html.light .nocturne-pass-key-well,
 [data-theme='light'] .nocturne-pass-key-well {
-  background: rgba(20, 19, 18, 0.1);
+  background: rgba(24, 21, 18, 0.10);
   box-shadow:
-    inset 0 1px 2px rgba(20, 19, 18, 0.18),
+    inset 0 1px 2px rgba(24, 21, 18, 0.18),
     0 1px 0 rgba(255, 255, 255, 0.75);
 }
 
 .nocturne-pass-keycap {
   border-radius: 7px;
-  background: linear-gradient(180deg, #2D2D33 0%, #1D1D22 100%);
-  color: #F5F5F4;
+  background: linear-gradient(180deg, #322C27 0%, #1F1B17 100%);
+  color: #EFECE4;
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    inset 0 1px 0 rgba(239, 236, 228, 0.20),
     inset 0 -1px 0 rgba(0, 0, 0, 0.65),
     0 1px 3px rgba(0, 0, 0, 0.65);
   transition: transform 100ms var(--ease-out), background 150ms var(--ease-out);
 }
 
 .nocturne-pass-keycap:hover {
-  background: linear-gradient(180deg, #36363E 0%, #232329 100%);
+  background: linear-gradient(180deg, #3C352F 0%, #26211D 100%);
 }
 
 .nocturne-pass-keycap:active {
@@ -2482,28 +2482,28 @@ html.light .nocturne-pass-key-well,
 
 html.light .nocturne-pass-keycap,
 [data-theme='light'] .nocturne-pass-keycap {
-  background: linear-gradient(180deg, #FAF8F3 0%, #EAE4D8 100%);
+  background: linear-gradient(180deg, #F7F4EC 0%, #EAE3D5 100%);
   color: #181512;
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.95),
-    inset 0 -1px 0 rgba(20, 19, 18, 0.12),
-    0 1px 3px rgba(20, 19, 18, 0.14);
+    inset 0 -1px 0 rgba(24, 21, 18, 0.12),
+    0 1px 3px rgba(24, 21, 18, 0.14);
 }
 
 html.light .nocturne-pass-keycap:hover,
 [data-theme='light'] .nocturne-pass-keycap:hover {
-  background: linear-gradient(180deg, #FFFFFF 0%, #EFEAE0 100%);
+  background: linear-gradient(180deg, #FFFFFF 0%, #EFE9DC 100%);
 }
 
 .nocturne-pass-chassis .nocturne-pass-perforation {
   position: relative;
-  border-top: 1px dotted rgba(255, 255, 255, 0.14);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  border-top: 1px dotted rgba(239, 236, 228, 0.14);
+  box-shadow: inset 0 1px 0 rgba(239, 236, 228, 0.04);
 }
 
 html.light .nocturne-pass-chassis .nocturne-pass-perforation,
 [data-theme='light'] .nocturne-pass-chassis .nocturne-pass-perforation {
-  border-top-color: rgba(20, 19, 18, 0.18);
+  border-top-color: rgba(24, 21, 18, 0.18);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.65);
 }
 
@@ -2512,8 +2512,8 @@ html.light .nocturne-pass-chassis .nocturne-pass-perforation,
   top: -6px;
   width: 12px;
   height: 12px;
-  background-color: rgba(0, 0, 0, 0.62);
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  background-color: rgba(12, 10, 8, 0.62);
+  border: 1px solid rgba(239, 236, 228, 0.12);
 }
 
 .nocturne-pass-chassis .nocturne-pass-perforation::before {
@@ -2528,8 +2528,8 @@ html.light .nocturne-pass-chassis .nocturne-pass-perforation::before,
 html.light .nocturne-pass-chassis .nocturne-pass-perforation::after,
 [data-theme='light'] .nocturne-pass-chassis .nocturne-pass-perforation::before,
 [data-theme='light'] .nocturne-pass-chassis .nocturne-pass-perforation::after {
-  background-color: rgba(20, 19, 18, 0.16);
-  border-color: rgba(20, 19, 18, 0.16);
+  background-color: rgba(24, 21, 18, 0.16);
+  border-color: rgba(24, 21, 18, 0.16);
 }
 
 /* ================================================================

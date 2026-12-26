@@ -124,7 +124,7 @@ export const QueueDock: React.FC<{ embeddedMobileTab?: boolean }> = ({ embeddedM
     rowHeight: number;
   } | null>(null);
   const [inputError, setInputError] = useState<string | null>(null);
-  const [isQueueExpanded, setIsQueueExpanded] = useState(false);
+  const [isQueueExpanded, setIsQueueExpanded] = useState(true);
 
   // Reusable Saved Playlists popover state
   const [isSavedPlaylistsOpen, setIsSavedPlaylistsOpen] = useState(false);
@@ -819,13 +819,11 @@ export const QueueDock: React.FC<{ embeddedMobileTab?: boolean }> = ({ embeddedM
                 ? 'none'
                 : 'transform 200ms cubic-bezier(0.22, 1, 0.36, 1)',
           }}
-          className={`relative w-full min-w-0 ${
+          className={`relative w-full min-w-0 transition-colors ${
             isDraggedRow
-              ? 'scale-[1.02] shadow-xl rotate-[0.75deg] z-20 rounded-xl bg-[var(--bg-elevated)] ring-1 ring-[#F43F5E]/45'
+              ? 'scale-[1.01] shadow-lg z-20 bg-[var(--kissa-surface)] ring-1 ring-[#DF4A38]/45'
               : mobileMode && isMenuOpen
-              ? 'rounded-xl bg-white border border-black/[0.14] shadow-sm dark:border-transparent dark:bg-[#1D1B18] dark:ring-1 dark:ring-[var(--border-subtle)] dark:shadow-none'
-              : mobileMode
-              ? 'rounded-lg bg-[var(--bg-panel)]'
+              ? 'bg-[#181512]/[0.045] dark:bg-[#EFECE4]/[0.05]'
               : ''
           }`}
         >
@@ -884,9 +882,9 @@ export const QueueDock: React.FC<{ embeddedMobileTab?: boolean }> = ({ embeddedM
             swipeGestureRef.current = null;
             setSwipeRow((prev) => (prev?.trackId === track.id ? null : prev));
           }}
-          className={`nocturne-queue-row relative px-3 ${
-            mobileMode ? 'py-2.5 touch-pan-y' : 'py-2'
-          } flex items-center justify-between gap-2.5 hover:bg-black/[0.04] active:bg-black/[0.08] dark:hover:bg-white/[0.06] dark:active:bg-white/[0.10] transition-colors group min-w-0 w-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#181512] dark:focus-visible:ring-[#F5F2EB]`}
+          className={`nocturne-queue-row relative px-3.5 ${
+            mobileMode ? 'py-2.5 touch-pan-y' : 'py-2.5'
+          } flex items-center justify-between gap-2.5 hover:bg-[#181512]/[0.04] active:bg-[#181512]/[0.07] dark:hover:bg-[#EFECE4]/[0.045] dark:active:bg-[#EFECE4]/[0.08] transition-colors group min-w-0 w-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#181512] dark:focus-visible:ring-[#EFECE4]`}
         >
         <div className="flex items-center gap-2 min-w-0 flex-1 overflow-hidden">
           {canDragReorder && (
@@ -961,9 +959,13 @@ export const QueueDock: React.FC<{ embeddedMobileTab?: boolean }> = ({ embeddedM
             </button>
           )}
           <span
+            className={isFirstUpcoming ? 'w-1.5 h-1.5 rounded-full bg-[#DF4A38] shrink-0' : 'w-1.5 h-1.5 shrink-0'}
+            aria-hidden="true"
+          />
+          <span
             className={`font-mono tabular-nums ${
               mobileMode ? 'text-xs' : 'text-[11px]'
-            } text-[var(--text-muted)] w-5 shrink-0 text-center`}
+            } text-[var(--kissa-muted)] w-4 shrink-0 text-center`}
           >
             {String(idx + 1).padStart(2, '0')}
           </span>
@@ -971,17 +973,17 @@ export const QueueDock: React.FC<{ embeddedMobileTab?: boolean }> = ({ embeddedM
             src={track.albumArt || null}
             videoId={track.youtubeId}
             alt={track.title}
-            size={mobileMode ? 36 : 32}
-            className={`${mobileMode ? 'w-9 h-9' : 'w-8 h-8'} shrink-0`}
+            size={34}
+            className="w-[34px] h-[34px] !rounded-[2px] shrink-0"
           />
           <div className="min-w-0 flex-1 overflow-hidden">
-            <h3 className="text-xs font-medium text-[var(--text-primary)] truncate min-w-0 flex-1">
+            <h3 className="text-[13px] font-medium text-[var(--kissa-ink)] truncate min-w-0 flex-1">
               {track.title}
             </h3>
-            <p className="text-[11px] sm:text-[10px] text-[var(--text-muted)] truncate mt-0.5 min-w-0">
+            <p className="text-[11.5px] sm:text-[11px] text-[var(--kissa-muted)] truncate mt-0.5 min-w-0">
               {mobileMode
                 ? (track.artist || 'YouTube track')
-                : `${track.artist ? `${track.artist}, ` : ''}Added by ${track.addedBy?.name || 'Curator'}`}
+                : `${track.artist ? `${track.artist} · ` : ''}Added by ${track.addedBy?.name || 'Curator'}`}
             </p>
           </div>
         </div>
@@ -2053,7 +2055,7 @@ export const QueueDock: React.FC<{ embeddedMobileTab?: boolean }> = ({ embeddedM
               </button>
             </div>
           ) : (
-            <div ref={queueListRef} className="divide-y divide-black/[0.06] dark:divide-white/[0.06]">
+            <div ref={queueListRef} className="divide-y divide-[var(--kissa-hairline)]">
               {upcomingQueue.map((track, idx) => renderUpcomingRow(track, idx, true))}
             </div>
           )}
@@ -2064,8 +2066,8 @@ export const QueueDock: React.FC<{ embeddedMobileTab?: boolean }> = ({ embeddedM
 
   return (
     <>
-      {/* Desktop Locked 88px Right Dock Architecture (hidden on mobile < lg) */}
-      <div className="hidden lg:flex flex-col w-full bg-[var(--bg-panel)] border-b border-[var(--border-subtle)] shrink-0 relative z-20">
+      {/* Desktop Locked Right Dock Architecture (hidden on mobile < lg) */}
+      <div className="hidden lg:flex flex-col w-full bg-[var(--kissa-canvas)] border-b border-[var(--kissa-hairline)] shrink-0 relative z-20">
       {/* ================================================================== */}
       {/* ROW 1 (44px): Unified Composer Capsule                              */}
       {/* Invariant: Add YouTube URL                                         */}
@@ -2073,9 +2075,9 @@ export const QueueDock: React.FC<{ embeddedMobileTab?: boolean }> = ({ embeddedM
       {/* Invariant: bg-mineral                                              */}
       {/* ================================================================== */}
       <div ref={searchContainerRef} className="relative shrink-0">
-      <div className="h-[44px] px-3 flex items-center gap-1.5 border-b border-[var(--border-subtle)] bg-[var(--bg-panel)] shrink-0">
+      <div className="h-[46px] px-3.5 flex items-center gap-1.5 border-b border-[var(--kissa-hairline)] bg-[var(--kissa-canvas)] shrink-0">
         <form onSubmit={handleInlineAddYouTube} className="flex-1 min-w-0">
-          <div className="w-full h-8 rounded-lg bg-[var(--bg-recessed)] border border-black/[0.12] dark:border-[var(--border-subtle)] focus-within:bg-white dark:focus-within:bg-[var(--bg-recessed)] focus-within:border-[#141416] dark:focus-within:border-[#8B5CF6]/50 px-2.5 flex items-center gap-2 transition-colors shadow-inner">
+          <div className="w-full h-8 rounded-[4px] bg-transparent border border-[var(--kissa-hairline)] focus-within:bg-[#181512]/[0.03] dark:focus-within:bg-[#EFECE4]/[0.04] focus-within:border-[#181512]/40 dark:focus-within:border-[#EFECE4]/35 px-2.5 flex items-center gap-2 transition-colors">
             <Youtube className="w-3.5 h-3.5 text-rose-500 shrink-0" />
             <input
               ref={desktopSearchInputRef}
@@ -2317,33 +2319,33 @@ export const QueueDock: React.FC<{ embeddedMobileTab?: boolean }> = ({ embeddedM
         type="button"
         onClick={() => setIsQueueExpanded(!isQueueExpanded)}
         aria-expanded={isQueueExpanded}
-        className="nocturne-queue-row w-full h-[44px] px-3.5 flex items-center justify-between gap-2 text-left cursor-pointer hover:bg-black/[0.04] active:bg-black/[0.08] dark:hover:bg-white/[0.06] dark:active:bg-white/[0.10] transition-colors select-none shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#181512] dark:focus-visible:ring-[#F5F2EB]"
+        className="nocturne-queue-row w-full h-[44px] px-3.5 flex items-center justify-between gap-2 text-left cursor-pointer hover:bg-[#181512]/[0.04] active:bg-[#181512]/[0.07] dark:hover:bg-[#EFECE4]/[0.045] dark:active:bg-[#EFECE4]/[0.08] transition-colors select-none shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#181512] dark:focus-visible:ring-[#EFECE4]"
         title={isQueueExpanded ? 'Collapse queue' : 'Expand upcoming queue'}
       >
-        <span className="flex items-center gap-2 font-mono text-xs text-[var(--text-primary)] shrink-0">
+        <span className="flex items-center gap-2 text-[var(--kissa-ink)] shrink-0">
           {upcomingQueue.length > 0 && currentTrack ? (
             <BarVisualizer
               playbackStatus={playbackStatus}
               isPlaybackAdvancing={isPlaybackAdvancing}
             />
           ) : (
-            <span className="w-1.5 h-1.5 rounded-full bg-[#625C54]/60 dark:bg-[#968F86]/60" aria-hidden="true" />
+            <span className="w-1.5 h-1.5 rounded-full bg-[#6E675E]/60 dark:bg-[#9E978E]/60" aria-hidden="true" />
           )}
-          <span className={queueBadgePop ? 'nocturne-badge-pop inline-flex items-center gap-1' : 'inline-flex items-center gap-1'}>
-            <span>Up Next</span>
-            <span>
-              (<NumberFlow value={upcomingQueue.length} className="nocturne-tabular" />)
+          <span className={queueBadgePop ? 'nocturne-badge-pop inline-flex items-baseline gap-2' : 'inline-flex items-baseline gap-2'}>
+            <span className="font-serif text-[17px] leading-none font-normal">Up next</span>
+            <span className="font-mono text-[12px] text-[var(--kissa-muted)] tabular-nums">
+              (<NumberFlow value={upcomingQueue.length} className="nocturne-tabular" /> {upcomingQueue.length === 1 ? 'track' : 'tracks'})
             </span>
           </span>
         </span>
 
         <div className="flex items-center gap-1.5 min-w-0">
-          <span className="text-xs text-[var(--text-muted)] truncate max-w-[165px]">
-            {nextTrack ? `Next: ${nextTrack.title}` : 'Queue empty'}
+          <span className="text-xs text-[var(--kissa-muted)] truncate max-w-[140px]">
+            {nextTrack ? `Next: ${nextTrack.title}` : 'Empty'}
           </span>
           <ChevronDown
-            className={`w-3.5 h-3.5 text-[var(--text-muted)] transition-transform duration-200 shrink-0 ${
-              isQueueExpanded ? 'rotate-180 text-[var(--text-primary)]' : ''
+            className={`w-3.5 h-3.5 text-[var(--kissa-muted)] transition-transform duration-200 shrink-0 ${
+              isQueueExpanded ? 'rotate-180 text-[var(--kissa-ink)]' : ''
             }`}
           />
         </div>
@@ -2353,14 +2355,14 @@ export const QueueDock: React.FC<{ embeddedMobileTab?: boolean }> = ({ embeddedM
       {/* EXPANDABLE FIFO QUEUE SHEET (Opens directly below Row 2)           */}
       {/* ================================================================== */}
       {isQueueExpanded && (
-        <div className="max-h-[260px] overflow-y-auto bg-[var(--bg-panel)] border-t border-[var(--border-subtle)] shadow-2xl z-30 transition-all">
+        <div className="max-h-[260px] overflow-y-auto bg-[var(--kissa-canvas)] border-t border-[var(--kissa-hairline)] z-30 transition-all">
           {renderQueueControlBar(false)}
           {upcomingQueue.length === 0 ? (
             <div className="nocturne-empty-rise p-5 text-center flex flex-col items-center gap-2">
               <svg
                 aria-hidden="true"
                 viewBox="0 0 40 40"
-                className="w-8 h-8 text-[var(--text-muted)]"
+                className="w-8 h-8 text-[var(--kissa-muted)]"
                 fill="none"
                 stroke="currentColor"
                 strokeWidth="1.4"
@@ -2369,21 +2371,21 @@ export const QueueDock: React.FC<{ embeddedMobileTab?: boolean }> = ({ embeddedM
                 <circle cx="26" cy="20" r="10" />
                 <circle cx="26" cy="20" r="2.5" />
               </svg>
-              <p className="text-xs font-medium text-[var(--text-primary)]">Up next is empty</p>
-              <p className="text-[11px] font-mono text-[var(--text-muted)] leading-relaxed">
+              <p className="text-xs font-medium text-[var(--kissa-ink)]">Up next is empty</p>
+              <p className="text-[11px] font-mono text-[var(--kissa-muted)] leading-relaxed">
                 Paste any YouTube link or search above.
               </p>
               <button
                 type="button"
                 onClick={focusQueueSearchInput}
-                className="btn-nocturne-glass nocturne-pressable h-7 px-3 rounded-lg text-[11px] font-medium inline-flex items-center gap-1.5"
+                className="nocturne-pressable h-7 px-3 rounded-[4px] border border-[var(--kissa-hairline)] hover:bg-[#181512]/[0.04] dark:hover:bg-[#EFECE4]/[0.045] text-[11px] font-medium text-[var(--kissa-ink)] inline-flex items-center gap-1.5"
               >
                 <Plus className="w-3 h-3" />
                 <span>Paste a YouTube link</span>
               </button>
             </div>
           ) : (
-            <div ref={queueListRef} className="divide-y divide-black/[0.06] dark:divide-white/[0.06]">
+            <div ref={queueListRef} className="divide-y divide-[var(--kissa-hairline)]">
               {upcomingQueue.map((track, idx) => renderUpcomingRow(track, idx, false))}
             </div>
           )}

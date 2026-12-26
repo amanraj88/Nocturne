@@ -60,8 +60,8 @@ export const ListenerAvatarGroup = React.forwardRef<HTMLButtonElement, ListenerA
             const isSelf = (Boolean(selfAuthUid) && p.id === selfAuthUid) || p.id === selfClientId;
             const isHostUser = p.role === 'host' || (Boolean(hostId) && p.id === hostId);
             const discTone = isHostUser
-              ? 'bg-gradient-to-b from-[#3A3530] to-[#171513] text-[#F5F2EB] border border-black/25 dark:from-[#303037] dark:to-[#131317] dark:text-[#F5F5F4] dark:border-white/25'
-              : 'bg-gradient-to-b from-[#ECE7DC] to-[#D6CFC1] text-[#2A2622] border border-black/15 dark:from-[#26262C] dark:to-[#16161A] dark:text-[#E4E4E7] dark:border-white/15';
+              ? 'bg-gradient-to-b from-[#3A342E] to-[#171411] text-[#EFECE4] border border-[#181512]/25 dark:from-[#3A342E] dark:to-[#171411] dark:text-[#EFECE4] dark:border-[#EFECE4]/25'
+              : 'bg-gradient-to-b from-[#EAE3D5] to-[#D9D0BF] text-[#181512] border border-[#181512]/15 dark:from-[#2B2621] dark:to-[#171411] dark:text-[#EFECE4] dark:border-[#EFECE4]/15';
 
             return (
               <div
@@ -84,7 +84,7 @@ export const ListenerAvatarGroup = React.forwardRef<HTMLButtonElement, ListenerA
                         ? { duration: 0 }
                         : { type: 'spring', stiffness: 400, damping: 29 }
                     }
-                    className="pointer-events-none absolute top-full left-1/2 -translate-x-1/2 mt-2 z-50 px-2.5 py-1 rounded-lg bg-[#F5F2EB]/95 dark:bg-[#17171A]/95 border border-black/[0.12] dark:border-white/[0.12] shadow-xl backdrop-blur-xl whitespace-nowrap flex items-center gap-1.5 text-[11px] font-medium text-[#181512] dark:text-[#F5F5F4]"
+                    className="pointer-events-none absolute top-full left-1/2 -translate-x-1/2 mt-2 z-50 px-2.5 py-1 rounded-lg bg-[#F3EFE6]/95 dark:bg-[#1A1714]/95 border border-[#181512]/[0.12] dark:border-[#EFECE4]/[0.12] shadow-xl backdrop-blur-xl whitespace-nowrap flex items-center gap-1.5 text-[11px] font-medium text-[#181512] dark:text-[#EFECE4]"
                   >
                     <span className="max-w-[120px] truncate">{p.name}</span>
                     {isHostUser && (
@@ -111,7 +111,7 @@ export const ListenerAvatarGroup = React.forwardRef<HTMLButtonElement, ListenerA
                       ? { duration: 0 }
                       : { type: 'spring', stiffness: 300, damping: 17 }
                   }
-                  className={`relative inline-flex w-5 h-5 rounded-full ring-2 ring-[#F5F2EB] dark:ring-[#101012] text-[8.5px] font-semibold items-center justify-center shrink-0 ${
+                  className={`relative inline-flex w-5 h-5 rounded-full ring-2 ring-[#F3EFE6] dark:ring-[#12100E] text-[8.5px] font-semibold items-center justify-center shrink-0 ${
                     isHovered ? 'z-20' : 'z-10'
                   } ${discTone}`}
                 >
@@ -121,7 +121,7 @@ export const ListenerAvatarGroup = React.forwardRef<HTMLButtonElement, ListenerA
             );
           })}
           {extraCount > 0 && (
-            <span className="relative z-0 inline-flex h-5 min-w-[20px] px-1 rounded-full ring-2 ring-[#F5F2EB] dark:ring-[#101012] bg-[#E7E2D6] text-[#2A2622] border border-black/15 dark:bg-[#222227] dark:text-[#E4E4E7] dark:border-white/15 text-[8.5px] font-semibold tabular-nums items-center justify-center shrink-0">
+            <span className="relative z-0 inline-flex h-5 min-w-[20px] px-1 rounded-full ring-2 ring-[#F3EFE6] dark:ring-[#12100E] bg-[#EAE3D5] text-[#181512] border border-[#181512]/15 dark:bg-[#26221E] dark:text-[#EFECE4] dark:border-[#EFECE4]/15 text-[8.5px] font-semibold tabular-nums items-center justify-center shrink-0">
               +{extraCount}
             </span>
           )}

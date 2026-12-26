@@ -1224,7 +1224,7 @@ test('TACTILE MICRO-CRAFT: ambient aura, vinyl slipcover cards, sliding tab pill
   assert.match(slipcover, /group-hover:translate-x-3 group-hover:rotate-45 group-active:translate-x-2/);
   assert.match(slipcover, /<TrackArtwork/);
 
-  assert.match(vinylStage, /from-white\/75 via-white\/65 to-white\/85 dark:from-\[#0B0B0C\]\/65 dark:via-\[#0B0B0C\]\/55 dark:to-\[#000000\]\/85/);
+  assert.match(vinylStage, /blur-\[72px\] saturate-\[1\.15\]/);
   assert.match(vinylStage, /layoutId="stage-mode-pill"/);
   assert.match(vinylStage, /h-\[44px\] flex-nowrap items-center/);
 
@@ -1543,10 +1543,9 @@ test('SEGMENTED PILL SYMMETRY, RESERVED STICKER SLOT, & ZERO LAYOUT JITTER', () 
   assert.match(navBlock, /label="Rooms"/);
   assert.match(navBlock, /label="My rooms"/);
 
-  // 2. Equal-width Video | Artwork segments + reserved non-shifting Sticker slot + Tier 1 lock + 44px transport bar
-  const modeToggleMatches = vinylStage.match(/w-\[82px\] sm:w-\[90px\]/g) || [];
-  assert.equal(modeToggleMatches.length, 2, 'Video and Artwork segments must share equal fixed widths');
-  assert.match(vinylStage, /sm:min-h-\[40px\] sm:h-10/);
+  // 2. Borderless Video | Artwork text toggle + reserved non-shifting Sticker slot + 44px transport bar
+  assert.match(vinylStage, /title="Video View"[\s\S]{0,1400}title="Artwork View"/);
+  assert.match(vinylStage, /layoutId="stage-mode-pill"/);
   assert.match(vinylStage, /aria-hidden=\{viewMode !== 'artwork'\}/);
   assert.match(vinylStage, /h-\[44px\]/);
 
@@ -1597,7 +1596,7 @@ test('DEEP MOBILE UI/UX AUDIT & MOBILE QUEUE REDESIGN: SessionRecapModal 44px bu
   assert.match(queueDock, /aria-label="Toggle queue tools"/);
   assert.match(queueDock, /GripVertical/);
   assert.match(queueDock, /touch-none/);
-  assert.match(queueDock, /scale-\[1\.02\] shadow-xl rotate-\[0\.75deg\]/);
+  assert.match(queueDock, /scale-\[1\.01\] shadow-lg z-20 bg-\[var\(--kissa-surface\)\] ring-1 ring-\[#DF4A38\]\/45/);
   assert.match(queueDock, /grid-rows-\[1fr\]/);
   assert.match(queueDock, /grid-rows-\[0fr\]/);
   assert.match(queueDock, /opacity-55/);
@@ -1664,12 +1663,12 @@ test('LIVE ROOM ROSTER (room/[id].tsx): IN THE ROOM header, live dot, inline Pen
   assert.match(roomPage, /nocturne-popover-tr/);
   assert.match(css, /180ms cubic-bezier\(0\.22, 1, 0\.36, 1\)/);
 
-  // 2. Hardware pass header + live LED + LISTENER PASS + ON DECK // HOST
-  assert.match(roomPage, /LISTENER PASS/);
-  assert.match(roomPage, /ON DECK \/\/ HOST/);
-  assert.match(roomPage, /IN THE LOUNGE \/\/ SYNCED PARTICIPANTS/);
-  assert.doesNotMatch(roomPage, /IN THE ROOM/);
-  assert.match(roomPage, /\{allParticipants\.length\} in room/);
+  // 2. Warm editorial Listener Pass header + live LED + calm sentence-case section labels (zero fake tech jargon)
+  assert.match(roomPage, /Listener Pass/);
+  assert.match(roomPage, />[\s\n]*Host[\s\n]*<\/p>/);
+  assert.match(roomPage, /In the room/);
+  assert.doesNotMatch(roomPage, /NOCTURNE AUDIO SYSTEM|ON DECK \/\/|IN THE LOUNGE \/\/|44\.1 KHZ/);
+  assert.match(roomPage, /\{allParticipants\.length\} listening/);
   assert.doesNotMatch(roomPage, /aria-label="Close Live Room Roster"/);
   assert.match(roomPage, /min-h-\[34px\] min-w-\[34px\]/);
 
@@ -1707,7 +1706,7 @@ test('DARK MODE HEADER ISOLATION: explicit dark header surface/border and Light-
 
   // 2. Rooms header & VinylStage footer bar avoid broken var() opacity modifiers
   assert.match(rooms, /nocturne-kissa/);
-  assert.match(vinylStage, /md:bg-\[#F6F5F1\]\/95 md:dark:bg-\[#09090D\]\/95/);
+  assert.doesNotMatch(vinylStage, /(?:bg|text|border)-\[var\(--[^)]+\)\]\//);
 
   // 3. .btn-nocturne-chrome rules in globals.css must be strictly scoped to Light Mode
   const chromeMatches = css.match(/[^}\n]*\.btn-nocturne-chrome[^\{]*\{/g) || [];
@@ -1892,7 +1891,7 @@ test('STEP 6 MOBILE 360×800: >=40px touch targets, >=16px inputs, Stamp parity,
   assert.match(header, /min-h-\[40px\] min-w-\[40px\]/);
   assert.match(grid, /min-h-\[40px\] h-10 sm:min-h-\[36px\] sm:h-9 px-3\.5/);
   assert.match(rooms, /min-h-\[40px\] min-w-\[40px\]/);
-  assert.match(vinylStage, /w-\[82px\] sm:w-\[90px\][\s\S]{0,180}min-h-\[40px\]/);
+  assert.match(vinylStage, /setViewMode\('artwork'\)[\s\S]{0,600}layoutId="stage-mode-pill"/);
   assert.match(roomPage, /setMobileTab\('queue'\)[\s\S]{0,120}min-h-\[40px\] h-10/);
   assert.match(socialDock, /min-h-\[40px\] min-w-\[40px\] w-10 h-10/);
 
@@ -1901,9 +1900,9 @@ test('STEP 6 MOBILE 360×800: >=40px touch targets, >=16px inputs, Stamp parity,
   assert.match(queueDock, /text-\[16px\] md:text-\[13px\]/);
   assert.match(queueDock, /text-\[16px\] md:text-xs/);
 
-  // 3. Stamp chrome parity, hidden orphaned sync dot on <sm, concise placeholder & responsive Roster popover
-  assert.match(vinylStage, /btn-nocturne-glass min-h-\[40px\] min-w-\[40px\] w-10 h-10 sm:min-h-0 sm:min-w-0 sm:w-8 sm:h-8 rounded-\[10px\][\s\S]{0,140}<Sticker/);
-  assert.match(vinylStage, /hidden sm:inline-flex items-center gap-1\.5 text-xs font-mono text-\[#5C564E\] dark:text-\[#8E8E93\]/);
+  // 3. Borderless Stamp touch parity, concise placeholder & responsive Roster popover
+  assert.match(vinylStage, /min-h-\[40px\] min-w-\[40px\] w-10 h-10 sm:min-h-0 sm:min-w-0 sm:w-8 sm:h-8 rounded-\[4px\][\s\S]{0,220}<Sticker/);
+  assert.match(vinylStage, /w-1\.5 h-1\.5 rounded-full bg-\[#B53024\] dark:bg-\[#E55343\]/);
   assert.match(queueDock, /placeholder="Song or link\.\.\."/);
   assert.match(roomPage, /w-\[336px\] sm:w-\[356px\] rounded-\[20px\] overflow-hidden nocturne-pass-chassis/);
 });
