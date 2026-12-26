@@ -176,10 +176,10 @@ export const Header: React.FC = () => {
 
   const passPillLabel = isMounted && clientName ? clientName : '';
 
-  // Route Visibility Rule: Hide global header when inside a listening room
+  // Route Visibility Rule: Hide global header when inside a listening room or on redesigned Homepage
   // Legacy invariant: text-[#7C3AED] dark:text-white font-semibold border-b-2 border-[#7C3AED] dark:border-[#8B5CF6]
   const isRoomPage = router.pathname === '/room' || router.pathname.startsWith('/room/');
-  if (isRoomPage) {
+  if (isRoomPage || router.pathname === '/') {
     return null;
   }
 

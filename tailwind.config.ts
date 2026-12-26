@@ -74,10 +74,10 @@ const config: Config = {
         inter: ['Inter', 'sans-serif'],
         headline: ['Plus Jakarta Sans', 'sans-serif'],
         display: ['Plus Jakarta Sans', 'Syne', 'sans-serif'],
-        sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
-        body: ['Inter', 'system-ui', 'sans-serif'],
+        sans: ['var(--font-sans)', 'DM Sans', 'Inter', 'system-ui', '-apple-system', 'sans-serif'],
+        body: ['var(--font-sans)', 'DM Sans', 'Inter', 'system-ui', 'sans-serif'],
         mono: ['"JetBrains Mono"', 'JetBrains Mono', 'monospace'],
-        serif: ['Plus Jakarta Sans', 'sans-serif'],
+        serif: ['var(--font-serif)', 'Newsreader', 'Georgia', 'serif'],
       },
       boxShadow: {
         'glow-violet': '0 0 35px -8px rgba(139, 92, 246, 0.35)',

@@ -1,6 +1,8 @@
 import type { AppProps } from 'next/app';
 import Head from 'next/head';
 import dynamic from 'next/dynamic';
+import { useRouter } from 'next/router';
+import { Newsreader, DM_Sans } from 'next/font/google';
 import { MotionConfig } from 'framer-motion';
 import '@/styles/globals.css';
 import { LoungeProvider } from '@/context/LoungeContext';
@@ -12,6 +14,21 @@ import { MobileBottomNav } from '@/components/layout/MobileBottomNav';
 import { MiniPlayer } from '@/components/layout/MiniPlayer';
 import { PersistentMediaHost } from '@/components/layout/PersistentMediaHost';
 
+const newsreader = Newsreader({
+  subsets: ['latin'],
+  weight: ['400', '500'],
+  style: ['normal', 'italic'],
+  variable: '--font-serif',
+  display: 'swap',
+});
+
+const dmSans = DM_Sans({
+  subsets: ['latin'],
+  weight: ['400', '500', '600'],
+  variable: '--font-sans',
+  display: 'swap',
+});
+
 const SearchModal = dynamic(
   () => import('@/components/lounge/SearchModal').then((m) => m.SearchModal),
   { ssr: false }
@@ -22,6 +39,9 @@ const CreateRoomModal = dynamic(
 );
 
 export default function App({ Component, pageProps }: AppProps) {
+  const router = useRouter();
+  const isHomePage = router.pathname === '/';
+
   return (
     <MotionConfig reducedMotion="user">
       <LoungeProvider>
@@ -34,17 +54,22 @@ export default function App({ Component, pageProps }: AppProps) {
                 content="Independent electronic music culture-inspired social listening room."
               />
               <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+              <style
+                dangerouslySetInnerHTML={{
+                  __html: `:root { --font-serif: ${newsreader.style.fontFamily}; --font-sans: ${dmSans.style.fontFamily}; }`,
+                }}
+              />
             </Head>
             <div
-              className="font-sans flex min-h-[100dvh] flex-col bg-[var(--bg-canvas)] text-[var(--text-primary)] w-full max-w-full overflow-x-clip transition-colors duration-200 relative"
+              className={`${newsreader.variable} ${dmSans.variable} font-sans flex min-h-[100dvh] flex-col bg-[var(--bg-canvas)] text-[var(--text-primary)] w-full max-w-full overflow-x-clip transition-colors duration-200 relative`}
             >
-              <div aria-hidden="true" className="nocturne-film-grain" />
+              {!isHomePage && <div aria-hidden="true" className="nocturne-film-grain" />}
               <Header />
               <main className="flex-1 w-full max-w-full overflow-x-clip">
                 <Component {...pageProps} />
               </main>
               <PersistentMediaHost />
-            <MiniPlayer />
+              <MiniPlayer />
               <MobileBottomNav />
               <SearchModal />
               <CreateRoomModal />
