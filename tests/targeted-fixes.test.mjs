@@ -111,7 +111,7 @@ test('BUG 4: /rooms route renders a complete functional discovery page', () => {
 
   // Must not be an empty redirect
   assert.match(roomsCode, /export default function RoomsPage/);
-  assert.match(roomsCode, /Join a live listening session/);
+  assert.match(roomsCode, /Listening rooms/);
   assert.match(roomsCode, /CATEGORIES|MOOD_FILTERS/);
   assert.match(roomsCode, /filteredRooms/);
   assert.match(roomsCode, /setIsCreateRoomOpen/);
@@ -186,8 +186,8 @@ test('DESIGN SYSTEM: 3-tier smoked-glass button system & unified / and /rooms di
   assert.match(css, /color:\s*#FFFFFF !important/);
   assert.match(css, /color:\s*#F5F2EB !important/);
 
-  assert.match(roomsPage, /btn-nocturne-glass/);
-  assert.match(roomsPage, /Discover/);
+  assert.match(roomsPage, /nocturne-kissa/);
+  assert.match(roomsPage, /Spinning now/);
   assert.match(roomsPage, /MOOD_FILTERS/);
   assert.doesNotMatch(roomsPage, /All Lounges/);
   assert.doesNotMatch(roomsPage, /Open Room/);
@@ -269,9 +269,9 @@ test('PERSISTENT PUBLIC/PRIVATE ROOMS: schema migration, visibility toggle, publ
   assert.match(roomPage, /Save Room/);
   assert.match(roomPage, /toggle room visibility/i);
   assert.match(header, /Listener Pass/);
-  assert.match(roomsPage, /My Rooms/);
-  assert.match(roomsPage, /'Public'/);
-  assert.match(roomsPage, /'Private'/);
+  assert.match(roomsPage, /My rooms/);
+  assert.match(roomsPage, /Public/);
+  assert.match(roomsPage, /Private/);
   assert.match(roomsPage, /!r\.isPrivate && r\.isPublic !== false/);
   assert.match(liveGrid, /!r\.isPrivate && r\.isPublic !== false/);
   assert.match(heroSection, /!r\.isPrivate && r\.isPublic !== false/);
@@ -789,8 +789,8 @@ test('UNIFIED ROOM LIFECYCLE, OPT-IN SAVING, REUSABLE PLAYLISTS, MINIMIZED BADGE
   assert.match(roomsPage, /Nocturne Curated/);
   assert.match(roomsPage, /Created by You/);
   assert.match(roomsPage, /unsaveRoom\(/);
-  assert.match(roomsPage, />Remove</);
-  assert.match(roomsPage, /Copy Link for /);
+  assert.match(roomsPage, /aria-label=\{`Remove \$\{entry\.title\}`\}/);
+  assert.match(roomsPage, /aria-label=\{`Copy link for /);
 
   // 3. Reusable Saved Playlists store & QueueDock UI
   assert.match(playlistsLib, /nocturne_saved_playlists_v1/);
@@ -1329,7 +1329,7 @@ test('SESSION RECEIPT & MOBILE MEDIA SESSION + WAKE RESYNC', () => {
   assert.match(roomPage, /<span>Recap<\/span>/);
   assert.match(receipt, /SAVED · FULL QUEUE/);
   assert.match(receipt, /SAVED · PLAYED/);
-  assert.match(roomsPage, /My Saved Setlists/);
+  assert.match(roomsPage, /My saved setlists/);
   assert.match(lounge, /launchSavedPlaylistRoom/);
 
   const persistentHost = readFileSync('src/components/layout/PersistentMediaHost.tsx', 'utf8');
@@ -1351,10 +1351,10 @@ test('DEVICE-AWARE MICRO-TRANSITIONS: toggle squash, hold-to-clear, desktop magn
   const vinylStage = readFileSync('src/components/lounge/VinylStage.tsx', 'utf8');
   const roomPage = readFileSync('src/pages/room/[id].tsx', 'utf8');
 
-  // 1. Toggle squash & Header nav pill glide
+  // 1. Toggle squash & Header nav underline glide
   assert.match(css, /cubic-bezier\(0\.22,\s*1,\s*0\.36,\s*1\)/);
   assert.match(css, /\.nocturne-switch-thumb/);
-  assert.match(header, /nocturne-segment-pill/);
+  assert.match(header, /layoutId="nav-active-underline"/);
   assert.doesNotMatch(recapModal, /nocturne-segment-pill/);
 
   // 2. Hold-to-confirm for Clear Queue (850ms)
@@ -1370,9 +1370,9 @@ test('DEVICE-AWARE MICRO-TRANSITIONS: toggle squash, hold-to-clear, desktop magn
   assert.match(hero, /translate3d\(/);
   assert.match(hero, /computeMagneticPull/);
 
-  // 4. Mobile-only recessed search pill on /rooms
-  assert.match(roomsPage, /aria-label="Search rooms mobile"/);
-  assert.match(roomsPage, /Search rooms, tracks, or code\.\.\./);
+  // 4. Unified search/code input on /rooms
+  assert.match(roomsPage, /aria-label="Search rooms or paste a code"/);
+  assert.match(roomsPage, /Search rooms or paste a code\.\.\./);
   assert.match(roomsPage, /aria-label="Clear search"/);
 
   // 5. Button-to-progress morphs
@@ -1432,7 +1432,7 @@ test('CREATION MUTEX & ORPHANED HOST LIVE ROOM CLEANUP: prevents duplicate rooms
   assert.match(hero, /Launching\.\.\./);
   assert.match(grid, /isCreatingRoom/);
   assert.match(roomsPage, /isCreatingRoom/);
-  assert.match(roomsPage, /Launching\.\.\./);
+  assert.match(roomsPage, /launchingTapeId/);
   assert.match(card, /Launching\.\.\./);
   assert.match(createModal, /isCreatingRoom/);
   assert.match(recapModal, /onSaveSetlist/);
@@ -1463,12 +1463,12 @@ test('UX & MOTION PRINCIPLES: blurred icon crossfade, staggered cascade, focus m
   assert.match(shareModal, /nocturne-icon-(?:blur-)?swap/);
   assert.match(header, /nocturne-icon-swap/);
 
-  // 2. Staggered entrance cascade capped at 8 * 28ms
+  // 2. Staggered entrance cascade capped at 8 * 28ms (rooms uses opacity: 1 hairline rows)
   assert.match(css, /@keyframes nocturneFadeSlideUp/);
   assert.match(css, /\.nocturne-stagger-item/);
   assert.match(css, /min\(var\(--stagger-i,\s*0\),\s*8\)\s*\*\s*28ms/);
   assert.match(grid, /nocturne-stagger-item/);
-  assert.match(roomsPage, /nocturne-stagger-item/);
+  assert.match(roomsPage, /RoomIndexRow/);
   assert.match(queueDock, /nocturne-stagger-item/);
   assert.match(recapModal, /nocturne-(?:stagger-item|receipt-section|receipt-emerge)/);
 
@@ -1534,13 +1534,14 @@ test('SEGMENTED PILL SYMMETRY, RESERVED STICKER SLOT, & ZERO LAYOUT JITTER', () 
   const shareModal = readFileSync('src/components/lounge/SharePassModal.tsx', 'utf8');
   const recapModal = readFileSync('src/components/lounge/SessionRecapModal.tsx', 'utf8');
 
-  // 1. Equal-width Home | Discover | My Rooms segments in Header.tsx
+  // 1. Borderless underline navigation links Home | Rooms | My rooms in Header.tsx
   const navBlock = header.slice(
     header.indexOf('aria-label="Main Navigation"'),
     header.indexOf('</nav>')
   );
-  const equalNavSegments = navBlock.match(/w-\[88px\]/g) || [];
-  assert.equal(equalNavSegments.length, 3, 'Home, Discover, and My Rooms must share equal fixed w-[88px] width');
+  assert.match(navBlock, /label="Home"/);
+  assert.match(navBlock, /label="Rooms"/);
+  assert.match(navBlock, /label="My rooms"/);
 
   // 2. Equal-width Video | Artwork segments + reserved non-shifting Sticker slot + Tier 1 lock + 44px transport bar
   const modeToggleMatches = vinylStage.match(/w-\[82px\] sm:w-\[90px\]/g) || [];
@@ -1699,13 +1700,13 @@ test('DARK MODE HEADER ISOLATION: explicit dark header surface/border and Light-
   const rooms = readFileSync('src/pages/rooms.tsx', 'utf8');
   const vinylStage = readFileSync('src/components/lounge/VinylStage.tsx', 'utf8');
 
-  // 1. Header must use explicit hex Dark Mode surface/border (never broken dark:bg-[var(--...)]/opacity)
-  assert.match(header, /bg-\[#F5F2EB\]\/\[0\.92\] dark:bg-\[#000000\]\/\[0\.92\]/);
-  assert.match(header, /border-black\/\[0\.11\] dark:border-\[#242426\]/);
+  // 1. Header & rooms use Warm Listening Bar classes (never broken dark:bg-[var(--...)]/opacity)
+  assert.match(header, /nocturne-kissa-header/);
+  assert.match(header, /border-\[var\(--kissa-hairline\)\]/);
   assert.doesNotMatch(header, /dark:bg-\[var\(--[^)]+\)\]\//);
 
   // 2. Rooms header & VinylStage footer bar avoid broken var() opacity modifiers
-  assert.match(rooms, /bg-\[#F5F2EB\] dark:bg-\[#000000\]/);
+  assert.match(rooms, /nocturne-kissa/);
   assert.match(vinylStage, /md:bg-\[#F6F5F1\]\/95 md:dark:bg-\[#09090D\]\/95/);
 
   // 3. .btn-nocturne-chrome rules in globals.css must be strictly scoped to Light Mode
@@ -1806,7 +1807,9 @@ test('STEP 4 LISTENING BAR & PRESS: warm tokens, 4-tier keycaps, pill parity, no
   // 1. Warm analog tokens & zero neon pink/red primary button glow/gradient
   assert.match(css, /--bg-canvas:\s*#000000;/);
   assert.match(css, /--bg-canvas:\s*#F5F2EB;/);
-  assert.match(header, /bg-\[#F5F2EB\]\/\[0\.92\] dark:bg-\[#000000\]\/\[0\.92\]/);
+  assert.match(css, /--kissa-canvas:\s*#12100E;/);
+  assert.match(css, /--kissa-canvas:\s*#F3EFE6;/);
+  assert.match(header, /nocturne-kissa-header/);
   const primarySection = css.slice(
     css.indexOf('.btn-nocturne-primary,'),
     css.indexOf('.btn-nocturne-sheen')
@@ -1818,11 +1821,10 @@ test('STEP 4 LISTENING BAR & PRESS: warm tokens, 4-tier keycaps, pill parity, no
   assert.doesNotMatch(rooms, /<main[\s>]/);
   assert.doesNotMatch(card, /role="button"/);
 
-  // 3. Unified mood filter pill styling across / and /rooms + scroll fade mask
-  const expectedActivePill = 'bg-[#181512] text-[#F5F2EB] border-[#181512] dark:bg-[#F5F2EB] dark:text-[#141210] dark:border-[#F5F2EB]';
-  assert.ok(rooms.includes(expectedActivePill), 'rooms.tsx active pill must match unified keycap style');
+  // 3. Quiet hairline mood filter toggles on /rooms + motion pill on /
+  const expectedActiveMoodToggle = 'bg-[#181512] text-[#F3EFE6] border-[#181512] dark:bg-[#EFECE4] dark:text-[#12100E] dark:border-[#EFECE4]';
+  assert.ok(rooms.includes(expectedActiveMoodToggle), 'rooms.tsx active mood toggle must match warm hairline style');
   assert.match(grid, /layoutId="home-mood-pill"/);
-  assert.match(rooms, /nocturne-scroll-fade-r/);
   assert.match(grid, /linear-gradient\(to right, transparent, var\(--bg-canvas\)\)/);
 
   // 4. Shortened mobile join placeholder & zero Starter mix / Room Pass copy
@@ -1887,16 +1889,15 @@ test('STEP 6 MOBILE 360×800: >=40px touch targets, >=16px inputs, Stamp parity,
   const socialDock = readFileSync('src/components/lounge/SocialDock.tsx', 'utf8');
 
   // 1. >= 40px mobile touch targets on controls, pills, tabs, and icon buttons
-  assert.match(header, /min-h-\[40px\] h-10 sm:min-h-0 sm:h-9/);
-  assert.match(header, /min-h-\[44px\] min-w-\[44px\] w-11 h-11/);
+  assert.match(header, /min-h-\[40px\] min-w-\[40px\]/);
   assert.match(grid, /min-h-\[40px\] h-10 sm:min-h-\[36px\] sm:h-9 px-3\.5/);
-  assert.match(rooms, /min-h-\[40px\] h-10 sm:min-h-\[36px\] sm:h-9 px-3\.5/);
+  assert.match(rooms, /min-h-\[40px\] min-w-\[40px\]/);
   assert.match(vinylStage, /w-\[82px\] sm:w-\[90px\][\s\S]{0,180}min-h-\[40px\]/);
   assert.match(roomPage, /setMobileTab\('queue'\)[\s\S]{0,120}min-h-\[40px\] h-10/);
   assert.match(socialDock, /min-h-\[40px\] min-w-\[40px\] w-10 h-10/);
 
   // 2. >= 16px mobile input font sizing in rooms.tsx & QueueDock.tsx
-  assert.match(rooms, /text-\[16px\] md:text-sm/);
+  assert.match(rooms, /text-\[16px\] md:text-\[13\.5px\]/);
   assert.match(queueDock, /text-\[16px\] md:text-\[13px\]/);
   assert.match(queueDock, /text-\[16px\] md:text-xs/);
 
@@ -1927,8 +1928,8 @@ test('STEP 7 MOTION & RECEIPT PNG: PlayingEqualizer, sliding pills, ambient wash
   assert.match(queueDock, /<BarVisualizer/);
   assert.match(miniPlayer, /<PlayingEqualizer isPlaying=\{isPlaying\}/);
 
-  // 2. Sliding pill indicators across segmented controls
-  assert.match(header, /nocturne-segment-pill/);
+  // 2. Sliding indicators across segmented controls & header nav underline
+  assert.match(header, /layoutId="nav-active-underline"/);
   assert.match(vinylStage, /nocturne-segment-pill/);
   assert.match(roomPage, /nocturne-segment-pill/);
 
@@ -1937,10 +1938,10 @@ test('STEP 7 MOTION & RECEIPT PNG: PlayingEqualizer, sliding pills, ambient wash
   assert.doesNotMatch(vinylStage, /getImageData|crossOrigin=/);
   assert.doesNotMatch(recapModal, /getImageData|drawImage|crossOrigin=/);
 
-  // 4. Shimmers & badge pop
+  // 4. Shimmers, hairline loading rows & badge pop
   assert.match(css, /\.nocturne-shimmer/);
   assert.match(css, /\.nocturne-badge-pop/);
-  assert.match(rooms, /nocturne-shimmer/);
+  assert.match(rooms, /animate-pulse/);
   assert.match(queueDock, /nocturne-shimmer/);
   assert.match(queueDock, /nocturne-badge-pop/);
   assert.match(roomPage, /nocturne-badge-pop/);
@@ -2024,7 +2025,7 @@ test('STEP 9 FINAL POLISH: zero Axe mismatches, emerald-800/400 contrast, focusa
     assert.doesNotMatch(src, /text-\[#10B981\]|text-\[#8B5CF6\]/, `${name} must not use raw low-contrast emerald/violet text`);
   }
   assert.match(hero, /min-w-0 max-w-full/);
-  assert.match(rooms, /bg-\[#B53024\] dark:bg-\[#E55343\]/);
+  assert.match(rooms, /bg-\[#DF4A38\]/);
 
   // 3. scrollable-region-focusable on SocialDock chat log
   assert.match(socialDock, /tabIndex=\{0\}[\s\S]{0,80}aria-label="Room chat messages"/);
@@ -2382,10 +2383,10 @@ test('PHASE 2B: /rooms directory, CreateRoom Dialog/Drawer + VirtualKeyboardProv
   const createModal = readFileSync('src/components/lounge/CreateRoomModal.tsx', 'utf8');
   const roomPage = readFileSync('src/pages/room/[id].tsx', 'utf8');
 
-  // 1. /rooms removes duplicate tablist, preserves initial={false} opacity: 1 curated cards, and empty-state reset CTA
+  // 1. /rooms removes duplicate tablist, preserves opacity: 1 hairline curated rows, and empty-state reset CTA
   assert.doesNotMatch(rooms, /layoutId="rooms-tab-pill"/);
   assert.match(rooms, /<AnimatePresence mode="wait" initial=\{false\}>/);
-  assert.match(rooms, /Reset filters/);
+  assert.match(rooms, /Clear filters/);
   assert.doesNotMatch(card, /nocturne-stagger-item/);
   assert.match(card, /nocturne-card-pressable/);
   assert.match(card, /nocturne-art-outline/);

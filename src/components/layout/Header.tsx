@@ -191,92 +191,84 @@ export const Header: React.FC = () => {
   const isRoomsActive = router.pathname === '/rooms';
 
   return (
-    <header
-      className={`sticky top-0 z-50 w-full transition-colors duration-200 ${
-        isScrolled
-          ? 'bg-[#F5F2EB]/[0.92] dark:bg-[#000000]/[0.92] backdrop-blur-xl border-b border-black/[0.11] dark:border-[#242426]'
-          : 'bg-[#F5F2EB]/[0.88] dark:bg-[#000000]/[0.88] backdrop-blur-xl md:backdrop-blur-none md:bg-[#F5F2EB] md:dark:bg-[#000000] border-b-0'
-      }`}
-    >
-      <div className="max-w-[1440px] mx-auto px-3 sm:px-6 h-[52px] md:h-[58px] flex items-center justify-between gap-2 sm:gap-4">
-        {/* Left Zone: Brand Wordmark + Segmented Control [ Home | Discover | My Rooms ] */}
-        <div className="flex items-center gap-2 sm:gap-3 md:gap-5 min-w-0 shrink-0">
+    <header className="nocturne-kissa-header sticky top-0 z-50 w-full border-b border-[var(--kissa-hairline)] bg-[var(--kissa-canvas)] transition-colors duration-200">
+      <div className="max-w-[1160px] mx-auto px-5 sm:px-8 h-16 flex items-center justify-between gap-4">
+        {/* Left Zone: Lowercase editorial serif wordmark + borderless underline nav */}
+        <div className="flex items-center gap-6 min-w-0 shrink-0">
           <Link
             href="/"
-            className="nocturne-pressable inline-flex items-center font-syne font-extrabold text-[15px] sm:text-lg md:text-[19px] tracking-[-0.03em] text-[var(--text-primary)] hover:opacity-90 transition-opacity shrink-0"
+            className="font-serif text-[21px] leading-none tracking-[-0.02em] text-[var(--kissa-ink)] hover:opacity-85 transition-opacity shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kissa-ink)] rounded-[2px]"
           >
-            <span>NOCTURNE</span>
+            nocturne
           </Link>
 
-          {/* Clean Pill Navigation [ Home | Discover | My Rooms ] (hidden on mobile; handled by MobileBottomNav) */}
           <nav
             aria-label="Main Navigation"
-            className="relative hidden md:inline-grid grid-cols-3 items-center p-1 rounded-full bg-[#EAE5DC] dark:bg-[#1D1B18] border border-black/[0.11] dark:border-white/[0.10] shrink-0"
+            className="hidden md:flex items-center gap-5 shrink-0"
           >
             <Link
               href="/"
               aria-current={isHomeActive ? 'page' : undefined}
-              className={`nocturne-pressable relative z-10 w-[88px] inline-flex items-center justify-center py-1 text-center text-[13px] font-medium font-inter rounded-full transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#181512] dark:focus-visible:ring-[#F5F2EB] focus-visible:ring-offset-2 focus-visible:ring-offset-[#EAE5DC] dark:focus-visible:ring-offset-[#1D1B18] ${
+              className={`relative py-1.5 text-[13.5px] font-medium transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kissa-ink)] rounded-[2px] ${
                 isHomeActive
-                  ? 'nocturne-segment-tab-active'
-                  : 'text-[#5C564E] dark:text-[#ABA49A] hover:text-[#181512] dark:hover:text-[#F5F2EB]'
+                  ? 'text-[var(--kissa-ink)]'
+                  : 'text-[var(--kissa-muted)] hover:text-[var(--kissa-ink)]'
               }`}
             >
+              <LetterSwap label="Home" className="relative z-10" />
               {isHomeActive && (
                 <motion.span
                   layoutId="nav-active-underline"
                   transition={{ duration: 0.22, ease: [0.23, 1, 0.32, 1] }}
                   aria-hidden="true"
-                  className="nocturne-segment-pill pointer-events-none absolute inset-0 z-0 rounded-full"
+                  className="pointer-events-none absolute left-0 right-0 -bottom-[1px] h-[1.5px] bg-[#181512] dark:bg-[#EFECE4]"
                 />
               )}
-              <LetterSwap label="Home" className="relative z-10" />
             </Link>
             <Link
               href="/rooms"
               aria-current={isDiscoverActive ? 'page' : undefined}
-              className={`nocturne-pressable relative z-10 w-[88px] inline-flex items-center justify-center py-1 text-center text-[13px] font-medium font-inter rounded-full transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#181512] dark:focus-visible:ring-[#F5F2EB] focus-visible:ring-offset-2 focus-visible:ring-offset-[#EAE5DC] dark:focus-visible:ring-offset-[#1D1B18] ${
+              className={`relative py-1.5 text-[13.5px] font-medium transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kissa-ink)] rounded-[2px] ${
                 isDiscoverActive
-                  ? 'nocturne-segment-tab-active'
-                  : 'text-[#5C564E] dark:text-[#ABA49A] hover:text-[#181512] dark:hover:text-[#F5F2EB]'
+                  ? 'text-[var(--kissa-ink)]'
+                  : 'text-[var(--kissa-muted)] hover:text-[var(--kissa-ink)]'
               }`}
             >
+              <LetterSwap label="Rooms" className="relative z-10" />
               {isDiscoverActive && (
                 <motion.span
                   layoutId="nav-active-underline"
                   transition={{ duration: 0.22, ease: [0.23, 1, 0.32, 1] }}
                   aria-hidden="true"
-                  className="nocturne-segment-pill pointer-events-none absolute inset-0 z-0 rounded-full"
+                  className="pointer-events-none absolute left-0 right-0 -bottom-[1px] h-[1.5px] bg-[#181512] dark:bg-[#EFECE4]"
                 />
               )}
-              <LetterSwap label="Discover" className="relative z-10" />
             </Link>
             <Link
               href="/rooms?tab=my"
               aria-current={isMyRoomsActive ? 'page' : undefined}
-              className={`nocturne-pressable relative z-10 w-[88px] inline-flex items-center justify-center py-1 text-center text-[13px] font-medium font-inter rounded-full transition-colors shrink-0 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#181512] dark:focus-visible:ring-[#F5F2EB] focus-visible:ring-offset-2 focus-visible:ring-offset-[#EAE5DC] dark:focus-visible:ring-offset-[#1D1B18] ${
+              className={`relative py-1.5 text-[13.5px] font-medium transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kissa-ink)] rounded-[2px] ${
                 isMyRoomsActive
-                  ? 'nocturne-segment-tab-active'
-                  : 'text-[#5C564E] dark:text-[#ABA49A] hover:text-[#181512] dark:hover:text-[#F5F2EB]'
+                  ? 'text-[var(--kissa-ink)]'
+                  : 'text-[var(--kissa-muted)] hover:text-[var(--kissa-ink)]'
               }`}
             >
+              <LetterSwap label="My rooms" className="relative z-10" />
               {isMyRoomsActive && (
                 <motion.span
                   layoutId="nav-active-underline"
                   transition={{ duration: 0.22, ease: [0.23, 1, 0.32, 1] }}
                   aria-hidden="true"
-                  className="nocturne-segment-pill pointer-events-none absolute inset-0 z-0 rounded-full"
+                  className="pointer-events-none absolute left-0 right-0 -bottom-[1px] h-[1.5px] bg-[#181512] dark:bg-[#EFECE4]"
                 />
               )}
-              <LetterSwap label="My Rooms" className="relative z-10" />
             </Link>
           </nav>
         </div>
 
-        {/* Right Zone: Listener Pass (desktop) + Theme Toggle + Mobile + Room Pill + Desktop Create Room */}
-        <div className="flex items-center justify-end gap-1.5 sm:gap-3 min-w-0 shrink">
-
-          {/* Zero-Friction Passwordless Listener Pass Pill & Studio Keycard */}
+        {/* Right Zone: Listener Pass + Theme Toggle + Open a room */}
+        <div className="flex items-center justify-end gap-2.5 sm:gap-4 min-w-0 shrink">
+          {/* Zero-Friction Passwordless Listener Pass Trigger & Studio Keycard */}
           <div className="relative hidden md:block min-w-0 shrink">
             <button
               type="button"
@@ -284,10 +276,10 @@ export const Header: React.FC = () => {
               aria-expanded={isPassOpen}
               aria-haspopup="dialog"
               aria-label={passPillLabel ? `${passPillLabel}, open Listener Pass` : 'Open Listener Pass'}
-              className="btn-nocturne-glass btn-nocturne-chrome inline-flex min-h-[40px] h-10 sm:min-h-0 sm:h-9 px-2.5 sm:px-3 rounded-[10px] text-[12px] font-medium items-center gap-1.5 max-w-full min-w-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#181512] dark:focus-visible:ring-[#F5F2EB] focus-visible:ring-offset-2 focus-visible:ring-offset-[#F5F2EB] dark:focus-visible:ring-offset-[#000000]"
+              className="min-h-[36px] h-9 px-2.5 rounded-[4px] border border-[var(--kissa-hairline)] bg-transparent hover:bg-[var(--kissa-hover)] text-[12.5px] font-medium text-[var(--kissa-muted)] hover:text-[var(--kissa-ink)] inline-flex items-center gap-1.5 max-w-full min-w-0 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kissa-ink)]"
               title="Open Listener Pass"
             >
-              <span className="max-w-[96px] sm:max-w-[150px] truncate inline-flex items-center">
+              <span className="max-w-[130px] truncate inline-flex items-center">
                 {passPillLabel ? (
                   passPillLabel
                 ) : (
@@ -312,12 +304,12 @@ export const Header: React.FC = () => {
                   />
 
                   {/* Positioned Studio Keycard: centered on mobile, top-right anchored on desktop */}
-                  <div className="relative z-10 max-w-[1440px] mx-auto h-full px-4 sm:px-6 flex items-center justify-center sm:block pointer-events-none">
+                  <div className="relative z-10 max-w-[1160px] mx-auto h-full px-5 sm:px-8 flex items-center justify-center sm:block pointer-events-none">
                     <div
                       role="dialog"
                       aria-modal="true"
                       aria-label="Listener Pass"
-                      className="nocturne-popover-tr pointer-events-auto relative w-[calc(100vw-2rem)] max-w-[380px] sm:w-[370px] sm:absolute sm:right-6 sm:top-[66px]"
+                      className="nocturne-popover-tr pointer-events-auto relative w-[calc(100vw-2rem)] max-w-[380px] sm:w-[370px] sm:absolute sm:right-8 sm:top-[70px]"
                     >
                       <div
                         onPointerMove={(e) => {
@@ -341,21 +333,21 @@ export const Header: React.FC = () => {
                           e.currentTarget.style.setProperty('--rx', '0deg');
                           e.currentTarget.style.setProperty('--ry', '0deg');
                         }}
-                        className="nocturne-pass-tilt rounded-2xl overflow-hidden bg-[var(--bg-panel)] border border-[var(--border-strong)] shadow-2xl"
+                        className="nocturne-pass-tilt rounded-2xl overflow-hidden bg-[var(--kissa-surface)] border border-[var(--kissa-hairline)] shadow-2xl"
                       >
                       <div className="relative z-10 p-4 space-y-3.5">
                         {/* 1. Card Header: Listener Pass + Close */}
                         <div className="flex items-center justify-between gap-2">
                           <div className="inline-flex items-center gap-2 min-w-0">
-                            <KeyRound className="w-3.5 h-3.5 text-[#F43F5E] shrink-0" />
-                            <span className="text-xs font-semibold text-[var(--text-primary)] tracking-tight truncate">
+                            <KeyRound className="w-3.5 h-3.5 text-[#DF4A38] shrink-0" />
+                            <span className="text-xs font-semibold text-[var(--kissa-ink)] tracking-tight truncate">
                               Listener Pass
                             </span>
                           </div>
                           <button
                             type="button"
                             onClick={() => setIsPassOpen(false)}
-                            className="btn-nocturne-ghost min-h-[40px] min-w-[40px] w-10 h-10 -mr-1.5 -my-1 rounded-xl inline-flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-primary)] shrink-0"
+                            className="btn-nocturne-ghost min-h-[40px] min-w-[40px] w-10 h-10 -mr-1.5 -my-1 rounded-xl inline-flex items-center justify-center text-[var(--kissa-muted)] hover:text-[var(--kissa-ink)] shrink-0"
                             aria-label="Close Listener Pass"
                           >
                             <X className="w-4 h-4" />
@@ -382,11 +374,11 @@ export const Header: React.FC = () => {
                                 onChange={(e) => setDisplayNameDraft(e.target.value)}
                                 placeholder="Choose a nickname..."
                                 aria-label="Display name"
-                                className="flex-1 min-w-0 min-h-[40px] h-10 px-3 rounded-xl bg-[var(--bg-recessed)] border border-[#F43F5E]/60 text-base sm:text-sm font-medium text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:ring-2 focus:ring-[#F43F5E]/25 transition-colors"
+                                className="flex-1 min-w-0 min-h-[40px] h-10 px-3 rounded-[4px] bg-[var(--kissa-canvas)] border border-[#DF4A38]/60 text-base sm:text-sm font-medium text-[var(--kissa-ink)] placeholder:text-[var(--kissa-muted)] focus:outline-none transition-colors"
                               />
                               <button
                                 type="submit"
-                                className="btn-nocturne-primary min-h-[40px] min-w-[40px] w-10 h-10 rounded-xl inline-flex items-center justify-center shrink-0"
+                                className="btn-nocturne-primary min-h-[40px] min-w-[40px] w-10 h-10 rounded-[4px] inline-flex items-center justify-center shrink-0"
                                 aria-label="Save display name"
                                 title="Save name"
                               >
@@ -398,16 +390,16 @@ export const Header: React.FC = () => {
                               <button
                                 type="button"
                                 onClick={startEditingName}
-                                className="group inline-flex items-center gap-2 min-w-0 max-w-full py-1 px-1.5 -ml-1.5 rounded-lg hover:bg-black/[0.04] dark:hover:bg-white/[0.06] transition-colors text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F43F5E]/60"
+                                className="group inline-flex items-center gap-2 min-w-0 max-w-full py-1 px-1.5 -ml-1.5 rounded-[4px] hover:bg-black/[0.04] dark:hover:bg-white/[0.06] transition-colors text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#DF4A38]/60"
                                 aria-label="Edit display name inline"
                               >
-                                <span className="text-xl font-semibold tracking-tight text-[var(--text-primary)] truncate">
+                                <span className="font-serif text-xl tracking-tight text-[var(--kissa-ink)] truncate">
                                   {passPillLabel}
                                 </span>
-                                <Pencil className="w-3.5 h-3.5 text-[var(--text-muted)] group-hover:text-[#F43F5E] transition-colors shrink-0" />
+                                <Pencil className="w-3.5 h-3.5 text-[var(--kissa-muted)] group-hover:text-[#DF4A38] transition-colors shrink-0" />
                               </button>
                               {nameSavedBadge && (
-                                <span className="nocturne-icon-swap shrink-0 px-2 py-0.5 rounded-full text-[10px] font-mono font-semibold bg-emerald-500/15 text-emerald-800 dark:text-emerald-400 border border-emerald-700/25 dark:border-emerald-400/30">
+                                <span className="nocturne-icon-swap shrink-0 px-2 py-0.5 rounded-[3px] text-[10px] font-mono font-semibold bg-emerald-500/15 text-emerald-800 dark:text-emerald-400 border border-emerald-700/25 dark:border-emerald-400/30">
                                   Saved ✓
                                 </span>
                               )}
@@ -416,15 +408,15 @@ export const Header: React.FC = () => {
                         </div>
 
                         {/* 3. Stamped Serial Code Plate */}
-                        <div className="rounded-xl bg-[var(--bg-recessed)] border border-[var(--border-subtle)] p-2.5 space-y-1.5">
+                        <div className="rounded-[4px] bg-[var(--kissa-canvas)] border border-[var(--kissa-hairline)] p-2.5 space-y-1.5">
                           <div className="flex items-center justify-between gap-2">
-                            <code className="font-mono text-[13px] font-semibold text-[var(--text-primary)] tracking-[0.18em] truncate pl-1">
+                            <code className="font-mono text-[13px] font-semibold text-[var(--kissa-ink)] tracking-[0.18em] truncate pl-1">
                               {listenerPass}
                             </code>
                             <button
                               type="button"
                               onClick={() => void handleCopyPass()}
-                              className="btn-nocturne-glass min-w-[88px] min-h-[40px] h-10 sm:min-h-[36px] sm:h-9 px-3 rounded-lg text-xs font-medium inline-flex items-center justify-center gap-1.5 shrink-0"
+                              className="btn-nocturne-glass min-w-[88px] min-h-[40px] h-10 sm:min-h-[36px] sm:h-9 px-3 rounded-[4px] text-xs font-medium inline-flex items-center justify-center gap-1.5 shrink-0"
                             >
                               <span key={passCopied ? 'pass-copied' : 'pass-copy'} className="nocturne-icon-swap inline-flex items-center">
                                 {passCopied ? <Check className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
@@ -432,21 +424,21 @@ export const Header: React.FC = () => {
                               <span>{passCopied ? 'Copied ✓' : 'Copy'}</span>
                             </button>
                           </div>
-                          <p className="text-[12px] text-[#625C54] dark:text-[#968F86] pl-1 leading-snug">
+                          <p className="text-[12px] text-[var(--kissa-muted)] pl-1 leading-snug">
                             Keeps your name and saved rooms synced across devices.
                           </p>
                         </div>
 
                         {/* 4. Collapsible "Link Another Device" Accordion */}
-                        <div className="pt-1 border-t border-dashed border-[var(--border-strong)]">
+                        <div className="pt-1 border-t border-dashed border-[var(--kissa-hairline)]">
                           <button
                             type="button"
                             onClick={() => setIsLinkDeviceOpen((prev) => !prev)}
                             aria-expanded={isLinkDeviceOpen}
-                            className="w-full min-h-[40px] px-2 -mx-0.5 rounded-lg flex items-center justify-between gap-2 text-xs font-medium text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-black/[0.04] dark:hover:bg-white/[0.06] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F43F5E]/60"
+                            className="w-full min-h-[40px] px-2 -mx-0.5 rounded-[4px] flex items-center justify-between gap-2 text-xs font-medium text-[var(--kissa-muted)] hover:text-[var(--kissa-ink)] hover:bg-black/[0.04] dark:hover:bg-white/[0.06] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#DF4A38]/60"
                           >
                             <span className="inline-flex items-center gap-2">
-                              <ArrowLeftRight className="w-3.5 h-3.5 text-[#F43F5E]" />
+                              <ArrowLeftRight className="w-3.5 h-3.5 text-[#DF4A38]" />
                               <span>Link Another Device</span>
                             </span>
                             <ChevronDown
@@ -476,13 +468,13 @@ export const Header: React.FC = () => {
                                     }}
                                     placeholder="PASTE NCT-XXXX-XXXX"
                                     aria-label="Paste Listener Pass code"
-                                    className="flex-1 min-w-0 min-h-[40px] h-10 px-3 rounded-lg bg-[var(--bg-recessed)] border border-[var(--border-subtle)] focus:border-[#F43F5E]/60 text-base sm:text-sm font-mono text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none uppercase transition-colors"
+                                    className="flex-1 min-w-0 min-h-[40px] h-10 px-3 rounded-[4px] bg-[var(--kissa-canvas)] border border-[var(--kissa-hairline)] focus:border-[#DF4A38]/60 text-base sm:text-sm font-mono text-[var(--kissa-ink)] placeholder:text-[var(--kissa-muted)] focus:outline-none uppercase transition-colors"
                                   />
                                   <button
                                     type="submit"
                                     tabIndex={isLinkDeviceOpen ? 0 : -1}
                                     disabled={isSyncingPass || !linkCodeInput.trim()}
-                                    className="btn-nocturne-glass min-h-[40px] h-10 px-3.5 rounded-lg text-xs font-medium inline-flex items-center gap-1.5 shrink-0 disabled:opacity-40"
+                                    className="btn-nocturne-glass min-h-[40px] h-10 px-3.5 rounded-[4px] text-xs font-medium inline-flex items-center gap-1.5 shrink-0 disabled:opacity-40"
                                   >
                                     <RefreshCw className={`w-3.5 h-3.5 ${isSyncingPass ? 'animate-spin' : ''}`} />
                                     <span>Sync</span>
@@ -510,7 +502,7 @@ export const Header: React.FC = () => {
               )}
           </div>
 
-          {/* Theme Toggle Button */}
+          {/* Borderless Theme Toggle */}
           <Tooltip
             content={
               isMounted
@@ -524,7 +516,7 @@ export const Header: React.FC = () => {
             <button
               type="button"
               onClick={(e) => toggleTheme(e.currentTarget)}
-              className="nocturne-pressable btn-nocturne-glass btn-nocturne-chrome min-h-[44px] min-w-[44px] w-11 h-11 md:min-h-0 md:min-w-0 md:w-9 md:h-9 rounded-full md:rounded-[10px] flex items-center justify-center shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#181512] dark:focus-visible:ring-[#F5F2EB] focus-visible:ring-offset-2 focus-visible:ring-offset-[#F5F2EB] dark:focus-visible:ring-offset-[#000000]"
+              className="nocturne-pressable min-h-[40px] min-w-[40px] w-10 h-10 rounded-[4px] flex items-center justify-center shrink-0 text-[var(--kissa-muted)] hover:text-[var(--kissa-ink)] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kissa-ink)]"
               aria-label={
                 isMounted
                   ? theme === 'dark'
@@ -537,33 +529,21 @@ export const Header: React.FC = () => {
                 key={isMounted ? theme : 'ssr'}
                 className="nocturne-icon-blur-swap duration-[180ms] inline-flex items-center justify-center"
               >
-                <Moon className="w-4 h-4 text-[#181512] inline-block dark:hidden" aria-hidden="true" />
-                <Sun className="w-4 h-4 text-[#F5F2EB] hidden dark:inline-block" aria-hidden="true" />
+                <Moon className="w-[17px] h-[17px] inline-block dark:hidden" aria-hidden="true" />
+                <Sun className="w-[17px] h-[17px] hidden dark:inline-block" aria-hidden="true" />
               </span>
             </button>
           </Tooltip>
 
-          {/* Mobile Single Curved Satin-Pearl New Room Pill */}
+          {/* Sharp Open a room CTA */}
           <button
             type="button"
             aria-disabled={isCreateRoomPending || undefined}
             onClick={() => setIsCreateRoomOpen(true)}
-            className="nocturne-pressable md:hidden inline-flex items-center justify-center min-h-[36px] h-9 px-3.5 rounded-full bg-[#141312] text-[#F5F2EB] dark:bg-[#E8E8E6] dark:text-[#0A0A0B] text-[13px] font-semibold tracking-[-0.01em] whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#181512] dark:focus-visible:ring-[#F5F2EB] focus-visible:ring-offset-2 focus-visible:ring-offset-[#F5F2EB] dark:focus-visible:ring-offset-[#000000]"
+            className="nocturne-pressable rounded-[4px] min-h-[40px] sm:min-h-0 sm:h-9 px-3.5 bg-[#181512] text-[#F3EFE6] hover:bg-[#2A2520] dark:bg-[#EFECE4] dark:text-[#12100E] dark:hover:bg-[#E3DED3] text-[13px] font-medium inline-flex items-center justify-center whitespace-nowrap shrink-0 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kissa-ink)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--kissa-canvas)]"
           >
-            <span>{isCreateRoomPending ? 'Opening...' : 'New Room'}</span>
+            <span>{isCreateRoomPending ? 'Opening…' : 'Open a room'}</span>
           </button>
-
-          {/* Subtle Secondary Start a Room Button (avoid duplicate above-the-fold CTA on '/' and '/rooms', hidden on mobile) */}
-          {((!isHomeActive && !isRoomsActive) || isScrolledForCta) && (
-            <button
-              type="button"
-              aria-disabled={isCreateRoomPending || undefined}
-              onClick={() => setIsCreateRoomOpen(true)}
-              className="nocturne-pressable group relative hidden md:inline-flex h-9 px-3.5 btn-nocturne-primary font-inter font-medium text-[13px] rounded-[10px] items-center justify-center shrink-0 overflow-hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#181512] dark:focus-visible:ring-[#F5F2EB] focus-visible:ring-offset-2 focus-visible:ring-offset-[#F5F2EB] dark:focus-visible:ring-offset-[#000000]"
-            >
-              <span className="relative z-10">{isCreateRoomPending ? 'Opening...' : 'Start a Room'}</span>
-            </button>
-          )}
         </div>
       </div>
     </header>

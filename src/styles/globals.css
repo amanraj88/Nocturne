@@ -2574,19 +2574,27 @@ html.light,
   color: var(--kissa-ink);
 }
 
-html.light .nocturne-kissa header.nocturne-kissa-header,
-[data-theme='light'] .nocturne-kissa header.nocturne-kissa-header {
+header.nocturne-kissa-header {
+  background-color: var(--kissa-canvas);
+  border-color: var(--kissa-hairline);
+  color: var(--kissa-ink);
+}
+
+html.light header.nocturne-kissa-header,
+[data-theme='light'] header.nocturne-kissa-header {
   background-color: var(--kissa-canvas) !important;
   border-color: var(--kissa-hairline) !important;
 }
 
-html.light .nocturne-kissa header.nocturne-kissa-header nav a,
-[data-theme='light'] .nocturne-kissa header.nocturne-kissa-header nav a {
+html.light header.nocturne-kissa-header nav a,
+[data-theme='light'] header.nocturne-kissa-header nav a {
   color: var(--kissa-muted) !important;
 }
 
-html.light .nocturne-kissa header.nocturne-kissa-header nav a:hover,
-[data-theme='light'] .nocturne-kissa header.nocturne-kissa-header nav a:hover {
+html.light header.nocturne-kissa-header nav a[aria-current='page'],
+html.light header.nocturne-kissa-header nav a:hover,
+[data-theme='light'] header.nocturne-kissa-header nav a[aria-current='page'],
+[data-theme='light'] header.nocturne-kissa-header nav a:hover {
   color: var(--kissa-ink) !important;
 }
 

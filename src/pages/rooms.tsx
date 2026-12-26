@@ -5,14 +5,11 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { useLounge } from '@/context/LoungeContext';
 import { Room } from '@/types';
 import { STARTER_TAPES, StarterTape, TapeMood } from '@/data/starterTapes';
-import { VinylSlipcover } from '@/components/ui/VinylSlipcover';
-import { TrackArtwork } from '@/components/shared/TrackArtwork';
 import { formatRoomTitle, getAppOrigin } from '@/lib/utils';
 import { extractRoomCode } from '@/lib/roomCode';
-import { Search, RefreshCw, AlertCircle, Bookmark, Plus, Link as LinkIcon, Check, Trash2, Loader2, Disc, X } from 'lucide-react';
-import { Footer } from '@/components/layout/Footer';
-import { RoomDirectoryCard } from '@/components/rooms/RoomDirectoryCard';
-import { NocturneCoverFallback } from '@/components/rooms/NocturneCoverFallback';
+import { Search, RefreshCw, AlertCircle, Link as LinkIcon, Check, Trash2, X } from 'lucide-react';
+import { LandingFooter } from '@/components/home/LandingFooter';
+import { RoomIndexRow } from '@/components/rooms/RoomIndexRow';
 
 const MOOD_FILTERS: Array<'All' | TapeMood> = [
   'All',
@@ -22,6 +19,14 @@ const MOOD_FILTERS: Array<'All' | TapeMood> = [
   'Study',
   'English',
 ];
+
+interface RoomTrackSnapshot {
+  title?: string;
+  artist?: string;
+  thumbnailUrl?: string;
+  albumArt?: string;
+  youtubeId?: string;
+}
 
 const getLiveRoomCover = (room: Room): string | null => {
   const matchingTape = STARTER_TAPES.find(
@@ -34,17 +39,33 @@ const getLiveRoomCover = (room: Room): string | null => {
     return matchingTape.coverImage;
   }
 
-  const current = (room as any).currentTrack;
+  const roomWithTrack = room as Room & { currentTrack?: RoomTrackSnapshot; queue?: RoomTrackSnapshot[] };
+  const current = roomWithTrack.currentTrack;
   if (current?.thumbnailUrl) return current.thumbnailUrl;
   if (current?.albumArt) return current.albumArt;
   if (current?.youtubeId) return `https://i.ytimg.com/vi/${current.youtubeId}/hqdefault.jpg`;
 
-  const firstQueue = (room as any).queue?.[0];
+  const firstQueue = roomWithTrack.queue?.[0];
   if (firstQueue?.thumbnailUrl) return firstQueue.thumbnailUrl;
   if (firstQueue?.albumArt) return firstQueue.albumArt;
   if (firstQueue?.youtubeId) return `https://i.ytimg.com/vi/${firstQueue.youtubeId}/hqdefault.jpg`;
 
   return null;
+};
+
+const getLiveRoomTrackLine = (room: Room): { text: string; isEmpty: boolean } => {
+  const roomWithTrack = room as Room & { currentTrack?: RoomTrackSnapshot };
+  const current = roomWithTrack.currentTrack;
+  if (current?.title) {
+    return {
+      text: current.artist ? `${current.title} — ${current.artist}` : current.title,
+      isEmpty: false,
+    };
+  }
+  return {
+    text: 'Waiting for first track',
+    isEmpty: true,
+  };
 };
 
 const formatRelativeTime = (isoDate?: string): string => {
@@ -84,30 +105,36 @@ export default function RoomsPage() {
     authUid,
     clientId,
   } = useLounge();
+
   const hasMiniPlayer = Boolean(
     currentRoom?.id && currentRoom?.slug && currentTrack && router.pathname !== '/room/[id]'
   );
+
   const [error, setError] = useState<string | null>(null);
   const loading = isDirectoryLoading && rooms.length === 0;
   const [searchQuery, setSearchQuery] = useState('');
   const [activeTab, setActiveTab] = useState<'discover' | 'my'>('discover');
-  const [myRoomsSubTab, setMyRoomsSubTab] = useState<'hosted' | 'tapes'>('hosted');
   const [activeMood, setActiveMood] = useState<'All' | TapeMood>('All');
   const [launchingTapeId, setLaunchingTapeId] = useState<string | null>(null);
   const [launchingPlaylistId, setLaunchingPlaylistId] = useState<string | null>(null);
   const [launchError, setLaunchError] = useState<string | null>(null);
   const [copiedSlug, setCopiedSlug] = useState<string | null>(null);
-  const [isMobileSearchOpen, setIsMobileSearchOpen] = useState(false);
-  const mobileSearchInputRef = useRef<HTMLInputElement | null>(null);
+  const searchInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
-    if (isMobileSearchOpen) {
-      const timer = setTimeout(() => {
-        mobileSearchInputRef.current?.focus();
-      }, 40);
-      return () => clearTimeout(timer);
+    if (!router.isReady) return;
+    if (router.query.tab === 'my' || router.query.tab === 'my-rooms') {
+      setActiveTab('my');
+    } else {
+      setActiveTab('discover');
     }
-  }, [isMobileSearchOpen]);
+  }, [router.isReady, router.query.tab]);
+
+  const switchTab = (nextTab: 'discover' | 'my') => {
+    setActiveTab(nextTab);
+    const targetUrl = nextTab === 'my' ? '/rooms?tab=my' : '/rooms';
+    void router.replace(targetUrl, undefined, { shallow: true });
+  };
 
   const handleCopySavedRoomLink = async (slug: string) => {
     if (typeof window === 'undefined') return;
@@ -115,7 +142,7 @@ export default function RoomsPage() {
     try {
       await navigator.clipboard.writeText(url);
     } catch {
-      // fallback
+      // clipboard fallback ignored
     }
     setCopiedSlug(slug);
     setTimeout(() => {
@@ -134,113 +161,29 @@ export default function RoomsPage() {
       } else {
         setLaunchError('Could not launch this saved setlist.');
       }
-    } catch (err: any) {
-      setLaunchError(err?.message || 'Could not launch this saved setlist.');
+    } catch (err: unknown) {
+      setLaunchError(err instanceof Error ? err.message : 'Could not launch this saved setlist.');
     } finally {
       setLaunchingPlaylistId(null);
     }
   };
 
-  const normalizedSearch = searchQuery.trim().toLowerCase();
-  const visibleSavedSetlists = (savedPlaylists || []).filter((pl) => {
-    if (!pl.tracks || pl.tracks.length === 0) return false;
-    if (!normalizedSearch) return true;
-    return pl.name.toLowerCase().includes(normalizedSearch);
-  });
-
-  const renderSavedSetlistsSection = () => {
-    if (visibleSavedSetlists.length === 0) return null;
-    return (
-      <section className="mb-8">
-        <div className="flex items-center justify-between gap-2 mb-3">
-          <h2 className="font-syne font-bold text-sm sm:text-base text-[var(--text-primary)] flex items-center gap-2">
-            <Bookmark className="w-4 h-4 text-[#F43F5E]" />
-            <span>My Saved Setlists</span>
-          </h2>
-          <span className="text-[11px] font-mono text-[var(--text-muted)]">
-            {visibleSavedSetlists.length} {visibleSavedSetlists.length === 1 ? 'setlist' : 'setlists'}
-          </span>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
-          {visibleSavedSetlists.map((pl, plIdx) => {
-            const isLaunchingThis = launchingPlaylistId === pl.id;
-            return (
-              <div
-                key={pl.id}
-                style={{ '--stagger-i': plIdx } as React.CSSProperties}
-                className="nocturne-stagger-item rounded-2xl bg-[var(--bg-panel)] border border-[#E7E3ED] dark:border-white/10 p-4 flex items-center justify-between gap-3 shadow-sm"
-              >
-                <div className="flex items-center gap-3 min-w-0 flex-1">
-                  <TrackArtwork
-                    src={pl.coverArt || null}
-                    alt={pl.name}
-                    size={48}
-                    className="w-12 h-12 shrink-0"
-                  />
-                  <div className="min-w-0 flex-1">
-                    <h3 className="font-syne font-bold text-sm text-[var(--text-primary)] truncate">
-                      {pl.name}
-                    </h3>
-                    <p className="text-[11px] font-mono text-[var(--text-muted)] truncate mt-0.5">
-                      {pl.trackCount} {pl.trackCount === 1 ? 'track' : 'tracks'}, {pl.sourceProvider}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-1.5 shrink-0">
-                  <button
-                    type="button"
-                    onClick={() => void handleLaunchSavedSetlist(pl.id)}
-                    disabled={Boolean(launchingPlaylistId) || Boolean(launchingTapeId) || isCreatingRoom}
-                    className="btn-nocturne-primary min-h-[42px] h-[42px] sm:min-h-0 sm:h-8 px-3.5 sm:px-3 rounded-xl text-xs sm:text-[11px] font-semibold inline-flex items-center gap-1 disabled:opacity-55 shrink-0"
-                  >
-                    {isLaunchingThis ? (
-                      <>
-                        <Loader2 className="w-3 h-3 animate-spin" />
-                        <span>Launching...</span>
-                      </>
-                    ) : (
-                      <span>Launch Room</span>
-                    )}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => deleteSavedPlaylist(pl.id)}
-                    className="btn-nocturne-ghost min-h-[42px] min-w-[42px] h-[42px] w-[42px] sm:min-h-0 sm:min-w-0 sm:h-8 sm:w-8 rounded-[10px] inline-flex items-center justify-center text-[#A8281D] dark:text-[#F26D5E] shrink-0"
-                    title="Delete setlist"
-                    aria-label={`Delete ${pl.name}`}
-                  >
-                    <Trash2 className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      </section>
-    );
-  };
-
-  useEffect(() => {
-    if (!router.isReady) return;
-    if (router.query.tab === 'my' || router.query.tab === 'my-rooms') {
-      setActiveTab('my');
-    } else {
-      setActiveTab('discover');
-    }
-  }, [router.isReady, router.query.tab]);
-
   const fetchRooms = async () => {
     setError(null);
     try {
       await refreshDirectoryRooms();
-    } catch (err: any) {
-      setError(err?.message || 'Error connecting to room directory.');
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Error connecting to room directory.');
     }
   };
 
   const activeUserRooms = rooms.filter((r) => !r.isFeatured && r.id && !r.isPrivate && r.isPublic !== false);
+  const totalListeners = activeUserRooms.reduce(
+    (sum, r) => sum + (Number.isFinite(r.listenerCount) ? r.listenerCount : 0),
+    0
+  );
+
+  const normalizedSearch = searchQuery.trim().toLowerCase();
 
   const filteredSavedRooms = savedRooms.filter((entry) => {
     if (activeMood !== 'All') {
@@ -251,12 +194,12 @@ export default function RoomsPage() {
         entry.title.toLowerCase().includes(cat);
       if (!matchesMood) return false;
     }
-    if (!searchQuery.trim()) return true;
-    const q = searchQuery.toLowerCase().trim();
+    if (!normalizedSearch) return true;
     return (
-      entry.title.toLowerCase().includes(q) ||
-      (entry.mood || '').toLowerCase().includes(q) ||
-      (entry.vibeTag || '').toLowerCase().includes(q)
+      entry.title.toLowerCase().includes(normalizedSearch) ||
+      (entry.mood || '').toLowerCase().includes(normalizedSearch) ||
+      (entry.vibeTag || '').toLowerCase().includes(normalizedSearch) ||
+      entry.slug.toLowerCase().includes(normalizedSearch)
     );
   });
 
@@ -270,14 +213,13 @@ export default function RoomsPage() {
         room.description?.toLowerCase().includes(cat);
       if (!matchesCategory) return false;
     }
-
-    if (!searchQuery.trim()) return true;
-    const q = searchQuery.toLowerCase().trim();
+    if (!normalizedSearch) return true;
     return (
-      room.title?.toLowerCase().includes(q) ||
-      room.vibeTag?.toLowerCase().includes(q) ||
-      room.description?.toLowerCase().includes(q) ||
-      room.host?.name?.toLowerCase().includes(q)
+      room.title?.toLowerCase().includes(normalizedSearch) ||
+      room.vibeTag?.toLowerCase().includes(normalizedSearch) ||
+      room.description?.toLowerCase().includes(normalizedSearch) ||
+      room.host?.name?.toLowerCase().includes(normalizedSearch) ||
+      room.slug?.toLowerCase().includes(normalizedSearch)
     );
   });
 
@@ -291,16 +233,33 @@ export default function RoomsPage() {
     if (activeMood !== 'All' && tape.mood !== activeMood) {
       return false;
     }
-
-    if (!searchQuery.trim()) return true;
-    const q = searchQuery.toLowerCase().trim();
+    if (!normalizedSearch) return true;
     return (
-      tape.title.toLowerCase().includes(q) ||
-      tape.subtitle.toLowerCase().includes(q) ||
-      tape.mood.toLowerCase().includes(q) ||
-      tape.tracks.some((t) => t.title.toLowerCase().includes(q) || t.artist.toLowerCase().includes(q))
+      tape.title.toLowerCase().includes(normalizedSearch) ||
+      tape.subtitle.toLowerCase().includes(normalizedSearch) ||
+      tape.mood.toLowerCase().includes(normalizedSearch) ||
+      tape.tracks.some(
+        (t) =>
+          t.title.toLowerCase().includes(normalizedSearch) ||
+          t.artist.toLowerCase().includes(normalizedSearch)
+      )
     );
   });
+
+  const visibleSavedSetlists = (savedPlaylists || []).filter((pl) => {
+    if (!pl.tracks || pl.tracks.length === 0) return false;
+    if (!normalizedSearch) return true;
+    return pl.name.toLowerCase().includes(normalizedSearch);
+  });
+
+  const directJoinSlug = searchQuery.trim() ? extractRoomCode(searchQuery.trim()) : '';
+  const showDirectCodeJoin = Boolean(
+    directJoinSlug &&
+      (/\s/.test(searchQuery.trim()) === false) &&
+      (searchQuery.includes('/room/') ||
+        /^[a-z0-9]+-[a-z0-9-]+$/i.test(searchQuery.trim()) ||
+        (filteredRooms.length === 0 && filteredTapes.length === 0 && filteredSavedRooms.length === 0))
+  );
 
   const handleLaunchTape = async (tape: StarterTape) => {
     if (launchingTapeId || launchingPlaylistId || isCreatingRoom) return;
@@ -311,26 +270,103 @@ export default function RoomsPage() {
       if (room?.slug) {
         void router.push(`/room/${room.slug}?mood=${encodeURIComponent(tape.mood)}`);
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('Failed to launch starter tape:', err);
-      setLaunchError(err?.message || 'Could not launch this room. Please try again.');
+      setLaunchError(err instanceof Error ? err.message : 'Could not launch this room. Please try again.');
     } finally {
       setLaunchingTapeId(null);
     }
   };
 
+  const resetFilters = () => {
+    setSearchQuery('');
+    setActiveMood('All');
+  };
+
+  const fallbackCurrentRoom =
+    currentRoom?.id &&
+    currentRoom?.slug &&
+    !filteredSavedRooms.some((e) => e.id === currentRoom.id || e.slug === currentRoom.slug) &&
+    (!normalizedSearch ||
+      (currentRoom.title || '').toLowerCase().includes(normalizedSearch) ||
+      currentRoom.slug.toLowerCase().includes(normalizedSearch))
+      ? {
+          id: currentRoom.id,
+          slug: currentRoom.slug,
+          title: currentRoom.title || currentRoom.slug,
+          isPublic: currentRoom.isPublic !== false && !currentRoom.isPrivate,
+          trackCount: currentRoom.trackCount || 1,
+          coverUrl: getLiveRoomCover(currentRoom),
+          listenerCount: currentRoom.listenerCount || 1,
+          mood: currentRoom.mood || currentRoom.vibeTag,
+        }
+      : null;
+
+  const renderSavedSetlistsSection = () => {
+    if (visibleSavedSetlists.length === 0) return null;
+    return (
+      <section aria-labelledby="saved-setlists-heading" className="mt-10">
+        <div className="flex items-baseline justify-between gap-4 pb-2.5 border-b border-[var(--kissa-hairline)]">
+          <h2
+            id="saved-setlists-heading"
+            className="font-sans text-[13px] font-medium text-[var(--kissa-muted)]"
+          >
+            My saved setlists
+          </h2>
+          <span className="font-mono text-[12px] tabular-nums text-[var(--kissa-muted)]">
+            {visibleSavedSetlists.length} {visibleSavedSetlists.length === 1 ? 'setlist' : 'setlists'}
+          </span>
+        </div>
+
+        <div className="group/list divide-y divide-[var(--kissa-hairline)] border-b border-[var(--kissa-hairline)]">
+          {visibleSavedSetlists.map((pl) => {
+            const isLaunchingThis = launchingPlaylistId === pl.id;
+            return (
+              <RoomIndexRow
+                key={pl.id}
+                title={pl.name}
+                subtitle={`${pl.sourceProvider} setlist`}
+                trackLine={`${pl.trackCount} ${pl.trackCount === 1 ? 'track' : 'tracks'}`}
+                coverUrl={pl.coverArt || null}
+                rightMeta={`${pl.trackCount} tracks`}
+                ctaLabel="Launch"
+                isLoading={isLaunchingThis}
+                disabled={Boolean(launchingPlaylistId) || Boolean(launchingTapeId) || isCreatingRoom}
+                onSelect={() => void handleLaunchSavedSetlist(pl.id)}
+                secondaryActions={
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      deleteSavedPlaylist(pl.id);
+                    }}
+                    className="min-h-[36px] min-w-[36px] w-9 h-9 rounded-[4px] inline-flex items-center justify-center text-[var(--kissa-muted)] hover:text-[#DF4A38] hover:bg-[var(--kissa-hover)] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kissa-ink)]"
+                    title="Delete setlist"
+                    aria-label={`Delete ${pl.name}`}
+                  >
+                    <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                  </button>
+                }
+              />
+            );
+          })}
+        </div>
+      </section>
+    );
+  };
+
   return (
     <>
       <Head>
-        <title>Rooms | NOCTURNE</title>
+        <title>Listening rooms | nocturne</title>
         <meta
           name="description"
-          content="Explore collaborative listening rooms, join active music sessions, and discover curated mixes."
+          content="Explore open listening rooms, return to your saved rooms, or start a curated session."
         />
-        <meta property="og:title" content="Rooms | NOCTURNE" />
+        <meta property="og:title" content="Listening rooms | nocturne" />
         <meta
           property="og:description"
-          content="Explore collaborative listening rooms, join active music sessions, and discover curated mixes."
+          content="Explore open listening rooms, return to your saved rooms, or start a curated session."
         />
         <meta property="og:type" content="website" />
         <meta property="og:url" content={`${getAppOrigin()}/rooms`} />
@@ -338,305 +374,226 @@ export default function RoomsPage() {
       </Head>
 
       <div
-        className={`w-full min-h-[100dvh] ${
+        className={`nocturne-kissa relative w-full min-h-[100dvh] flex flex-col justify-between overflow-x-clip ${
           hasMiniPlayer
             ? 'pb-[calc(9rem+env(safe-area-inset-bottom))]'
             : 'pb-[calc(5.25rem+env(safe-area-inset-bottom))]'
-        } md:pb-0 flex flex-col justify-between`}
+        } md:pb-0`}
       >
-        <div className="flex-1">
-          {/* De-crowded Directory Header & Filter Bar */}
-          <section className="border-b border-black/[0.11] dark:border-[#242426] bg-[#F5F2EB] dark:bg-[#000000] pt-4 pb-4 md:py-9 transition-colors">
-            <div className="max-w-[1280px] mx-auto px-4 sm:px-6">
-              {/* Mobile Top Page Bar (< md) */}
-              {activeTab === 'my' ? (
-                <div className="md:hidden space-y-3.5">
-                  <h1 className="font-sans text-[26px] font-semibold tracking-[-0.025em] text-[#141312] dark:text-[#F5F5F4] leading-tight">
-                    My Rooms
-                  </h1>
+        <div aria-hidden="true" className="nocturne-grain" />
 
-                  {/* Curved-Pill Personal Sub-Switcher [ Hosted & Recent | Saved Tapes ] */}
-                  <div
-                    role="tablist"
-                    aria-label="Personal archive views"
-                    className="grid grid-cols-2 h-[44px] p-1 rounded-full bg-[#EAE5DC] dark:bg-[#080809] border border-black/[0.11] dark:border-[#222225]"
-                  >
-                    <button
-                      type="button"
-                      role="tab"
-                      aria-selected={myRoomsSubTab === 'hosted'}
-                      onClick={() => setMyRoomsSubTab('hosted')}
-                      className={`relative rounded-full text-[13px] font-medium flex items-center justify-center transition-colors ${
-                        myRoomsSubTab === 'hosted'
-                          ? 'text-[#141312] dark:text-[#F5F5F4] font-semibold'
-                          : 'text-[#5C564E] dark:text-[#8E8E93]'
-                      }`}
-                    >
-                      {myRoomsSubTab === 'hosted' && (
-                        <motion.span
-                          layoutId="my-rooms-subtab-pill"
-                          transition={{ duration: 0.22, ease: [0.23, 1, 0.32, 1] }}
-                          aria-hidden="true"
-                          className="pointer-events-none absolute inset-0 rounded-full bg-[#FCFBF8] dark:bg-[#27272A] shadow-sm"
-                        />
-                      )}
-                      <span className="relative z-10">Hosted &amp; Recent</span>
-                    </button>
-                    <button
-                      type="button"
-                      role="tab"
-                      aria-selected={myRoomsSubTab === 'tapes'}
-                      onClick={() => setMyRoomsSubTab('tapes')}
-                      className={`relative rounded-full text-[13px] font-medium flex items-center justify-center transition-colors ${
-                        myRoomsSubTab === 'tapes'
-                          ? 'text-[#141312] dark:text-[#F5F5F4] font-semibold'
-                          : 'text-[#5C564E] dark:text-[#8E8E93]'
-                      }`}
-                    >
-                      {myRoomsSubTab === 'tapes' && (
-                        <motion.span
-                          layoutId="my-rooms-subtab-pill"
-                          transition={{ duration: 0.22, ease: [0.23, 1, 0.32, 1] }}
-                          aria-hidden="true"
-                          className="pointer-events-none absolute inset-0 rounded-full bg-[#FCFBF8] dark:bg-[#27272A] shadow-sm"
-                        />
-                      )}
-                      <span className="relative z-10">Saved Tapes</span>
-                    </button>
-                  </div>
-                </div>
-              ) : (
-                <div className="md:hidden space-y-3.5">
-                  <div className="flex items-center justify-between gap-3">
-                    <h1 className="font-sans text-[26px] font-semibold tracking-[-0.025em] text-[#141312] dark:text-[#F5F5F4] leading-tight">
-                      Discover
-                    </h1>
-                    <div className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 bg-white/80 dark:bg-[#111113] border border-black/[0.10] dark:border-[#27272A] text-xs font-mono nocturne-tabular text-[#141312] dark:text-[#F5F5F4] shrink-0">
-                      <span
-                        aria-hidden="true"
-                        className={`w-1.5 h-1.5 rounded-full ${
-                          activeUserRooms.length > 0 ? 'bg-[#B53024] dark:bg-[#E55343] nocturne-live-pulse' : 'bg-[#5C564E]/60 dark:bg-[#8E8E93]'
-                        }`}
-                      />
-                      <span>{activeUserRooms.length} live</span>
-                    </div>
-                  </div>
-
-                  {/* Unified Recessed Search Pill */}
-                  <form
-                    onSubmit={(e) => {
-                      e.preventDefault();
-                      const codeSlug = extractRoomCode(searchQuery);
-                      if (codeSlug && filteredRooms.length === 0 && filteredTapes.length === 0) {
-                        void router.push(`/room/${encodeURIComponent(codeSlug)}`);
-                      }
-                    }}
-                    className="w-full rounded-full min-h-[46px] px-4 flex items-center gap-2.5 bg-[#FCFBF8] dark:bg-[#080809] border border-black/[0.12] dark:border-[#222225] focus-within:border-black/[0.35] dark:focus-within:border-[#52525B] transition-colors"
-                  >
-                    <Search className="w-4 h-4 text-[#625C54] dark:text-[#8E8E93] shrink-0 pointer-events-none" aria-hidden="true" />
-                    <input
-                      ref={mobileSearchInputRef}
-                      type="search"
-                      inputMode="search"
-                      enterKeyHint="search"
-                      value={searchQuery}
-                      onChange={(e) => setSearchQuery(e.target.value)}
-                      placeholder="Search rooms, tracks, or code..."
-                      aria-label="Search rooms mobile"
-                      className="flex-1 min-w-0 bg-transparent border-0 shadow-none ring-0 outline-none focus:outline-none focus:ring-0 focus:border-0 text-[16px] md:text-sm text-[#181512] dark:text-[#F5F2EB] placeholder:text-[#625C54] dark:placeholder:text-[#7A7A82] p-0"
-                    />
-                    {searchQuery && (
-                      <button
-                        type="button"
-                        onClick={() => setSearchQuery('')}
-                        className="min-h-[36px] min-w-[36px] w-9 h-9 rounded-full inline-flex items-center justify-center text-[#625C54] dark:text-[#8E8E93] shrink-0"
-                        aria-label="Clear search"
-                      >
-                        <X className="w-4 h-4" />
-                      </button>
-                    )}
-                  </form>
-
-                  {/* Single-Row Mood Filter Chips */}
-                  <div className="nocturne-scroll-fade-r flex flex-nowrap items-center gap-2 min-w-0 overflow-x-auto overscroll-x-contain pb-0.5 pr-6 no-scrollbar touch-pan-x">
-                    {MOOD_FILTERS.map((mood) => {
-                      const isActive = activeMood === mood;
-                      return (
-                        <button
-                          key={mood}
-                          type="button"
-                          onClick={() => setActiveMood(mood)}
-                          className={`min-h-[36px] h-9 px-4 rounded-full text-[13px] font-medium whitespace-nowrap shrink-0 border transition-colors duration-150 active:scale-95 ${
-                            isActive
-                              ? 'bg-[#141312] text-[#F5F2EB] border-[#141312] dark:bg-[#E8E8E6] dark:text-[#0A0A0B] dark:border-[#E8E8E6] font-semibold'
-                              : 'bg-black/[0.04] border-black/[0.11] text-[#5C564E] dark:bg-[#111113] dark:border-[#27272A] dark:text-[#A1A1AA]'
-                          }`}
-                        >
-                          {mood}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-              )}
-
-              {/* Desktop Header & Filters (md+) */}
-              <div className="hidden md:flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-                <div className="min-w-0">
-                  <h1 className="font-syne font-bold text-3xl sm:text-4xl text-[#181512] dark:text-[#F5F2EB] tracking-[-0.03em] leading-tight">
-                    {activeTab === 'my' ? 'My Rooms' : 'Discover'}
-                  </h1>
-                  <h2 className="sr-only">Rooms directory</h2>
-                  <p className="mt-2 text-sm text-[#5C564E] dark:text-[#ABA49A] max-w-xl leading-relaxed">
-                    Join a live listening session or press play on a curated mix.
-                  </p>
-                </div>
-                <div className="flex items-center gap-2 shrink-0">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      void fetchRooms();
-                      void refreshSavedRooms();
-                    }}
-                    disabled={loading}
-                    className="btn-nocturne-glass min-h-[40px] h-10 sm:min-h-[36px] sm:h-9 px-3 rounded-[10px] inline-flex items-center gap-1.5 text-[13px] font-medium disabled:opacity-45 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#181512] dark:focus-visible:ring-[#F5F2EB] focus-visible:ring-offset-2 focus-visible:ring-offset-[#F5F2EB] dark:focus-visible:ring-offset-[#000000]"
-                    title="Refresh directory"
-                    aria-label="Refresh directory"
-                  >
-                    <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
-                    <span>Refresh</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setIsCreateRoomOpen(true)}
-                    className="btn-nocturne-primary min-h-[40px] h-10 sm:min-h-[36px] sm:h-9 px-3.5 rounded-[10px] text-[13px] font-medium inline-flex items-center justify-center shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#181512] dark:focus-visible:ring-[#F5F2EB] focus-visible:ring-offset-2 focus-visible:ring-offset-[#F5F2EB] dark:focus-visible:ring-offset-[#000000]"
-                  >
-                    <span>Start a Room</span>
-                  </button>
-                </div>
-              </div>
-
-              {/* Desktop Search Bar */}
-              <div className="mt-5 hidden md:flex items-center justify-end w-full max-w-full min-w-0">
-                <div className="relative w-80 shrink-0">
-                  <Search className="w-4 h-4 text-[#625C54] dark:text-[#968F86] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-                  <input
-                    type="text"
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="Search rooms, artists, or moods"
-                    aria-label="Search rooms, artists, or moods"
-                    className="w-full h-9 pl-9 pr-12 bg-[#FCFBF8] dark:bg-[#1D1B18] border border-black/[0.11] dark:border-white/[0.10] rounded-[10px] text-[13px] text-[#181512] dark:text-[#F5F2EB] placeholder:text-[#625C54] dark:placeholder:text-[#968F86] focus:outline-none focus:border-black/[0.25] dark:focus:border-white/[0.25] focus:ring-2 focus:ring-[#181512]/15 dark:focus:ring-[#F5F2EB]/20 transition-colors"
-                  />
-                  {searchQuery && (
-                    <button
-                      type="button"
-                      onClick={() => setSearchQuery('')}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-[#625C54] dark:text-[#968F86] hover:text-[#181512] dark:hover:text-[#F5F2EB] rounded"
-                    >
-                      Clear
-                    </button>
-                  )}
-                </div>
-              </div>
-
-              {/* Desktop Row 2: Unified Mood Filter Chips */}
-              <div className="hidden md:flex mt-3.5 flex-nowrap items-center gap-1.5 w-full max-w-full min-w-0 overflow-x-auto pb-1 no-scrollbar">
-                {MOOD_FILTERS.map((mood) => {
-                  const isActive = activeMood === mood;
-                  return (
-                    <button
-                      key={mood}
-                      type="button"
-                      onClick={() => setActiveMood(mood)}
-                      className={`min-h-[36px] h-9 px-3.5 rounded-full text-[13px] font-medium whitespace-nowrap shrink-0 border transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#181512] dark:focus-visible:ring-[#F5F2EB] focus-visible:ring-offset-2 focus-visible:ring-offset-[#F5F2EB] dark:focus-visible:ring-offset-[#000000] ${
-                        isActive
-                          ? 'bg-[#181512] text-[#F5F2EB] border-[#181512] dark:bg-[#F5F2EB] dark:text-[#141210] dark:border-[#F5F2EB] font-semibold'
-                          : 'bg-transparent border-black/[0.11] text-[#5C564E] hover:text-[#181512] hover:bg-black/[0.04] dark:border-white/[0.10] dark:text-[#ABA49A] dark:hover:text-[#F5F2EB] dark:hover:bg-white/[0.06]'
-                      }`}
-                    >
-                      {mood}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          </section>
-
-          {/* Directory Content Section */}
-          <div className="max-w-[1280px] mx-auto px-4 sm:px-6 pt-4 pb-4 md:py-7">
-            <div className="hidden md:flex items-center justify-between pb-3 border-b border-black/[0.11] dark:border-white/[0.10] mb-6">
-              <div className="text-xs text-[#625C54] dark:text-[#968F86] flex items-center gap-2 font-mono tabular-nums">
-                {activeTab === 'my' ? (
-                  <>
-                    <span className="font-semibold text-[#181512] dark:text-[#F5F2EB]">
-                      {filteredSavedRooms.length}
-                    </span>
-                    <span>saved {filteredSavedRooms.length === 1 ? 'room' : 'rooms'}</span>
-                  </>
-                ) : (
-                  <>
-                    <span className="inline-flex items-center gap-1.5">
-                      <span
-                        className={`w-1.5 h-1.5 rounded-full ${
-                          filteredRooms.length > 0 ? 'bg-[#B53024] dark:bg-[#E55343]' : 'bg-[#625C54]/50 dark:bg-[#968F86]/50'
-                        }`}
-                        aria-hidden="true"
-                      />
-                      <span className="font-semibold text-[#181512] dark:text-[#F5F2EB]">{filteredRooms.length}</span>
-                      <span>{filteredRooms.length === 1 ? 'live room' : 'live rooms'}</span>
-                    </span>
-                    <span className="ml-2">
-                      <strong className="font-semibold text-[#181512] dark:text-[#F5F2EB]">{filteredTapes.length}</strong>{' '}
-                      {filteredTapes.length === 1 ? 'curated mix' : 'curated mixes'}
-                    </span>
-                  </>
-                )}
-              </div>
+        <div className="flex-1 w-full max-w-[1160px] mx-auto px-5 sm:px-8 pt-8 sm:pt-12 pb-16">
+          {/* 1. Editorial Page Header (Zero Slop) */}
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-6">
+            <div className="min-w-0">
+              <h1 className="font-serif font-normal text-3xl sm:text-4xl tracking-[-0.02em] text-[var(--kissa-ink)] leading-tight">
+                {activeTab === 'my' ? 'My rooms' : 'Listening rooms'}
+              </h1>
+              <h2 className="sr-only">Rooms directory</h2>
+              <p className="mt-2 text-[14.5px] sm:text-[15px] text-[var(--kissa-muted)] max-w-xl leading-relaxed">
+                {activeTab === 'my'
+                  ? 'Reopen rooms you saved or return to a live session.'
+                  : 'Drop into an open session or return to your saved rooms.'}
+              </p>
             </div>
 
-            {launchError && (
-              <div
-                role="alert"
-                className="mb-5 px-3.5 py-2.5 rounded-[10px] bg-rose-500/10 border border-rose-700/25 dark:border-rose-300/30 text-xs text-rose-700 dark:text-rose-300 flex items-center justify-between gap-2"
+            <div className="inline-flex items-center gap-2 text-[12.5px] font-mono tabular-nums text-[var(--kissa-muted)] shrink-0">
+              <span
+                aria-hidden="true"
+                className={`w-1.5 h-1.5 rounded-full ${
+                  activeUserRooms.length > 0 ? 'bg-[#DF4A38]' : 'bg-[#6E675E]/50 dark:bg-[#9E978E]/50'
+                }`}
+              />
+              <span>
+                {activeUserRooms.length} open · {totalListeners} listening
+              </span>
+            </div>
+          </div>
+
+          {/* 2. Hairline Tabs & Utility Strip */}
+          <div className="border-b border-[var(--kissa-hairline)] pb-3 flex flex-col md:flex-row md:items-center justify-between gap-3.5">
+            {/* Borderless Sentence-Case Tabs with 1.5px Ink Underline */}
+            <div role="tablist" aria-label="Directory views" className="flex items-center gap-6">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeTab === 'discover'}
+                onClick={() => switchTab('discover')}
+                className={`relative pb-3 -mb-[13px] text-[14px] font-medium transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kissa-ink)] rounded-[2px] ${
+                  activeTab === 'discover'
+                    ? 'text-[var(--kissa-ink)]'
+                    : 'text-[var(--kissa-muted)] hover:text-[var(--kissa-ink)]'
+                }`}
               >
-                <span>{launchError}</span>
+                <span>Spinning now</span>
+                {activeTab === 'discover' && (
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute left-0 right-0 bottom-0 h-[1.5px] bg-[#181512] dark:bg-[#EFECE4]"
+                  />
+                )}
+              </button>
+
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeTab === 'my'}
+                onClick={() => switchTab('my')}
+                className={`relative pb-3 -mb-[13px] text-[14px] font-medium transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kissa-ink)] rounded-[2px] ${
+                  activeTab === 'my'
+                    ? 'text-[var(--kissa-ink)]'
+                    : 'text-[var(--kissa-muted)] hover:text-[var(--kissa-ink)]'
+                }`}
+              >
+                <span>My rooms</span>
+                {activeTab === 'my' && (
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute left-0 right-0 bottom-0 h-[1.5px] bg-[#181512] dark:bg-[#EFECE4]"
+                  />
+                )}
+              </button>
+            </div>
+
+            {/* Search / Join-by-Code Input + Refresh */}
+            <div className="flex items-center gap-2 w-full md:w-auto">
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  const codeSlug = extractRoomCode(searchQuery);
+                  if (codeSlug && (searchQuery.includes('/room/') || (filteredRooms.length === 0 && filteredTapes.length === 0))) {
+                    void router.push(`/room/${encodeURIComponent(codeSlug)}`);
+                  }
+                }}
+                className="relative flex-1 md:w-72"
+              >
+                <Search
+                  className="w-3.5 h-3.5 text-[var(--kissa-muted)] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                  aria-hidden="true"
+                />
+                <input
+                  ref={searchInputRef}
+                  type="search"
+                  inputMode="search"
+                  enterKeyHint="search"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Search rooms or paste a code..."
+                  aria-label="Search rooms or paste a code"
+                  className="nocturne-kissa-input w-full h-10 md:h-9 pl-8 pr-9 rounded-[4px] bg-[var(--kissa-surface)] border border-[var(--kissa-hairline)] text-[16px] md:text-[13.5px] text-[var(--kissa-ink)] placeholder:text-[var(--kissa-muted)] focus:border-[#181512]/40 dark:focus:border-[#EFECE4]/40 transition-colors"
+                />
+                {searchQuery && (
+                  <button
+                    type="button"
+                    onClick={() => setSearchQuery('')}
+                    aria-label="Clear search"
+                    className="absolute right-1.5 top-1/2 -translate-y-1/2 min-h-[32px] min-w-[32px] w-8 h-8 inline-flex items-center justify-center text-[var(--kissa-muted)] hover:text-[var(--kissa-ink)] rounded-[2px]"
+                  >
+                    <X className="w-3.5 h-3.5" aria-hidden="true" />
+                  </button>
+                )}
+              </form>
+
+              {showDirectCodeJoin && (
                 <button
                   type="button"
-                  onClick={() => setLaunchError(null)}
-                  className="text-rose-700 dark:text-rose-300 hover:underline text-[12px] font-medium shrink-0"
+                  onClick={() => void router.push(`/room/${encodeURIComponent(directJoinSlug)}`)}
+                  className="h-10 md:h-9 px-3 rounded-[4px] bg-[#DF4A38] hover:bg-[#C93E2D] text-[#FAF8F4] text-[13px] font-medium whitespace-nowrap shrink-0 transition-colors"
                 >
-                  Dismiss
+                  Join →
                 </button>
-              </div>
-            )}
+              )}
 
+              <button
+                type="button"
+                onClick={() => {
+                  void fetchRooms();
+                  void refreshSavedRooms();
+                }}
+                disabled={loading}
+                aria-label="Refresh directory"
+                title="Refresh directory"
+                className="min-h-[40px] min-w-[40px] h-10 w-10 md:min-h-0 md:min-w-0 md:h-9 md:w-9 rounded-[4px] border border-[var(--kissa-hairline)] text-[var(--kissa-muted)] hover:text-[var(--kissa-ink)] hover:bg-[var(--kissa-hover)] inline-flex items-center justify-center shrink-0 transition-colors disabled:opacity-45"
+              >
+                <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} aria-hidden="true" />
+              </button>
+            </div>
+          </div>
+
+          {/* Quiet Mood Filter Toggles */}
+          <div
+            aria-label="Filter by mood"
+            className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-3.5 border-b border-[var(--kissa-hairline)]"
+          >
+            {MOOD_FILTERS.map((mood) => {
+              const isActive = activeMood === mood;
+              return (
+                <button
+                  key={mood}
+                  type="button"
+                  onClick={() => setActiveMood(mood)}
+                  className={`min-h-[34px] h-8 px-3 rounded-[3px] text-[12.5px] font-medium whitespace-nowrap shrink-0 border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kissa-ink)] ${
+                    isActive
+                      ? 'bg-[#181512] text-[#F3EFE6] border-[#181512] dark:bg-[#EFECE4] dark:text-[#12100E] dark:border-[#EFECE4]'
+                      : 'bg-transparent border-[var(--kissa-hairline)] text-[var(--kissa-muted)] hover:text-[var(--kissa-ink)] hover:bg-[var(--kissa-hover)]'
+                  }`}
+                >
+                  {mood}
+                </button>
+              );
+            })}
+          </div>
+
+          {launchError && (
+            <div
+              role="alert"
+              className="mt-4 py-2.5 px-3 rounded-[4px] border border-[#DF4A38]/40 bg-[#DF4A38]/10 text-[13px] text-[#DF4A38] flex items-center justify-between gap-3"
+            >
+              <span>{launchError}</span>
+              <button
+                type="button"
+                onClick={() => setLaunchError(null)}
+                className="text-[12px] font-medium underline shrink-0"
+              >
+                Dismiss
+              </button>
+            </div>
+          )}
+
+          {/* 3. Directory Content — Flush Hairline Index */}
+          <div className="mt-2">
             {loading && (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5" aria-busy="true" aria-label="Loading rooms">
-                {[1, 2, 3, 4, 5, 6].map((i) => (
-                  <div
-                    key={i}
-                    className="rounded-xl bg-[#FCFBF8] dark:bg-[#141311] border border-black/[0.08] dark:border-white/[0.08] p-5 flex flex-col gap-4"
-                  >
-                    <div className="h-4 nocturne-shimmer rounded w-1/3" />
-                    <div className="h-24 nocturne-shimmer rounded-xl" />
-                    <div className="h-6 nocturne-shimmer rounded-full w-1/2 ml-auto" />
+              <div aria-busy="true" aria-label="Loading rooms" className="divide-y divide-[var(--kissa-hairline)] border-b border-[var(--kissa-hairline)]">
+                {[1, 2, 3, 4, 5].map((i) => (
+                  <div key={i} className="py-4 flex items-center justify-between gap-4 animate-pulse">
+                    <div className="flex items-center gap-3.5 flex-1">
+                      <div className="w-10 h-10 rounded-[2px] bg-[var(--kissa-surface)] shrink-0" />
+                      <div className="space-y-2 flex-1 max-w-[220px]">
+                        <div className="h-3.5 rounded-[2px] bg-[var(--kissa-surface)] w-3/4" />
+                        <div className="h-2.5 rounded-[2px] bg-[var(--kissa-surface)] w-1/2" />
+                      </div>
+                    </div>
+                    <div className="h-3 rounded-[2px] bg-[var(--kissa-surface)] w-20" />
                   </div>
                 ))}
               </div>
             )}
 
             {!loading && error && (
-              <div className="p-8 rounded-xl bg-white dark:bg-[#13131A] border border-[#F43F5E]/40 text-center flex flex-col items-center gap-3">
-                <AlertCircle className="w-8 h-8 text-[#F43F5E]" />
-                <h3 className="font-syne font-bold text-[var(--text-primary)] text-base">Directory Unavailable</h3>
-                <p className="text-xs text-zinc-600 dark:text-[#9B96A9] max-w-md">{error}</p>
+              <div className="py-10 border-b border-[var(--kissa-hairline)] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div className="flex items-center gap-3">
+                  <AlertCircle className="w-4 h-4 text-[#DF4A38] shrink-0" aria-hidden="true" />
+                  <div>
+                    <p className="font-serif text-[17px] text-[var(--kissa-ink)]">Directory unavailable</p>
+                    <p className="text-[13px] text-[var(--kissa-muted)] mt-0.5">{error}</p>
+                  </div>
+                </div>
                 <button
                   type="button"
-                  onClick={fetchRooms}
-                  className="btn-nocturne-glass mt-2 px-4 py-2 rounded-full text-xs font-medium transition-all"
+                  onClick={() => void fetchRooms()}
+                  className="h-9 px-4 rounded-[4px] border border-[var(--kissa-hairline)] text-[13px] font-medium text-[var(--kissa-ink)] hover:bg-[var(--kissa-hover)] self-start sm:self-auto"
                 >
-                  Try Again
+                  Try again
                 </button>
               </div>
             )}
@@ -646,611 +603,291 @@ export default function RoomsPage() {
                 {activeTab === 'my' ? (
                   <motion.div
                     key="my-rooms-panel"
-                    initial={{ opacity: 0, y: 6 }}
+                    initial={{ opacity: 0, y: 4 }}
                     animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: -6 }}
-                    transition={{ duration: 0.2, ease: [0.23, 1, 0.32, 1] }}
+                    exit={{ opacity: 0, y: -4 }}
+                    transition={{ duration: 0.18, ease: [0.23, 1, 0.32, 1] }}
                   >
-                    {/* Mobile Personal Archive (< md): Hosted & Recent | Saved Tapes */}
-                    <div className="md:hidden space-y-5">
-                      {myRoomsSubTab === 'tapes' ? (
-                        visibleSavedSetlists.length === 0 ? (
-                          <div className="p-8 rounded-[18px] bg-[#FCFBF8] dark:bg-[#0B0B0C] border border-black/[0.11] dark:border-[#222225] text-center flex flex-col items-center gap-2.5">
-                            <Bookmark className="w-7 h-7 text-[#5C564E] dark:text-[#8E8E93]" aria-hidden="true" />
-                            <h3 className="font-sans font-semibold text-[15px] text-[var(--text-primary)]">
-                              No saved tapes yet
-                            </h3>
-                            <p className="text-xs text-[#5C564E] dark:text-[#8E8E93] max-w-xs leading-relaxed">
-                              Save a session receipt or setlist inside any room and it will appear here.
-                            </p>
-                          </div>
-                        ) : (
-                          <div className="rounded-[18px] bg-[#FCFBF8] dark:bg-[#0B0B0C] border border-black/[0.11] dark:border-[#222225] overflow-hidden divide-y divide-black/[0.08] dark:divide-[#222225]">
-                            {visibleSavedSetlists.map((pl) => {
-                              const isLaunchingThis = launchingPlaylistId === pl.id;
-                              return (
-                                <div key={pl.id} className="px-3.5 py-3 flex items-center gap-3">
-                                  <TrackArtwork
-                                    src={pl.coverArt || null}
-                                    alt={pl.name}
-                                    size={48}
-                                    className="w-12 h-12 rounded-[10px] shrink-0"
-                                  />
-                                  <div className="min-w-0 flex-1">
-                                    <h3 className="font-sans font-semibold text-[15px] text-[#141312] dark:text-[#F5F5F4] truncate">
-                                      {pl.name}
-                                    </h3>
-                                    <p className="text-[12px] text-[#5C564E] dark:text-[#8E8E93] truncate mt-0.5 nocturne-tabular">
-                                      {pl.trackCount} {pl.trackCount === 1 ? 'track' : 'tracks'} · {pl.sourceProvider}
-                                    </p>
-                                  </div>
-                                  <button
-                                    type="button"
-                                    onClick={() => void handleLaunchSavedSetlist(pl.id)}
-                                    disabled={Boolean(launchingPlaylistId) || Boolean(launchingTapeId) || isCreatingRoom}
-                                    className="rounded-full min-h-[36px] px-3.5 bg-black/[0.05] dark:bg-[#1C1C1F] border border-black/[0.10] dark:border-[#323236] text-xs font-medium text-[#141312] dark:text-[#F5F5F4] shrink-0 disabled:opacity-50"
-                                  >
-                                    {isLaunchingThis ? 'Opening…' : 'Reopen'}
-                                  </button>
-                                  <button
-                                    type="button"
-                                    onClick={() => deleteSavedPlaylist(pl.id)}
-                                    className="min-h-[36px] min-w-[36px] w-9 h-9 rounded-full inline-flex items-center justify-center text-[#A8281D] dark:text-[#F26D5E] shrink-0"
-                                    aria-label={`Delete ${pl.name}`}
-                                  >
-                                    <Trash2 className="w-4 h-4" />
-                                  </button>
-                                </div>
-                              );
-                            })}
-                          </div>
-                        )
-                      ) : (() => {
-                        const activeSavedEntries = filteredSavedRooms.filter((entry) => {
-                          const liveMatch = rooms.find((r) => r.slug === entry.slug || r.id === entry.id);
-                          const isCurrent = Boolean(
-                            currentRoom?.id && (currentRoom.id === entry.id || currentRoom.slug === entry.slug)
-                          );
-                          return Boolean(liveMatch || isCurrent);
-                        });
-                        const dormantSavedEntries = filteredSavedRooms.filter((entry) => {
-                          const liveMatch = rooms.find((r) => r.slug === entry.slug || r.id === entry.id);
-                          const isCurrent = Boolean(
-                            currentRoom?.id && (currentRoom.id === entry.id || currentRoom.slug === entry.slug)
-                          );
-                          return !liveMatch && !isCurrent;
-                        });
-                        const fallbackCurrentRoom =
-                          currentRoom?.id &&
-                          currentRoom?.slug &&
-                          !activeSavedEntries.some(
-                            (e) => e.id === currentRoom.id || e.slug === currentRoom.slug
-                          )
-                            ? {
-                                id: currentRoom.id,
-                                slug: currentRoom.slug,
-                                title: currentRoom.title || currentRoom.slug,
-                                isPublic: currentRoom.isPublic !== false && !currentRoom.isPrivate,
-                                trackCount: 1,
-                                coverUrl: getLiveRoomCover(currentRoom),
-                                listenerCount: currentRoom.listenerCount || 1,
-                              }
-                            : null;
-
-                        if (filteredSavedRooms.length === 0 && !fallbackCurrentRoom) {
-                          return (
-                            <div className="p-8 rounded-[18px] bg-[#FCFBF8] dark:bg-[#0B0B0C] border border-black/[0.11] dark:border-[#222225] text-center flex flex-col items-center gap-3">
-                              <Disc className="w-7 h-7 text-[#5C564E] dark:text-[#8E8E93]" aria-hidden="true" />
-                              <h3 className="font-sans font-semibold text-[15px] text-[var(--text-primary)]">
-                                No saved rooms yet
-                              </h3>
-                              <p className="text-xs text-[#5C564E] dark:text-[#8E8E93] max-w-xs leading-relaxed">
-                                Start or save any room to keep its queue ready to reopen anytime.
-                              </p>
-                              <button
-                                type="button"
-                                onClick={() => setIsCreateRoomOpen(true)}
-                                className="rounded-full min-h-[40px] px-5 bg-[#EAE5DC] border border-black/[0.11] text-[#141312] dark:bg-white/[0.08] dark:border-white/[0.12] dark:text-[#F5F5F4] text-xs font-semibold active:scale-95 transition-transform"
-                              >
-                                Create Room
-                              </button>
-                            </div>
-                          );
-                        }
-
-                        return (
-                          <div className="space-y-5">
-                            {(activeSavedEntries.length > 0 || fallbackCurrentRoom) && (
-                              <div className="space-y-2.5">
-                                <p className="text-[11px] font-mono uppercase tracking-[0.12em] text-[#5C564E] dark:text-[#8E8E93]">
-                                  Active Now
-                                </p>
-                                {fallbackCurrentRoom && (
-                                  <div className="rounded-[18px] bg-[#FCFBF8] dark:bg-[#0F0F11] border border-black/[0.11] dark:border-[#27272A] shadow-sm dark:shadow-[inset_0_1px_0_#3F3F46] p-4 space-y-3.5">
-                                    <div className="flex items-center gap-3.5">
-                                      <TrackArtwork
-                                        src={fallbackCurrentRoom.coverUrl}
-                                        alt={fallbackCurrentRoom.title}
-                                        size={56}
-                                        className="w-14 h-14 rounded-[12px] shrink-0"
-                                      />
-                                      <div className="min-w-0 flex-1">
-                                        <div className="flex items-center gap-1.5 text-[11px] font-mono uppercase tracking-[0.04em] text-[#5C564E] dark:text-[#A1A1AA]">
-                                          <span className="w-1.5 h-1.5 rounded-full bg-[#B53024] dark:bg-[#E55343] nocturne-live-pulse shrink-0" aria-hidden="true" />
-                                          <span>LIVE · {fallbackCurrentRoom.isPublic ? 'Public' : 'Private'}</span>
-                                        </div>
-                                        <h3 className="mt-0.5 font-sans font-semibold text-[16px] text-[#141312] dark:text-[#F5F5F4] truncate">
-                                          {formatRoomTitle(fallbackCurrentRoom.title, fallbackCurrentRoom.slug, fallbackCurrentRoom.id)}
-                                        </h3>
-                                        <p className="text-xs text-[#5C564E] dark:text-[#8E8E93] mt-0.5 nocturne-tabular">
-                                          {fallbackCurrentRoom.listenerCount} listening
-                                        </p>
-                                      </div>
-                                    </div>
-                                    <div className="grid grid-cols-2 gap-2.5">
-                                      <button
-                                        type="button"
-                                        onClick={() => void router.push(`/room/${fallbackCurrentRoom.slug}`)}
-                                        className="rounded-full min-h-[42px] bg-[#141312] text-[#F5F2EB] dark:bg-[#E8E8E6] dark:text-[#0A0A0B] text-xs font-semibold active:scale-95 transition-transform"
-                                      >
-                                        Rejoin
-                                      </button>
-                                      <button
-                                        type="button"
-                                        onClick={() => void handleCopySavedRoomLink(fallbackCurrentRoom.slug)}
-                                        className="rounded-full min-h-[42px] bg-black/[0.05] dark:bg-[#1C1C1F] border border-black/[0.10] dark:border-[#323236] text-xs font-medium text-[#141312] dark:text-[#F5F5F4] active:scale-95 transition-transform"
-                                      >
-                                        {copiedSlug === fallbackCurrentRoom.slug ? 'Copied ✓' : 'Share Pass'}
-                                      </button>
-                                    </div>
-                                  </div>
-                                )}
-
-                                {activeSavedEntries.map((entry) => {
-                                  const liveMatch = rooms.find((r) => r.slug === entry.slug || r.id === entry.id);
-                                  const cover = entry.coverUrl || (liveMatch ? getLiveRoomCover(liveMatch) : null);
-                                  const listenerCount = liveMatch?.listenerCount ?? 1;
-                                  return (
-                                    <div
-                                      key={entry.slug}
-                                      className="rounded-[18px] bg-[#FCFBF8] dark:bg-[#0F0F11] border border-black/[0.11] dark:border-[#27272A] shadow-sm dark:shadow-[inset_0_1px_0_#3F3F46] p-4 space-y-3.5"
-                                    >
-                                      <div className="flex items-center gap-3.5">
-                                        <TrackArtwork
-                                          src={cover}
-                                          alt={entry.title}
-                                          size={56}
-                                          className="w-14 h-14 rounded-[12px] shrink-0"
-                                        />
-                                        <div className="min-w-0 flex-1">
-                                          <div className="flex items-center gap-1.5 text-[11px] font-mono uppercase tracking-[0.04em] text-[#5C564E] dark:text-[#A1A1AA]">
-                                            <span className="w-1.5 h-1.5 rounded-full bg-[#B53024] dark:bg-[#E55343] nocturne-live-pulse shrink-0" aria-hidden="true" />
-                                            <span>LIVE · {entry.isPublic ? 'Public' : 'Private'}</span>
-                                          </div>
-                                          <h3 className="mt-0.5 font-sans font-semibold text-[16px] text-[#141312] dark:text-[#F5F5F4] truncate">
-                                            {formatRoomTitle(entry.title, entry.slug, entry.id)}
-                                          </h3>
-                                          <p className="text-xs text-[#5C564E] dark:text-[#8E8E93] mt-0.5 nocturne-tabular">
-                                            {entry.trackCount} {entry.trackCount === 1 ? 'track' : 'tracks'} · {listenerCount} listening
-                                          </p>
-                                        </div>
-                                      </div>
-                                      <div className="grid grid-cols-2 gap-2.5">
-                                        <button
-                                          type="button"
-                                          onClick={() =>
-                                            void router.push(
-                                              `/room/${entry.slug}${entry.mood ? `?mood=${encodeURIComponent(entry.mood)}` : ''}`
-                                            )
-                                          }
-                                          className="rounded-full min-h-[42px] bg-[#141312] text-[#F5F2EB] dark:bg-[#E8E8E6] dark:text-[#0A0A0B] text-xs font-semibold active:scale-95 transition-transform"
-                                        >
-                                          Rejoin
-                                        </button>
-                                        <button
-                                          type="button"
-                                          onClick={() => void handleCopySavedRoomLink(entry.slug)}
-                                          className="rounded-full min-h-[42px] bg-black/[0.05] dark:bg-[#1C1C1F] border border-black/[0.10] dark:border-[#323236] text-xs font-medium text-[#141312] dark:text-[#F5F5F4] active:scale-95 transition-transform"
-                                        >
-                                          {copiedSlug === entry.slug ? 'Copied ✓' : 'Share Pass'}
-                                        </button>
-                                      </div>
-                                    </div>
-                                  );
-                                })}
-                              </div>
-                            )}
-
-                            {dormantSavedEntries.length > 0 && (
-                              <div>
-                                <p className="text-[11px] font-mono uppercase tracking-[0.12em] text-[#5C564E] dark:text-[#8E8E93] mb-2">
-                                  Dormant &amp; Saved
-                                </p>
-                                <div className="rounded-[18px] bg-[#FCFBF8] dark:bg-[#0B0B0C] border border-black/[0.11] dark:border-[#222225] overflow-hidden divide-y divide-black/[0.08] dark:divide-[#222225]">
-                                  {dormantSavedEntries.map((entry) => (
-                                    <div key={entry.slug} className="px-3.5 py-3 flex items-center gap-3">
-                                      <TrackArtwork
-                                        src={entry.coverUrl || null}
-                                        alt={entry.title}
-                                        size={48}
-                                        className="w-12 h-12 rounded-[10px] shrink-0"
-                                      />
-                                      <div className="min-w-0 flex-1">
-                                        <h3 className="font-sans font-semibold text-[15px] text-[#141312] dark:text-[#F5F5F4] truncate">
-                                          {formatRoomTitle(entry.title, entry.slug, entry.id)}
-                                        </h3>
-                                        <p className="text-[12px] text-[#5C564E] dark:text-[#8E8E93] truncate mt-0.5 nocturne-tabular">
-                                          {entry.isPublic ? 'Public' : 'Private'} · {entry.trackCount} {entry.trackCount === 1 ? 'track' : 'tracks'} · {formatRelativeTime(entry.updatedAt)}
-                                        </p>
-                                      </div>
-                                      <button
-                                        type="button"
-                                        onClick={() =>
-                                          void router.push(
-                                            `/room/${entry.slug}${entry.mood ? `?mood=${encodeURIComponent(entry.mood)}` : ''}`
-                                          )
-                                        }
-                                        className="rounded-full min-h-[36px] px-3.5 bg-black/[0.05] dark:bg-[#1C1C1F] border border-black/[0.10] dark:border-[#323236] text-xs font-medium text-[#141312] dark:text-[#F5F5F4] shrink-0 active:scale-95 transition-transform"
-                                      >
-                                        Reopen
-                                      </button>
-                                    </div>
-                                  ))}
-                                </div>
-                              </div>
-                            )}
-                          </div>
-                        );
-                      })()}
-                    </div>
-
-                    {/* Desktop My Rooms (md+) */}
-                    <div className="hidden md:block">
-                    {renderSavedSetlistsSection()}
-                    {filteredSavedRooms.length === 0 ? (
-                      <div className="p-10 rounded-[20px] bg-[#FCFBF8] dark:bg-[#0F0F10] border border-black/[0.11] dark:border-[#242426] text-center flex flex-col items-center gap-3">
-                        <svg
-                          aria-hidden="true"
-                          viewBox="0 0 48 48"
-                          fill="none"
-                          className="w-11 h-11 text-[#5C564E] dark:text-[#A1A1AA]"
-                        >
-                          <rect x="6" y="8" width="26" height="32" rx="3" stroke="currentColor" strokeWidth="1.5" />
-                          <circle cx="32" cy="24" r="10" stroke="currentColor" strokeWidth="1.5" />
-                          <circle cx="32" cy="24" r="2.5" stroke="currentColor" strokeWidth="1.5" />
-                        </svg>
-                        <h3 className="font-syne font-bold text-[var(--text-primary)] text-base">
-                          {searchQuery.trim() || activeMood !== 'All' ? 'No Matching Saved Rooms' : 'No Saved Rooms Yet'}
-                        </h3>
-                        <p className="text-xs text-[#5C564E] dark:text-[#A1A1AA] max-w-md leading-relaxed">
-                          {searchQuery.trim() || activeMood !== 'All'
-                            ? 'No saved rooms match your current search or mood filter.'
-                            : 'Save any room to keep its playlist, mood, and link ready to relaunch in one tap from any device with your Listener Pass.'}
-                        </p>
+                    {filteredSavedRooms.length === 0 && !fallbackCurrentRoom ? (
+                      <div className="py-10 border-b border-[var(--kissa-hairline)] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                        <div>
+                          <h3 className="font-serif text-[18px] text-[var(--kissa-ink)]">
+                            {searchQuery.trim() || activeMood !== 'All'
+                              ? 'No matching saved rooms'
+                              : 'No saved rooms yet'}
+                          </h3>
+                          <p className="mt-1 text-[13.5px] text-[var(--kissa-muted)] max-w-lg">
+                            {searchQuery.trim() || activeMood !== 'All'
+                              ? 'No saved rooms match your current search or mood filter.'
+                              : 'Save any room to keep its playlist, mood, and link ready to reopen anytime.'}
+                          </p>
+                        </div>
                         {searchQuery.trim() || activeMood !== 'All' ? (
                           <button
                             type="button"
-                            onClick={() => {
-                              setSearchQuery('');
-                              setActiveMood('All');
-                            }}
-                            className="btn-nocturne-glass nocturne-pressable mt-1 h-9 px-4 rounded-[10px] text-xs font-medium inline-flex items-center gap-1.5"
+                            onClick={resetFilters}
+                            className="h-9 px-4 rounded-[4px] border border-[var(--kissa-hairline)] text-[13px] font-medium text-[var(--kissa-ink)] hover:bg-[var(--kissa-hover)] shrink-0 self-start sm:self-auto"
                           >
-                            Reset filters
+                            Clear filters
                           </button>
                         ) : (
                           <button
                             type="button"
                             onClick={() => setIsCreateRoomOpen(true)}
-                            className="btn-nocturne-primary nocturne-pressable mt-1 h-9 pl-3.5 pr-4 rounded-[10px] text-xs font-medium inline-flex items-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#181512] dark:focus-visible:ring-[#F5F2EB]"
+                            className="h-9 px-4 rounded-[4px] bg-[#181512] text-[#F3EFE6] dark:bg-[#EFECE4] dark:text-[#12100E] text-[13px] font-medium shrink-0 self-start sm:self-auto"
                           >
-                            <Plus className="w-3.5 h-3.5" aria-hidden="true" />
-                            <span>Start a Room</span>
+                            Open a room
                           </button>
                         )}
                       </div>
                     ) : (
-                <>
-                  {/* Desktop My Rooms Grid (md+) */}
-                  <div className="hidden md:grid grid-cols-2 lg:grid-cols-3 gap-5 w-full max-w-full min-w-0">
-                    {filteredSavedRooms.map((entry, entryIdx) => {
-                    const liveMatch = rooms.find((r) => r.slug === entry.slug || r.id === entry.id);
-                    const isMinimizedHere = Boolean(
-                      currentRoom?.id && (currentRoom.id === entry.id || currentRoom.slug === entry.slug)
-                    );
-                    const isCuratedMix = Boolean(
-                      entry.isCurated ||
-                        STARTER_TAPES.some(
-                          (t) =>
-                            t.id === entry.slug ||
-                            t.title.trim().toLowerCase() === entry.title.trim().toLowerCase()
-                        )
-                    );
-                    const activeIdentity = authUid || clientId;
-                    const isCreatedByMe =
-                      !isCuratedMix &&
-                      Boolean(
-                        entry.createdByMe ||
-                          (entry.hostId && activeIdentity && entry.hostId === activeIdentity)
-                      );
-                    const attributionLabel = isCuratedMix
-                      ? 'Nocturne Curated'
-                      : isCreatedByMe
-                      ? 'Created by You'
-                      : entry.hostName
-                      ? `Hosted by ${entry.hostName}`
-                      : 'Saved Room Playlist';
-                    const isCopiedThis = copiedSlug === entry.slug;
+                      <div className="group/list divide-y divide-[var(--kissa-hairline)] border-b border-[var(--kissa-hairline)]">
+                        {fallbackCurrentRoom && (
+                          <RoomIndexRow
+                            title={formatRoomTitle(
+                              fallbackCurrentRoom.title,
+                              fallbackCurrentRoom.slug,
+                              fallbackCurrentRoom.id
+                            )}
+                            subtitle={fallbackCurrentRoom.isPublic ? 'Active session · Public' : 'Active session'}
+                            trackLine={`${fallbackCurrentRoom.listenerCount} listening`}
+                            coverUrl={fallbackCurrentRoom.coverUrl}
+                            isPrivate={!fallbackCurrentRoom.isPublic}
+                            isLive
+                            listenerCount={fallbackCurrentRoom.listenerCount}
+                            activeSessionRole={isHost ? 'host' : 'listener'}
+                            onSelect={() => void router.push(`/room/${fallbackCurrentRoom.slug}`)}
+                            secondaryActions={
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  void handleCopySavedRoomLink(fallbackCurrentRoom.slug);
+                                }}
+                                className="min-h-[36px] min-w-[36px] w-9 h-9 rounded-[4px] inline-flex items-center justify-center text-[var(--kissa-muted)] hover:text-[var(--kissa-ink)] hover:bg-[var(--kissa-hover)] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kissa-ink)]"
+                                title="Copy invite link"
+                                aria-label={`Copy link for ${fallbackCurrentRoom.title}`}
+                              >
+                                {copiedSlug === fallbackCurrentRoom.slug ? (
+                                  <Check className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400" aria-hidden="true" />
+                                ) : (
+                                  <LinkIcon className="w-3.5 h-3.5" aria-hidden="true" />
+                                )}
+                              </button>
+                            }
+                          />
+                        )}
 
-                    return (
-                      <RoomDirectoryCard
-                        key={entry.slug}
-                        staggerIndex={entryIdx}
-                        title={formatRoomTitle(entry.title, entry.slug, entry.id)}
-                        subtitle={attributionLabel}
-                        eyebrowText={
-                          entry.isPublic
-                            ? 'Public, listed when live'
-                            : 'Private, invite-only'
-                        }
-                        isLive={Boolean(liveMatch) || isMinimizedHere}
-                        listenerCount={liveMatch?.listenerCount || 0}
-                        categoryLabel={entry.mood || (entry.isPublic ? 'Public' : 'Private')}
-                        coverUrl={entry.coverUrl || (liveMatch ? getLiveRoomCover(liveMatch) : null)}
-                        footerMeta={`${entry.trackCount} ${entry.trackCount === 1 ? 'track' : 'tracks'}`}
-                        ctaLabel={liveMatch ? 'Tune In' : 'Launch Room'}
-                        activeSessionRole={isMinimizedHere ? (isHost ? 'host' : 'listener') : null}
-                        secondaryActions={
-                          <>
-                            <button
-                              type="button"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                void handleCopySavedRoomLink(entry.slug);
-                              }}
-                              className="btn-nocturne-glass h-7 w-7 rounded-xl inline-flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-primary)] shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F43F5E]/60"
-                              title="Copy Room Link"
-                              aria-label={`Copy Link for ${entry.title}`}
-                            >
-                              {isCopiedThis ? (
-                                <Check className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400" />
-                              ) : (
-                                <LinkIcon className="w-3.5 h-3.5" />
-                              )}
-                            </button>
-                            <button
-                              type="button"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                unsaveRoom(entry.id || entry.slug);
-                              }}
-                              className="btn-nocturne-glass h-7 px-2.5 rounded-[10px] text-[12px] font-medium text-[#A8281D] dark:text-[#F26D5E] inline-flex items-center gap-1 shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#181512] dark:focus-visible:ring-[#F5F2EB]"
-                              title="Remove from My Rooms"
-                              aria-label={`Remove ${entry.title}`}
-                            >
-                              <Trash2 className="w-3 h-3" />
-                              <span>Remove</span>
-                            </button>
-                          </>
-                        }
-                        onSelect={() =>
-                          void router.push(
-                            `/room/${entry.slug}${entry.mood ? `?mood=${encodeURIComponent(entry.mood)}` : ''}`
-                          )
-                        }
-                        ctaClassName={liveMatch ? 'btn-nocturne-primary' : 'btn-nocturne-glass'}
-                      />
-                    );
-                  })}
-                  </div>
-                </>
-              )}
-                    </div>
+                        {filteredSavedRooms.map((entry) => {
+                          const liveMatch = rooms.find((r) => r.slug === entry.slug || r.id === entry.id);
+                          const isMinimizedHere = Boolean(
+                            currentRoom?.id && (currentRoom.id === entry.id || currentRoom.slug === entry.slug)
+                          );
+                          const isCuratedMix = Boolean(
+                            entry.isCurated ||
+                              STARTER_TAPES.some(
+                                (t) =>
+                                  t.id === entry.slug ||
+                                  t.title.trim().toLowerCase() === entry.title.trim().toLowerCase()
+                              )
+                          );
+                          const activeIdentity = authUid || clientId;
+                          const isCreatedByMe =
+                            !isCuratedMix &&
+                            Boolean(
+                              entry.createdByMe ||
+                                (entry.hostId && activeIdentity && entry.hostId === activeIdentity)
+                            );
+                          const attributionLabel = isCuratedMix
+                            ? 'Nocturne Curated'
+                            : isCreatedByMe
+                            ? 'Created by You'
+                            : entry.hostName
+                            ? `Hosted by ${entry.hostName}`
+                            : 'Saved Room';
+                          const isLiveNow = Boolean(liveMatch) || isMinimizedHere;
+                          const count = liveMatch?.listenerCount || (isMinimizedHere ? 1 : 0);
+                          const isCopiedThis = copiedSlug === entry.slug;
+
+                          return (
+                            <RoomIndexRow
+                              key={entry.slug}
+                              title={formatRoomTitle(entry.title, entry.slug, entry.id)}
+                              subtitle={`${attributionLabel}${entry.mood ? ` · ${entry.mood}` : ''}`}
+                              trackLine={`${entry.trackCount} ${entry.trackCount === 1 ? 'track' : 'tracks'} · ${formatRelativeTime(entry.updatedAt)}`}
+                              coverUrl={entry.coverUrl || (liveMatch ? getLiveRoomCover(liveMatch) : null)}
+                              isPrivate={!entry.isPublic}
+                              isLive={isLiveNow}
+                              listenerCount={count}
+                              rightMeta={isLiveNow ? `${count} listening` : formatRelativeTime(entry.updatedAt)}
+                              ctaLabel={isLiveNow ? 'Join' : 'Reopen'}
+                              activeSessionRole={isMinimizedHere ? (isHost ? 'host' : 'listener') : null}
+                              onSelect={() =>
+                                void router.push(
+                                  `/room/${entry.slug}${entry.mood ? `?mood=${encodeURIComponent(entry.mood)}` : ''}`
+                                )
+                              }
+                              secondaryActions={
+                                <>
+                                  <button
+                                    type="button"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      void handleCopySavedRoomLink(entry.slug);
+                                    }}
+                                    className="min-h-[36px] min-w-[36px] w-9 h-9 rounded-[4px] inline-flex items-center justify-center text-[var(--kissa-muted)] hover:text-[var(--kissa-ink)] hover:bg-[var(--kissa-hover)] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kissa-ink)]"
+                                    title="Copy invite link"
+                                    aria-label={`Copy link for ${entry.title}`}
+                                  >
+                                    {isCopiedThis ? (
+                                      <Check className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400" aria-hidden="true" />
+                                    ) : (
+                                      <LinkIcon className="w-3.5 h-3.5" aria-hidden="true" />
+                                    )}
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      unsaveRoom(entry.id || entry.slug);
+                                    }}
+                                    className="min-h-[36px] min-w-[36px] w-9 h-9 rounded-[4px] inline-flex items-center justify-center text-[var(--kissa-muted)] hover:text-[#DF4A38] hover:bg-[var(--kissa-hover)] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kissa-ink)]"
+                                    title="Remove from My rooms"
+                                    aria-label={`Remove ${entry.title}`}
+                                  >
+                                    <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                                  </button>
+                                </>
+                              }
+                            />
+                          );
+                        })}
+                      </div>
+                    )}
+
+                    {renderSavedSetlistsSection()}
                   </motion.div>
                 ) : (
                   <motion.div
                     key="discover-rooms-panel"
-                    initial={{ opacity: 0, y: 6 }}
+                    initial={{ opacity: 0, y: 4 }}
                     animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: -6 }}
-                    transition={{ duration: 0.2, ease: [0.23, 1, 0.32, 1] }}
+                    exit={{ opacity: 0, y: -4 }}
+                    transition={{ duration: 0.18, ease: [0.23, 1, 0.32, 1] }}
                   >
-                    {filteredRooms.length === 0 && filteredTapes.length === 0 ? (
-                      <div className="p-10 rounded-[20px] bg-[#FCFBF8] dark:bg-[#0F0F10] border border-black/[0.11] dark:border-[#242426] text-center flex flex-col items-center gap-3">
-                        <svg
-                          aria-hidden="true"
-                          viewBox="0 0 48 48"
-                          fill="none"
-                          className="w-11 h-11 text-[#5C564E] dark:text-[#A1A1AA]"
-                        >
-                          <rect x="6" y="8" width="26" height="32" rx="3" stroke="currentColor" strokeWidth="1.5" />
-                          <circle cx="32" cy="24" r="10" stroke="currentColor" strokeWidth="1.5" />
-                          <circle cx="32" cy="24" r="2.5" stroke="currentColor" strokeWidth="1.5" />
-                        </svg>
-                        <h3 className="font-syne font-bold text-[var(--text-primary)] text-base">
-                          No matching rooms
-                        </h3>
-                        <p className="text-xs text-[#5C564E] dark:text-[#A1A1AA] max-w-md leading-relaxed">
-                          Try clearing your search or switching back to all moods.
-                        </p>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setSearchQuery('');
-                            setActiveMood('All');
-                          }}
-                          className="btn-nocturne-glass nocturne-pressable mt-1 h-9 px-4 rounded-[10px] text-xs font-medium inline-flex items-center gap-1.5"
-                        >
-                          Reset filters
-                        </button>
+                    {filteredRooms.length === 0 && filteredTapes.length === 0 && visibleSavedSetlists.length === 0 ? (
+                      <div className="py-10 border-b border-[var(--kissa-hairline)] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                        <div>
+                          <h3 className="font-serif text-[18px] text-[var(--kissa-ink)]">
+                            No matching rooms
+                          </h3>
+                          <p className="mt-1 text-[13.5px] text-[var(--kissa-muted)]">
+                            Try clearing your search or switching back to all moods.
+                          </p>
+                        </div>
+                        <div className="flex items-center gap-2.5 shrink-0">
+                          <button
+                            type="button"
+                            onClick={resetFilters}
+                            className="h-9 px-4 rounded-[4px] border border-[var(--kissa-hairline)] text-[13px] font-medium text-[var(--kissa-ink)] hover:bg-[var(--kissa-hover)]"
+                          >
+                            Clear filters
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setIsCreateRoomOpen(true)}
+                            className="h-9 px-4 rounded-[4px] bg-[#181512] text-[#F3EFE6] dark:bg-[#EFECE4] dark:text-[#12100E] text-[13px] font-medium"
+                          >
+                            Open a room
+                          </button>
+                        </div>
                       </div>
                     ) : (
                       <>
-                {/* Mobile Inset Grouped Public Rooms List + Curated Tapes (< md) */}
-                <div className="md:hidden space-y-6">
-                  {filteredRooms.length > 0 && (
-                    <div>
-                      <p className="text-[12px] font-mono uppercase tracking-[0.08em] text-[#5C564E] dark:text-[#8E8E93] mb-2">
-                        Public Rooms
-                      </p>
-                      <div className="rounded-[18px] bg-[#FCFBF8] dark:bg-[#0B0B0C] border border-black/[0.11] dark:border-[#222225] overflow-hidden divide-y divide-black/[0.08] dark:divide-[#222225]">
-                        {filteredRooms.map((room) => {
-                          const cover = getLiveRoomCover(room);
-                          const current = (room as any).currentTrack;
-                          const trackSubtitle = current?.title
-                            ? `${current.title}${current.artist ? ` · ${current.artist}` : ''}`
-                            : room.description || `Hosted by ${room.host?.name || 'Curator'}`;
-                          return (
-                            <button
-                              key={room.id}
-                              type="button"
-                              onClick={() => void router.push(`/room/${room.slug}`)}
-                              className="w-full min-h-[72px] px-3.5 py-3 flex items-center gap-3 text-left active:bg-black/[0.04] dark:active:bg-white/[0.04] transition-colors"
-                            >
-                              <TrackArtwork
-                                src={cover}
-                                alt={room.title}
-                                size={50}
-                                className="w-[50px] h-[50px] rounded-[12px] shrink-0"
-                              />
-                              <div className="flex-1 min-w-0">
-                                <h3 className="font-sans font-semibold text-[15px] text-[#141312] dark:text-[#F5F5F4] truncate leading-tight">
-                                  {formatRoomTitle(room.title, room.slug, room.id)}
-                                </h3>
-                                <p className="text-[13px] text-[#5C564E] dark:text-[#8E8E93] truncate mt-0.5">
-                                  {trackSubtitle}
-                                </p>
-                                <span className="inline-block mt-1 px-2 py-0.5 rounded-full text-[10px] font-medium bg-black/[0.05] dark:bg-[#18181B] text-[#5C564E] dark:text-[#A1A1AA] border border-black/[0.08] dark:border-[#27272A]">
-                                  {room.vibeTag || 'Live'}
-                                </span>
-                              </div>
-                              <div className="shrink-0 inline-flex items-center gap-1.5 text-xs font-mono nocturne-tabular text-[#5C564E] dark:text-[#A1A1AA]">
-                                <span className="w-1.5 h-1.5 rounded-full bg-[#B53024] dark:bg-[#E55343] nocturne-live-pulse shrink-0" aria-hidden="true" />
-                                <span>{room.listenerCount}</span>
-                              </div>
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  )}
-
-                  {filteredTapes.length > 0 && (
-                    <div>
-                      <p className="text-[12px] font-mono uppercase tracking-[0.08em] text-[#5C564E] dark:text-[#8E8E93] mb-2">
-                        Curated Tapes
-                      </p>
-                      <div className="grid grid-cols-2 gap-3.5">
-                        {filteredTapes.map((tape) => {
-                          const isMinimizedHere = Boolean(
-                            currentRoom?.id &&
-                              (currentRoom.slug === tape.id ||
-                                currentRoom.title?.trim().toLowerCase() === tape.title.trim().toLowerCase())
-                          );
-                          const isLoadingThis = launchingTapeId === tape.id;
-
-                          return (
-                            <button
-                              key={tape.id}
-                              type="button"
-                              disabled={Boolean(launchingTapeId) || Boolean(launchingPlaylistId) || isCreatingRoom}
-                              onClick={() => {
-                                if (isMinimizedHere && currentRoom?.slug) {
-                                  void router.push(`/room/${currentRoom.slug}`);
-                                } else {
-                                  void handleLaunchTape(tape);
-                                }
-                              }}
-                              className="nocturne-card-pressable nocturne-card-hover group text-left rounded-[18px] bg-[#FCFBF8] dark:bg-[#0B0B0C] border border-black/[0.11] dark:border-[#222225] overflow-hidden disabled:opacity-60 p-3"
-                            >
-                              <div className="w-full pr-2">
-                                <VinylSlipcover
-                                  coverUrl={tape.coverImage}
-                                  title={tape.title}
-                                  mood={tape.mood}
-                                  sizeClass="w-full aspect-square nocturne-art-outline nocturne-card-artwork"
-                                  knownAspect={tape.coverAspect}
-                                  isLoading={isLoadingThis}
+                        {/* Live Public Rooms */}
+                        {filteredRooms.length > 0 && (
+                          <div className="group/list divide-y divide-[var(--kissa-hairline)] border-b border-[var(--kissa-hairline)]">
+                            {filteredRooms.map((room) => {
+                              const isMinimizedHere = Boolean(
+                                currentRoom?.id && (currentRoom.id === room.id || currentRoom.slug === room.slug)
+                              );
+                              const trackInfo = getLiveRoomTrackLine(room);
+                              return (
+                                <RoomIndexRow
+                                  key={room.id}
+                                  title={formatRoomTitle(room.title, room.slug, room.id)}
+                                  subtitle={`Hosted by ${room.host?.name || 'Curator'}${room.vibeTag ? ` · ${room.vibeTag}` : ''}`}
+                                  trackLine={trackInfo.text}
+                                  isTrackEmpty={trackInfo.isEmpty}
+                                  coverUrl={getLiveRoomCover(room)}
+                                  isLive
+                                  listenerCount={room.listenerCount}
+                                  rightMeta={`${room.listenerCount} listening`}
+                                  ctaLabel="Join"
+                                  activeSessionRole={isMinimizedHere ? (isHost ? 'host' : 'listener') : null}
+                                  onSelect={() => void router.push(`/room/${room.slug}`)}
                                 />
-                              </div>
-                              <div className="mt-2.5">
-                                <h3 className="font-sans font-semibold text-[14px] text-[#141312] dark:text-[#F5F5F4] truncate">
-                                  {tape.title}
-                                </h3>
-                                <p className="text-[12px] text-[#5C564E] dark:text-[#8E8E93] truncate mt-0.5 nocturne-tabular">
-                                  {tape.mood} · 12 tracks
-                                </p>
-                              </div>
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  )}
-                </div>
+                              );
+                            })}
+                          </div>
+                        )}
 
-                {/* Desktop 3-Column Directory Grid (md+) */}
-                <div className="hidden md:grid grid-cols-2 lg:grid-cols-3 gap-5 w-full max-w-full min-w-0">
-                {filteredRooms.map((room, roomIdx) => {
-                  const isMinimizedHere = Boolean(
-                    currentRoom?.id && (currentRoom.id === room.id || currentRoom.slug === room.slug)
-                  );
-                  return (
-                    <RoomDirectoryCard
-                      key={room.id}
-                      staggerIndex={roomIdx}
-                      title={formatRoomTitle(room.title, room.slug, room.id)}
-                      subtitle={`Hosted by ${room.host?.name || 'Curator'}`}
-                      eyebrowText={room.description || 'Real-time synchronized room'}
-                      isLive
-                      listenerCount={room.listenerCount}
-                      categoryLabel={room.vibeTag || 'Community'}
-                      coverUrl={getLiveRoomCover(room)}
-                      footerMeta={room.listenerCount > 0 ? `${room.listenerCount} listening` : 'Ready to play'}
-                      ctaLabel="Tune In"
-                      activeSessionRole={isMinimizedHere ? (isHost ? 'host' : 'listener') : null}
-                      onSelect={() => void router.push(`/room/${room.slug}`)}
-                      ctaClassName="btn-nocturne-primary"
-                    />
-                  );
-                })}
+                        {/* Curated Mixes */}
+                        {filteredTapes.length > 0 && (
+                          <section aria-labelledby="curated-mixes-heading" className={filteredRooms.length > 0 ? 'mt-10' : ''}>
+                            <div className="flex items-baseline justify-between gap-4 pb-2.5 border-b border-[var(--kissa-hairline)]">
+                              <h2
+                                id="curated-mixes-heading"
+                                className="font-sans text-[13px] font-medium text-[var(--kissa-muted)]"
+                              >
+                                Curated mixes
+                              </h2>
+                              <span className="font-mono text-[12px] tabular-nums text-[var(--kissa-muted)]">
+                                {filteredTapes.length} {filteredTapes.length === 1 ? 'mix' : 'mixes'}
+                              </span>
+                            </div>
 
-                {filteredTapes.map((tape, tapeIdx) => {
-                  const isMinimizedHere = Boolean(
-                    currentRoom?.id &&
-                      (currentRoom.slug === tape.id ||
-                        currentRoom.title?.trim().toLowerCase() === tape.title.trim().toLowerCase())
-                  );
-                  return (
-                    <RoomDirectoryCard
-                      key={tape.id}
-                      staggerIndex={filteredRooms.length + tapeIdx}
-                      title={tape.title}
-                      subtitle={tape.subtitle}
-                      eyebrowText={`${tape.tracks[0]?.title} / ${tape.tracks[1]?.title}`}
-                      isLive={isMinimizedHere}
-                      categoryLabel={tape.mood}
-                      catalogNumber={tape.catalogNumber}
-                      coverUrl={tape.coverImage}
-                      coverAspect={tape.coverAspect}
-                      footerMeta={`12 tracks, ${tape.totalDurationLabel?.match(/\d+m/)?.[0] || '52m'}`}
-                      ctaLabel="Launch Room"
-                      activeSessionRole={isMinimizedHere ? (isHost ? 'host' : 'listener') : null}
-                      isLoading={launchingTapeId === tape.id}
-                      disabled={Boolean(launchingTapeId) || Boolean(launchingPlaylistId) || isCreatingRoom}
-                      onSelect={() => {
-                        if (isMinimizedHere && currentRoom?.slug) {
-                          void router.push(`/room/${currentRoom.slug}`);
-                        } else {
-                          void handleLaunchTape(tape);
-                        }
-                      }}
-                      ctaClassName="btn-nocturne-glass"
-                    />
-                  );
-                })}
-                </div>
-                <div className="mt-8">{renderSavedSetlistsSection()}</div>
+                            <div className="group/list divide-y divide-[var(--kissa-hairline)] border-b border-[var(--kissa-hairline)]">
+                              {filteredTapes.map((tape) => {
+                                const isMinimizedHere = Boolean(
+                                  currentRoom?.id &&
+                                    (currentRoom.slug === tape.id ||
+                                      currentRoom.title?.trim().toLowerCase() === tape.title.trim().toLowerCase())
+                                );
+                                const durationLabel = tape.totalDurationLabel?.match(/\d+m/)?.[0] || '52m';
+                                const openingTrack = tape.tracks[0];
+                                return (
+                                  <RoomIndexRow
+                                    key={tape.id}
+                                    title={tape.title}
+                                    subtitle={`${tape.mood} · 12 tracks`}
+                                    trackLine={
+                                      openingTrack
+                                        ? `${openingTrack.title} — ${openingTrack.artist}`
+                                        : tape.subtitle
+                                    }
+                                    coverUrl={tape.coverImage}
+                                    isLive={isMinimizedHere}
+                                    rightMeta={durationLabel}
+                                    ctaLabel="Launch"
+                                    activeSessionRole={isMinimizedHere ? (isHost ? 'host' : 'listener') : null}
+                                    isLoading={launchingTapeId === tape.id}
+                                    disabled={Boolean(launchingTapeId) || Boolean(launchingPlaylistId) || isCreatingRoom}
+                                    onSelect={() => {
+                                      if (isMinimizedHere && currentRoom?.slug) {
+                                        void router.push(`/room/${currentRoom.slug}`);
+                                      } else {
+                                        void handleLaunchTape(tape);
+                                      }
+                                    }}
+                                  />
+                                );
+                              })}
+                            </div>
+                          </section>
+                        )}
+
+                        {renderSavedSetlistsSection()}
                       </>
                     )}
                   </motion.div>
@@ -1260,7 +897,7 @@ export default function RoomsPage() {
           </div>
         </div>
 
-        <Footer />
+        <LandingFooter />
       </div>
     </>
   );

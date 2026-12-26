@@ -40,7 +40,7 @@ export const MobileBottomNav: React.FC = () => {
     : { type: 'spring' as const, stiffness: 520, damping: 36, mass: 0.6 };
 
   const pillClassName =
-    'pointer-events-none absolute inset-0 z-0 rounded-full will-change-transform bg-gradient-to-b from-[#141312]/[0.10] to-[#141312]/[0.05] border border-[#141312]/[0.12] shadow-[inset_0_1px_0_rgba(255,255,255,0.8),0_2px_8px_rgba(20,19,18,0.06)] dark:bg-gradient-to-b dark:from-white/[0.16] dark:to-white/[0.07] dark:border-white/[0.15] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.32),0_4px_12px_rgba(0,0,0,0.3)]';
+    'pointer-events-none absolute inset-0 z-0 rounded-full will-change-transform bg-[#181512]/[0.07] border border-[#181512]/[0.10] dark:bg-[#EFECE4]/[0.09] dark:border-[#EFECE4]/[0.10]';
 
   const handleTabClick = (
     e: React.MouseEvent<HTMLAnchorElement>,
@@ -60,15 +60,15 @@ export const MobileBottomNav: React.FC = () => {
       aria-label="Mobile Navigation"
       className="fixed inset-x-0 bottom-[max(0.625rem,env(safe-area-inset-bottom))] z-40 md:hidden px-3 pointer-events-none"
     >
-      <div className="nocturne-bottom-dock pointer-events-auto max-w-md mx-auto grid grid-cols-3 items-center gap-1 rounded-full bg-[#FAF8F3]/[0.92] dark:bg-[#0B0B0C]/[0.92] backdrop-blur-xl border border-black/[0.12] dark:border-[#27272A] p-1 shadow-[0_8px_30px_rgba(0,0,0,0.14)] dark:shadow-[0_10px_32px_rgba(0,0,0,0.65)] transition-colors duration-200">
+      <div className="pointer-events-auto max-w-md mx-auto grid grid-cols-3 items-center gap-1 rounded-full bg-[#F3EFE6]/[0.94] dark:bg-[#1A1714]/[0.94] backdrop-blur-xl border border-[#181512]/[0.10] dark:border-[#EFECE4]/[0.09] p-1 shadow-[0_8px_24px_rgba(24,21,18,0.12)] dark:shadow-[0_10px_28px_rgba(0,0,0,0.55)] transition-colors duration-200">
         <Link
           href="/"
           onClick={(e) => handleTabClick(e, 'home', isHomeActive)}
           aria-current={isHomeActive ? 'page' : undefined}
-          className={`relative z-10 min-h-[46px] rounded-full flex flex-col items-center justify-center gap-1 text-[11px] leading-none whitespace-nowrap active:scale-95 transition-colors duration-150 touch-manipulation select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B53024] dark:focus-visible:ring-[#E55343] ${
+          className={`relative z-10 min-h-[46px] rounded-full flex flex-col items-center justify-center gap-1 text-[11px] leading-none whitespace-nowrap active:scale-95 transition-colors duration-150 touch-manipulation select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#DF4A38] ${
             isHomeActive
-              ? 'text-[#141312] dark:text-[#F5F5F4] font-semibold'
-              : 'text-[#6E685F] dark:text-[#8E8E93] font-medium'
+              ? 'text-[#181512] dark:text-[#EFECE4] font-semibold'
+              : 'text-[#6E675E] dark:text-[#9E978E] font-medium'
           }`}
         >
           {isHomeActive && (
@@ -92,10 +92,10 @@ export const MobileBottomNav: React.FC = () => {
           href="/rooms"
           onClick={(e) => handleTabClick(e, 'discover', isDiscoverActive)}
           aria-current={isDiscoverActive ? 'page' : undefined}
-          className={`relative z-10 min-h-[46px] rounded-full flex flex-col items-center justify-center gap-1 text-[11px] leading-none whitespace-nowrap active:scale-95 transition-colors duration-150 touch-manipulation select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B53024] dark:focus-visible:ring-[#E55343] ${
+          className={`relative z-10 min-h-[46px] rounded-full flex flex-col items-center justify-center gap-1 text-[11px] leading-none whitespace-nowrap active:scale-95 transition-colors duration-150 touch-manipulation select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#DF4A38] ${
             isDiscoverActive
-              ? 'text-[#141312] dark:text-[#F5F5F4] font-semibold'
-              : 'text-[#6E685F] dark:text-[#8E8E93] font-medium'
+              ? 'text-[#181512] dark:text-[#EFECE4] font-semibold'
+              : 'text-[#6E675E] dark:text-[#9E978E] font-medium'
           }`}
         >
           {isDiscoverActive && (
@@ -112,17 +112,17 @@ export const MobileBottomNav: React.FC = () => {
             fill="none"
             aria-hidden="true"
           />
-          <span className="relative z-10">Discover</span>
+          <span className="relative z-10">Rooms</span>
         </Link>
 
         <Link
           href="/rooms?tab=my"
           onClick={(e) => handleTabClick(e, 'my', isMyRoomsActive)}
           aria-current={isMyRoomsActive ? 'page' : undefined}
-          className={`relative z-10 min-h-[46px] rounded-full flex flex-col items-center justify-center gap-1 text-[11px] leading-none whitespace-nowrap active:scale-95 transition-colors duration-150 touch-manipulation select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B53024] dark:focus-visible:ring-[#E55343] ${
+          className={`relative z-10 min-h-[46px] rounded-full flex flex-col items-center justify-center gap-1 text-[11px] leading-none whitespace-nowrap active:scale-95 transition-colors duration-150 touch-manipulation select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#DF4A38] ${
             isMyRoomsActive
-              ? 'text-[#141312] dark:text-[#F5F5F4] font-semibold'
-              : 'text-[#6E685F] dark:text-[#8E8E93] font-medium'
+              ? 'text-[#181512] dark:text-[#EFECE4] font-semibold'
+              : 'text-[#6E675E] dark:text-[#9E978E] font-medium'
           }`}
         >
           {isMyRoomsActive && (
@@ -139,7 +139,7 @@ export const MobileBottomNav: React.FC = () => {
             fill="none"
             aria-hidden="true"
           />
-          <span className="relative z-10">My Rooms</span>
+          <span className="relative z-10">My rooms</span>
         </Link>
       </div>
     </nav>
