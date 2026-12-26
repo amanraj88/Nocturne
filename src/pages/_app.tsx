@@ -40,7 +40,11 @@ const CreateRoomModal = dynamic(
 
 export default function App({ Component, pageProps }: AppProps) {
   const router = useRouter();
-  const isHomePage = router.pathname === '/';
+  const usesDesktopKissaGrain =
+    router.pathname === '/' ||
+    router.pathname === '/rooms' ||
+    router.pathname === '/room' ||
+    router.pathname.startsWith('/room/');
 
   return (
     <MotionConfig reducedMotion="user">
@@ -56,14 +60,15 @@ export default function App({ Component, pageProps }: AppProps) {
               <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
               <style
                 dangerouslySetInnerHTML={{
-                  __html: `:root { --font-serif: ${newsreader.style.fontFamily}; --font-sans: ${dmSans.style.fontFamily}; }`,
+                  __html: `@media (min-width: 768px) { :root { --font-serif: ${newsreader.style.fontFamily}; --font-sans: ${dmSans.style.fontFamily}; } }`,
                 }}
               />
             </Head>
-            <div
-              className={`${newsreader.variable} ${dmSans.variable} font-sans flex min-h-[100dvh] flex-col bg-[var(--bg-canvas)] text-[var(--text-primary)] w-full max-w-full overflow-x-clip transition-colors duration-200 relative`}
-            >
-              {!isHomePage && <div aria-hidden="true" className="nocturne-film-grain" />}
+            <div className="font-sans flex min-h-[100dvh] flex-col bg-[var(--bg-canvas)] text-[var(--text-primary)] w-full max-w-full overflow-x-clip transition-colors duration-200 relative">
+              <div
+                aria-hidden="true"
+                className={usesDesktopKissaGrain ? 'nocturne-film-grain md:hidden' : 'nocturne-film-grain'}
+              />
               <Header />
               <main className="flex-1 w-full max-w-full overflow-x-clip">
                 <Component {...pageProps} />

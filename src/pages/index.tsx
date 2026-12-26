@@ -3,6 +3,9 @@ import Head from 'next/head';
 import { useRouter } from 'next/router';
 import { useLounge } from '@/context/LoungeContext';
 import { STARTER_TAPES, StarterTape } from '@/data/starterTapes';
+import { HeroSection } from '@/components/home/HeroSection';
+import { LiveLoungesGrid } from '@/components/home/LiveLoungesGrid';
+import { Footer } from '@/components/layout/Footer';
 import { LandingTopBar } from '@/components/home/LandingTopBar';
 import { LandingHero } from '@/components/home/LandingHero';
 import { SpinningRoomsList } from '@/components/home/SpinningRoomsList';
@@ -20,8 +23,8 @@ export default function Home() {
     currentRoom?.id && currentRoom?.slug && currentTrack && router.pathname !== '/room/[id]'
   );
   const origin = getAppOrigin();
-  const title = 'nocturne | Listen together, in exact time.';
-  const description = 'Paste a YouTube link. Share one room. Hear every second in sync.';
+  const title = 'nocturne | Listen to the same song, at the same second.';
+  const description = 'Drop a YouTube link, send the URL, and hear every chorus together.';
 
   const focusHeroInput = () => {
     heroInputRef.current?.focus();
@@ -42,13 +45,21 @@ export default function Home() {
         <meta name="twitter:description" content={description} />
       </Head>
 
+      {/* Mobile (< 768px): Exact PRE_7A Homepage */}
       <div
-        className={`nocturne-kissa-stage relative flex flex-col w-full max-w-full min-w-0 overflow-x-clip min-h-[100dvh] ${
+        className={`md:hidden flex flex-col w-full max-w-full min-w-0 overflow-x-clip min-h-full bg-[#F5F2EB] dark:bg-[#000000] text-[#181512] dark:text-[#F5F2EB] ${
           hasMiniPlayer
             ? 'pb-[calc(9rem+env(safe-area-inset-bottom))]'
             : 'pb-[calc(5.25rem+env(safe-area-inset-bottom))]'
-        } md:pb-0`}
+        }`}
       >
+        <HeroSection />
+        <LiveLoungesGrid />
+        <Footer />
+      </div>
+
+      {/* Desktop (>= 768px): Pass 7D Tactile Homepage */}
+      <div className="hidden md:flex nocturne-kissa-stage relative flex-col w-full max-w-full min-w-0 overflow-x-clip min-h-[100dvh]">
         <div aria-hidden="true" className="nocturne-grain" />
         <LandingTopBar />
         <div className="flex-1 flex flex-col justify-between">

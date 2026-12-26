@@ -821,9 +821,13 @@ export const QueueDock: React.FC<{ embeddedMobileTab?: boolean }> = ({ embeddedM
           }}
           className={`relative w-full min-w-0 transition-colors ${
             isDraggedRow
-              ? 'scale-[1.01] shadow-lg z-20 bg-[var(--kissa-surface)] ring-1 ring-[#DF4A38]/45'
+              ? mobileMode
+                ? 'scale-[1.02] shadow-xl rotate-[0.75deg] z-20 rounded-xl bg-[var(--bg-elevated)] ring-1 ring-[#F43F5E]/45'
+                : 'scale-[1.01] shadow-lg z-20 bg-[var(--kissa-surface)] ring-1 ring-[#DF4A38]/45'
               : mobileMode && isMenuOpen
-              ? 'bg-[#181512]/[0.045] dark:bg-[#EFECE4]/[0.05]'
+              ? 'rounded-xl bg-white border border-black/[0.14] shadow-sm dark:border-transparent dark:bg-[#1D1B18] dark:ring-1 dark:ring-[var(--border-subtle)] dark:shadow-none'
+              : mobileMode
+              ? 'rounded-lg bg-[var(--bg-panel)]'
               : ''
           }`}
         >
@@ -882,9 +886,11 @@ export const QueueDock: React.FC<{ embeddedMobileTab?: boolean }> = ({ embeddedM
             swipeGestureRef.current = null;
             setSwipeRow((prev) => (prev?.trackId === track.id ? null : prev));
           }}
-          className={`nocturne-queue-row relative px-3.5 ${
-            mobileMode ? 'py-2.5 touch-pan-y' : 'py-2.5'
-          } flex items-center justify-between gap-2.5 hover:bg-[#181512]/[0.04] active:bg-[#181512]/[0.07] dark:hover:bg-[#EFECE4]/[0.045] dark:active:bg-[#EFECE4]/[0.08] transition-colors group min-w-0 w-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#181512] dark:focus-visible:ring-[#EFECE4]`}
+          className={`nocturne-queue-row relative ${
+            mobileMode
+              ? 'px-3 py-2.5 touch-pan-y hover:bg-black/[0.04] active:bg-black/[0.08] dark:hover:bg-white/[0.06] dark:active:bg-white/[0.10] focus-visible:ring-[#181512] dark:focus-visible:ring-[#F5F2EB]'
+              : 'px-3.5 py-2.5 hover:bg-[#181512]/[0.04] active:bg-[#181512]/[0.07] dark:hover:bg-[#EFECE4]/[0.045] dark:active:bg-[#EFECE4]/[0.08] focus-visible:ring-[#181512] dark:focus-visible:ring-[#EFECE4]'
+          } flex items-center justify-between gap-2.5 transition-colors group min-w-0 w-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset`}
         >
         <div className="flex items-center gap-2 min-w-0 flex-1 overflow-hidden">
           {canDragReorder && (
@@ -958,14 +964,16 @@ export const QueueDock: React.FC<{ embeddedMobileTab?: boolean }> = ({ embeddedM
               <GripVertical className="w-4 h-4" />
             </button>
           )}
-          <span
-            className={isFirstUpcoming ? 'w-1.5 h-1.5 rounded-full bg-[#DF4A38] shrink-0' : 'w-1.5 h-1.5 shrink-0'}
-            aria-hidden="true"
-          />
+          {!mobileMode && (
+            <span
+              className={isFirstUpcoming ? 'w-1.5 h-1.5 rounded-full bg-[#DF4A38] shrink-0' : 'w-1.5 h-1.5 shrink-0'}
+              aria-hidden="true"
+            />
+          )}
           <span
             className={`font-mono tabular-nums ${
-              mobileMode ? 'text-xs' : 'text-[11px]'
-            } text-[var(--kissa-muted)] w-4 shrink-0 text-center`}
+              mobileMode ? 'text-xs text-[var(--text-muted)] w-5' : 'text-[11px] text-[var(--kissa-muted)] w-4'
+            } shrink-0 text-center`}
           >
             {String(idx + 1).padStart(2, '0')}
           </span>
@@ -973,14 +981,24 @@ export const QueueDock: React.FC<{ embeddedMobileTab?: boolean }> = ({ embeddedM
             src={track.albumArt || null}
             videoId={track.youtubeId}
             alt={track.title}
-            size={34}
-            className="w-[34px] h-[34px] !rounded-[2px] shrink-0"
+            size={mobileMode ? 36 : 34}
+            className={mobileMode ? 'w-9 h-9 shrink-0' : 'w-[34px] h-[34px] !rounded-[2px] shrink-0'}
           />
           <div className="min-w-0 flex-1 overflow-hidden">
-            <h3 className="text-[13px] font-medium text-[var(--kissa-ink)] truncate min-w-0 flex-1">
+            <h3
+              className={`${
+                mobileMode ? 'text-xs text-[var(--text-primary)]' : 'text-[13px] text-[var(--kissa-ink)]'
+              } font-medium truncate min-w-0 flex-1`}
+            >
               {track.title}
             </h3>
-            <p className="text-[11.5px] sm:text-[11px] text-[var(--kissa-muted)] truncate mt-0.5 min-w-0">
+            <p
+              className={`${
+                mobileMode
+                  ? 'text-[11px] sm:text-[10px] text-[var(--text-muted)]'
+                  : 'text-[11.5px] sm:text-[11px] text-[var(--kissa-muted)]'
+              } truncate mt-0.5 min-w-0`}
+            >
               {mobileMode
                 ? (track.artist || 'YouTube track')
                 : `${track.artist ? `${track.artist} · ` : ''}Added by ${track.addedBy?.name || 'Curator'}`}
@@ -2055,7 +2073,7 @@ export const QueueDock: React.FC<{ embeddedMobileTab?: boolean }> = ({ embeddedM
               </button>
             </div>
           ) : (
-            <div ref={queueListRef} className="divide-y divide-[var(--kissa-hairline)]">
+            <div ref={queueListRef} className="divide-y divide-black/[0.06] dark:divide-white/[0.06]">
               {upcomingQueue.map((track, idx) => renderUpcomingRow(track, idx, true))}
             </div>
           )}

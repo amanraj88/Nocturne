@@ -856,10 +856,10 @@ export const VinylStage: React.FC<VinylStageProps> = ({
   const mobileMetaSubtitle = currentTrack
     ? currentTrack.artist
       ? adderName
-        ? `${currentTrack.artist} · queued by ${adderName}`
+        ? `${currentTrack.artist} · Added by ${adderName}`
         : currentTrack.artist
       : adderName
-      ? `queued by ${adderName}`
+      ? `Added by ${adderName}`
       : 'Queued track'
     : 'Add any YouTube song or playlist';
   const trackArtworkUrl = currentTrack?.albumArt || null;
@@ -1083,32 +1083,32 @@ export const VinylStage: React.FC<VinylStageProps> = ({
       )}
 
       {/* ================================================================== */}
-      {/* MOBILE SLIM CENTERED ARTWORK | VIDEO TEXT TOGGLE (< md)            */}
+      {/* MOBILE SLIM CENTERED VINYL | VIDEO SWITCHER (< md, sheet closed)   */}
       {/* ================================================================== */}
       {!isFullscreen && !isMobileSheetOpen && (
         <div className="flex md:hidden justify-center pt-2 pb-1 z-20 shrink-0">
-          <div className="inline-flex items-center gap-5 border-b border-[var(--kissa-hairline)]">
+          <div className="relative inline-grid grid-cols-2 h-[36px] p-0.5 rounded-full bg-[#EAE5DC] dark:bg-[#0E0E10] border border-black/[0.11] dark:border-[#27272A]">
             <button
               type="button"
               onClick={() => {
                 setIsStickerMenuOpen(false);
                 setViewMode('artwork');
               }}
-              className={`relative pb-1.5 text-xs font-medium transition-colors ${
+              className={`relative z-10 w-[78px] rounded-full text-xs font-medium flex items-center justify-center transition-colors ${
                 viewMode === 'artwork'
-                  ? 'text-[var(--kissa-ink)]'
-                  : 'text-[var(--kissa-muted)]'
+                  ? 'text-[#141312] dark:text-[#F5F5F4] font-semibold'
+                  : 'text-[#5C564E] dark:text-[#8E8E93]'
               }`}
             >
-              <span>Artwork</span>
               {viewMode === 'artwork' && (
                 <motion.span
                   layoutId="mobile-stage-mode-pill"
                   transition={{ duration: 0.22, ease: [0.23, 1, 0.32, 1] }}
                   aria-hidden="true"
-                  className="pointer-events-none absolute left-0 right-0 -bottom-[1px] h-[1.5px] bg-[#181512] dark:bg-[#EFECE4]"
+                  className="pointer-events-none absolute inset-0 z-0 rounded-full bg-[#FCFBF8] dark:bg-[#27272A] shadow-sm"
                 />
               )}
+              <span className="relative z-10">Vinyl</span>
             </button>
             <button
               type="button"
@@ -1116,21 +1116,21 @@ export const VinylStage: React.FC<VinylStageProps> = ({
                 setIsStickerMenuOpen(false);
                 setViewMode('video');
               }}
-              className={`relative pb-1.5 text-xs font-medium transition-colors ${
+              className={`relative z-10 w-[78px] rounded-full text-xs font-medium flex items-center justify-center transition-colors ${
                 viewMode === 'video'
-                  ? 'text-[var(--kissa-ink)]'
-                  : 'text-[var(--kissa-muted)]'
+                  ? 'text-[#141312] dark:text-[#F5F5F4] font-semibold'
+                  : 'text-[#5C564E] dark:text-[#8E8E93]'
               }`}
             >
-              <span>Video</span>
               {viewMode === 'video' && (
                 <motion.span
                   layoutId="mobile-stage-mode-pill"
                   transition={{ duration: 0.22, ease: [0.23, 1, 0.32, 1] }}
                   aria-hidden="true"
-                  className="pointer-events-none absolute left-0 right-0 -bottom-[1px] h-[1.5px] bg-[#181512] dark:bg-[#EFECE4]"
+                  className="pointer-events-none absolute inset-0 z-0 rounded-full bg-[#FCFBF8] dark:bg-[#27272A] shadow-sm"
                 />
               )}
+              <span className="relative z-10">Video</span>
             </button>
           </div>
         </div>
@@ -1217,7 +1217,7 @@ export const VinylStage: React.FC<VinylStageProps> = ({
                 }}
               />
             )}
-            <div className="absolute inset-0 bg-gradient-to-b from-[#F3EFE6]/78 via-[#F3EFE6]/68 to-[#F3EFE6]/88 dark:from-[#12100E]/70 dark:via-[#12100E]/60 dark:to-[#12100E]/88" />
+            <div className="absolute inset-0 bg-gradient-to-b from-white/75 via-white/65 to-white/85 dark:from-[#0B0B0C]/65 dark:via-[#0B0B0C]/55 dark:to-[#000000]/85 md:from-[#F3EFE6]/78 md:via-[#F3EFE6]/68 md:to-[#F3EFE6]/88 md:dark:from-[#12100E]/70 md:dark:via-[#12100E]/60 md:dark:to-[#12100E]/88" />
           </div>
         )}
         {/* Live Vibe Presence Pill (Top-Left, non-stacking, fades out after 2.8s) */}
@@ -1445,12 +1445,12 @@ export const VinylStage: React.FC<VinylStageProps> = ({
 
         {/* Video Mode Empty Placeholder when no valid YouTube videoId is loaded */}
         {viewMode === 'video' && !currentTrack?.youtubeId && (
-          <div className="relative z-10 w-full aspect-video min-h-[205px] max-w-[min(100%,calc((100vh-250px)*16/9))] xl:max-w-[min(100%,calc((100vh-240px)*16/9))] rounded-[4px] border border-[var(--kissa-hairline)] bg-[var(--kissa-surface)] flex flex-col items-center justify-center gap-2 px-6 text-center">
-            <Tv className="w-6 h-6 text-[var(--kissa-muted)]" aria-hidden="true" />
-            <p className="font-serif text-lg text-[var(--kissa-ink)]">
+          <div className="relative z-10 w-full aspect-video min-h-[205px] max-w-[min(100%,calc((100vh-250px)*16/9))] xl:max-w-[min(100%,calc((100vh-240px)*16/9))] rounded-xl border border-black/10 dark:border-white/10 bg-[#EAE5DC] dark:bg-[#141311] md:rounded-[4px] md:border-[var(--kissa-hairline)] md:bg-[var(--kissa-surface)] flex flex-col items-center justify-center gap-2 px-6 text-center">
+            <Tv className="w-6 h-6 text-[#625C54] dark:text-[#968F86] md:text-[var(--kissa-muted)]" aria-hidden="true" />
+            <p className="text-sm font-medium text-[#181512] dark:text-[#F5F2EB] md:font-serif md:text-lg md:font-normal md:text-[var(--kissa-ink)]">
               No video queued yet
             </p>
-            <p className="text-xs text-[var(--kissa-muted)] max-w-xs">
+            <p className="text-xs text-[#5C564E] dark:text-[#ABA49A] md:text-[var(--kissa-muted)] max-w-xs">
               Add a YouTube song or playlist to start watching together in sync.
             </p>
           </div>
@@ -1467,10 +1467,10 @@ export const VinylStage: React.FC<VinylStageProps> = ({
               </span>
             </div>
 
-            <h2 className="font-serif text-xl sm:text-[26px] font-normal tracking-[-0.02em] text-[var(--kissa-ink)]">
+            <h2 className="font-syne text-lg font-bold tracking-[-0.025em] text-[#181512] dark:text-[#F5F2EB] md:font-serif md:text-[26px] md:font-normal md:tracking-[-0.02em] md:text-[var(--kissa-ink)]">
               Nothing spinning yet
             </h2>
-            <p className="mt-1.5 text-xs sm:text-sm text-[var(--kissa-muted)] max-w-sm leading-relaxed">
+            <p className="mt-1.5 text-xs sm:text-sm text-[#5C564E] dark:text-[#ABA49A] md:text-[var(--kissa-muted)] max-w-sm leading-relaxed">
               Add any YouTube song or playlist and everyone in the room hears it in sync.
             </p>
 
@@ -1478,7 +1478,7 @@ export const VinylStage: React.FC<VinylStageProps> = ({
             <button
               type="button"
               onClick={handleOpenAddSong}
-              className="nocturne-pressable mt-4 min-h-[40px] h-10 px-5 rounded-[4px] bg-[#DF4A38] hover:bg-[#C93E2D] text-[#FAF8F4] text-sm font-medium inline-flex items-center justify-center gap-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#DF4A38] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--kissa-canvas)]"
+              className="btn-nocturne-primary md:nocturne-pressable mt-4 min-h-[40px] h-10 px-5 rounded-[10px] md:rounded-[4px] md:bg-[#DF4A38] md:hover:bg-[#C93E2D] md:text-[#FAF8F4] md:border-0 text-sm font-medium inline-flex items-center justify-center gap-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#181512] dark:focus-visible:ring-[#F5F2EB] md:focus-visible:ring-[#DF4A38]"
             >
               <Plus className="w-4 h-4" />
               <span>Add a song</span>
@@ -1795,25 +1795,25 @@ export const VinylStage: React.FC<VinylStageProps> = ({
             : `${isMobileSheetOpen ? 'hidden md:flex' : 'flex'} relative z-30 max-w-[840px] md:border-t md:border-[var(--kissa-hairline)] px-4 sm:px-6 pt-1 pb-3 sm:py-3.5 gap-2.5 bg-transparent`
         }`}
       >
-        {/* Mobile (< md) Decluttered Track Meta Row */}
+        {/* Mobile (< md) Decluttered Track Meta Row: 17px Semibold Title + Artist · Added by + 44x44 Heart */}
         <div className="flex md:hidden items-center justify-between gap-3">
           <div className="min-w-0 flex-1">
-            <h2 className="font-serif text-[20px] font-normal tracking-[-0.02em] leading-tight truncate text-[var(--kissa-ink)]">
+            <h2 className="font-sans text-[17px] font-semibold tracking-[-0.02em] leading-tight truncate text-[var(--text-primary)]">
               {displayTitle}
             </h2>
             {currentTrack ? (
-              <p className="flex items-center min-w-0 text-[12.5px] text-[var(--kissa-muted)] mt-0.5 font-sans">
+              <p className="flex items-center min-w-0 text-[12px] text-[var(--text-muted)] mt-0.5 font-inter">
                 <span className="truncate min-w-0">
                   {currentTrack.artist || (adderName ? '' : 'Queued track')}
                 </span>
                 {adderName && (
                   <span className="shrink-0 whitespace-nowrap">
-                    {currentTrack.artist ? ` · queued by ${adderName}` : `queued by ${adderName}`}
+                    {currentTrack.artist ? ` · Added by ${adderName}` : `Added by ${adderName}`}
                   </span>
                 )}
               </p>
             ) : (
-              <p className="text-[12.5px] text-[var(--kissa-muted)] truncate mt-0.5 font-sans">
+              <p className="text-[12px] text-[var(--text-muted)] truncate mt-0.5 font-inter">
                 {mobileMetaSubtitle}
               </p>
             )}
@@ -1834,10 +1834,10 @@ export const VinylStage: React.FC<VinylStageProps> = ({
               }}
               aria-pressed={isCurrentTrackLiked}
               aria-label={isCurrentTrackLiked ? 'Remove from Liked Songs' : 'Save to Liked Songs'}
-              className={`min-h-[44px] min-w-[44px] w-11 h-11 rounded-[4px] flex items-center justify-center active:scale-90 transition-transform shrink-0 ${
+              className={`min-h-[44px] min-w-[44px] w-11 h-11 rounded-full flex items-center justify-center active:scale-90 transition-transform shrink-0 ${
                 isCurrentTrackLiked
-                  ? 'text-[#DF4A38]'
-                  : 'text-[var(--kissa-muted)] hover:text-[var(--kissa-ink)]'
+                  ? 'text-[#B53024] dark:text-[#E55343]'
+                  : 'text-[#5C564E] dark:text-[#A1A1AA] hover:text-[var(--text-primary)]'
               }`}
             >
               <Heart className={`w-5 h-5 ${isCurrentTrackLiked ? 'fill-current' : ''}`} />
@@ -2112,28 +2112,39 @@ export const VinylStage: React.FC<VinylStageProps> = ({
                 </div>
               );
             })()}
-            <div className={`w-full h-[2px] ${scrubPreviewSeconds !== null ? 'scale-y-[1.5]' : 'group-hover:scale-y-[1.5]'} origin-center transition-transform duration-150 rounded-full relative overflow-hidden ${currentTrack ? 'bg-[#181512]/[0.14] dark:bg-[#EFECE4]/[0.14]' : 'bg-[#181512]/[0.10] dark:bg-[#EFECE4]/[0.10]'}`}>
+            <div className={`w-full h-[3px] md:h-[2px] ${scrubPreviewSeconds !== null ? 'scale-y-[2] md:scale-y-[1.5]' : 'group-hover:scale-y-[2] md:group-hover:scale-y-[1.5]'} origin-center transition-transform duration-150 rounded-full relative overflow-hidden ${currentTrack ? 'bg-black/[0.12] dark:bg-white/[0.14] md:bg-[#181512]/[0.14] md:dark:bg-[#EFECE4]/[0.14]' : 'bg-black/[0.10] dark:bg-white/[0.12] md:bg-[#181512]/[0.10] md:dark:bg-[#EFECE4]/[0.10]'}`}>
               {currentTrack && bufferedPercent > 0 && (
                 <div
-                  className="absolute inset-y-0 left-0 bg-[#181512]/[0.14] dark:bg-[#EFECE4]/[0.16] rounded-full transition-[width] duration-300"
+                  className="absolute inset-y-0 left-0 bg-black/[0.14] dark:bg-white/[0.16] md:bg-[#181512]/[0.14] md:dark:bg-[#EFECE4]/[0.16] rounded-full transition-[width] duration-300"
                   style={{ width: `${bufferedPercent}%` }}
                 />
               )}
               <div
                 className={`relative z-10 h-full rounded-full transition-[width] duration-150 ease-linear ${
-                  currentTrack ? 'bg-[#DF4A38]' : 'bg-[#181512]/[0.22] dark:bg-[#EFECE4]/[0.22]'
+                  currentTrack ? 'bg-[#B53024] dark:bg-[#E55343] md:bg-[#DF4A38]' : 'bg-black/[0.22] dark:bg-white/[0.22] md:bg-[#181512]/[0.22] md:dark:bg-[#EFECE4]/[0.22]'
                 }`}
                 style={{ width: `${currentTrack ? progressPercent : 0}%` }}
               />
             </div>
 
-            {/* Precision Studio Vermilion Playhead Needle */}
+            {/* Precision Thumb (< md PRE_7C round thumb; >= md Studio Vermilion Playhead Needle) */}
             <div
               className="absolute -translate-x-1/2 flex flex-col items-center pointer-events-none transition-[left] duration-150 ease-linear"
               style={{ left: `${currentTrack ? progressPercent : 0}%` }}
             >
               <span
-                className={`w-[2px] h-3.5 rounded-full transition-transform duration-150 ${
+                className={`md:hidden w-3 h-3 rounded-full transition-transform duration-150 ${
+                  scrubPreviewSeconds !== null
+                    ? 'scale-100'
+                    : 'scale-0 group-hover:scale-100 group-focus-visible:scale-100'
+                } ${
+                  currentTrack
+                    ? 'bg-[#B53024] dark:bg-[#E55343]'
+                    : 'bg-[#625C54]/55 dark:bg-[#968F86]/55'
+                }`}
+              />
+              <span
+                className={`hidden md:block w-[2px] h-3.5 rounded-full transition-transform duration-150 ${
                   currentTrack
                     ? 'bg-[#DF4A38] scale-y-100 group-hover:scale-y-110'
                     : 'bg-[#6E675E]/55 dark:bg-[#9E978E]/55 scale-y-75'

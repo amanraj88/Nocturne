@@ -36,6 +36,16 @@ export const HeroTurntableDeck: React.FC<HeroTurntableDeckProps> = ({ previewTap
 
   useEffect(() => {
     setSfxMutedState(isSfxMuted());
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
+    const mq = window.matchMedia('(min-width: 768px)');
+    const handleResize = () => {
+      if (!mq.matches) {
+        setIsPlaying(false);
+        stopAmbientCrackle();
+      }
+    };
+    mq.addEventListener?.('change', handleResize);
+    return () => mq.removeEventListener?.('change', handleResize);
   }, []);
 
   // Reset preview elapsed counter nicely when switching featured crate preview

@@ -987,14 +987,14 @@ export default function RoomPage() {
       </Head>
 
       {isLeaving ? (
-        <div className="nocturne-kissa min-h-screen bg-[#F3EFE6] dark:bg-[#12100E] text-[#181512] dark:text-[#EFECE4] flex items-center justify-center p-4 relative">
+        <div className="nocturne-kissa min-h-screen bg-[#F5F2EB] dark:bg-[#000000] text-[#181512] dark:text-[#F5F5F4] md:bg-[#F3EFE6] md:dark:bg-[#12100E] md:text-[#181512] md:dark:text-[#EFECE4] flex items-center justify-center p-4 relative">
           <div aria-hidden="true" className="nocturne-grain" />
           <div className="relative z-10 flex flex-col items-center gap-3">
             <span
               aria-hidden="true"
-              className="w-2.5 h-2.5 rounded-full bg-[#DF4A38] shadow-[0_0_12px_rgba(223,74,56,0.65)] inline-block animate-pulse motion-reduce:animate-none"
+              className="w-2.5 h-2.5 rounded-full bg-[#E55343] shadow-[0_0_12px_rgba(229,83,67,0.7)] md:bg-[#DF4A38] md:shadow-[0_0_12px_rgba(223,74,56,0.65)] inline-block animate-pulse motion-reduce:animate-none"
             />
-            <p className="text-xs font-mono tracking-[0.04em] text-[#6E675E] dark:text-[#9E978E]">
+            <p className="text-xs font-mono tracking-[0.04em] text-[#5C564E] dark:text-[#A1A1AA] md:text-[#6E675E] md:dark:text-[#9E978E]">
               {isClosingSessionFlow || isEndingSession ? 'Closing session...' : 'Leaving room...'}
             </p>
           </div>
@@ -1005,70 +1005,67 @@ export default function RoomPage() {
             role="status"
             aria-live="polite"
             aria-label="Loading listening room"
-            className="nocturne-kissa min-h-[calc(100dvh-52px)] w-full bg-[#F3EFE6] dark:bg-[#12100E] text-[var(--kissa-ink)] p-4 sm:p-6 flex flex-col gap-4 relative"
+            className="nocturne-kissa min-h-[calc(100dvh-52px)] w-full bg-[#F5F2EB] dark:bg-[#000000] text-[var(--text-primary)] md:bg-[#F3EFE6] md:dark:bg-[#12100E] md:text-[var(--kissa-ink)] p-4 sm:p-6 flex flex-col gap-4 relative"
           >
             <div aria-hidden="true" className="nocturne-grain" />
             <span className="sr-only">Finding the room</span>
             {/* Top Bar Skeleton */}
-            <div className="h-12 w-full border-b border-[var(--kissa-hairline)] px-4 flex items-center justify-between motion-reduce:animate-none animate-pulse">
-              <div className="h-4 w-36 rounded bg-[#181512]/[0.08] dark:bg-[#EFECE4]/[0.08]" />
-              <div className="h-7 w-24 rounded-[4px] bg-[#181512]/[0.08] dark:bg-[#EFECE4]/[0.08]" />
+            <div className="h-12 w-full rounded-[14px] bg-[#EAE5DC] dark:bg-[#0F0F10] border border-black/[0.08] dark:border-[#242426] md:rounded-none md:bg-transparent md:dark:bg-transparent md:border-0 md:border-b md:border-[var(--kissa-hairline)] px-4 flex items-center justify-between motion-reduce:animate-none animate-pulse">
+              <div className="h-4 w-36 rounded bg-black/[0.08] dark:bg-white/[0.08]" />
+              <div className="h-7 w-24 rounded-[8px] md:rounded-[4px] bg-black/[0.08] dark:bg-white/[0.08]" />
             </div>
 
             {/* 2-Column Live Room Skeleton */}
             <div className="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-4 min-h-0">
               {/* Left Stage Column */}
-              <div className="lg:col-span-8 p-5 flex flex-col justify-between gap-6 motion-reduce:animate-none animate-pulse">
+              <div className="lg:col-span-8 rounded-[20px] bg-[#FCFBF8] dark:bg-[#0F0F10] border border-black/[0.08] dark:border-[#242426] md:rounded-none md:bg-transparent md:dark:bg-transparent md:border-0 p-5 flex flex-col justify-between gap-6 motion-reduce:animate-none animate-pulse">
                 <div className="flex items-center justify-between">
-                  <div className="h-4 w-28 rounded bg-[#181512]/[0.08] dark:bg-[#EFECE4]/[0.08]" />
-                  <div className="h-5 w-20 rounded bg-[#181512]/[0.08] dark:bg-[#EFECE4]/[0.08]" />
+                  <div className="h-4 w-28 rounded bg-black/[0.08] dark:bg-white/[0.08]" />
+                  <div className="h-6 w-20 rounded-full md:rounded bg-black/[0.08] dark:bg-white/[0.08]" />
                 </div>
                 <div className="flex-1 flex items-center justify-center py-8">
-                  <div className="w-48 h-48 sm:w-64 sm:h-64 rounded-full bg-[#EAE4D7] dark:bg-[#1A1714] border border-[var(--kissa-hairline)]" />
+                  <div className="w-48 h-48 sm:w-64 sm:h-64 rounded-2xl bg-[#EAE5DC] dark:bg-[#0A0A0B] border border-black/[0.06] dark:border-white/[0.06] md:rounded-full md:bg-[#EAE4D7] md:dark:bg-[#1A1714] md:border-[var(--kissa-hairline)]" />
                 </div>
                 <div className="space-y-3">
-                  <div className="h-[2px] w-full bg-[#181512]/[0.10] dark:bg-[#EFECE4]/[0.10]" />
+                  <div className="h-2 md:h-[2px] w-full rounded-full md:rounded-none bg-black/[0.08] dark:bg-white/[0.08]" />
                   <div className="flex items-center justify-center gap-4">
-                    <div className="w-9 h-9 rounded-full bg-[#181512]/[0.08] dark:bg-[#EFECE4]/[0.08]" />
-                    <div className="w-11 h-11 rounded-full bg-[#181512]/[0.12] dark:bg-[#EFECE4]/[0.12]" />
-                    <div className="w-9 h-9 rounded-full bg-[#181512]/[0.08] dark:bg-[#EFECE4]/[0.08]" />
+                    <div className="w-10 h-10 md:w-9 md:h-9 rounded-full bg-black/[0.08] dark:bg-white/[0.08]" />
+                    <div className="w-12 h-12 md:w-11 md:h-11 rounded-full bg-black/[0.12] dark:bg-white/[0.12]" />
+                    <div className="w-10 h-10 md:w-9 md:h-9 rounded-full bg-black/[0.08] dark:bg-white/[0.08]" />
                   </div>
                 </div>
               </div>
 
               {/* Right Queue / Chat Column */}
-              <div className="lg:col-span-4 border-l border-[var(--kissa-hairline)] p-4 flex flex-col gap-3 motion-reduce:animate-none animate-pulse">
-                <div className="h-8 w-full rounded-[4px] bg-[#181512]/[0.08] dark:bg-[#EFECE4]/[0.08]" />
-                <div className="divide-y divide-[var(--kissa-hairline)] flex-1">
+              <div className="lg:col-span-4 rounded-[20px] bg-[#FCFBF8] dark:bg-[#0F0F10] border border-black/[0.08] dark:border-[#242426] md:rounded-none md:bg-transparent md:dark:bg-transparent md:border-0 md:border-l md:border-[var(--kissa-hairline)] p-4 flex flex-col gap-3 motion-reduce:animate-none animate-pulse">
+                <div className="h-9 md:h-8 w-full rounded-[10px] md:rounded-[4px] bg-black/[0.08] dark:bg-white/[0.08]" />
+                <div className="space-y-2.5 flex-1">
                   {[1, 2, 3, 4].map((row) => (
-                    <div key={row} className="py-3 flex items-center gap-3">
-                      <div className="w-8 h-8 rounded-[2px] bg-[#EAE4D7] dark:bg-[#1A1714]" />
-                      <div className="flex-1 h-3.5 rounded bg-[#181512]/[0.08] dark:bg-[#EFECE4]/[0.08]" />
-                    </div>
+                    <div key={row} className="h-14 md:h-12 w-full rounded-[12px] md:rounded-[2px] bg-[#EAE5DC] dark:bg-[#0A0A0B] md:dark:bg-[#1A1714]" />
                   ))}
                 </div>
-                <div className="h-9 w-full border-t border-[var(--kissa-hairline)] bg-[#181512]/[0.06] dark:bg-[#EFECE4]/[0.06]" />
+                <div className="h-10 md:h-9 w-full rounded-[10px] md:rounded-none bg-black/[0.08] dark:bg-white/[0.08]" />
               </div>
             </div>
           </div>
         ) : roomLoadState === 'ended' && (isClosingSessionFlow || isEndingSession || Boolean(recapModalData?.open)) ? (
-        <div className="nocturne-kissa min-h-[calc(100dvh-52px)] bg-[#F3EFE6] dark:bg-[#12100E]" />
+        <div className="nocturne-kissa min-h-[calc(100dvh-52px)] bg-[#F5F2EB] dark:bg-[#000000] md:bg-[#F3EFE6] md:dark:bg-[#12100E]" />
         ) : (
-        <div className="nocturne-kissa min-h-[calc(100dvh-52px)] bg-[#F3EFE6] dark:bg-[#12100E] text-[var(--kissa-ink)] flex items-center justify-center px-4 py-12 relative">
+        <div className="nocturne-kissa min-h-[calc(100dvh-52px)] bg-[#F5F2EB] dark:bg-[#000000] text-[var(--text-primary)] md:bg-[#F3EFE6] md:dark:bg-[#12100E] md:text-[var(--kissa-ink)] flex items-center justify-center px-4 py-12 relative">
           <div aria-hidden="true" className="nocturne-grain" />
           <section
-            className="relative z-10 w-full max-w-md border border-[var(--kissa-hairline)] bg-[#EAE4D7] dark:bg-[#1A1714] p-5 text-center rounded-[6px] shadow-xl transition-colors"
+            className="relative z-10 w-full max-w-md border border-black/[0.11] dark:border-[#242426] bg-[#FCFBF8] dark:bg-[#0F0F10] md:border-[var(--kissa-hairline)] md:bg-[#EAE4D7] md:dark:bg-[#1A1714] p-4 md:p-5 text-center rounded-[24px] md:rounded-[6px] shadow-xl transition-colors"
             aria-live="polite"
           >
             {isLookupTimedOut ? (
-              <div role="alert" className="p-3">
-                <p className="text-xs font-mono font-medium text-[#DF4A38] tracking-wide">
+              <div role="alert" className="p-4 md:p-3">
+                <p className="text-xs font-mono font-semibold text-[#B53024] dark:text-[#E55343] uppercase tracking-wider md:font-medium md:text-[#DF4A38] md:normal-case md:tracking-wide">
                   Connection timed out
                 </p>
-                <h1 className="mt-2 font-serif text-2xl font-normal text-[var(--kissa-ink)]">
+                <h1 className="mt-2 font-syne text-2xl font-bold text-[var(--text-primary)] md:font-serif md:font-normal md:text-[var(--kissa-ink)]">
                   Couldn&apos;t reach this room
                 </h1>
-                <p className="mt-2 text-sm text-[var(--kissa-muted)]">
+                <p className="mt-2 text-sm text-[var(--text-muted)] md:text-[var(--kissa-muted)]">
                   The room lookup took too long. Check your connection and try again.
                 </p>
                 <div className="mt-6 flex flex-wrap justify-center gap-3">
@@ -1081,7 +1078,7 @@ export default function RoomPage() {
                       setIsLookupTimedOut(false);
                       if (typeof id === 'string') void resolveAndSetRoom(id);
                     }}
-                    className="nocturne-pressable rounded-[4px] bg-[#DF4A38] hover:bg-[#C93E2D] text-[#FAF8F4] px-5 py-2.5 text-sm font-medium inline-flex items-center gap-2 aria-disabled:opacity-60 transition-colors"
+                    className="btn-nocturne-primary nocturne-pressable rounded-[10px] md:rounded-[4px] md:bg-[#DF4A38] md:hover:bg-[#C93E2D] md:text-[#FAF8F4] md:border-0 px-5 py-2.5 text-sm font-semibold md:font-medium inline-flex items-center gap-2 aria-disabled:opacity-60 transition-colors"
                   >
                     {isRetryingConnection ? (
                       <>
@@ -1094,56 +1091,56 @@ export default function RoomPage() {
                   </button>
                   <Link
                     href="/rooms"
-                    className="nocturne-pressable rounded-[4px] border border-[var(--kissa-hairline)] hover:bg-[#181512]/[0.04] dark:hover:bg-[#EFECE4]/[0.045] px-5 py-2.5 text-sm font-medium text-[var(--kissa-ink)] inline-flex items-center transition-colors"
+                    className="btn-nocturne-glass nocturne-pressable rounded-[10px] md:rounded-[4px] md:bg-transparent md:border-[var(--kissa-hairline)] md:hover:bg-[#181512]/[0.04] md:dark:hover:bg-[#EFECE4]/[0.045] px-5 py-2.5 text-sm font-medium md:text-[var(--kissa-ink)] inline-flex items-center transition-colors"
                   >
                     Back to Rooms
                   </Link>
                 </div>
               </div>
             ) : roomLoadState === 'ended' ? (
-              <div className="rounded-[4px] border border-dashed border-[var(--kissa-hairline)] bg-[#F3EFE6]/60 dark:bg-[#12100E]/60 p-6">
-                <span className="inline-block px-2 py-0.5 text-[11px] font-mono text-[var(--kissa-muted)]">
+              <div className="rounded-[14px] md:rounded-[4px] border border-dashed border-black/[0.16] dark:border-white/[0.16] bg-[#F5F2EB]/60 dark:bg-[#0A0A0B] md:border-[var(--kissa-hairline)] md:bg-[#F3EFE6]/60 md:dark:bg-[#12100E]/60 p-6">
+                <span className="inline-block px-2.5 py-0.5 rounded-full md:rounded-none text-[11px] font-mono uppercase tracking-wider bg-black/[0.06] dark:bg-white/[0.08] text-[#5C564E] dark:text-[#A1A1AA] md:bg-transparent md:dark:bg-transparent md:normal-case md:tracking-normal md:text-[var(--kissa-muted)]">
                   Session archived · 410
                 </span>
-                <h1 className="mt-3 font-serif text-2xl font-normal text-[var(--kissa-ink)]">
+                <h1 className="mt-3 font-syne text-2xl font-bold text-[var(--text-primary)] md:font-serif md:font-normal md:text-[var(--kissa-ink)]">
                   This room has been closed
                 </h1>
-                <p className="mt-2 text-sm text-[var(--kissa-muted)]">
+                <p className="mt-2 text-sm text-[var(--text-muted)] md:text-[var(--kissa-muted)]">
                   The host has wrapped up this listening session.
                 </p>
                 <div className="mt-6 flex flex-wrap justify-center gap-2.5">
                   <button
                     type="button"
                     onClick={() => setIsCreateRoomOpen(true)}
-                    className="nocturne-pressable inline-flex items-center justify-center rounded-[4px] bg-[#DF4A38] hover:bg-[#C93E2D] text-[#FAF8F4] px-5 py-2.5 text-sm font-medium transition-colors"
+                    className="btn-nocturne-primary nocturne-pressable inline-flex items-center justify-center rounded-[10px] md:rounded-[4px] md:bg-[#DF4A38] md:hover:bg-[#C93E2D] md:text-[#FAF8F4] md:border-0 px-5 py-2.5 text-sm font-semibold md:font-medium transition-colors"
                   >
                     Open a new room
                   </button>
                   <Link
                     href="/rooms"
-                    className="nocturne-pressable inline-flex items-center justify-center rounded-[4px] border border-[var(--kissa-hairline)] hover:bg-[#181512]/[0.04] dark:hover:bg-[#EFECE4]/[0.045] px-5 py-2.5 text-sm font-medium text-[var(--kissa-ink)] transition-colors"
+                    className="btn-nocturne-glass nocturne-pressable inline-flex items-center justify-center rounded-[10px] md:rounded-[4px] md:bg-transparent md:border-[var(--kissa-hairline)] md:hover:bg-[#181512]/[0.04] md:dark:hover:bg-[#EFECE4]/[0.045] px-5 py-2.5 text-sm font-medium md:text-[var(--kissa-ink)] transition-colors"
                   >
                     Back to Rooms
                   </Link>
                 </div>
               </div>
             ) : roomLoadState === 'not-found' ? (
-              <div className="p-3">
-                <h1 className="mt-1 font-serif text-2xl font-normal text-[var(--kissa-ink)]">
+              <div className="p-4 md:p-3">
+                <h1 className="mt-1 font-syne text-2xl font-bold text-[var(--text-primary)] md:font-serif md:font-normal md:text-[var(--kissa-ink)]">
                   Room not found
                 </h1>
-                <p className="mt-2 text-sm text-[var(--kissa-muted)]">
+                <p className="mt-2 text-sm text-[var(--text-muted)] md:text-[var(--kissa-muted)]">
                   This room has ended or the link is invalid.
                 </p>
 
                 <form
                   onSubmit={handleNotFoundRetrySubmit}
-                  className={`mt-5 min-h-[46px] w-full rounded-[4px] bg-[#F3EFE6] dark:bg-[#12100E] border transition-colors duration-150 focus-within:ring-1 p-1 pl-3 flex items-center gap-1.5 ${
+                  className={`mt-5 min-h-[46px] w-full rounded-[12px] md:rounded-[4px] bg-[#F5F2EB] dark:bg-[#0A0A0B] md:bg-[#F3EFE6] md:dark:bg-[#12100E] border transition-colors duration-150 focus-within:ring-2 md:focus-within:ring-1 p-1 pl-3 flex items-center gap-1.5 ${
                     isRetryShaking ? 'nocturne-error-shake' : ''
                   } ${
                     retrySlugError
-                      ? 'border-[#DF4A38] focus-within:border-[#DF4A38] focus-within:ring-[#DF4A38]/30'
-                      : 'border-[var(--kissa-hairline)] focus-within:border-[#181512]/40 dark:focus-within:border-[#EFECE4]/40 focus-within:ring-[#181512]/10 dark:focus-within:ring-[#EFECE4]/10'
+                      ? 'border-[#B53024] dark:border-[#E55343] md:border-[#DF4A38] focus-within:border-[#B53024] dark:focus-within:border-[#E55343] focus-within:ring-[#B53024]/20 dark:focus-within:ring-[#E55343]/25'
+                      : 'border-black/[0.11] dark:border-white/[0.10] md:border-[var(--kissa-hairline)] focus-within:border-black/[0.25] dark:focus-within:border-white/[0.25] focus-within:ring-[#181512]/15 dark:focus-within:ring-[#F5F2EB]/20'
                   }`}
                 >
                   <input
@@ -1157,7 +1154,7 @@ export default function RoomPage() {
                     placeholder="Try another code or link"
                     aria-label="Try another room code or invite link"
                     aria-invalid={Boolean(retrySlugError) || undefined}
-                    className="flex-1 min-w-0 bg-transparent border-0 shadow-none ring-0 outline-none focus:outline-none focus:ring-0 focus:border-0 text-base sm:text-sm text-[#181512] dark:text-[#EFECE4] placeholder:text-[#6E675E] dark:placeholder:text-[#9E978E] p-0"
+                    className="flex-1 min-w-0 bg-transparent border-0 shadow-none ring-0 outline-none focus:outline-none focus:ring-0 focus:border-0 text-base sm:text-sm text-[#181512] dark:text-[#F5F2EB] md:dark:text-[#EFECE4] placeholder:text-[#625C54] dark:placeholder:text-[#A1A1AA] md:placeholder:text-[#6E675E] md:dark:placeholder:text-[#9E978E] p-0"
                   />
                   {retrySlugInput.length > 0 && (
                     <button
@@ -1167,27 +1164,27 @@ export default function RoomPage() {
                         setRetrySlugError(null);
                       }}
                       aria-label="Clear room code"
-                      className="nocturne-pressable min-w-[40px] min-h-[40px] w-10 h-10 rounded-[4px] inline-flex items-center justify-center text-[var(--kissa-muted)] hover:text-[var(--kissa-ink)] shrink-0"
+                      className="nocturne-pressable min-w-[40px] min-h-[40px] w-10 h-10 rounded-lg md:rounded-[4px] inline-flex items-center justify-center text-[#625C54] dark:text-[#A1A1AA] md:text-[var(--kissa-muted)] hover:text-[#181512] dark:hover:text-[#F5F2EB] md:hover:text-[var(--kissa-ink)] shrink-0"
                     >
                       <X className="w-3.5 h-3.5" aria-hidden="true" />
                     </button>
                   )}
                   <button
                     type="submit"
-                    className="nocturne-pressable min-h-[38px] h-9 px-3.5 rounded-[4px] border border-[var(--kissa-hairline)] hover:bg-[#181512]/[0.05] dark:hover:bg-[#EFECE4]/[0.06] text-xs font-medium text-[var(--kissa-ink)] shrink-0 transition-colors"
+                    className="btn-nocturne-glass nocturne-pressable min-h-[38px] h-9 px-3.5 rounded-[8px] md:rounded-[4px] md:bg-transparent md:border-[var(--kissa-hairline)] text-xs font-medium shrink-0"
                   >
                     Go
                   </button>
                 </form>
                 {retrySlugError && (
-                  <p role="alert" className="mt-1.5 text-xs text-[#DF4A38] text-left">
+                  <p role="alert" className="mt-1.5 text-xs text-[#B53024] dark:text-[#E55343] md:text-[#DF4A38] text-left">
                     {retrySlugError}
                   </p>
                 )}
 
                 <Link
                   href="/rooms"
-                  className="nocturne-pressable mt-5 inline-flex rounded-[4px] bg-[#181512] text-[#F3EFE6] dark:bg-[#EFECE4] dark:text-[#12100E] px-6 py-2.5 text-sm font-medium transition-opacity hover:opacity-90"
+                  className="btn-nocturne-primary nocturne-pressable mt-5 inline-flex rounded-[10px] md:rounded-[4px] md:bg-[#EFECE4] md:text-[#12100E] px-6 py-2.5 text-sm font-semibold md:font-medium"
                 >
                   Back to Rooms
                 </Link>
@@ -1233,49 +1230,49 @@ export default function RoomPage() {
         </div>
         )
       ) : (
-        <div className="nocturne-kissa flex flex-col w-full max-w-full h-[100dvh] max-h-[100dvh] overflow-hidden overscroll-none max-lg:fixed max-lg:inset-0 lg:static lg:h-[100dvh] lg:max-h-[100dvh] lg:overflow-hidden bg-[var(--kissa-canvas)] text-[var(--kissa-ink)] select-none relative">
+        <div className="nocturne-kissa flex flex-col w-full max-w-full h-[100dvh] max-h-[100dvh] overflow-hidden overscroll-none max-lg:fixed max-lg:inset-0 lg:static lg:h-[100dvh] lg:max-h-[100dvh] lg:overflow-hidden bg-[var(--bg-canvas)] text-[var(--text-primary)] md:bg-[var(--kissa-canvas)] md:text-[var(--kissa-ink)] select-none relative">
           {!(mobileStageMode === 'video' && Boolean(currentTrack?.youtubeId)) && (
             <div aria-hidden="true" className="nocturne-grain" />
           )}
           {/* ============================================================== */}
           {/* 1. DEDICATED ROOM TOP BAR (48px mobile / 52px desktop)         */}
           {/* ============================================================== */}
-          <header className="nocturne-kissa-header h-[48px] lg:h-[52px] w-full bg-[var(--kissa-canvas)] border-b border-[var(--kissa-hairline)] px-2.5 sm:px-4 lg:px-6 flex items-center justify-between gap-1.5 sm:gap-3.5 shrink-0 z-30">
-            {/* Mobile (< md) Minimal 48px Bar: Minimize Chevron | Title + Listening | Share + Overflow */}
+          <header className="nocturne-kissa-header h-[48px] lg:h-[52px] w-full bg-[var(--bg-canvas)] border-b border-[var(--border-subtle)] md:bg-[var(--kissa-canvas)] md:border-[var(--kissa-hairline)] px-2.5 sm:px-4 lg:px-6 flex items-center justify-between gap-1.5 sm:gap-3.5 shrink-0 z-30">
+            {/* Mobile (< md) Minimal 48px Bar (Exact PRE_7C): Minimize Chevron | Title + Listening Pill | Share + Overflow */}
             <div className="flex md:hidden w-full items-center justify-between gap-2">
               <button
                 type="button"
                 onClick={() => void router.push('/rooms')}
                 aria-label="Minimize room"
                 title="Minimize room"
-                className="w-11 h-11 min-h-[44px] min-w-[44px] rounded-[4px] hover:bg-[#181512]/[0.06] dark:hover:bg-[#EFECE4]/[0.06] flex items-center justify-center text-[var(--kissa-ink)] active:scale-95 transition-transform shrink-0"
+                className="w-11 h-11 min-h-[44px] min-w-[44px] rounded-full bg-black/[0.05] dark:bg-white/[0.07] border border-black/[0.09] dark:border-white/[0.10] backdrop-blur-md flex items-center justify-center text-[var(--text-primary)] active:scale-95 transition-transform shrink-0"
               >
                 <ChevronDown className="w-5 h-5" aria-hidden="true" />
               </button>
 
               <div className="min-w-0 flex-1 flex flex-col items-center justify-center text-center px-1">
-                <h1 className="font-serif text-[15px] font-normal text-[var(--kissa-ink)] tracking-[-0.015em] truncate max-w-full leading-tight">
+                <h1 className="font-sans text-[14px] font-semibold text-[var(--text-primary)] tracking-[-0.01em] truncate max-w-full leading-tight">
                   {currentRoom.title}
                 </h1>
                 <button
                   type="button"
                   onClick={() => openMobileSheet('listeners')}
                   aria-label={`${allParticipants.length} listening, open listeners`}
-                  className="mt-0.5 inline-flex items-center gap-1.5 px-2 py-0.5 text-[10px] font-mono text-[var(--kissa-muted)] active:scale-95 transition-transform"
+                  className="mt-0.5 inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-black/[0.04] dark:bg-white/[0.06] border border-black/[0.08] dark:border-white/[0.08] text-[10px] font-mono text-[var(--text-muted)] active:scale-95 transition-transform"
                 >
-                  <span className="w-1.5 h-1.5 rounded-full bg-[#DF4A38] shrink-0" aria-hidden="true" />
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#B53024] dark:bg-[#E55343] shrink-0" aria-hidden="true" />
                   <span className="nocturne-tabular">{allParticipants.length} listening</span>
                 </button>
               </div>
 
-              <div className="flex items-center gap-1 shrink-0">
+              <div className="flex items-center gap-1.5 shrink-0">
                 <button
                   type="button"
                   onClick={() => {
                     openMobileSheet('none');
                     setIsSharePassOpen(true);
                   }}
-                  className="w-11 h-11 min-h-[44px] min-w-[44px] rounded-[4px] hover:bg-[#181512]/[0.06] dark:hover:bg-[#EFECE4]/[0.06] flex items-center justify-center text-[var(--kissa-ink)] active:scale-95 transition-transform shrink-0"
+                  className="w-11 h-11 min-h-[44px] min-w-[44px] rounded-full bg-black/[0.05] dark:bg-white/[0.07] border border-black/[0.09] dark:border-white/[0.10] backdrop-blur-md flex items-center justify-center text-[var(--text-primary)] active:scale-95 transition-transform shrink-0"
                   title="Share Listening Pass"
                   aria-label="Open Listening Pass"
                 >
@@ -1288,7 +1285,7 @@ export default function RoomPage() {
                 <button
                   type="button"
                   onClick={() => openMobileSheet('more')}
-                  className="w-11 h-11 min-h-[44px] min-w-[44px] rounded-[4px] hover:bg-[#181512]/[0.06] dark:hover:bg-[#EFECE4]/[0.06] flex items-center justify-center text-[var(--kissa-ink)] active:scale-95 transition-transform shrink-0"
+                  className="w-11 h-11 min-h-[44px] min-w-[44px] rounded-full bg-black/[0.05] dark:bg-white/[0.07] border border-black/[0.09] dark:border-white/[0.10] backdrop-blur-md flex items-center justify-center text-[var(--text-primary)] active:scale-95 transition-transform shrink-0"
                   title="Room Options"
                   aria-label="Room Options"
                 >
@@ -2437,14 +2434,14 @@ export default function RoomPage() {
                   <BaseDialog.Popup
                     finalFocus={leaveBtnRef}
                     aria-label="End Room Confirmation"
-                    className="nocturne-dialog-popup relative w-full max-w-md overflow-visible rounded-[12px] bg-[#F3EFE6] dark:bg-[#1A1714] border border-[var(--kissa-hairline)] p-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.6),0_24px_52px_rgba(24,21,18,0.18)] dark:shadow-[inset_0_1px_0_rgba(239,236,228,0.12),0_28px_64px_rgba(0,0,0,0.85)] space-y-4"
+                    className="nocturne-dialog-popup relative w-full max-w-md overflow-visible rounded-2xl bg-[#F5F2EB] dark:bg-[#111114] border border-black/[0.10] dark:border-white/[0.11] md:rounded-[12px] md:bg-[#F3EFE6] md:dark:bg-[#1A1714] md:border-[var(--kissa-hairline)] p-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.85),0_24px_52px_rgba(20,19,18,0.16)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.14),0_28px_64px_rgba(0,0,0,0.85)] space-y-4"
                   >
                     <div className="flex items-start justify-between gap-3">
                       <div>
-                        <BaseDialog.Title className="font-serif text-[22px] font-normal tracking-[-0.015em] text-[#181512] dark:text-[#EFECE4]">
+                        <BaseDialog.Title className="font-syne text-lg font-bold text-[#181512] dark:text-[#F5F5F4] md:font-serif md:text-[22px] md:font-normal md:tracking-[-0.015em] md:dark:text-[#EFECE4]">
                           End this room?
                         </BaseDialog.Title>
-                        <BaseDialog.Description className="text-xs text-[#6E675E] dark:text-[#9E978E] mt-1 leading-relaxed">
+                        <BaseDialog.Description className="text-xs text-[#5C564E] dark:text-[#A1A1AA] md:text-[#6E675E] md:dark:text-[#9E978E] mt-1 leading-relaxed">
                           Everyone in the room will be disconnected.
                         </BaseDialog.Description>
                       </div>
@@ -2453,7 +2450,7 @@ export default function RoomPage() {
                           <button
                             type="button"
                             aria-label="Close modal"
-                            className="nocturne-pressable min-h-[40px] min-w-[40px] p-1 rounded-[4px] text-[#6E675E] dark:text-[#9E978E] hover:text-[#181512] dark:hover:text-[#EFECE4] hover:bg-[#181512]/[0.06] dark:hover:bg-[#EFECE4]/[0.06] inline-flex items-center justify-center shrink-0"
+                            className="nocturne-pressable min-h-[40px] min-w-[40px] p-1 rounded-lg md:rounded-[4px] text-[#5C564E] dark:text-[#A1A1AA] md:text-[#6E675E] md:dark:text-[#9E978E] hover:text-[#181512] dark:hover:text-[#F5F5F4] md:hover:text-[#EFECE4] inline-flex items-center justify-center shrink-0"
                           />
                         }
                       >
@@ -2471,7 +2468,7 @@ export default function RoomPage() {
                         render={
                           <button
                             type="button"
-                            className="nocturne-pressable min-h-[40px] h-[40px] px-4 rounded-[4px] border border-[var(--kissa-hairline)] hover:bg-[#181512]/[0.04] dark:hover:bg-[#EFECE4]/[0.045] text-xs font-medium text-[#181512] dark:text-[#EFECE4]"
+                            className="btn-nocturne-glass nocturne-pressable min-h-[40px] h-[40px] px-4 rounded-xl md:rounded-[4px] md:bg-transparent md:border-[var(--kissa-hairline)] text-xs font-medium"
                           />
                         }
                       >
@@ -2488,9 +2485,9 @@ export default function RoomPage() {
           {/* 2. 2-ZONE MAIN WORKSPACE (Desktop 2-Column / Mobile 3-Zone)    */}
           {/* ============================================================== */}
           <div className="flex-1 min-h-0 w-full max-w-[1600px] mx-auto flex flex-col lg:flex-row overflow-hidden lg:h-[calc(100dvh-52px)]">
-            {/* Top / Left Zone — Un-Boxed Vinyl Stage + Playback Deck */}
+            {/* Top / Left Zone — Mobile PRE_7C + Desktop Un-Boxed Vinyl Stage + Playback Deck */}
             <section
-              className={`w-full lg:flex-1 min-w-0 flex flex-col justify-start lg:justify-between relative overflow-hidden bg-[var(--kissa-canvas)] ${
+              className={`w-full lg:flex-1 min-w-0 flex flex-col justify-start lg:justify-between relative overflow-hidden bg-[var(--bg-canvas)] md:bg-[var(--kissa-canvas)] ${
                 activeMobileSheet === 'chat' || activeMobileSheet === 'queue'
                   ? 'max-md:shrink-0 md:shrink-0 lg:shrink'
                   : 'max-md:flex-1 md:shrink-0 lg:shrink'
