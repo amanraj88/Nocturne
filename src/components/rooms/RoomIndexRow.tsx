@@ -1,5 +1,7 @@
 import React from 'react';
 import { Loader2, Lock } from 'lucide-react';
+import { SlidingNumber } from '@/components/ui/tactile/SlidingNumber';
+import { TactileLetterSwap } from '@/components/ui/tactile/TactileLetterSwap';
 
 export interface RoomIndexRowProps {
   title: string;
@@ -10,6 +12,7 @@ export interface RoomIndexRowProps {
   isPrivate?: boolean;
   isLive?: boolean;
   listenerCount?: number;
+  showSlidingListenerCount?: boolean;
   rightMeta?: string;
   ctaLabel?: string;
   activeSessionRole?: 'host' | 'listener' | null;
@@ -35,6 +38,7 @@ export const RoomIndexRow: React.FC<RoomIndexRowProps> = ({
   isPrivate = false,
   isLive = false,
   listenerCount = 0,
+  showSlidingListenerCount = false,
   rightMeta,
   ctaLabel = 'Join',
   activeSessionRole = null,
@@ -126,6 +130,14 @@ export const RoomIndexRow: React.FC<RoomIndexRowProps> = ({
               <span className="w-1.5 h-1.5 rounded-full bg-[#DF4A38]" aria-hidden="true" />
               <span>{activeSessionRole === 'host' ? 'Hosting' : 'In room'}</span>
             </span>
+          ) : showSlidingListenerCount ? (
+            <span className="inline-flex items-center gap-1.5 font-mono text-[12.5px] tabular-nums text-[var(--kissa-muted)]">
+              {showLiveDot && <span className="w-1.5 h-1.5 rounded-full bg-[#DF4A38]" aria-hidden="true" />}
+              <span className="inline-flex items-center gap-1">
+                <SlidingNumber value={listenerCount} />
+                <span>listening</span>
+              </span>
+            </span>
           ) : rightMeta ? (
             <span className="inline-flex items-center gap-1.5 font-mono text-[12.5px] tabular-nums text-[var(--kissa-muted)]">
               {showLiveDot && <span className="w-1.5 h-1.5 rounded-full bg-[#DF4A38]" aria-hidden="true" />}
@@ -140,7 +152,9 @@ export const RoomIndexRow: React.FC<RoomIndexRowProps> = ({
                 <span className="hidden sm:inline">Launching…</span>
               </>
             ) : (
-              <span className="hidden sm:inline">{isCurrentActive ? 'Return →' : `${ctaLabel} →`}</span>
+              <span className="hidden sm:inline-flex">
+                <TactileLetterSwap label={isCurrentActive ? 'Return' : ctaLabel} trailing="→" />
+              </span>
             )}
           </span>
         </div>

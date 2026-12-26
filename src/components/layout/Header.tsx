@@ -6,6 +6,8 @@ import { motion } from 'framer-motion';
 import { useLounge } from '@/context/LoungeContext';
 import { Tooltip } from '@/components/ui/Tooltip';
 import { LetterSwap } from '@/components/ui/LetterSwap';
+import { TactileLetterSwap } from '@/components/ui/tactile/TactileLetterSwap';
+import { playClick } from '@/lib/tactileAudio';
 import { Sun, Moon, KeyRound, Copy, Check, RefreshCw, X, ChevronDown, Pencil, ArrowLeftRight } from 'lucide-react';
 
 export const Header: React.FC = () => {
@@ -272,11 +274,14 @@ export const Header: React.FC = () => {
           <div className="relative hidden md:block min-w-0 shrink">
             <button
               type="button"
-              onClick={() => setIsPassOpen((open) => !open)}
+              onClick={() => {
+                playClick();
+                setIsPassOpen((open) => !open);
+              }}
               aria-expanded={isPassOpen}
               aria-haspopup="dialog"
               aria-label={passPillLabel ? `${passPillLabel}, open Listener Pass` : 'Open Listener Pass'}
-              className="min-h-[36px] h-9 px-2.5 rounded-[4px] border border-[var(--kissa-hairline)] bg-transparent hover:bg-[var(--kissa-hover)] text-[12.5px] font-medium text-[var(--kissa-muted)] hover:text-[var(--kissa-ink)] inline-flex items-center gap-1.5 max-w-full min-w-0 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kissa-ink)]"
+              className="nocturne-hw-btn min-h-[36px] h-9 px-3 rounded-[4px] text-[12.5px] font-medium inline-flex items-center gap-1.5 max-w-full min-w-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kissa-ink)]"
               title="Open Listener Pass"
             >
               <span className="max-w-[130px] truncate inline-flex items-center">
@@ -535,14 +540,17 @@ export const Header: React.FC = () => {
             </button>
           </Tooltip>
 
-          {/* Sharp Open a room CTA */}
+          {/* Machined Open a room CTA */}
           <button
             type="button"
             aria-disabled={isCreateRoomPending || undefined}
-            onClick={() => setIsCreateRoomOpen(true)}
-            className="nocturne-pressable rounded-[4px] min-h-[40px] sm:min-h-0 sm:h-9 px-3.5 bg-[#181512] text-[#F3EFE6] hover:bg-[#2A2520] dark:bg-[#EFECE4] dark:text-[#12100E] dark:hover:bg-[#E3DED3] text-[13px] font-medium inline-flex items-center justify-center whitespace-nowrap shrink-0 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kissa-ink)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--kissa-canvas)]"
+            onClick={() => {
+              playClick();
+              setIsCreateRoomOpen(true);
+            }}
+            className="nocturne-hw-btn rounded-[4px] min-h-[40px] sm:min-h-0 sm:h-9 px-3.5 text-[13px] font-medium inline-flex items-center justify-center whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kissa-ink)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--kissa-canvas)]"
           >
-            <span>{isCreateRoomPending ? 'Opening…' : 'Open a room'}</span>
+            <TactileLetterSwap label={isCreateRoomPending ? 'Opening…' : 'Open a room'} />
           </button>
         </div>
       </div>

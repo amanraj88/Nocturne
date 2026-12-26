@@ -1,21 +1,23 @@
 # NOCTURNE — Warm Listening Bar Design System
 
-> **Single Source of Truth (Passes 7A–7C).** Every visual, typographic, color, motion, and anti-slop decision for NOCTURNE is defined here. Strict Tailwind CSS `3.4.14` only.
+> **Single Source of Truth (Passes 7A–7D).** Every visual, typographic, color, motion, hardware, and anti-slop decision for NOCTURNE is defined here. Strict Tailwind CSS `3.4.14` only.
 
 ---
 
 ## 1. Aesthetic Direction
 
-**Warm Nocturnal Japanese *Jazz Kissa* Listening Bar + Print Editorial.**
+**Flat Canvas, Tactile Instruments — Warm Nocturnal Japanese *Jazz Kissa* Listening Bar + Dieter Rams Print Editorial.**
 
-NOCTURNE is modeled after an intimate late-night Tokyo listening bar — warm timber, linen paper sleeves, quiet incandescent light, and shared records — rather than a cold pitch-black Silicon Valley developer tool.
+NOCTURNE pairs a calm, unboxed editorial canvas (zero generic SaaS card grids or `01/02/03` brochure blocks) with real physical depth, subtle warm tungsten atmospheric pools, machined anodized hardware controls, and spring-animated vinyl sleeves:
 
-- Unhurried editorial typography paired with crisp `1px` warm hairlines.
-- Generous negative space and calm sentence-case headings.
-- Tactile physical craft reserved strictly for **three physical artifacts**:
-  1. **Media / Vinyl Stage** (sleeve art, vertical vermilion playhead needle, live status).
-  2. **Listener Pass** (hardware keycard / device pass).
-  3. **Session Receipt** (warm archival thermal paper with serrated tear edge).
+- Unhurried editorial typography paired with crisp `1px` warm hairlines (`ElasticLine` on primary page breaks).
+- Atmospheric canvas glow (`.nocturne-kissa-stage`) casting warm tungsten light across dark espresso `#0E0D0C` and soft sunlight paper warmth across archival newsprint `#F3EFE6`.
+- Machined anodized hardware controls (`.nocturne-hw-btn`, `.nocturne-hw-well`, `.nocturne-hw-key-vermilion`, `.nocturne-hw-key`) with subtle specular top chamfers, recessed wells, and crisp spring detents.
+- Tactile physical craft reserved for **NOCTURNE's listening instruments & artifacts**:
+  1. **Hero Turntable Deck & Vinyl Crate** (CSS micro-grooved `.nocturne-vinyl-disc`, articulated tonearm, sliding record sleeves).
+  2. **Media / Vinyl Stage** (sleeve art, vertical vermilion playhead needle, live status).
+  3. **Listener Pass** (hardware keycard / device pass).
+  4. **Session Receipt** (warm archival thermal paper with serrated tear edge).
 
 ---
 
@@ -89,8 +91,9 @@ Loaded via `next/font/google` in `src/pages/_app.tsx` and mapped to Tailwind `3.
 
 ---
 
-## 6. Pass Rollout Plan (Passes 7A–7C)
+## 6. Pass Rollout Plan (Passes 7A–7D)
 
-- **Pass 7A (Current):** `DESIGN.md` foundation, `Newsreader` + `DM Sans` loading, scoped warm *Jazz Kissa* theme tokens in `globals.css`, and de-slopped Homepage (`/`): minimal top bar, asymmetric editorial hero with inline action bar + thermal Session Receipt preview, flush hairline `Spinning right now` live room index, and quiet studio footer.
-- **Pass 7B (Next):** Harmonize `/rooms` directory and `CreateRoomModal` / `Header` to the Warm Listening Bar system (`Newsreader`, `DM Sans`, hairline rows/surfaces, zero cold black/purple remnants).
-- **Pass 7C (Final):** Harmonize `/room/[id]` live stage, `VinylStage`, `QueueDock`, `SocialDock`, and the 3 physical artifacts (`VinylStage`, `Listener Pass`, `SessionRecapModal` tear-off receipt) while keeping all YouTube/playback-sync invariants intact.
+- **Pass 7A:** `DESIGN.md` foundation, `Newsreader` + `DM Sans` loading, scoped warm *Jazz Kissa* theme tokens in `globals.css`, and de-slopped Homepage (`/`).
+- **Pass 7B:** Harmonized `/rooms` directory, `CreateRoomModal`, and `Header` to the Warm Listening Bar system.
+- **Pass 7C:** Harmonized `/room/[id]` live stage, `VinylStage`, `QueueDock`, `SocialDock`, and physical artifacts (`Listener Pass`, `TearButton`, `SessionRecapModal`) while keeping all YouTube/playback-sync invariants intact.
+- **Pass 7D (Current):** Tactile Instrument & Vinyl Crate Upgrade (`/` + `/rooms` + shared motion primitives): `.nocturne-kissa-stage` warm tungsten atmospheric canvas, machined `.nocturne-hw-*` controls, CSS `.nocturne-vinyl-disc`, lazy Web Audio micro-detents (`tactileAudio.ts`), `HeroTurntableDeck`, `VinylSleeveCard` crates on `/` and `/rooms`, `SlidingNumber`, `Magnetic`, `ElasticLine`, and animated `layoutId` mood hardware keys.

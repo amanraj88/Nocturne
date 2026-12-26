@@ -1,24 +1,27 @@
-import React, { useRef } from 'react';
+import React, { useRef, useState } from 'react';
 import Head from 'next/head';
 import { useRouter } from 'next/router';
 import { useLounge } from '@/context/LoungeContext';
+import { STARTER_TAPES, StarterTape } from '@/data/starterTapes';
 import { LandingTopBar } from '@/components/home/LandingTopBar';
 import { LandingHero } from '@/components/home/LandingHero';
 import { SpinningRoomsList } from '@/components/home/SpinningRoomsList';
 import { LandingFooter } from '@/components/home/LandingFooter';
+import { ElasticLine } from '@/components/ui/tactile/ElasticLine';
 import { getAppOrigin } from '@/lib/utils';
 
 export default function Home() {
   const router = useRouter();
   const { currentRoom, currentTrack } = useLounge();
   const heroInputRef = useRef<HTMLInputElement>(null);
+  const [previewTape, setPreviewTape] = useState<StarterTape>(STARTER_TAPES[0]);
 
   const hasMiniPlayer = Boolean(
     currentRoom?.id && currentRoom?.slug && currentTrack && router.pathname !== '/room/[id]'
   );
   const origin = getAppOrigin();
-  const title = 'nocturne | Listen to the same song, at the same second.';
-  const description = 'Drop a YouTube link, send the URL, and hear every chorus together.';
+  const title = 'nocturne | Listen together, in exact time.';
+  const description = 'Paste a YouTube link. Share one room. Hear every second in sync.';
 
   const focusHeroInput = () => {
     heroInputRef.current?.focus();
@@ -40,7 +43,7 @@ export default function Home() {
       </Head>
 
       <div
-        className={`nocturne-kissa relative flex flex-col w-full max-w-full min-w-0 overflow-x-clip min-h-[100dvh] ${
+        className={`nocturne-kissa-stage relative flex flex-col w-full max-w-full min-w-0 overflow-x-clip min-h-[100dvh] ${
           hasMiniPlayer
             ? 'pb-[calc(9rem+env(safe-area-inset-bottom))]'
             : 'pb-[calc(5.25rem+env(safe-area-inset-bottom))]'
@@ -50,8 +53,14 @@ export default function Home() {
         <LandingTopBar />
         <div className="flex-1 flex flex-col justify-between">
           <div>
-            <LandingHero inputRef={heroInputRef} />
-            <SpinningRoomsList onFocusHeroInput={focusHeroInput} />
+            <LandingHero inputRef={heroInputRef} previewTape={previewTape} />
+            <div className="max-w-[1160px] mx-auto px-5 sm:px-8">
+              <ElasticLine />
+            </div>
+            <SpinningRoomsList
+              onFocusHeroInput={focusHeroInput}
+              onPreviewTape={setPreviewTape}
+            />
           </div>
           <LandingFooter />
         </div>

@@ -1,12 +1,17 @@
-import React from 'react';
+import React, { useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/router';
 import { Room } from '@/types';
-import { STARTER_TAPES } from '@/data/starterTapes';
+import { STARTER_TAPES, StarterTape } from '@/data/starterTapes';
 import { useLounge } from '@/context/LoungeContext';
 import { formatRoomTitle } from '@/lib/utils';
+import { SlidingNumber } from '@/components/ui/tactile/SlidingNumber';
+import { TactileLetterSwap } from '@/components/ui/tactile/TactileLetterSwap';
+import { VinylSleeveCard } from '@/components/ui/tactile/VinylSleeveCard';
 
 interface SpinningRoomsListProps {
   onFocusHeroInput: () => void;
+  onPreviewTape?: (tape: StarterTape) => void;
 }
 
 interface RoomTrackSnapshot {
@@ -56,48 +61,69 @@ function getMonogram(title: string): string {
   return `${words[0][0] || ''}${words[1][0] || ''}`.toUpperCase();
 }
 
-export const SpinningRoomsList: React.FC<SpinningRoomsListProps> = ({ onFocusHeroInput }) => {
-  const { rooms } = useLounge();
+export const SpinningRoomsList: React.FC<SpinningRoomsListProps> = ({
+  onPreviewTape,
+}) => {
+  const router = useRouter();
+  const { rooms, currentRoom, launchStarterTape, isCreatingRoom } = useLounge();
+  const [launchingTapeId, setLaunchingTapeId] = useState<string | null>(null);
+  const [launchError, setLaunchError] = useState<string | null>(null);
 
   const livePublicRooms = rooms.filter(
     (r) => !r.isFeatured && r.id && !r.isPrivate && r.isPublic !== false
   );
   const visibleRooms = livePublicRooms.slice(0, 5);
+  const featuredCrate = STARTER_TAPES.slice(0, 4);
+
+  const handleLaunchTape = async (tape: StarterTape) => {
+    if (launchingTapeId || isCreatingRoom) return;
+    setLaunchingTapeId(tape.id);
+    setLaunchError(null);
+    try {
+      const room = await launchStarterTape(tape);
+      if (room?.slug) {
+        void router.push(`/room/${room.slug}?mood=${encodeURIComponent(tape.mood)}`);
+      }
+    } catch (err: unknown) {
+      setLaunchError(
+        err instanceof Error ? err.message : 'Could not launch this room right now. Please try again.'
+      );
+    } finally {
+      setLaunchingTapeId(null);
+    }
+  };
 
   return (
     <section
       aria-labelledby="spinning-heading"
-      className="w-full max-w-[1160px] mx-auto px-5 sm:px-8 pb-16 sm:pb-20"
+      className="w-full max-w-[1160px] mx-auto px-5 sm:px-8 pt-10 pb-16 sm:pb-20"
     >
       {/* Section Header */}
       <div className="flex items-baseline justify-between gap-4 pb-3 border-b border-[var(--kissa-hairline)]">
         <h2
           id="spinning-heading"
-          className="font-serif text-[22px] font-normal tracking-[-0.015em] text-[var(--kissa-ink)]"
+          className="font-serif text-[22px] sm:text-[24px] font-normal tracking-[-0.015em] text-[var(--kissa-ink)]"
         >
-          Spinning right now
+          Drop the needle — instant rooms
         </h2>
         <span className="inline-flex items-center gap-2 text-[12.5px] font-mono tabular-nums text-[var(--kissa-muted)] shrink-0">
-          <span className="w-1.5 h-1.5 rounded-full bg-[#DF4A38]" aria-hidden="true" />
-          <span>
-            {livePublicRooms.length} {livePublicRooms.length === 1 ? 'room' : 'rooms'} open
-          </span>
+          {livePublicRooms.length > 0 ? (
+            <>
+              <span className="w-1.5 h-1.5 rounded-full bg-[#DF4A38]" aria-hidden="true" />
+              <span className="inline-flex items-center gap-1">
+                <SlidingNumber value={livePublicRooms.length} />
+                <span>open</span>
+              </span>
+            </>
+          ) : (
+            <span>Instant curated sessions</span>
+          )}
         </span>
       </div>
 
-      {/* Flush Hairline Rows */}
-      {livePublicRooms.length === 0 ? (
-        <div className="border-b border-[var(--kissa-hairline)]">
-          <button
-            type="button"
-            onClick={onFocusHeroInput}
-            className="w-full text-left py-5 px-2 -mx-2 rounded-[2px] text-[14.5px] text-[var(--kissa-muted)] hover:text-[var(--kissa-ink)] hover:bg-[var(--kissa-hover)] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kissa-ink)]"
-          >
-            No public rooms spinning right now — open the first one above.
-          </button>
-        </div>
-      ) : (
-        <div className="group/list divide-y divide-[var(--kissa-hairline)] border-b border-[var(--kissa-hairline)]">
+      {/* Live Public Rooms Strip (only when real active public rooms exist) */}
+      {livePublicRooms.length > 0 && (
+        <div className="group/list divide-y divide-[var(--kissa-hairline)] border-b border-[var(--kissa-hairline)] mb-10">
           {visibleRooms.map((room) => {
             const roomTitle = formatRoomTitle(room.title, room.slug, room.id);
             const thumb = resolveRoomThumbnail(room);
@@ -110,7 +136,6 @@ export const SpinningRoomsList: React.FC<SpinningRoomsListProps> = ({ onFocusHer
                 href={`/room/${encodeURIComponent(room.slug)}`}
                 className="group/row flex items-center justify-between gap-4 py-3.5 px-2 -mx-2 rounded-[2px] hover:bg-[var(--kissa-hover)] md:group-hover/list:opacity-55 md:hover:!opacity-100 transition-[background-color,opacity] duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kissa-ink)]"
               >
-                {/* Left: 36x36 thumbnail / monogram + room name */}
                 <div className="flex items-center gap-3.5 min-w-0 flex-1 sm:flex-none sm:w-[42%]">
                   <div className="w-9 h-9 rounded-[2px] shrink-0 overflow-hidden bg-[var(--kissa-surface)] border border-[var(--kissa-hairline)] flex items-center justify-center">
                     {thumb ? (
@@ -146,7 +171,6 @@ export const SpinningRoomsList: React.FC<SpinningRoomsListProps> = ({ onFocusHer
                   </div>
                 </div>
 
-                {/* Middle: Current track */}
                 <div className="hidden sm:block flex-1 min-w-0">
                   {track ? (
                     <p className="text-[13.5px] text-[var(--kissa-muted)] truncate">
@@ -160,14 +184,16 @@ export const SpinningRoomsList: React.FC<SpinningRoomsListProps> = ({ onFocusHer
                   )}
                 </div>
 
-                {/* Right: Listener count + arrow swap */}
                 <div className="flex items-center gap-4 shrink-0">
-                  <span className="font-mono text-[12.5px] tabular-nums text-[var(--kissa-muted)]">
-                    {count} listening
+                  <span className="inline-flex items-center gap-1 font-mono text-[12.5px] tabular-nums text-[var(--kissa-muted)]">
+                    <SlidingNumber value={count} />
+                    <span>listening</span>
                   </span>
-                  <span className="w-[48px] text-right text-[13px] text-[var(--kissa-muted)] group-hover/row:text-[var(--kissa-ink)] transition-colors">
+                  <span className="w-[56px] text-right text-[13px] text-[var(--kissa-muted)] group-hover/row:text-[var(--kissa-ink)] transition-colors">
                     <span className="group-hover/row:hidden">→</span>
-                    <span className="hidden group-hover/row:inline font-medium">Join →</span>
+                    <span className="hidden group-hover/row:inline-flex font-medium">
+                      <TactileLetterSwap label="Join" trailing="→" />
+                    </span>
                   </span>
                 </div>
               </Link>
@@ -176,16 +202,62 @@ export const SpinningRoomsList: React.FC<SpinningRoomsListProps> = ({ onFocusHer
         </div>
       )}
 
-      {livePublicRooms.length > 0 && (
-        <div className="mt-4 flex justify-end">
-          <Link
-            href="/rooms"
-            className="text-[13px] text-[var(--kissa-muted)] hover:text-[var(--kissa-ink)] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kissa-ink)] rounded-[2px]"
+      {launchError && (
+        <div
+          role="alert"
+          className="mt-4 py-2.5 px-3 rounded-[4px] border border-[#DF4A38]/40 bg-[#DF4A38]/10 text-[13px] text-[#DF4A38] flex items-center justify-between gap-3"
+        >
+          <span>{launchError}</span>
+          <button
+            type="button"
+            onClick={() => setLaunchError(null)}
+            className="text-[12px] font-medium underline shrink-0"
           >
-            Browse all rooms →
-          </Link>
+            Dismiss
+          </button>
         </div>
       )}
+
+      {/* Featured Vinyl Crate (4 Physical Unboxed Sleeves) */}
+      <div className="mt-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 lg:gap-10">
+        {featuredCrate.map((tape) => {
+          const isMinimizedHere = Boolean(
+            currentRoom?.id &&
+              (currentRoom.slug === tape.id ||
+                currentRoom.title?.trim().toLowerCase() === tape.title.trim().toLowerCase())
+          );
+
+          return (
+            <VinylSleeveCard
+              key={tape.id}
+              tape={tape}
+              isActive={isMinimizedHere}
+              isLoading={launchingTapeId === tape.id}
+              disabled={Boolean(launchingTapeId) || isCreatingRoom}
+              onPreview={onPreviewTape}
+              onLaunch={() => {
+                if (isMinimizedHere && currentRoom?.slug) {
+                  void router.push(`/room/${currentRoom.slug}`);
+                } else {
+                  void handleLaunchTape(tape);
+                }
+              }}
+            />
+          );
+        })}
+      </div>
+
+      <div className="mt-8 pt-4 border-t border-[var(--kissa-hairline)] flex items-center justify-between gap-4">
+        <p className="text-[12.5px] text-[var(--kissa-muted)]">
+          Hover any sleeve to preview on the deck, or click to open a synced room.
+        </p>
+        <Link
+          href="/rooms"
+          className="group text-[13px] font-medium text-[var(--kissa-muted)] hover:text-[var(--kissa-ink)] transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kissa-ink)] rounded-[2px]"
+        >
+          <TactileLetterSwap label={`Browse all ${STARTER_TAPES.length} mixes`} trailing="→" />
+        </Link>
+      </div>
     </section>
   );
 };

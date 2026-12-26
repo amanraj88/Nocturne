@@ -1820,9 +1820,10 @@ test('STEP 4 LISTENING BAR & PRESS: warm tokens, 4-tier keycaps, pill parity, no
   assert.doesNotMatch(rooms, /<main[\s>]/);
   assert.doesNotMatch(card, /role="button"/);
 
-  // 3. Quiet hairline mood filter toggles on /rooms + motion pill on /
-  const expectedActiveMoodToggle = 'bg-[#181512] text-[#F3EFE6] border-[#181512] dark:bg-[#EFECE4] dark:text-[#12100E] dark:border-[#EFECE4]';
-  assert.ok(rooms.includes(expectedActiveMoodToggle), 'rooms.tsx active mood toggle must match warm hairline style');
+  // 3. Hardware mood filter keys with gliding layoutId="mood-key-active" on /rooms + motion pill on /
+  assert.match(rooms, /layoutId="mood-key-active"/);
+  assert.match(rooms, /nocturne-hw-key-vermilion/);
+  assert.match(rooms, /nocturne-hw-key/);
   assert.match(grid, /layoutId="home-mood-pill"/);
   assert.match(grid, /linear-gradient\(to right, transparent, var\(--bg-canvas\)\)/);
 

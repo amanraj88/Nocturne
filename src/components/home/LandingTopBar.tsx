@@ -2,6 +2,8 @@ import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { Sun, Moon } from 'lucide-react';
 import { useLounge } from '@/context/LoungeContext';
+import { playClick } from '@/lib/tactileAudio';
+import { TactileLetterSwap } from '@/components/ui/tactile/TactileLetterSwap';
 
 export const LandingTopBar: React.FC = () => {
   const { theme, toggleTheme, setIsCreateRoomOpen } = useLounge();
@@ -29,9 +31,19 @@ export const LandingTopBar: React.FC = () => {
             Rooms
           </Link>
 
+          <Link
+            href="/rooms?tab=my"
+            className="hidden sm:inline-flex min-h-[40px] px-1.5 items-center text-[13.5px] font-medium text-[var(--kissa-muted)] hover:text-[var(--kissa-ink)] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kissa-ink)] rounded-[2px]"
+          >
+            My rooms
+          </Link>
+
           <button
             type="button"
-            onClick={(e) => toggleTheme(e.currentTarget)}
+            onClick={(e) => {
+              playClick();
+              toggleTheme(e.currentTarget);
+            }}
             aria-label={
               isMounted
                 ? theme === 'dark'
@@ -52,10 +64,13 @@ export const LandingTopBar: React.FC = () => {
 
           <button
             type="button"
-            onClick={() => setIsCreateRoomOpen(true)}
-            className="nocturne-pressable rounded-[4px] min-h-[40px] sm:min-h-0 sm:h-9 px-3.5 bg-[#181512] text-[#F3EFE6] hover:bg-[#2A2520] dark:bg-[#EFECE4] dark:text-[#12100E] dark:hover:bg-[#E3DED3] text-[13px] font-medium inline-flex items-center justify-center whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kissa-ink)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--kissa-canvas)]"
+            onClick={() => {
+              playClick();
+              setIsCreateRoomOpen(true);
+            }}
+            className="nocturne-hw-btn rounded-[4px] min-h-[40px] sm:min-h-0 sm:h-9 px-3.5 text-[13px] font-medium inline-flex items-center justify-center whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kissa-ink)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--kissa-canvas)]"
           >
-            Open a room
+            <TactileLetterSwap label="Open a room" />
           </button>
         </nav>
       </div>

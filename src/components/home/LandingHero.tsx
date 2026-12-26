@@ -5,13 +5,18 @@ import { Loader2 } from 'lucide-react';
 import { useLounge } from '@/context/LoungeContext';
 import { extractRoomCode } from '@/lib/roomCode';
 import { formatRoomTitle } from '@/lib/utils';
-import { SessionReceiptPreview } from '@/components/home/SessionReceiptPreview';
+import { playClick } from '@/lib/tactileAudio';
+import { StarterTape } from '@/data/starterTapes';
+import { Magnetic } from '@/components/ui/tactile/Magnetic';
+import { TactileLetterSwap } from '@/components/ui/tactile/TactileLetterSwap';
+import { HeroTurntableDeck } from '@/components/ui/tactile/HeroTurntableDeck';
 
 interface LandingHeroProps {
   inputRef: React.RefObject<HTMLInputElement>;
+  previewTape?: StarterTape;
 }
 
-export const LandingHero: React.FC<LandingHeroProps> = ({ inputRef }) => {
+export const LandingHero: React.FC<LandingHeroProps> = ({ inputRef, previewTape }) => {
   const router = useRouter();
   const {
     rooms,
@@ -34,6 +39,7 @@ export const LandingHero: React.FC<LandingHeroProps> = ({ inputRef }) => {
     e.preventDefault();
     if (isSubmitting || isCreatingRoom) return;
 
+    playClick();
     const trimmed = entryValue.trim();
     setActionError(null);
 
@@ -113,21 +119,22 @@ export const LandingHero: React.FC<LandingHeroProps> = ({ inputRef }) => {
   const busy = isSubmitting || isCreatingRoom;
 
   return (
-    <section className="w-full max-w-[1160px] mx-auto px-5 sm:px-8 pt-10 pb-12 sm:pt-16 sm:pb-16 lg:pt-20 lg:pb-20">
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-10 items-center">
+    <section className="w-full max-w-[1160px] mx-auto px-5 sm:px-8 pt-10 pb-12 sm:pt-14 sm:pb-16 lg:pt-16 lg:pb-18">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-10 items-center">
         {/* Left Column */}
         <div className="lg:col-span-7 min-w-0">
-          <h1 className="font-serif font-normal text-4xl sm:text-5xl lg:text-[56px] leading-[1.05] tracking-[-0.025em] text-[var(--kissa-ink)]">
-            Listen to the same song, at the same second.
+          <h1 className="font-serif font-normal text-4xl sm:text-5xl lg:text-[58px] leading-[1.03] tracking-[-0.025em] text-[var(--kissa-ink)]">
+            Listen together, in exact time.
           </h1>
 
           <p className="mt-5 text-[15px] sm:text-[16px] leading-[1.6] text-[var(--kissa-muted)] max-w-[46ch]">
-            Drop a YouTube link, send the URL, and hear every chorus together.
+            Paste a YouTube link. Share one room. Hear every second in sync.
           </p>
 
+          {/* Machined Recessed Command Console */}
           <form
             onSubmit={handleActionSubmit}
-            className="mt-7 flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 max-w-[540px]"
+            className="mt-7 nocturne-hw-well rounded-[6px] p-1.5 flex flex-col sm:flex-row items-stretch sm:items-center gap-1.5 max-w-[540px]"
           >
             <input
               ref={inputRef}
@@ -140,22 +147,24 @@ export const LandingHero: React.FC<LandingHeroProps> = ({ inputRef }) => {
               placeholder="Name a room or paste a code..."
               aria-label="Name a room or paste a code"
               aria-invalid={Boolean(actionError) || undefined}
-              className="nocturne-kissa-input flex-1 min-w-0 h-12 sm:h-11 px-3.5 rounded-[4px] bg-[var(--kissa-surface)] border border-[var(--kissa-hairline)] text-[16px] sm:text-[14.5px] text-[var(--kissa-ink)] placeholder:text-[var(--kissa-muted)] focus:border-[#181512]/40 dark:focus:border-[#EFECE4]/40 transition-colors"
+              className="nocturne-kissa-input flex-1 min-w-0 h-11 sm:h-10 px-3 bg-transparent border-0 text-[16px] sm:text-[14.5px] text-[var(--kissa-ink)] placeholder:text-[var(--kissa-muted)] focus:outline-none focus:ring-0"
             />
-            <button
-              type="submit"
-              disabled={busy}
-              className="nocturne-pressable h-12 sm:h-11 px-5 rounded-[4px] bg-[#DF4A38] hover:bg-[#C93E2D] text-[#FAF8F4] text-[14px] font-medium whitespace-nowrap inline-flex items-center justify-center gap-2 transition-colors disabled:opacity-55 shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#DF4A38] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--kissa-canvas)]"
-            >
-              {busy ? (
-                <>
-                  <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
-                  <span>Opening…</span>
-                </>
-              ) : (
-                <span>Start listening →</span>
-              )}
-            </button>
+            <Magnetic maxOffset={5} className="shrink-0">
+              <button
+                type="submit"
+                disabled={busy}
+                className="nocturne-hw-key-vermilion h-11 sm:h-10 px-5 rounded-[4px] text-[13.5px] font-medium whitespace-nowrap inline-flex items-center justify-center gap-2 disabled:opacity-55 w-full sm:w-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#DF4A38] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--kissa-canvas)]"
+              >
+                {busy ? (
+                  <>
+                    <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+                    <span>Opening…</span>
+                  </>
+                ) : (
+                  <TactileLetterSwap label="Start room" trailing="→" />
+                )}
+              </button>
+            </Magnetic>
           </form>
 
           {actionError && (
@@ -181,9 +190,9 @@ export const LandingHero: React.FC<LandingHeroProps> = ({ inputRef }) => {
           )}
         </div>
 
-        {/* Right Column — Physical Artifact Showcase */}
+        {/* Right Column — Physical Interactive Turntable Deck */}
         <div className="lg:col-span-5 flex justify-center lg:justify-end min-w-0">
-          <SessionReceiptPreview />
+          <HeroTurntableDeck previewTape={previewTape} />
         </div>
       </div>
     </section>

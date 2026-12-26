@@ -1,15 +1,19 @@
 import React, { useState, useEffect, useRef } from 'react';
 import Head from 'next/head';
 import { useRouter } from 'next/router';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { useLounge } from '@/context/LoungeContext';
 import { Room } from '@/types';
 import { STARTER_TAPES, StarterTape, TapeMood } from '@/data/starterTapes';
 import { formatRoomTitle, getAppOrigin } from '@/lib/utils';
 import { extractRoomCode } from '@/lib/roomCode';
+import { playClick } from '@/lib/tactileAudio';
 import { Search, RefreshCw, AlertCircle, Link as LinkIcon, Check, Trash2, X } from 'lucide-react';
 import { LandingFooter } from '@/components/home/LandingFooter';
 import { RoomIndexRow } from '@/components/rooms/RoomIndexRow';
+import { SlidingNumber } from '@/components/ui/tactile/SlidingNumber';
+import { ElasticLine } from '@/components/ui/tactile/ElasticLine';
+import { VinylSleeveCard } from '@/components/ui/tactile/VinylSleeveCard';
 
 const MOOD_FILTERS: Array<'All' | TapeMood> = [
   'All',
@@ -86,6 +90,7 @@ const formatRelativeTime = (isoDate?: string): string => {
 
 export default function RoomsPage() {
   const router = useRouter();
+  const shouldReduceMotion = useReducedMotion();
   const {
     rooms,
     isDirectoryLoading,
@@ -131,6 +136,7 @@ export default function RoomsPage() {
   }, [router.isReady, router.query.tab]);
 
   const switchTab = (nextTab: 'discover' | 'my') => {
+    playClick();
     setActiveTab(nextTab);
     const targetUrl = nextTab === 'my' ? '/rooms?tab=my' : '/rooms';
     void router.replace(targetUrl, undefined, { shallow: true });
@@ -279,6 +285,7 @@ export default function RoomsPage() {
   };
 
   const resetFilters = () => {
+    playClick();
     setSearchQuery('');
     setActiveMood('All');
   };
@@ -305,7 +312,7 @@ export default function RoomsPage() {
   const renderSavedSetlistsSection = () => {
     if (visibleSavedSetlists.length === 0) return null;
     return (
-      <section aria-labelledby="saved-setlists-heading" className="mt-10">
+      <section aria-labelledby="saved-setlists-heading" className="mt-12">
         <div className="flex items-baseline justify-between gap-4 pb-2.5 border-b border-[var(--kissa-hairline)]">
           <h2
             id="saved-setlists-heading"
@@ -332,12 +339,16 @@ export default function RoomsPage() {
                 ctaLabel="Launch"
                 isLoading={isLaunchingThis}
                 disabled={Boolean(launchingPlaylistId) || Boolean(launchingTapeId) || isCreatingRoom}
-                onSelect={() => void handleLaunchSavedSetlist(pl.id)}
+                onSelect={() => {
+                  playClick();
+                  void handleLaunchSavedSetlist(pl.id);
+                }}
                 secondaryActions={
                   <button
                     type="button"
                     onClick={(e) => {
                       e.stopPropagation();
+                      playClick();
                       deleteSavedPlaylist(pl.id);
                     }}
                     className="min-h-[36px] min-w-[36px] w-9 h-9 rounded-[4px] inline-flex items-center justify-center text-[var(--kissa-muted)] hover:text-[#DF4A38] hover:bg-[var(--kissa-hover)] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kissa-ink)]"
@@ -374,7 +385,7 @@ export default function RoomsPage() {
       </Head>
 
       <div
-        className={`nocturne-kissa relative w-full min-h-[100dvh] flex flex-col justify-between overflow-x-clip ${
+        className={`nocturne-kissa-stage relative w-full min-h-[100dvh] flex flex-col justify-between overflow-x-clip ${
           hasMiniPlayer
             ? 'pb-[calc(9rem+env(safe-area-inset-bottom))]'
             : 'pb-[calc(5.25rem+env(safe-area-inset-bottom))]'
@@ -383,92 +394,51 @@ export default function RoomsPage() {
         <div aria-hidden="true" className="nocturne-grain" />
 
         <div className="flex-1 w-full max-w-[1160px] mx-auto px-5 sm:px-8 pt-8 sm:pt-12 pb-16">
-          {/* 1. Editorial Page Header (Zero Slop) */}
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-6">
+          {/* 1. Editorial Page Header + Recessed Search/Join Console */}
+          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-5 pb-6">
             <div className="min-w-0">
-              <h1 className="font-serif font-normal text-3xl sm:text-4xl tracking-[-0.02em] text-[var(--kissa-ink)] leading-tight">
-                {activeTab === 'my' ? 'My rooms' : 'Listening rooms'}
-              </h1>
+              <div className="flex items-center gap-3 flex-wrap">
+                <h1 className="font-serif font-normal text-3xl sm:text-4xl tracking-[-0.02em] text-[var(--kissa-ink)] leading-tight">
+                  {activeTab === 'my' ? 'My rooms' : 'Listening rooms'}
+                </h1>
+                <span className="inline-flex items-center gap-2 text-[12.5px] font-mono tabular-nums text-[var(--kissa-muted)] shrink-0">
+                  <span
+                    aria-hidden="true"
+                    className={`w-1.5 h-1.5 rounded-full ${
+                      activeUserRooms.length > 0 ? 'bg-[#DF4A38]' : 'bg-[#6E675E]/50 dark:bg-[#9E978E]/50'
+                    }`}
+                  />
+                  <span className="inline-flex items-center gap-1">
+                    <SlidingNumber value={activeUserRooms.length} />
+                    <span>open ·</span>
+                    <SlidingNumber value={totalListeners} />
+                    <span>listening</span>
+                  </span>
+                </span>
+              </div>
               <h2 className="sr-only">Rooms directory</h2>
               <p className="mt-2 text-[14.5px] sm:text-[15px] text-[var(--kissa-muted)] max-w-xl leading-relaxed">
                 {activeTab === 'my'
                   ? 'Reopen rooms you saved or return to a live session.'
-                  : 'Drop into an open session or return to your saved rooms.'}
+                  : 'Drop into an open session or put a curated record on the platter.'}
               </p>
             </div>
 
-            <div className="inline-flex items-center gap-2 text-[12.5px] font-mono tabular-nums text-[var(--kissa-muted)] shrink-0">
-              <span
-                aria-hidden="true"
-                className={`w-1.5 h-1.5 rounded-full ${
-                  activeUserRooms.length > 0 ? 'bg-[#DF4A38]' : 'bg-[#6E675E]/50 dark:bg-[#9E978E]/50'
-                }`}
-              />
-              <span>
-                {activeUserRooms.length} open · {totalListeners} listening
-              </span>
-            </div>
-          </div>
-
-          {/* 2. Hairline Tabs & Utility Strip */}
-          <div className="border-b border-[var(--kissa-hairline)] pb-3 flex flex-col md:flex-row md:items-center justify-between gap-3.5">
-            {/* Borderless Sentence-Case Tabs with 1.5px Ink Underline */}
-            <div role="tablist" aria-label="Directory views" className="flex items-center gap-6">
-              <button
-                type="button"
-                role="tab"
-                aria-selected={activeTab === 'discover'}
-                onClick={() => switchTab('discover')}
-                className={`relative pb-3 -mb-[13px] text-[14px] font-medium transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kissa-ink)] rounded-[2px] ${
-                  activeTab === 'discover'
-                    ? 'text-[var(--kissa-ink)]'
-                    : 'text-[var(--kissa-muted)] hover:text-[var(--kissa-ink)]'
-                }`}
-              >
-                <span>Spinning now</span>
-                {activeTab === 'discover' && (
-                  <span
-                    aria-hidden="true"
-                    className="pointer-events-none absolute left-0 right-0 bottom-0 h-[1.5px] bg-[#181512] dark:bg-[#EFECE4]"
-                  />
-                )}
-              </button>
-
-              <button
-                type="button"
-                role="tab"
-                aria-selected={activeTab === 'my'}
-                onClick={() => switchTab('my')}
-                className={`relative pb-3 -mb-[13px] text-[14px] font-medium transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kissa-ink)] rounded-[2px] ${
-                  activeTab === 'my'
-                    ? 'text-[var(--kissa-ink)]'
-                    : 'text-[var(--kissa-muted)] hover:text-[var(--kissa-ink)]'
-                }`}
-              >
-                <span>My rooms</span>
-                {activeTab === 'my' && (
-                  <span
-                    aria-hidden="true"
-                    className="pointer-events-none absolute left-0 right-0 bottom-0 h-[1.5px] bg-[#181512] dark:bg-[#EFECE4]"
-                  />
-                )}
-              </button>
-            </div>
-
-            {/* Search / Join-by-Code Input + Refresh */}
-            <div className="flex items-center gap-2 w-full md:w-auto">
+            {/* Machined Recessed Search / Join Console + Refresh Button */}
+            <div className="flex items-center gap-2 w-full lg:w-auto">
               <form
                 onSubmit={(e) => {
                   e.preventDefault();
                   const codeSlug = extractRoomCode(searchQuery);
                   if (codeSlug && (searchQuery.includes('/room/') || (filteredRooms.length === 0 && filteredTapes.length === 0))) {
+                    playClick();
                     void router.push(`/room/${encodeURIComponent(codeSlug)}`);
                   }
                 }}
-                className="relative flex-1 md:w-72"
+                className="nocturne-hw-well relative flex-1 lg:w-80 rounded-[6px] flex items-center"
               >
                 <Search
-                  className="w-3.5 h-3.5 text-[var(--kissa-muted)] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                  className="w-3.5 h-3.5 text-[var(--kissa-muted)] ml-3 shrink-0 pointer-events-none"
                   aria-hidden="true"
                 />
                 <input
@@ -480,14 +450,14 @@ export default function RoomsPage() {
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Search rooms or paste a code..."
                   aria-label="Search rooms or paste a code"
-                  className="nocturne-kissa-input w-full h-10 md:h-9 pl-8 pr-9 rounded-[4px] bg-[var(--kissa-surface)] border border-[var(--kissa-hairline)] text-[16px] md:text-[13.5px] text-[var(--kissa-ink)] placeholder:text-[var(--kissa-muted)] focus:border-[#181512]/40 dark:focus:border-[#EFECE4]/40 transition-colors"
+                  className="nocturne-kissa-input w-full h-10 md:h-9 px-2.5 bg-transparent border-0 text-[16px] md:text-[13.5px] text-[var(--kissa-ink)] placeholder:text-[var(--kissa-muted)] focus:outline-none focus:ring-0"
                 />
                 {searchQuery && (
                   <button
                     type="button"
                     onClick={() => setSearchQuery('')}
                     aria-label="Clear search"
-                    className="absolute right-1.5 top-1/2 -translate-y-1/2 min-h-[32px] min-w-[32px] w-8 h-8 inline-flex items-center justify-center text-[var(--kissa-muted)] hover:text-[var(--kissa-ink)] rounded-[2px]"
+                    className="min-h-[32px] min-w-[32px] w-8 h-8 mr-0.5 inline-flex items-center justify-center text-[var(--kissa-muted)] hover:text-[var(--kissa-ink)] rounded-[3px]"
                   >
                     <X className="w-3.5 h-3.5" aria-hidden="true" />
                   </button>
@@ -497,8 +467,11 @@ export default function RoomsPage() {
               {showDirectCodeJoin && (
                 <button
                   type="button"
-                  onClick={() => void router.push(`/room/${encodeURIComponent(directJoinSlug)}`)}
-                  className="h-10 md:h-9 px-3 rounded-[4px] bg-[#DF4A38] hover:bg-[#C93E2D] text-[#FAF8F4] text-[13px] font-medium whitespace-nowrap shrink-0 transition-colors"
+                  onClick={() => {
+                    playClick();
+                    void router.push(`/room/${encodeURIComponent(directJoinSlug)}`);
+                  }}
+                  className="nocturne-hw-key-vermilion h-10 md:h-9 px-3.5 rounded-[4px] text-[13px] font-medium whitespace-nowrap shrink-0"
                 >
                   Join →
                 </button>
@@ -507,41 +480,104 @@ export default function RoomsPage() {
               <button
                 type="button"
                 onClick={() => {
+                  playClick();
                   void fetchRooms();
                   void refreshSavedRooms();
                 }}
                 disabled={loading}
                 aria-label="Refresh directory"
                 title="Refresh directory"
-                className="min-h-[40px] min-w-[40px] h-10 w-10 md:min-h-0 md:min-w-0 md:h-9 md:w-9 rounded-[4px] border border-[var(--kissa-hairline)] text-[var(--kissa-muted)] hover:text-[var(--kissa-ink)] hover:bg-[var(--kissa-hover)] inline-flex items-center justify-center shrink-0 transition-colors disabled:opacity-45"
+                className="nocturne-hw-btn min-h-[40px] min-w-[40px] h-10 w-10 md:min-h-0 md:min-w-0 md:h-9 md:w-9 rounded-[4px] inline-flex items-center justify-center shrink-0 disabled:opacity-45"
               >
                 <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} aria-hidden="true" />
               </button>
             </div>
           </div>
 
-          {/* Quiet Mood Filter Toggles */}
-          <div
-            aria-label="Filter by mood"
-            className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-3.5 border-b border-[var(--kissa-hairline)]"
-          >
-            {MOOD_FILTERS.map((mood) => {
-              const isActive = activeMood === mood;
-              return (
-                <button
-                  key={mood}
-                  type="button"
-                  onClick={() => setActiveMood(mood)}
-                  className={`min-h-[34px] h-8 px-3 rounded-[3px] text-[12.5px] font-medium whitespace-nowrap shrink-0 border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kissa-ink)] ${
-                    isActive
-                      ? 'bg-[#181512] text-[#F3EFE6] border-[#181512] dark:bg-[#EFECE4] dark:text-[#12100E] dark:border-[#EFECE4]'
-                      : 'bg-transparent border-[var(--kissa-hairline)] text-[var(--kissa-muted)] hover:text-[var(--kissa-ink)] hover:bg-[var(--kissa-hover)]'
-                  }`}
-                >
-                  {mood}
-                </button>
-              );
-            })}
+          {/* 2. Control Strip: Borderless Tabs (Left) + Hardware Mood Keys (Right) */}
+          <div className="border-b border-[var(--kissa-hairline)] pb-3.5 flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div role="tablist" aria-label="Directory views" className="flex items-center gap-6 shrink-0">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeTab === 'discover'}
+                onClick={() => switchTab('discover')}
+                className={`relative pb-3.5 -mb-[15px] text-[14px] font-medium transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kissa-ink)] rounded-[2px] ${
+                  activeTab === 'discover'
+                    ? 'text-[var(--kissa-ink)]'
+                    : 'text-[var(--kissa-muted)] hover:text-[var(--kissa-ink)]'
+                }`}
+              >
+                <span>Spinning now</span>
+                {activeTab === 'discover' && (
+                  <motion.span
+                    layoutId="rooms-tab-underline"
+                    transition={shouldReduceMotion ? { duration: 0.01 } : { duration: 0.22, ease: [0.23, 1, 0.32, 1] }}
+                    aria-hidden="true"
+                    className="pointer-events-none absolute left-0 right-0 bottom-0 h-[1.5px] bg-[#181512] dark:bg-[#EFECE4]"
+                  />
+                )}
+              </button>
+
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeTab === 'my'}
+                onClick={() => switchTab('my')}
+                className={`relative pb-3.5 -mb-[15px] text-[14px] font-medium transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kissa-ink)] rounded-[2px] ${
+                  activeTab === 'my'
+                    ? 'text-[var(--kissa-ink)]'
+                    : 'text-[var(--kissa-muted)] hover:text-[var(--kissa-ink)]'
+                }`}
+              >
+                <span>My rooms</span>
+                {activeTab === 'my' && (
+                  <motion.span
+                    layoutId="rooms-tab-underline"
+                    transition={shouldReduceMotion ? { duration: 0.01 } : { duration: 0.22, ease: [0.23, 1, 0.32, 1] }}
+                    aria-hidden="true"
+                    className="pointer-events-none absolute left-0 right-0 bottom-0 h-[1.5px] bg-[#181512] dark:bg-[#EFECE4]"
+                  />
+                )}
+              </button>
+            </div>
+
+            {/* Hardware Mood Selector Keys (gliding Vermilion layoutId keycap) */}
+            <div
+              aria-label="Filter by mood"
+              className="nocturne-scroll-fade flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5 px-1 -mx-1"
+            >
+              {MOOD_FILTERS.map((mood) => {
+                const isActive = activeMood === mood;
+                return (
+                  <button
+                    key={mood}
+                    type="button"
+                    onClick={() => {
+                      playClick();
+                      setActiveMood(mood);
+                    }}
+                    className={`relative min-h-[34px] h-8 px-3 rounded-[4px] text-[12.5px] font-medium whitespace-nowrap shrink-0 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#DF4A38] ${
+                      isActive ? 'text-[#FAF8F4]' : 'nocturne-hw-key'
+                    }`}
+                  >
+                    {isActive && (
+                      <motion.span
+                        layoutId="mood-key-active"
+                        transition={
+                          shouldReduceMotion
+                            ? { duration: 0.01 }
+                            : { type: 'spring', stiffness: 380, damping: 30 }
+                        }
+                        aria-hidden="true"
+                        className="nocturne-hw-key-vermilion absolute inset-0 rounded-[4px]"
+                      />
+                    )}
+                    <span className="relative z-10">{mood}</span>
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
           {launchError && (
@@ -560,8 +596,8 @@ export default function RoomsPage() {
             </div>
           )}
 
-          {/* 3. Directory Content — Flush Hairline Index */}
-          <div className="mt-2">
+          {/* 3. Directory Content */}
+          <div className="mt-4">
             {loading && (
               <div aria-busy="true" aria-label="Loading rooms" className="divide-y divide-[var(--kissa-hairline)] border-b border-[var(--kissa-hairline)]">
                 {[1, 2, 3, 4, 5].map((i) => (
@@ -591,7 +627,7 @@ export default function RoomsPage() {
                 <button
                   type="button"
                   onClick={() => void fetchRooms()}
-                  className="h-9 px-4 rounded-[4px] border border-[var(--kissa-hairline)] text-[13px] font-medium text-[var(--kissa-ink)] hover:bg-[var(--kissa-hover)] self-start sm:self-auto"
+                  className="nocturne-hw-btn h-9 px-4 rounded-[4px] text-[13px] font-medium self-start sm:self-auto"
                 >
                   Try again
                 </button>
@@ -626,15 +662,18 @@ export default function RoomsPage() {
                           <button
                             type="button"
                             onClick={resetFilters}
-                            className="h-9 px-4 rounded-[4px] border border-[var(--kissa-hairline)] text-[13px] font-medium text-[var(--kissa-ink)] hover:bg-[var(--kissa-hover)] shrink-0 self-start sm:self-auto"
+                            className="nocturne-hw-btn h-9 px-4 rounded-[4px] text-[13px] font-medium shrink-0 self-start sm:self-auto"
                           >
                             Clear filters
                           </button>
                         ) : (
                           <button
                             type="button"
-                            onClick={() => setIsCreateRoomOpen(true)}
-                            className="h-9 px-4 rounded-[4px] bg-[#181512] text-[#F3EFE6] dark:bg-[#EFECE4] dark:text-[#12100E] text-[13px] font-medium shrink-0 self-start sm:self-auto"
+                            onClick={() => {
+                              playClick();
+                              setIsCreateRoomOpen(true);
+                            }}
+                            className="nocturne-hw-key-vermilion h-9 px-4 rounded-[4px] text-[13px] font-medium shrink-0 self-start sm:self-auto"
                           >
                             Open a room
                           </button>
@@ -655,6 +694,7 @@ export default function RoomsPage() {
                             isPrivate={!fallbackCurrentRoom.isPublic}
                             isLive
                             listenerCount={fallbackCurrentRoom.listenerCount}
+                            showSlidingListenerCount
                             activeSessionRole={isHost ? 'host' : 'listener'}
                             onSelect={() => void router.push(`/room/${fallbackCurrentRoom.slug}`)}
                             secondaryActions={
@@ -662,6 +702,7 @@ export default function RoomsPage() {
                                 type="button"
                                 onClick={(e) => {
                                   e.stopPropagation();
+                                  playClick();
                                   void handleCopySavedRoomLink(fallbackCurrentRoom.slug);
                                 }}
                                 className="min-h-[36px] min-w-[36px] w-9 h-9 rounded-[4px] inline-flex items-center justify-center text-[var(--kissa-muted)] hover:text-[var(--kissa-ink)] hover:bg-[var(--kissa-hover)] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kissa-ink)]"
@@ -719,20 +760,23 @@ export default function RoomsPage() {
                               isPrivate={!entry.isPublic}
                               isLive={isLiveNow}
                               listenerCount={count}
-                              rightMeta={isLiveNow ? `${count} listening` : formatRelativeTime(entry.updatedAt)}
+                              showSlidingListenerCount={isLiveNow}
+                              rightMeta={formatRelativeTime(entry.updatedAt)}
                               ctaLabel={isLiveNow ? 'Join' : 'Reopen'}
                               activeSessionRole={isMinimizedHere ? (isHost ? 'host' : 'listener') : null}
-                              onSelect={() =>
+                              onSelect={() => {
+                                playClick();
                                 void router.push(
                                   `/room/${entry.slug}${entry.mood ? `?mood=${encodeURIComponent(entry.mood)}` : ''}`
-                                )
-                              }
+                                );
+                              }}
                               secondaryActions={
                                 <>
                                   <button
                                     type="button"
                                     onClick={(e) => {
                                       e.stopPropagation();
+                                      playClick();
                                       void handleCopySavedRoomLink(entry.slug);
                                     }}
                                     className="min-h-[36px] min-w-[36px] w-9 h-9 rounded-[4px] inline-flex items-center justify-center text-[var(--kissa-muted)] hover:text-[var(--kissa-ink)] hover:bg-[var(--kissa-hover)] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kissa-ink)]"
@@ -749,6 +793,7 @@ export default function RoomsPage() {
                                     type="button"
                                     onClick={(e) => {
                                       e.stopPropagation();
+                                      playClick();
                                       unsaveRoom(entry.id || entry.slug);
                                     }}
                                     className="min-h-[36px] min-w-[36px] w-9 h-9 rounded-[4px] inline-flex items-center justify-center text-[var(--kissa-muted)] hover:text-[#DF4A38] hover:bg-[var(--kissa-hover)] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kissa-ink)]"
@@ -789,14 +834,17 @@ export default function RoomsPage() {
                           <button
                             type="button"
                             onClick={resetFilters}
-                            className="h-9 px-4 rounded-[4px] border border-[var(--kissa-hairline)] text-[13px] font-medium text-[var(--kissa-ink)] hover:bg-[var(--kissa-hover)]"
+                            className="nocturne-hw-btn h-9 px-4 rounded-[4px] text-[13px] font-medium"
                           >
                             Clear filters
                           </button>
                           <button
                             type="button"
-                            onClick={() => setIsCreateRoomOpen(true)}
-                            className="h-9 px-4 rounded-[4px] bg-[#181512] text-[#F3EFE6] dark:bg-[#EFECE4] dark:text-[#12100E] text-[13px] font-medium"
+                            onClick={() => {
+                              playClick();
+                              setIsCreateRoomOpen(true);
+                            }}
+                            className="nocturne-hw-key-vermilion h-9 px-4 rounded-[4px] text-[13px] font-medium"
                           >
                             Open a room
                           </button>
@@ -804,76 +852,74 @@ export default function RoomsPage() {
                       </div>
                     ) : (
                       <>
-                        {/* Live Public Rooms */}
+                        {/* Live Public Rooms Strip */}
                         {filteredRooms.length > 0 && (
-                          <div className="group/list divide-y divide-[var(--kissa-hairline)] border-b border-[var(--kissa-hairline)]">
-                            {filteredRooms.map((room) => {
-                              const isMinimizedHere = Boolean(
-                                currentRoom?.id && (currentRoom.id === room.id || currentRoom.slug === room.slug)
-                              );
-                              const trackInfo = getLiveRoomTrackLine(room);
-                              return (
-                                <RoomIndexRow
-                                  key={room.id}
-                                  title={formatRoomTitle(room.title, room.slug, room.id)}
-                                  subtitle={`Hosted by ${room.host?.name || 'Curator'}${room.vibeTag ? ` · ${room.vibeTag}` : ''}`}
-                                  trackLine={trackInfo.text}
-                                  isTrackEmpty={trackInfo.isEmpty}
-                                  coverUrl={getLiveRoomCover(room)}
-                                  isLive
-                                  listenerCount={room.listenerCount}
-                                  rightMeta={`${room.listenerCount} listening`}
-                                  ctaLabel="Join"
-                                  activeSessionRole={isMinimizedHere ? (isHost ? 'host' : 'listener') : null}
-                                  onSelect={() => void router.push(`/room/${room.slug}`)}
-                                />
-                              );
-                            })}
+                          <div className="mb-10">
+                            <div className="group/list divide-y divide-[var(--kissa-hairline)] border-b border-[var(--kissa-hairline)]">
+                              {filteredRooms.map((room) => {
+                                const isMinimizedHere = Boolean(
+                                  currentRoom?.id && (currentRoom.id === room.id || currentRoom.slug === room.slug)
+                                );
+                                const trackInfo = getLiveRoomTrackLine(room);
+                                return (
+                                  <RoomIndexRow
+                                    key={room.id}
+                                    title={formatRoomTitle(room.title, room.slug, room.id)}
+                                    subtitle={`Hosted by ${room.host?.name || 'Curator'}${room.vibeTag ? ` · ${room.vibeTag}` : ''}`}
+                                    trackLine={trackInfo.text}
+                                    isTrackEmpty={trackInfo.isEmpty}
+                                    coverUrl={getLiveRoomCover(room)}
+                                    isLive
+                                    listenerCount={room.listenerCount}
+                                    showSlidingListenerCount
+                                    ctaLabel="Join"
+                                    activeSessionRole={isMinimizedHere ? (isHost ? 'host' : 'listener') : null}
+                                    onSelect={() => {
+                                      playClick();
+                                      void router.push(`/room/${room.slug}`);
+                                    }}
+                                  />
+                                );
+                              })}
+                            </div>
+                            {filteredTapes.length > 0 && (
+                              <div className="mt-8">
+                                <ElasticLine />
+                              </div>
+                            )}
                           </div>
                         )}
 
-                        {/* Curated Mixes */}
+                        {/* Curated Mixes Vinyl Crate (3x2 Physical Record Shelf) */}
                         {filteredTapes.length > 0 && (
-                          <section aria-labelledby="curated-mixes-heading" className={filteredRooms.length > 0 ? 'mt-10' : ''}>
-                            <div className="flex items-baseline justify-between gap-4 pb-2.5 border-b border-[var(--kissa-hairline)]">
+                          <section aria-labelledby="curated-mixes-heading" className="pt-4">
+                            <div className="flex items-baseline justify-between gap-4 pb-3 border-b border-[var(--kissa-hairline)]">
                               <h2
                                 id="curated-mixes-heading"
-                                className="font-sans text-[13px] font-medium text-[var(--kissa-muted)]"
+                                className="font-serif text-[21px] font-normal tracking-[-0.015em] text-[var(--kissa-ink)]"
                               >
                                 Curated mixes
                               </h2>
                               <span className="font-mono text-[12px] tabular-nums text-[var(--kissa-muted)]">
-                                {filteredTapes.length} {filteredTapes.length === 1 ? 'mix' : 'mixes'}
+                                {filteredTapes.length} {filteredTapes.length === 1 ? 'record' : 'records'}
                               </span>
                             </div>
 
-                            <div className="group/list divide-y divide-[var(--kissa-hairline)] border-b border-[var(--kissa-hairline)]">
+                            <div className="mt-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-10 gap-y-12">
                               {filteredTapes.map((tape) => {
                                 const isMinimizedHere = Boolean(
                                   currentRoom?.id &&
                                     (currentRoom.slug === tape.id ||
                                       currentRoom.title?.trim().toLowerCase() === tape.title.trim().toLowerCase())
                                 );
-                                const durationLabel = tape.totalDurationLabel?.match(/\d+m/)?.[0] || '52m';
-                                const openingTrack = tape.tracks[0];
                                 return (
-                                  <RoomIndexRow
+                                  <VinylSleeveCard
                                     key={tape.id}
-                                    title={tape.title}
-                                    subtitle={`${tape.mood} · 12 tracks`}
-                                    trackLine={
-                                      openingTrack
-                                        ? `${openingTrack.title} — ${openingTrack.artist}`
-                                        : tape.subtitle
-                                    }
-                                    coverUrl={tape.coverImage}
-                                    isLive={isMinimizedHere}
-                                    rightMeta={durationLabel}
-                                    ctaLabel="Launch"
-                                    activeSessionRole={isMinimizedHere ? (isHost ? 'host' : 'listener') : null}
+                                    tape={tape}
+                                    isActive={isMinimizedHere}
                                     isLoading={launchingTapeId === tape.id}
                                     disabled={Boolean(launchingTapeId) || Boolean(launchingPlaylistId) || isCreatingRoom}
-                                    onSelect={() => {
+                                    onLaunch={() => {
                                       if (isMinimizedHere && currentRoom?.slug) {
                                         void router.push(`/room/${currentRoom.slug}`);
                                       } else {
