@@ -15,7 +15,7 @@ import { getAppOrigin } from '@/lib/utils';
 
 export default function Home() {
   const router = useRouter();
-  const { currentRoom, currentTrack } = useLounge();
+  const { currentRoom, currentTrack, launchStarterTape } = useLounge();
   const heroInputRef = useRef<HTMLInputElement>(null);
   const [previewTape, setPreviewTape] = useState<StarterTape>(STARTER_TAPES[0]);
 
@@ -29,6 +29,17 @@ export default function Home() {
   const focusHeroInput = () => {
     heroInputRef.current?.focus();
     heroInputRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  };
+
+  const handleLaunchPreview = async (tape: StarterTape) => {
+    try {
+      const room = await launchStarterTape(tape);
+      if (room?.slug) {
+        void router.push(`/room/${room.slug}?mood=${encodeURIComponent(tape.mood)}`);
+      }
+    } catch {
+      void router.push('/rooms');
+    }
   };
 
   return (
@@ -64,7 +75,11 @@ export default function Home() {
         <LandingTopBar />
         <div className="flex-1 flex flex-col justify-between">
           <div>
-            <LandingHero inputRef={heroInputRef} previewTape={previewTape} />
+            <LandingHero
+              inputRef={heroInputRef}
+              previewTape={previewTape}
+              onLaunchPreview={handleLaunchPreview}
+            />
             <div className="max-w-[1160px] mx-auto px-5 sm:px-8">
               <ElasticLine />
             </div>

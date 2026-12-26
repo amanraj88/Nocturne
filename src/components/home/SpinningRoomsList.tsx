@@ -96,7 +96,7 @@ export const SpinningRoomsList: React.FC<SpinningRoomsListProps> = ({
   return (
     <section
       aria-labelledby="spinning-heading"
-      className="w-full max-w-[1160px] mx-auto px-5 sm:px-8 pt-10 pb-16 sm:pb-20"
+      className="w-full max-w-[1160px] mx-auto px-5 sm:px-8 pt-6 pb-12 sm:pb-16"
     >
       {/* Section Header */}
       <div className="flex items-baseline justify-between gap-4 pb-3 border-b border-[var(--kissa-hairline)]">
@@ -218,8 +218,8 @@ export const SpinningRoomsList: React.FC<SpinningRoomsListProps> = ({
         </div>
       )}
 
-      {/* Featured Vinyl Crate (4 Physical Unboxed Sleeves) */}
-      <div className="mt-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 lg:gap-10">
+      {/* Featured Vinyl Crate (4 Compact Physical Unboxed Sleeves) */}
+      <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-x-6 gap-y-7 justify-items-start">
         {featuredCrate.map((tape) => {
           const isMinimizedHere = Boolean(
             currentRoom?.id &&
@@ -231,6 +231,7 @@ export const SpinningRoomsList: React.FC<SpinningRoomsListProps> = ({
             <VinylSleeveCard
               key={tape.id}
               tape={tape}
+              variant="compact"
               isActive={isMinimizedHere}
               isLoading={launchingTapeId === tape.id}
               disabled={Boolean(launchingTapeId) || isCreatingRoom}

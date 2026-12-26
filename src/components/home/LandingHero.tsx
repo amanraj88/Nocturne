@@ -14,9 +14,14 @@ import { HeroTurntableDeck } from '@/components/ui/tactile/HeroTurntableDeck';
 interface LandingHeroProps {
   inputRef: React.RefObject<HTMLInputElement>;
   previewTape?: StarterTape;
+  onLaunchPreview?: (tape: StarterTape) => void;
 }
 
-export const LandingHero: React.FC<LandingHeroProps> = ({ inputRef, previewTape }) => {
+export const LandingHero: React.FC<LandingHeroProps> = ({
+  inputRef,
+  previewTape,
+  onLaunchPreview,
+}) => {
   const router = useRouter();
   const {
     rooms,
@@ -119,8 +124,8 @@ export const LandingHero: React.FC<LandingHeroProps> = ({ inputRef, previewTape 
   const busy = isSubmitting || isCreatingRoom;
 
   return (
-    <section className="w-full max-w-[1160px] mx-auto px-5 sm:px-8 pt-10 pb-12 sm:pt-14 sm:pb-16 lg:pt-16 lg:pb-18">
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-10 items-center">
+    <section className="w-full max-w-[1160px] mx-auto px-5 sm:px-8 pt-6 pb-8 lg:py-10">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
         {/* Left Column */}
         <div className="lg:col-span-7 min-w-0">
           <h1 className="font-serif font-normal text-4xl sm:text-5xl lg:text-[58px] leading-[1.03] tracking-[-0.025em] text-[var(--kissa-ink)]">
@@ -192,7 +197,7 @@ export const LandingHero: React.FC<LandingHeroProps> = ({ inputRef, previewTape 
 
         {/* Right Column — Physical Interactive Turntable Deck */}
         <div className="lg:col-span-5 flex justify-center lg:justify-end min-w-0">
-          <HeroTurntableDeck previewTape={previewTape} />
+          <HeroTurntableDeck previewTape={previewTape} onLaunchPreview={onLaunchPreview} />
         </div>
       </div>
     </section>

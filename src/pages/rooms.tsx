@@ -955,12 +955,18 @@ export default function RoomsPage() {
 
         <div className="flex-1 w-full max-w-[1160px] mx-auto px-5 sm:px-8 pt-8 sm:pt-12 pb-16">
           {/* 1. Editorial Page Header + Recessed Search/Join Console */}
-          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-5 pb-6">
+          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-5 pb-5">
             <div className="min-w-0">
-              <div className="flex items-center gap-3 flex-wrap">
-                <h1 className="font-serif font-normal text-3xl sm:text-4xl tracking-[-0.02em] text-[var(--kissa-ink)] leading-tight">
-                  {activeTab === 'my' ? 'My rooms' : 'Listening rooms'}
-                </h1>
+              <h1 className="font-serif font-normal text-3xl sm:text-4xl tracking-[-0.02em] text-[var(--kissa-ink)] leading-tight">
+                {activeTab === 'my' ? 'My rooms' : 'Listening rooms'}
+              </h1>
+              <h2 className="sr-only">Rooms directory</h2>
+              <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5">
+                <p className="text-[14.5px] sm:text-[15px] text-[var(--kissa-muted)] leading-relaxed">
+                  {activeTab === 'my'
+                    ? 'Reopen rooms you saved or return to a live session.'
+                    : 'Drop into an open session or put a curated record on the platter.'}
+                </p>
                 <span className="inline-flex items-center gap-2 text-[12.5px] font-mono tabular-nums text-[var(--kissa-muted)] shrink-0">
                   <span
                     aria-hidden="true"
@@ -976,15 +982,9 @@ export default function RoomsPage() {
                   </span>
                 </span>
               </div>
-              <h2 className="sr-only">Rooms directory</h2>
-              <p className="mt-2 text-[14.5px] sm:text-[15px] text-[var(--kissa-muted)] max-w-xl leading-relaxed">
-                {activeTab === 'my'
-                  ? 'Reopen rooms you saved or return to a live session.'
-                  : 'Drop into an open session or put a curated record on the platter.'}
-              </p>
             </div>
 
-            <div className="flex items-center gap-2 w-full lg:w-auto">
+            <div className="flex items-center gap-3 w-full lg:w-auto">
               <form
                 onSubmit={(e) => {
                   e.preventDefault();
@@ -1009,7 +1009,7 @@ export default function RoomsPage() {
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Search rooms or paste a code..."
                   aria-label="Search rooms or paste a code"
-                  className="nocturne-kissa-input w-full h-10 md:h-9 px-2.5 bg-transparent border-0 text-[16px] md:text-[13.5px] text-[var(--kissa-ink)] placeholder:text-[var(--kissa-muted)] focus:outline-none focus:ring-0"
+                  className="nocturne-kissa-input w-full h-10 px-2.5 bg-transparent border-0 text-[16px] md:text-[13.5px] text-[var(--kissa-ink)] placeholder:text-[var(--kissa-muted)] focus:outline-none focus:ring-0"
                 />
                 {searchQuery && (
                   <button
@@ -1030,7 +1030,7 @@ export default function RoomsPage() {
                     playClick();
                     void router.push(`/room/${encodeURIComponent(directJoinSlug)}`);
                   }}
-                  className="nocturne-hw-key-vermilion h-10 md:h-9 px-3.5 rounded-[4px] text-[13px] font-medium whitespace-nowrap shrink-0"
+                  className="nocturne-hw-key-vermilion h-10 px-3.5 rounded-[4px] text-[13px] font-medium whitespace-nowrap shrink-0"
                 >
                   Join →
                 </button>
@@ -1046,7 +1046,7 @@ export default function RoomsPage() {
                 disabled={loading}
                 aria-label="Refresh directory"
                 title="Refresh directory"
-                className="nocturne-hw-btn min-h-[40px] min-w-[40px] h-10 w-10 md:min-h-0 md:min-w-0 md:h-9 md:w-9 rounded-[4px] inline-flex items-center justify-center shrink-0 disabled:opacity-45"
+                className="nocturne-hw-btn min-h-[40px] min-w-[40px] h-10 w-10 rounded-[4px] inline-flex items-center justify-center shrink-0 disabled:opacity-45"
               >
                 <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} aria-hidden="true" />
               </button>
@@ -1448,7 +1448,7 @@ export default function RoomsPage() {
                         )}
 
                         {filteredTapes.length > 0 && (
-                          <section aria-labelledby="curated-mixes-heading" className="pt-4">
+                          <section aria-labelledby="curated-mixes-heading" className="pt-2">
                             <div className="flex items-baseline justify-between gap-4 pb-3 border-b border-[var(--kissa-hairline)]">
                               <h2
                                 id="curated-mixes-heading"
@@ -1457,11 +1457,11 @@ export default function RoomsPage() {
                                 Curated mixes
                               </h2>
                               <span className="font-mono text-[12px] tabular-nums text-[var(--kissa-muted)]">
-                                {filteredTapes.length} {filteredTapes.length === 1 ? 'record' : 'records'}
+                                {filteredTapes.length} {filteredTapes.length === 1 ? 'mix' : 'mixes'}
                               </span>
                             </div>
 
-                            <div className="mt-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-10 gap-y-12">
+                            <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-8 gap-y-8 justify-items-start">
                               {filteredTapes.map((tape) => {
                                 const isMinimizedHere = Boolean(
                                   currentRoom?.id &&
@@ -1472,6 +1472,7 @@ export default function RoomsPage() {
                                   <VinylSleeveCard
                                     key={tape.id}
                                     tape={tape}
+                                    variant="directory"
                                     isActive={isMinimizedHere}
                                     isLoading={launchingTapeId === tape.id}
                                     disabled={Boolean(launchingTapeId) || Boolean(launchingPlaylistId) || isCreatingRoom}

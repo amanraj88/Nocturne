@@ -2885,6 +2885,45 @@ html.light .nocturne-hw-btn:hover,
   background: linear-gradient(180deg, #FAF7F0 0%, #EAE2D3 100%);
 }
 
+/* Primary High-Contrast Machined Keycap (Warm Bone-Ivory Dark / Deep Espresso Light) */
+.nocturne-hw-btn-primary {
+  background: linear-gradient(180deg, #F6F2EA 0%, #E5DDD0 100%);
+  color: #141210;
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.75),
+    0 2px 6px rgba(0, 0, 0, 0.4),
+    0 1px 1px rgba(0, 0, 0, 0.45);
+  transition: transform 140ms var(--ease-out), filter 160ms var(--ease-out), box-shadow 140ms var(--ease-out);
+}
+
+.nocturne-hw-btn-primary:hover {
+  filter: brightness(1.03);
+}
+
+.nocturne-hw-btn-primary:active {
+  transform: scale(0.97);
+  box-shadow:
+    inset 0 1px 2px rgba(20, 18, 16, 0.22),
+    0 1px 2px rgba(0, 0, 0, 0.35);
+}
+
+html.light .nocturne-hw-btn-primary,
+[data-theme='light'] .nocturne-hw-btn-primary {
+  background: linear-gradient(180deg, #2A2521 0%, #171412 100%);
+  color: #F6F2EA;
+  border: 1px solid rgba(20, 18, 16, 0.85);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    0 2px 6px rgba(24, 21, 18, 0.22),
+    0 1px 1px rgba(24, 21, 18, 0.16);
+}
+
+html.light .nocturne-hw-btn-primary:hover,
+[data-theme='light'] .nocturne-hw-btn-primary:hover {
+  background: linear-gradient(180deg, #342E29 0%, #1E1A17 100%);
+}
+
 /* Recessed Anodized Console Well */
 .nocturne-hw-well {
   background-color: #141210;
@@ -3004,11 +3043,13 @@ html.light .nocturne-hw-key:hover,
 
 @media (prefers-reduced-motion: reduce) {
   .nocturne-hw-btn,
+  .nocturne-hw-btn-primary,
   .nocturne-hw-key-vermilion,
   .nocturne-hw-key {
     transition: opacity 150ms ease, background-color 150ms ease, border-color 150ms ease !important;
   }
   .nocturne-hw-btn:active,
+  .nocturne-hw-btn-primary:active,
   .nocturne-hw-key-vermilion:active {
     transform: none !important;
   }
