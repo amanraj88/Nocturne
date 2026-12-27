@@ -587,7 +587,7 @@ export const HeroTurntableDeck: React.FC<HeroTurntableDeckProps> = ({
               onClick={() => onLaunchPreview?.(deckTape)}
               className="text-[11.5px] font-medium text-[#DF4A38] hover:underline focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#DF4A38] rounded-[2px]"
             >
-              Open room to play →
+              Open room
             </button>
           </div>
         ) : (

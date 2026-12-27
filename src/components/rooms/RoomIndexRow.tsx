@@ -153,7 +153,7 @@ export const RoomIndexRow: React.FC<RoomIndexRowProps> = ({
               </>
             ) : (
               <span className="hidden sm:inline-flex">
-                <TactileLetterSwap label={isCurrentActive ? 'Return' : ctaLabel} trailing="→" />
+                <TactileLetterSwap label={isCurrentActive ? 'Return' : ctaLabel} />
               </span>
             )}
           </span>

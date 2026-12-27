@@ -104,7 +104,7 @@ export const SpinningRoomsList: React.FC<SpinningRoomsListProps> = ({
           id="spinning-heading"
           className="font-serif text-[22px] sm:text-[24px] font-normal tracking-[-0.015em] text-[var(--kissa-ink)]"
         >
-          Drop the needle — instant rooms
+          Drop the needle
         </h2>
         <span className="inline-flex items-center gap-2 text-[12.5px] font-mono tabular-nums text-[var(--kissa-muted)] shrink-0">
           {livePublicRooms.length > 0 ? (
@@ -162,7 +162,7 @@ export const SpinningRoomsList: React.FC<SpinningRoomsListProps> = ({
                       {track ? (
                         <span>
                           {track.title}
-                          {track.artist ? ` — ${track.artist}` : ''}
+                          {track.artist ? `, ${track.artist}` : ''}
                         </span>
                       ) : (
                         <span className="italic">Waiting for first track</span>
@@ -175,7 +175,7 @@ export const SpinningRoomsList: React.FC<SpinningRoomsListProps> = ({
                   {track ? (
                     <p className="text-[13.5px] text-[var(--kissa-muted)] truncate">
                       <span className="text-[var(--kissa-ink)]">{track.title}</span>
-                      {track.artist ? <span> — {track.artist}</span> : null}
+                      {track.artist ? <span>, {track.artist}</span> : null}
                     </p>
                   ) : (
                     <p className="text-[13.5px] italic text-[var(--kissa-muted)] truncate">
@@ -189,11 +189,8 @@ export const SpinningRoomsList: React.FC<SpinningRoomsListProps> = ({
                     <SlidingNumber value={count} />
                     <span>listening</span>
                   </span>
-                  <span className="w-[56px] text-right text-[13px] text-[var(--kissa-muted)] group-hover/row:text-[var(--kissa-ink)] transition-colors">
-                    <span className="group-hover/row:hidden">→</span>
-                    <span className="hidden group-hover/row:inline-flex font-medium">
-                      <TactileLetterSwap label="Join" trailing="→" />
-                    </span>
+                  <span className="w-[56px] text-right text-[13px] font-medium text-[var(--kissa-muted)] group-hover/row:text-[var(--kissa-ink)] transition-colors">
+                    <TactileLetterSwap label="Join" />
                   </span>
                 </div>
               </Link>
@@ -250,13 +247,13 @@ export const SpinningRoomsList: React.FC<SpinningRoomsListProps> = ({
 
       <div className="mt-8 pt-4 border-t border-[var(--kissa-hairline)] flex items-center justify-between gap-4">
         <p className="text-[12.5px] text-[var(--kissa-muted)]">
-          Hover any sleeve to preview on the deck, or click to open a synced room.
+          Hover any sleeve to preview on the deck, or click to open a synced room
         </p>
         <Link
           href="/rooms"
           className="group text-[13px] font-medium text-[var(--kissa-muted)] hover:text-[var(--kissa-ink)] transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kissa-ink)] rounded-[2px]"
         >
-          <TactileLetterSwap label={`Browse all ${STARTER_TAPES.length} mixes`} trailing="→" />
+          <TactileLetterSwap label={`Browse all ${STARTER_TAPES.length} mixes`} />
         </Link>
       </div>
     </section>

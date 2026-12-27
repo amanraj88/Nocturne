@@ -164,10 +164,10 @@ export const VinylSleeveCard: React.FC<VinylSleeveCardProps> = ({
           {tape.title}
         </h3>
         <p className="text-[12.5px] text-[var(--kissa-muted)] truncate">
-          {openingTrack ? `${openingTrack.title} · ${openingTrack.artist}` : tape.mood}
+          {openingTrack ? `${openingTrack.title}, ${openingTrack.artist}` : tape.mood}
         </p>
         <p className="font-mono tabular-nums text-[11.5px] text-[var(--kissa-muted)]">
-          {tape.tracks.length} tracks · {durationLabel}
+          {tape.tracks.length} tracks, {durationLabel}
         </p>
       </div>
     </div>

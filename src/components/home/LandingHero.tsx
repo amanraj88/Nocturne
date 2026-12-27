@@ -129,11 +129,11 @@ export const LandingHero: React.FC<LandingHeroProps> = ({
         {/* Left Column */}
         <div className="lg:col-span-7 min-w-0">
           <h1 className="font-serif font-normal text-4xl sm:text-5xl lg:text-[58px] leading-[1.03] tracking-[-0.025em] text-[var(--kissa-ink)]">
-            Listen together, in exact time.
+            Listen together, in exact time
           </h1>
 
           <p className="mt-5 text-[15px] sm:text-[16px] leading-[1.6] text-[var(--kissa-muted)] max-w-[46ch]">
-            Paste a YouTube link. Share one room. Hear every second in sync.
+            Paste a YouTube link, share one room, and hear every second in sync
           </p>
 
           {/* Machined Recessed Command Console */}
@@ -166,7 +166,7 @@ export const LandingHero: React.FC<LandingHeroProps> = ({
                     <span>Opening…</span>
                   </>
                 ) : (
-                  <TactileLetterSwap label="Start room" trailing="→" />
+                  <TactileLetterSwap label="Start room" />
                 )}
               </button>
             </Magnetic>
@@ -179,7 +179,7 @@ export const LandingHero: React.FC<LandingHeroProps> = ({
           )}
 
           <p className="mt-3 text-[12.5px] text-[var(--kissa-muted)]">
-            No sign-up needed · Syncs any YouTube link
+            No sign-up needed, syncs any YouTube link
           </p>
 
           {isMounted && currentRoom?.slug && (
@@ -189,7 +189,7 @@ export const LandingHero: React.FC<LandingHeroProps> = ({
                 href={`/room/${encodeURIComponent(currentRoom.slug)}`}
                 className="font-serif text-[14.5px] text-[var(--kissa-ink)] underline underline-offset-4 decoration-[var(--kissa-hairline)] hover:decoration-[var(--kissa-ink)] transition-colors"
               >
-                {formatRoomTitle(currentRoom.title, currentRoom.slug, currentRoom.id) || currentRoom.slug} →
+                {formatRoomTitle(currentRoom.title, currentRoom.slug, currentRoom.id) || currentRoom.slug}
               </Link>
             </div>
           )}

@@ -65,7 +65,7 @@ const getLiveRoomTrackLine = (room: Room): { text: string; isEmpty: boolean } =>
   const current = roomWithTrack.currentTrack;
   if (current?.title) {
     return {
-      text: current.artist ? `${current.title} — ${current.artist}` : current.title,
+      text: current.artist ? `${current.title}, ${current.artist}` : current.title,
       isEmpty: false,
     };
   }
@@ -1021,7 +1021,7 @@ export default function RoomsPage() {
                   }}
                   className="nocturne-hw-key-vermilion h-10 px-3.5 rounded-[4px] text-[13px] font-medium whitespace-nowrap shrink-0"
                 >
-                  Join →
+                  Join
                 </button>
               )}
 
@@ -1159,8 +1159,8 @@ export default function RoomsPage() {
                           </h3>
                           <p className="mt-1 text-[13.5px] text-[var(--kissa-muted)] max-w-lg">
                             {searchQuery.trim() || activeMood !== 'All'
-                              ? 'No saved rooms match your current search or mood filter.'
-                              : 'Save any room to keep its playlist, mood, and link ready to reopen anytime.'}
+                              ? 'No saved rooms match your current search or mood filter'
+                              : 'Save any room to keep its playlist, mood, and link ready to reopen anytime'}
                           </p>
                         </div>
                         {searchQuery.trim() || activeMood !== 'All' ? (
@@ -1193,7 +1193,7 @@ export default function RoomsPage() {
                               fallbackCurrentRoom.slug,
                               fallbackCurrentRoom.id
                             )}
-                            subtitle={fallbackCurrentRoom.isPublic ? 'Active session · Public' : 'Active session'}
+                            subtitle={fallbackCurrentRoom.isPublic ? 'Active session, Public' : 'Active session'}
                             trackLine={`${fallbackCurrentRoom.listenerCount} listening`}
                             coverUrl={fallbackCurrentRoom.coverUrl}
                             isPrivate={!fallbackCurrentRoom.isPublic}
@@ -1259,8 +1259,8 @@ export default function RoomsPage() {
                             <RoomIndexRow
                               key={entry.slug}
                               title={formatRoomTitle(entry.title, entry.slug, entry.id)}
-                              subtitle={`${attributionLabel}${entry.mood ? ` · ${entry.mood}` : ''}`}
-                              trackLine={`${entry.trackCount} ${entry.trackCount === 1 ? 'track' : 'tracks'} · ${formatRelativeTime(entry.updatedAt)}`}
+                              subtitle={`${attributionLabel}${entry.mood ? `, ${entry.mood}` : ''}`}
+                              trackLine={`${entry.trackCount} ${entry.trackCount === 1 ? 'track' : 'tracks'}, ${formatRelativeTime(entry.updatedAt)}`}
                               coverUrl={entry.coverUrl || (liveMatch ? getLiveRoomCover(liveMatch) : null)}
                               isPrivate={!entry.isPublic}
                               isLive={isLiveNow}
@@ -1332,7 +1332,7 @@ export default function RoomsPage() {
                             No matching rooms
                           </h3>
                           <p className="mt-1 text-[13.5px] text-[var(--kissa-muted)]">
-                            Try clearing your search or switching back to all moods.
+                            Try clearing your search or switching back to all moods
                           </p>
                         </div>
                         <div className="flex items-center gap-2.5 shrink-0">
@@ -1369,7 +1369,7 @@ export default function RoomsPage() {
                                   <RoomIndexRow
                                     key={room.id}
                                     title={formatRoomTitle(room.title, room.slug, room.id)}
-                                    subtitle={`Hosted by ${room.host?.name || 'Curator'}${room.vibeTag ? ` · ${room.vibeTag}` : ''}`}
+                                    subtitle={`Hosted by ${room.host?.name || 'Curator'}${room.vibeTag ? `, ${room.vibeTag}` : ''}`}
                                     trackLine={trackInfo.text}
                                     isTrackEmpty={trackInfo.isEmpty}
                                     coverUrl={getLiveRoomCover(room)}
