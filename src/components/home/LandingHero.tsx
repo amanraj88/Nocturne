@@ -158,7 +158,7 @@ export const LandingHero: React.FC<LandingHeroProps> = ({
               <button
                 type="submit"
                 disabled={busy}
-                className="nocturne-hw-key-vermilion h-11 sm:h-10 px-5 rounded-[4px] text-[13.5px] font-medium whitespace-nowrap inline-flex items-center justify-center gap-2 disabled:opacity-55 w-full sm:w-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#DF4A38] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--kissa-canvas)]"
+                className="group nocturne-hw-key-vermilion h-11 sm:h-10 px-5 rounded-[4px] text-[13.5px] font-medium whitespace-nowrap inline-flex items-center justify-center gap-2 disabled:opacity-55 w-full sm:w-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#DF4A38] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--kissa-canvas)]"
               >
                 {busy ? (
                   <>

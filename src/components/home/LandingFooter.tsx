@@ -1,5 +1,4 @@
 import React from 'react';
-import Link from 'next/link';
 
 export const LandingFooter: React.FC = () => {
   return (
@@ -12,18 +11,14 @@ export const LandingFooter: React.FC = () => {
 
         <div className="flex items-center gap-5">
           <span className="font-mono text-[12px] tabular-nums">© 2026</span>
-          <Link
-            href="/rooms"
+          <a
+            href="https://github.com/amanraj88/Nocturne"
+            target="_blank"
+            rel="noopener noreferrer"
             className="hover:text-[var(--kissa-ink)] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kissa-ink)] rounded-[2px]"
           >
-            Rooms
-          </Link>
-          <Link
-            href="/rooms?tab=my"
-            className="hover:text-[var(--kissa-ink)] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kissa-ink)] rounded-[2px]"
-          >
-            My rooms
-          </Link>
+            GitHub
+          </a>
         </div>
       </div>
     </footer>

@@ -140,13 +140,6 @@ export default function RoomsPage() {
     }
   }, [router.isReady, router.query.tab]);
 
-  const switchTab = (nextTab: 'discover' | 'my') => {
-    playClick();
-    setActiveTab(nextTab);
-    const targetUrl = nextTab === 'my' ? '/rooms?tab=my' : '/rooms';
-    void router.replace(targetUrl, undefined, { shallow: true });
-  };
-
   const handleCopySavedRoomLink = async (slug: string) => {
     if (typeof window === 'undefined') return;
     const url = `${window.location.origin}/room/${slug}`;
@@ -1049,53 +1042,11 @@ export default function RoomsPage() {
             </div>
           </div>
 
-          {/* 2. Control Strip: Borderless Tabs + Hardware Mood Keys */}
+          {/* 2. Control Strip: Directory Section Label + Hardware Mood Keys */}
           <div className="border-b border-[var(--kissa-hairline)] pb-3.5 flex flex-col md:flex-row md:items-center justify-between gap-4">
-            <div role="tablist" aria-label="Directory views" className="flex items-center gap-6 shrink-0">
-              <button
-                type="button"
-                role="tab"
-                aria-selected={activeTab === 'discover'}
-                onClick={() => switchTab('discover')}
-                className={`relative pb-3.5 -mb-[15px] text-[14px] font-medium transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kissa-ink)] rounded-[2px] ${
-                  activeTab === 'discover'
-                    ? 'text-[var(--kissa-ink)]'
-                    : 'text-[var(--kissa-muted)] hover:text-[var(--kissa-ink)]'
-                }`}
-              >
-                <span>Spinning now</span>
-                {activeTab === 'discover' && (
-                  <motion.span
-                    layoutId="rooms-tab-underline"
-                    transition={shouldReduceMotion ? { duration: 0.01 } : { duration: 0.22, ease: [0.23, 1, 0.32, 1] }}
-                    aria-hidden="true"
-                    className="pointer-events-none absolute left-0 right-0 bottom-0 h-[1.5px] bg-[#181512] dark:bg-[#EFECE4]"
-                  />
-                )}
-              </button>
-
-              <button
-                type="button"
-                role="tab"
-                aria-selected={activeTab === 'my'}
-                onClick={() => switchTab('my')}
-                className={`relative pb-3.5 -mb-[15px] text-[14px] font-medium transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kissa-ink)] rounded-[2px] ${
-                  activeTab === 'my'
-                    ? 'text-[var(--kissa-ink)]'
-                    : 'text-[var(--kissa-muted)] hover:text-[var(--kissa-ink)]'
-                }`}
-              >
-                <span>My rooms</span>
-                {activeTab === 'my' && (
-                  <motion.span
-                    layoutId="rooms-tab-underline"
-                    transition={shouldReduceMotion ? { duration: 0.01 } : { duration: 0.22, ease: [0.23, 1, 0.32, 1] }}
-                    aria-hidden="true"
-                    className="pointer-events-none absolute left-0 right-0 bottom-0 h-[1.5px] bg-[#181512] dark:bg-[#EFECE4]"
-                  />
-                )}
-              </button>
-            </div>
+            <p className="text-[13.5px] font-medium text-[var(--kissa-ink)] whitespace-nowrap shrink-0">
+              {activeTab === 'my' ? 'Saved rooms & setlists' : 'Spinning now'}
+            </p>
 
             <div
               aria-label="Filter by mood"

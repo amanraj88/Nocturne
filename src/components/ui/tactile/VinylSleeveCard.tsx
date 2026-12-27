@@ -148,10 +148,10 @@ export const VinylSleeveCard: React.FC<VinylSleeveCardProps> = ({
               ) : isActive ? (
                 <>
                   <span className="w-1.5 h-1.5 rounded-full bg-[#DF4A38] shrink-0" aria-hidden="true" />
-                  <TactileLetterSwap label="Return" trailing="→" />
+                  <TactileLetterSwap label="Return" />
                 </>
               ) : (
-                <TactileLetterSwap label="Launch room" trailing="→" />
+                <TactileLetterSwap label="Launch room" />
               )}
             </span>
           </span>
