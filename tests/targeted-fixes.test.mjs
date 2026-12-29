@@ -2697,3 +2697,35 @@ test('PASS 7G.1: Directory track resolution shows Title, Artist instead of Waiti
   assert.match(spinning, /resolveDirectoryRoomTrack\(room,\s*currentRoom,\s*currentTrack\)/);
   assert.match(roomsPage, /getLiveRoomTrackLine\(room,\s*currentRoom,\s*currentTrack\)/);
 });
+
+test('PASS 7H: Mobile Add (SearchModal) supports Spotify/YouTube playlists via shared importer without hitting 100-char search limit', async () => {
+  const { detectPlaylistUrl } = await import('../src/lib/playlistParser.ts');
+  const searchModal = readFileSync('src/components/lounge/SearchModal.tsx', 'utf8');
+  const playlistImport = readFileSync('src/lib/playlistImport.ts', 'utf8');
+
+  // 1. Long Spotify playlist URL (including ?si= query params > 100 chars) is detected as Spotify playlist
+  const longSpotifyUrl =
+    'https://open.spotify.com/playlist/37i9dQZF1DXcBWIGoYBM5M?si=9f3a8c7e1b2d4f5a6c7e8d9f0a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d';
+  assert.ok(longSpotifyUrl.length > 100);
+  const parsed = detectPlaylistUrl(longSpotifyUrl);
+  assert.deepEqual(parsed, {
+    provider: 'spotify',
+    kind: 'playlist',
+    displayProvider: 'Spotify',
+    playlistId: '37i9dQZF1DXcBWIGoYBM5M',
+  });
+
+  // 2. SearchModal routes detected playlists to shared playlistImport helpers and bypasses /api/youtube/search
+  assert.match(searchModal, /detectPlaylistUrl/);
+  assert.match(searchModal, /fetchPlaylistPreview/);
+  assert.match(searchModal, /runProgressivePlaylistImport/);
+  assert.match(searchModal, /if \(!term \|\| detectedVideoId \|\| detectedPlaylist\)/);
+  assert.match(searchModal, /if \(term\.length > 100\)/);
+  assert.match(searchModal, /Import All/);
+  assert.match(searchModal, /Import Track/);
+  assert.match(searchModal, /Stop/);
+
+  // 3. Shared importer hits the exact same playlist endpoints as QueueDock
+  assert.match(playlistImport, /\/api\/playlists\/fetch/);
+  assert.match(playlistImport, /\/api\/playlists\/resolve-batch/);
+});

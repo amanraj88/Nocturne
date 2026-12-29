@@ -1,9 +1,16 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Drawer } from '@base-ui/react/drawer';
 import { useLounge } from '@/context/LoungeContext';
-import { Search, X, Check, Upload, Paperclip, AlertCircle, Music } from 'lucide-react';
+import { Search, X, Upload, Paperclip, AlertCircle, Music, ListMusic, Loader2 } from 'lucide-react';
 import { ArtworkRenderer } from '@/components/artwork';
 import { formatTime, parseYouTubeVideoId } from '@/lib/utils';
+import { detectPlaylistUrl } from '@/lib/playlistParser';
+import {
+  PlaylistImportProgress,
+  PlaylistPreviewData,
+  fetchPlaylistPreview,
+  runProgressivePlaylistImport,
+} from '@/lib/playlistImport';
 import { TrackSourceType } from '@/types';
 
 interface SearchCatalogItem {
@@ -19,7 +26,16 @@ interface SearchCatalogItem {
 }
 
 export const SearchModal: React.FC = () => {
-  const { isSearchOpen, setIsSearchOpen, addTrackToQueue, loadLocalAudioFiles, currentRoom } = useLounge();
+  const {
+    isSearchOpen,
+    setIsSearchOpen,
+    addTrackToQueue,
+    addTracksBatch,
+    setPlaylistImporting,
+    emitPlaylistImportNotice,
+    loadLocalAudioFiles,
+    currentRoom,
+  } = useLounge();
 
   const [activeTab, setActiveTab] = useState<'youtube' | 'local'>('youtube');
   const [query, setQuery] = useState('');
@@ -36,6 +52,14 @@ export const SearchModal: React.FC = () => {
   } | null>(null);
   const [isFetchingInfo, setIsFetchingInfo] = useState(false);
 
+  const [playlistPreview, setPlaylistPreview] = useState<PlaylistPreviewData | null>(null);
+  const [isFetchingPlaylist, setIsFetchingPlaylist] = useState(false);
+  const [playlistError, setPlaylistError] = useState<string | null>(null);
+  const [importProgress, setImportProgress] = useState<PlaylistImportProgress | null>(null);
+  const playlistFetchAbortRef = useRef<AbortController | null>(null);
+  const importAbortRef = useRef<AbortController | null>(null);
+  const importCancelledRef = useRef(false);
+
   const [liveResults, setLiveResults] = useState<SearchCatalogItem[]>([]);
   const [searchStatus, setSearchStatus] = useState<'idle' | 'loading' | 'available' | 'unavailable' | 'error'>('idle');
   const [searchError, setSearchError] = useState<string | null>(null);
@@ -51,7 +75,61 @@ export const SearchModal: React.FC = () => {
     return () => mql.removeEventListener('change', onChange);
   }, []);
 
-  const detectedVideoId = parseYouTubeVideoId(query.trim());
+  const trimmedQuery = query.trim();
+  const detectedPlaylist = detectPlaylistUrl(trimmedQuery);
+  const detectedVideoId = detectedPlaylist ? null : parseYouTubeVideoId(trimmedQuery);
+
+  // Detect & preview Spotify (playlist / album / track) and YouTube / YT Music playlists
+  useEffect(() => {
+    if (!detectedPlaylist) {
+      playlistFetchAbortRef.current?.abort();
+      setPlaylistPreview(null);
+      setIsFetchingPlaylist(false);
+      setPlaylistError(null);
+      return;
+    }
+
+    const controller = new AbortController();
+    playlistFetchAbortRef.current?.abort();
+    playlistFetchAbortRef.current = controller;
+    setIsFetchingPlaylist(true);
+    setPlaylistError(null);
+    setPasteInfo(null);
+    setPasteError(null);
+    setLiveResults([]);
+    setSearchStatus('idle');
+    setSearchError(null);
+
+    const timer = window.setTimeout(async () => {
+      const result = await fetchPlaylistPreview({
+        url: trimmedQuery,
+        displayProvider: detectedPlaylist.displayProvider,
+        fallbackKind: detectedPlaylist.kind,
+        signal: controller.signal,
+      });
+      if (controller.signal.aborted) return;
+      setIsFetchingPlaylist(false);
+      if (result.ok) {
+        setPlaylistPreview(result.preview);
+        setPlaylistError(null);
+      } else if (!result.aborted) {
+        setPlaylistPreview(null);
+        setPlaylistError(result.error);
+      }
+    }, 250);
+
+    return () => {
+      controller.abort();
+      window.clearTimeout(timer);
+    };
+  }, [trimmedQuery, detectedPlaylist?.provider, detectedPlaylist?.kind, detectedPlaylist?.playlistId, detectedPlaylist?.displayProvider]);
+
+  useEffect(() => {
+    return () => {
+      playlistFetchAbortRef.current?.abort();
+      importAbortRef.current?.abort();
+    };
+  }, []);
 
   // Validate and fetch metadata when a YouTube link or 11-char ID is detected in unified search bar
   useEffect(() => {
@@ -101,13 +179,20 @@ export const SearchModal: React.FC = () => {
     };
   }, [detectedVideoId]);
 
-  // Keyword YouTube search when input is not a direct link/ID
+  // Keyword YouTube search when input is not a direct link/ID or Spotify/YouTube playlist
   useEffect(() => {
     const term = query.trim();
-    if (!term || detectedVideoId) {
+    if (!term || detectedVideoId || detectedPlaylist) {
       setLiveResults([]);
       setSearchStatus('idle');
       setSearchError(null);
+      return;
+    }
+
+    if (term.length > 100) {
+      setLiveResults([]);
+      setSearchError('Paste a valid YouTube or Spotify link, or shorten your search term');
+      setSearchStatus('error');
       return;
     }
 
@@ -162,7 +247,7 @@ export const SearchModal: React.FC = () => {
       cancelled = true;
       window.clearTimeout(timer);
     };
-  }, [query, detectedVideoId, currentRoom.artworkId]);
+  }, [query, detectedVideoId, detectedPlaylist, currentRoom.artworkId]);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -207,6 +292,67 @@ export const SearchModal: React.FC = () => {
     setAddingId(null);
     if (!didAdd) return;
     setAddedIds((prev) => [...prev, keyId]);
+  };
+
+  const handleStopPlaylistImport = () => {
+    importCancelledRef.current = true;
+    importAbortRef.current?.abort();
+  };
+
+  const handleStartPlaylistImport = async () => {
+    if (!playlistPreview || importProgress?.active) return;
+
+    const total =
+      playlistPreview.provider === 'youtube'
+        ? playlistPreview.resolvedTracks.length
+        : playlistPreview.unresolvedTracks.length;
+    if (total === 0) {
+      setPlaylistError('No playable tracks found in this playlist');
+      return;
+    }
+
+    importCancelledRef.current = false;
+    importAbortRef.current?.abort();
+    const controller = new AbortController();
+    importAbortRef.current = controller;
+
+    setPlaylistError(null);
+    setImportProgress({
+      active: true,
+      playlistTitle: playlistPreview.playlistTitle,
+      provider: playlistPreview.displayProvider,
+      imported: 0,
+      total,
+    });
+    setPlaylistImporting(true);
+
+    try {
+      const { importedTotal, error } = await runProgressivePlaylistImport({
+        preview: playlistPreview,
+        artworkId: currentRoom?.artworkId || 'noc-01',
+        signal: controller.signal,
+        isCancelled: () => importCancelledRef.current,
+        addTracksBatch,
+        onProgress: (imported, progressTotal) => {
+          setImportProgress((prev) =>
+            prev ? { ...prev, imported, total: progressTotal } : null
+          );
+        },
+      });
+
+      if (importedTotal > 0) {
+        await emitPlaylistImportNotice(importedTotal, playlistPreview.playlistTitle);
+      }
+      if (error) {
+        setPlaylistError(error);
+      } else if (!importCancelledRef.current) {
+        setQuery('');
+        setPlaylistPreview(null);
+      }
+    } finally {
+      setImportProgress(null);
+      setPlaylistImporting(false);
+    }
   };
 
   const handleAddDetectedVideo = async () => {
@@ -288,17 +434,20 @@ export const SearchModal: React.FC = () => {
           enterKeyHint="search"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="Search YouTube or paste a link..."
-          aria-label="Search YouTube or paste a link"
+          placeholder="Search YouTube or paste a YouTube or Spotify link..."
+          aria-label="Search YouTube or paste a YouTube or Spotify link"
           className="flex-1 min-w-0 bg-transparent border-0 p-0 text-[16px] md:text-sm text-[#141312] dark:text-[#F5F5F4] placeholder:text-[#6E685F] dark:placeholder:text-[#7A7A82] focus:outline-none focus:ring-0"
         />
         {query && (
           <button
             type="button"
             onClick={() => {
+              playlistFetchAbortRef.current?.abort();
               setQuery('');
               setPasteInfo(null);
               setPasteError(null);
+              setPlaylistPreview(null);
+              setPlaylistError(null);
             }}
             aria-label="Clear search"
             className="min-h-[36px] min-w-[36px] w-9 h-9 rounded-full flex items-center justify-center text-[#6E685F] dark:text-[#8E8E93] shrink-0"
@@ -309,13 +458,99 @@ export const SearchModal: React.FC = () => {
         <button
           type="button"
           onClick={() => void handlePasteFromClipboard()}
-          aria-label="Paste YouTube link"
+          aria-label="Paste YouTube or Spotify link"
           title="Paste link"
           className="min-h-[44px] min-w-[44px] w-11 h-11 rounded-full flex items-center justify-center text-[#6E685F] dark:text-[#A1A1AA] hover:text-[#141312] dark:hover:text-[#F5F5F4] active:scale-95 transition-transform shrink-0"
         >
           <Paperclip className="w-4 h-4" aria-hidden="true" />
         </button>
       </div>
+
+      {/* Inline Spotify / YouTube Playlist Preview & Progressive Import */}
+      {(detectedPlaylist || importProgress?.active) && (
+        <div className="space-y-2">
+          {importProgress?.active ? (
+            <div className="rounded-[18px] bg-[#FCFBF8] dark:bg-[#111113] border border-black/[0.10] dark:border-[#222225] p-3.5 space-y-2.5">
+              <div className="flex items-center justify-between gap-3">
+                <div className="min-w-0 flex-1 flex items-center gap-2.5">
+                  <Loader2 className="w-4 h-4 animate-spin text-[#B53024] dark:text-[#E55343] shrink-0" aria-hidden="true" />
+                  <div className="min-w-0">
+                    <p className="text-[13px] font-semibold text-[#141312] dark:text-[#F5F5F4] truncate">
+                      {importProgress.playlistTitle}
+                    </p>
+                    <p className="text-[12px] text-[#5C564E] dark:text-[#8E8E93] nocturne-tabular">
+                      Adding {importProgress.imported} of {importProgress.total} from {importProgress.provider}
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleStopPlaylistImport}
+                  className="rounded-full min-h-[34px] px-3.5 text-xs font-semibold bg-black/[0.06] dark:bg-[#1C1C1F] border border-black/[0.10] dark:border-[#323236] text-[#141312] dark:text-[#F5F5F4] shrink-0"
+                >
+                  Stop
+                </button>
+              </div>
+              <div className="w-full h-1.5 rounded-full bg-black/[0.08] dark:bg-white/[0.10] overflow-hidden">
+                <div
+                  className="h-full rounded-full bg-[#B53024] dark:bg-[#E55343] transition-[width] duration-200"
+                  style={{
+                    width: `${
+                      importProgress.total > 0
+                        ? Math.min(100, Math.round((importProgress.imported / importProgress.total) * 100))
+                        : 0
+                    }%`,
+                  }}
+                />
+              </div>
+            </div>
+          ) : isFetchingPlaylist ? (
+            <div className="rounded-[18px] bg-[#FCFBF8] dark:bg-[#111113] border border-black/[0.10] dark:border-[#222225] p-3.5 flex items-center gap-3">
+              <div className="w-[46px] h-[46px] rounded-[10px] nocturne-shimmer shrink-0" />
+              <div className="flex-1 min-w-0 space-y-2">
+                <div className="h-3.5 w-3/4 rounded nocturne-shimmer" />
+                <div className="h-3 w-1/2 rounded nocturne-shimmer" />
+              </div>
+            </div>
+          ) : playlistPreview ? (
+            <div className="rounded-[18px] bg-[#FCFBF8] dark:bg-[#111113] border border-black/[0.10] dark:border-[#222225] p-3.5 flex items-center gap-3">
+              <div className="w-[46px] h-[46px] rounded-[10px] bg-black/[0.05] dark:bg-white/[0.07] flex items-center justify-center text-[#141312] dark:text-[#F5F5F4] shrink-0">
+                <ListMusic className="w-5 h-5" aria-hidden="true" />
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="text-[13px] font-semibold text-[#141312] dark:text-[#F5F5F4] truncate">
+                  {playlistPreview.playlistTitle}
+                </p>
+                <p className="text-[12px] text-[#5C564E] dark:text-[#8E8E93] truncate mt-0.5 nocturne-tabular">
+                  {playlistPreview.displayProvider},{' '}
+                  {playlistPreview.provider === 'youtube'
+                    ? playlistPreview.resolvedTracks.length
+                    : playlistPreview.unresolvedTracks.length}{' '}
+                  {playlistPreview.kind === 'track' ? 'track' : 'tracks'}
+                  {playlistPreview.truncatedByEmbedLimit ? ', first 100 shown' : ''}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => void handleStartPlaylistImport()}
+                className="rounded-full min-h-[34px] px-3.5 text-xs font-semibold shrink-0 transition-transform active:scale-95 bg-[#141312] text-[#F5F2EB] dark:bg-[#E8E8E6] dark:text-[#0A0A0B]"
+              >
+                {playlistPreview.kind === 'track' ? 'Import Track' : 'Import All'}
+              </button>
+            </div>
+          ) : null}
+
+          {playlistError && (
+            <div
+              role="alert"
+              className="p-3 rounded-[14px] bg-[#B53024]/10 dark:bg-[#E55343]/15 border border-[#B53024]/25 dark:border-[#E55343]/30 text-[#B53024] dark:text-[#E55343] text-xs flex items-center gap-2"
+            >
+              <AlertCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
+              <span>{playlistError}</span>
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Inline Detected Link Card */}
       {detectedVideoId && (
@@ -379,7 +614,7 @@ export const SearchModal: React.FC = () => {
       )}
 
       {/* Search Results Inset Card */}
-      {!detectedVideoId && searchStatus === 'loading' && (
+      {!detectedVideoId && !detectedPlaylist && searchStatus === 'loading' && (
         <div>
           <p className="text-[11px] font-mono uppercase tracking-[0.12em] text-[#6E685F] dark:text-[#8E8E93] mb-2">
             Results
@@ -399,7 +634,7 @@ export const SearchModal: React.FC = () => {
         </div>
       )}
 
-      {!detectedVideoId && searchStatus === 'available' && visibleResults.length > 0 && (
+      {!detectedVideoId && !detectedPlaylist && searchStatus === 'available' && visibleResults.length > 0 && (
         <div>
           <p className="text-[11px] font-mono uppercase tracking-[0.12em] text-[#6E685F] dark:text-[#8E8E93] mb-2">
             Results
@@ -453,7 +688,7 @@ export const SearchModal: React.FC = () => {
         </div>
       )}
 
-      {!detectedVideoId && searchStatus === 'available' && visibleResults.length === 0 && (
+      {!detectedVideoId && !detectedPlaylist && searchStatus === 'available' && visibleResults.length === 0 && (
         <div className="rounded-[18px] bg-[#FCFBF8] dark:bg-[#111113] border border-black/[0.10] dark:border-[#222225] p-6 text-center">
           <p className="text-xs font-medium text-[#141312] dark:text-[#F5F5F4]">No matching videos found</p>
           <p className="text-[12px] text-[#5C564E] dark:text-[#8E8E93] mt-1">
@@ -462,7 +697,7 @@ export const SearchModal: React.FC = () => {
         </div>
       )}
 
-      {!detectedVideoId && (searchStatus === 'error' || searchStatus === 'unavailable') && (
+      {!detectedVideoId && !detectedPlaylist && (searchStatus === 'error' || searchStatus === 'unavailable') && (
         <div className="rounded-[18px] bg-[#FCFBF8] dark:bg-[#111113] border border-black/[0.10] dark:border-[#222225] p-5 text-center">
           <p className="text-xs font-medium text-[#141312] dark:text-[#F5F5F4]">
             {searchStatus === 'error' && searchError ? searchError : 'Paste a YouTube link above to queue a track.'}
@@ -474,7 +709,7 @@ export const SearchModal: React.FC = () => {
         <div className="rounded-[18px] bg-[#FCFBF8] dark:bg-[#111113] border border-black/[0.10] dark:border-[#222225] p-6 text-center flex flex-col items-center gap-2">
           <Music className="w-6 h-6 text-[#6E685F] dark:text-[#8E8E93]" aria-hidden="true" />
           <p className="text-xs text-[#5C564E] dark:text-[#8E8E93] max-w-[240px] leading-relaxed">
-            Search YouTube by song or artist, or paste any video link to add it to Up Next.
+            Search YouTube by song or artist, or paste any YouTube or Spotify link to add it to Up Next
           </p>
         </div>
       )}
