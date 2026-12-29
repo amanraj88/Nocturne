@@ -6,6 +6,8 @@ import { Newsreader, DM_Sans } from 'next/font/google';
 import { MotionConfig } from 'framer-motion';
 import '@/styles/globals.css';
 import { LoungeProvider } from '@/context/LoungeContext';
+import { PreviewAudioProvider } from '@/context/PreviewAudioContext';
+import { ActiveRoomGuardProvider } from '@/context/ActiveRoomGuardContext';
 import { HotkeysProvider } from 'react-hotkeys-hook';
 import { NocturneTooltipProvider } from '@/components/ui/Tooltip';
 import { NocturneToaster } from '@/components/ui/NocturneToaster';
@@ -13,6 +15,7 @@ import { Header } from '@/components/layout/Header';
 import { MobileBottomNav } from '@/components/layout/MobileBottomNav';
 import { MiniPlayer } from '@/components/layout/MiniPlayer';
 import { PersistentMediaHost } from '@/components/layout/PersistentMediaHost';
+import { PersistentPreviewHost } from '@/components/layout/PersistentPreviewHost';
 
 const newsreader = Newsreader({
   subsets: ['latin'],
@@ -49,39 +52,44 @@ export default function App({ Component, pageProps }: AppProps) {
   return (
     <MotionConfig reducedMotion="user">
       <LoungeProvider>
-        <HotkeysProvider initiallyActiveScopes={['*']}>
-          <NocturneTooltipProvider>
-            <Head>
-              <title>NOCTURNE | Listen to YouTube together</title>
-              <meta
-                name="description"
-                content="Independent electronic music culture-inspired social listening room."
-              />
-              <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-              <style
-                dangerouslySetInnerHTML={{
-                  __html: `@media (min-width: 768px) { :root { --font-serif: ${newsreader.style.fontFamily}; --font-sans: ${dmSans.style.fontFamily}; } }`,
-                }}
-              />
-            </Head>
-            <div className="font-sans flex min-h-[100dvh] flex-col bg-[var(--bg-canvas)] text-[var(--text-primary)] w-full max-w-full overflow-x-clip transition-colors duration-200 relative">
-              <div
-                aria-hidden="true"
-                className={usesDesktopKissaGrain ? 'nocturne-film-grain md:hidden' : 'nocturne-film-grain'}
-              />
-              <Header />
-              <main className="flex-1 w-full max-w-full overflow-x-clip">
-                <Component {...pageProps} />
-              </main>
-              <PersistentMediaHost />
-              <MiniPlayer />
-              <MobileBottomNav />
-              <SearchModal />
-              <CreateRoomModal />
-            </div>
-            <NocturneToaster />
-          </NocturneTooltipProvider>
-        </HotkeysProvider>
+        <PreviewAudioProvider>
+          <ActiveRoomGuardProvider>
+            <HotkeysProvider initiallyActiveScopes={['*']}>
+              <NocturneTooltipProvider>
+                <Head>
+                  <title>NOCTURNE | Listen to YouTube together</title>
+                  <meta
+                    name="description"
+                    content="Independent electronic music culture-inspired social listening room."
+                  />
+                  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+                  <style
+                    dangerouslySetInnerHTML={{
+                      __html: `@media (min-width: 768px) { :root { --font-serif: ${newsreader.style.fontFamily}; --font-sans: ${dmSans.style.fontFamily}; } }`,
+                    }}
+                  />
+                </Head>
+                <div className="font-sans flex min-h-[100dvh] flex-col bg-[var(--bg-canvas)] text-[var(--text-primary)] w-full max-w-full overflow-x-clip transition-colors duration-200 relative">
+                  <div
+                    aria-hidden="true"
+                    className={usesDesktopKissaGrain ? 'nocturne-film-grain md:hidden' : 'nocturne-film-grain'}
+                  />
+                  <Header />
+                  <main className="flex-1 w-full max-w-full overflow-x-clip">
+                    <Component {...pageProps} />
+                  </main>
+                  <PersistentMediaHost />
+                  <PersistentPreviewHost />
+                  <MiniPlayer />
+                  <MobileBottomNav />
+                  <SearchModal />
+                  <CreateRoomModal />
+                </div>
+                <NocturneToaster />
+              </NocturneTooltipProvider>
+            </HotkeysProvider>
+          </ActiveRoomGuardProvider>
+        </PreviewAudioProvider>
       </LoungeProvider>
     </MotionConfig>
   );

@@ -2,6 +2,7 @@ import React, { useRef, useState } from 'react';
 import Head from 'next/head';
 import { useRouter } from 'next/router';
 import { useLounge } from '@/context/LoungeContext';
+import { useActiveRoomGuard } from '@/context/ActiveRoomGuardContext';
 import { STARTER_TAPES, StarterTape } from '@/data/starterTapes';
 import { HeroSection } from '@/components/home/HeroSection';
 import { LiveLoungesGrid } from '@/components/home/LiveLoungesGrid';
@@ -16,6 +17,7 @@ import { getAppOrigin } from '@/lib/utils';
 export default function Home() {
   const router = useRouter();
   const { currentRoom, currentTrack, launchStarterTape } = useLounge();
+  const { guardRoomAction } = useActiveRoomGuard();
   const heroInputRef = useRef<HTMLInputElement>(null);
   const [previewTape, setPreviewTape] = useState<StarterTape>(STARTER_TAPES[0]);
 
@@ -32,14 +34,19 @@ export default function Home() {
   };
 
   const handleLaunchPreview = async (tape: StarterTape) => {
-    try {
-      const room = await launchStarterTape(tape);
-      if (room?.slug) {
-        void router.push(`/room/${room.slug}?mood=${encodeURIComponent(tape.mood)}`);
-      }
-    } catch {
-      void router.push('/rooms');
-    }
+    guardRoomAction({
+      targetSlugOrId: tape.id,
+      onProceed: async () => {
+        try {
+          const room = await launchStarterTape(tape);
+          if (room?.slug) {
+            void router.push(`/room/${room.slug}?mood=${encodeURIComponent(tape.mood)}`);
+          }
+        } catch {
+          void router.push('/rooms');
+        }
+      },
+    });
   };
 
   return (

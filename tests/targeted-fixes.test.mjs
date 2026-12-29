@@ -1926,7 +1926,7 @@ test('STEP 7 MOTION & RECEIPT PNG: PlayingEqualizer, sliding pills, ambient wash
   assert.match(css, /\.nocturne-eq-bar-v2\.is-playing/);
   assert.match(css, /prefers-reduced-motion: reduce[\s\S]*\.nocturne-eq-bar-v2\.is-playing/);
   assert.match(queueDock, /<BarVisualizer/);
-  assert.match(miniPlayer, /<PlayingEqualizer isPlaying=\{isPlaying\}/);
+  assert.match(miniPlayer, /<PlayingEqualizer isPlaying=\{isActivelySpinning\}/);
 
   // 2. Sliding indicators across segmented controls & header nav underline
   assert.match(header, /layoutId="nav-active-underline"/);
@@ -2585,4 +2585,51 @@ test('PASS 7F.4: Locked NOCTURNE wordmark matches commit 037ac50 on desktop Head
   assert.doesNotMatch(header, /font-serif[^>]*>\s*nocturne\s*</);
   assert.doesNotMatch(topBar, /font-serif[^>]*>\s*nocturne\s*</);
   assert.doesNotMatch(landingFooter, /font-serif[^>]*>\s*nocturne\s*</);
+});
+
+test('PASS 7G: Persistent preview audio, HeroTurntableDeck active-room mode, and single-room guard', () => {
+  const app = readFileSync('src/pages/_app.tsx', 'utf8');
+  const previewCtx = readFileSync('src/context/PreviewAudioContext.tsx', 'utf8');
+  const previewHost = readFileSync('src/components/layout/PersistentPreviewHost.tsx', 'utf8');
+  const miniPlayer = readFileSync('src/components/layout/MiniPlayer.tsx', 'utf8');
+  const deck = readFileSync('src/components/ui/tactile/HeroTurntableDeck.tsx', 'utf8');
+  const guardCtx = readFileSync('src/context/ActiveRoomGuardContext.tsx', 'utf8');
+  const guardModal = readFileSync('src/components/lounge/ActiveRoomGuardModal.tsx', 'utf8');
+  const landingHero = readFileSync('src/components/home/LandingHero.tsx', 'utf8');
+  const topBar = readFileSync('src/components/home/LandingTopBar.tsx', 'utf8');
+  const header = readFileSync('src/components/layout/Header.tsx', 'utf8');
+  const spinning = readFileSync('src/components/home/SpinningRoomsList.tsx', 'utf8');
+  const roomsPage = readFileSync('src/pages/rooms.tsx', 'utf8');
+  const roomPage = readFileSync('src/pages/room/[id].tsx', 'utf8');
+
+  // 1. Root-level PreviewAudioProvider + PersistentPreviewHost + ActiveRoomGuardProvider in _app.tsx
+  assert.match(app, /<PreviewAudioProvider>/);
+  assert.match(app, /<PersistentPreviewHost\s*\/>/);
+  assert.match(app, /<ActiveRoomGuardProvider>/);
+  assert.match(previewHost, /registerSlot/);
+  assert.match(previewCtx, /if \(hasActiveRoom\)\s*\{\s*destroyPlayer\(\)/);
+
+  // 2. Desktop / suppresses floating mini player and HeroTurntableDeck binds directly to room state
+  assert.match(miniPlayer, /isHomePage \? 'md:hidden ' : ''/);
+  assert.match(miniPlayer, /Return to room/);
+  assert.match(miniPlayer, /Open deck/);
+  assert.match(deck, /usePreviewAudio/);
+  assert.match(deck, /isRoomMode/);
+  assert.match(deck, /Return to room/);
+  assert.match(deck, /<Maximize2/);
+  assert.doesNotMatch(deck, /new window\.YT\.Player/);
+
+  // 3. Single-room guard wired across entry points & direct /room/[otherId] navigation
+  assert.match(guardCtx, /ActiveRoomGuardModal/);
+  assert.match(guardModal, /Already in \{activeRoomTitle\}/);
+  assert.match(guardModal, /Leave or close your current room before joining another/);
+  assert.match(guardModal, /Leave room/);
+  assert.match(guardModal, /End room/);
+  assert.match(landingHero, /guardRoomAction/);
+  assert.match(topBar, /guardRoomAction/);
+  assert.match(header, /guardRoomAction/);
+  assert.match(spinning, /guardRoomAction/);
+  assert.match(roomsPage, /guardRoomAction/);
+  assert.match(roomPage, /setBlockedTargetSlug\(id\)/);
+  assert.match(roomPage, /<ActiveRoomGuardModal/);
 });

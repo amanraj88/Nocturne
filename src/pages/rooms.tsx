@@ -3,6 +3,7 @@ import Head from 'next/head';
 import { useRouter } from 'next/router';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { useLounge } from '@/context/LoungeContext';
+import { useActiveRoomGuard } from '@/context/ActiveRoomGuardContext';
 import { Room } from '@/types';
 import { STARTER_TAPES, StarterTape, TapeMood } from '@/data/starterTapes';
 import { VinylSlipcover } from '@/components/ui/VinylSlipcover';
@@ -113,6 +114,7 @@ export default function RoomsPage() {
     authUid,
     clientId,
   } = useLounge();
+  const { guardRoomAction } = useActiveRoomGuard();
 
   const hasMiniPlayer = Boolean(
     currentRoom?.id && currentRoom?.slug && currentTrack && router.pathname !== '/room/[id]'
@@ -156,20 +158,24 @@ export default function RoomsPage() {
 
   const handleLaunchSavedSetlist = async (playlistId: string) => {
     if (launchingPlaylistId || launchingTapeId || isCreatingRoom) return;
-    setLaunchError(null);
-    setLaunchingPlaylistId(playlistId);
-    try {
-      const room = await launchSavedPlaylistRoom(playlistId);
-      if (room?.slug) {
-        void router.push(`/room/${room.slug}`);
-      } else {
-        setLaunchError('Could not launch this saved setlist.');
-      }
-    } catch (err: unknown) {
-      setLaunchError(err instanceof Error ? err.message : 'Could not launch this saved setlist.');
-    } finally {
-      setLaunchingPlaylistId(null);
-    }
+    guardRoomAction({
+      onProceed: async () => {
+        setLaunchError(null);
+        setLaunchingPlaylistId(playlistId);
+        try {
+          const room = await launchSavedPlaylistRoom(playlistId);
+          if (room?.slug) {
+            void router.push(`/room/${room.slug}`);
+          } else {
+            setLaunchError('Could not launch this saved setlist.');
+          }
+        } catch (err: unknown) {
+          setLaunchError(err instanceof Error ? err.message : 'Could not launch this saved setlist.');
+        } finally {
+          setLaunchingPlaylistId(null);
+        }
+      },
+    });
   };
 
   const fetchRooms = async () => {
@@ -267,19 +273,24 @@ export default function RoomsPage() {
 
   const handleLaunchTape = async (tape: StarterTape) => {
     if (launchingTapeId || launchingPlaylistId || isCreatingRoom) return;
-    setLaunchingTapeId(tape.id);
-    setLaunchError(null);
-    try {
-      const room = await launchStarterTape(tape);
-      if (room?.slug) {
-        void router.push(`/room/${room.slug}?mood=${encodeURIComponent(tape.mood)}`);
-      }
-    } catch (err: unknown) {
-      console.error('Failed to launch starter tape:', err);
-      setLaunchError(err instanceof Error ? err.message : 'Could not launch this room. Please try again.');
-    } finally {
-      setLaunchingTapeId(null);
-    }
+    guardRoomAction({
+      targetSlugOrId: tape.id,
+      onProceed: async () => {
+        setLaunchingTapeId(tape.id);
+        setLaunchError(null);
+        try {
+          const room = await launchStarterTape(tape);
+          if (room?.slug) {
+            void router.push(`/room/${room.slug}?mood=${encodeURIComponent(tape.mood)}`);
+          }
+        } catch (err: unknown) {
+          console.error('Failed to launch starter tape:', err);
+          setLaunchError(err instanceof Error ? err.message : 'Could not launch this room. Please try again.');
+        } finally {
+          setLaunchingTapeId(null);
+        }
+      },
+    });
   };
 
   const resetFilters = () => {
@@ -980,7 +991,12 @@ export default function RoomsPage() {
                   const codeSlug = extractRoomCode(searchQuery);
                   if (codeSlug && (searchQuery.includes('/room/') || (filteredRooms.length === 0 && filteredTapes.length === 0))) {
                     playClick();
-                    void router.push(`/room/${encodeURIComponent(codeSlug)}`);
+                    guardRoomAction({
+                      targetSlugOrId: codeSlug,
+                      onProceed: () => {
+                        void router.push(`/room/${encodeURIComponent(codeSlug)}`);
+                      },
+                    });
                   }
                 }}
                 className="nocturne-hw-well relative flex-1 lg:w-80 rounded-[6px] flex items-center"
@@ -1017,7 +1033,12 @@ export default function RoomsPage() {
                   type="button"
                   onClick={() => {
                     playClick();
-                    void router.push(`/room/${encodeURIComponent(directJoinSlug)}`);
+                    guardRoomAction({
+                      targetSlugOrId: directJoinSlug,
+                      onProceed: () => {
+                        void router.push(`/room/${encodeURIComponent(directJoinSlug)}`);
+                      },
+                    });
                   }}
                   className="nocturne-hw-key-vermilion h-10 px-3.5 rounded-[4px] text-[13px] font-medium whitespace-nowrap shrink-0"
                 >
@@ -1176,7 +1197,9 @@ export default function RoomsPage() {
                             type="button"
                             onClick={() => {
                               playClick();
-                              setIsCreateRoomOpen(true);
+                              guardRoomAction({
+                                onProceed: () => setIsCreateRoomOpen(true),
+                              });
                             }}
                             className="nocturne-hw-key-vermilion h-9 px-4 rounded-[4px] text-[13px] font-medium shrink-0 self-start sm:self-auto"
                           >
@@ -1271,9 +1294,14 @@ export default function RoomsPage() {
                               activeSessionRole={isMinimizedHere ? (isHost ? 'host' : 'listener') : null}
                               onSelect={() => {
                                 playClick();
-                                void router.push(
-                                  `/room/${entry.slug}${entry.mood ? `?mood=${encodeURIComponent(entry.mood)}` : ''}`
-                                );
+                                guardRoomAction({
+                                  targetSlugOrId: entry.slug || entry.id,
+                                  onProceed: () => {
+                                    void router.push(
+                                      `/room/${entry.slug}${entry.mood ? `?mood=${encodeURIComponent(entry.mood)}` : ''}`
+                                    );
+                                  },
+                                });
                               }}
                               secondaryActions={
                                 <>
@@ -1347,7 +1375,9 @@ export default function RoomsPage() {
                             type="button"
                             onClick={() => {
                               playClick();
-                              setIsCreateRoomOpen(true);
+                              guardRoomAction({
+                                onProceed: () => setIsCreateRoomOpen(true),
+                              });
                             }}
                             className="nocturne-hw-key-vermilion h-9 px-4 rounded-[4px] text-[13px] font-medium"
                           >
@@ -1380,7 +1410,12 @@ export default function RoomsPage() {
                                     activeSessionRole={isMinimizedHere ? (isHost ? 'host' : 'listener') : null}
                                     onSelect={() => {
                                       playClick();
-                                      void router.push(`/room/${room.slug}`);
+                                      guardRoomAction({
+                                        targetSlugOrId: room.slug || room.id,
+                                        onProceed: () => {
+                                          void router.push(`/room/${room.slug}`);
+                                        },
+                                      });
                                     }}
                                   />
                                 );

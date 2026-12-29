@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { Loader2 } from 'lucide-react';
 import { useLounge } from '@/context/LoungeContext';
+import { useActiveRoomGuard } from '@/context/ActiveRoomGuardContext';
 import { extractRoomCode } from '@/lib/roomCode';
 import { formatRoomTitle } from '@/lib/utils';
 import { playClick } from '@/lib/tactileAudio';
@@ -30,6 +31,7 @@ export const LandingHero: React.FC<LandingHeroProps> = ({
     setIsCreateRoomOpen,
     isCreatingRoom,
   } = useLounge();
+  const { guardRoomAction } = useActiveRoomGuard();
 
   const [isMounted, setIsMounted] = useState(false);
   const [entryValue, setEntryValue] = useState('');
@@ -48,9 +50,11 @@ export const LandingHero: React.FC<LandingHeroProps> = ({
     const trimmed = entryValue.trim();
     setActionError(null);
 
-    // Empty submit opens the existing room-creation dialog cleanly
+    // Empty submit opens the existing room-creation dialog cleanly (guarded if already in a room)
     if (!trimmed) {
-      setIsCreateRoomOpen(true);
+      guardRoomAction({
+        onProceed: () => setIsCreateRoomOpen(true),
+      });
       return;
     }
 
@@ -62,7 +66,12 @@ export const LandingHero: React.FC<LandingHeroProps> = ({
         setActionError('Enter a valid NOCTURNE room code or invite link.');
         return;
       }
-      void router.push(`/room/${encodeURIComponent(slug)}`);
+      guardRoomAction({
+        targetSlugOrId: slug,
+        onProceed: () => {
+          void router.push(`/room/${encodeURIComponent(slug)}`);
+        },
+      });
       return;
     }
 
@@ -75,14 +84,24 @@ export const LandingHero: React.FC<LandingHeroProps> = ({
           (r) => r.slug?.toLowerCase() === possibleSlug && !r.isFeatured
         );
         if (matchesKnownLive) {
-          void router.push(`/room/${encodeURIComponent(possibleSlug)}`);
+          guardRoomAction({
+            targetSlugOrId: possibleSlug,
+            onProceed: () => {
+              void router.push(`/room/${encodeURIComponent(possibleSlug)}`);
+            },
+          });
           return;
         }
 
         try {
           const res = await fetch(`/api/rooms/${encodeURIComponent(possibleSlug)}/state`);
           if (res.ok) {
-            void router.push(`/room/${encodeURIComponent(possibleSlug)}`);
+            guardRoomAction({
+              targetSlugOrId: possibleSlug,
+              onProceed: () => {
+                void router.push(`/room/${encodeURIComponent(possibleSlug)}`);
+              },
+            });
             return;
           }
           if (res.status === 410) {
@@ -100,18 +119,28 @@ export const LandingHero: React.FC<LandingHeroProps> = ({
         return;
       }
 
-      const newRoom = await createRoom({
-        title: trimmed,
-        vibeTag: 'Romantic',
-        mood: 'Romantic',
-        isPrivate: false,
-        isPublic: true,
-        mode: 'collaborative',
-        artworkId: 'noc-01',
+      guardRoomAction({
+        onProceed: async () => {
+          try {
+            const newRoom = await createRoom({
+              title: trimmed,
+              vibeTag: 'Romantic',
+              mood: 'Romantic',
+              isPrivate: false,
+              isPublic: true,
+              mode: 'collaborative',
+              artworkId: 'noc-01',
+            });
+            if (newRoom?.slug) {
+              void router.push(`/room/${encodeURIComponent(newRoom.slug)}`);
+            }
+          } catch (err: unknown) {
+            setActionError(
+              err instanceof Error ? err.message : 'Could not open this room right now. Please try again.'
+            );
+          }
+        },
       });
-      if (newRoom?.slug) {
-        void router.push(`/room/${encodeURIComponent(newRoom.slug)}`);
-      }
     } catch (err: unknown) {
       setActionError(
         err instanceof Error ? err.message : 'Could not open this room right now. Please try again.'

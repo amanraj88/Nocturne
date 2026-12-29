@@ -4,6 +4,7 @@ import { useRouter } from 'next/router';
 import { Room } from '@/types';
 import { STARTER_TAPES, StarterTape } from '@/data/starterTapes';
 import { useLounge } from '@/context/LoungeContext';
+import { useActiveRoomGuard } from '@/context/ActiveRoomGuardContext';
 import { formatRoomTitle } from '@/lib/utils';
 import { SlidingNumber } from '@/components/ui/tactile/SlidingNumber';
 import { TactileLetterSwap } from '@/components/ui/tactile/TactileLetterSwap';
@@ -66,6 +67,7 @@ export const SpinningRoomsList: React.FC<SpinningRoomsListProps> = ({
 }) => {
   const router = useRouter();
   const { rooms, currentRoom, launchStarterTape, isCreatingRoom } = useLounge();
+  const { guardRoomAction } = useActiveRoomGuard();
   const [launchingTapeId, setLaunchingTapeId] = useState<string | null>(null);
   const [launchError, setLaunchError] = useState<string | null>(null);
 
@@ -77,20 +79,25 @@ export const SpinningRoomsList: React.FC<SpinningRoomsListProps> = ({
 
   const handleLaunchTape = async (tape: StarterTape) => {
     if (launchingTapeId || isCreatingRoom) return;
-    setLaunchingTapeId(tape.id);
-    setLaunchError(null);
-    try {
-      const room = await launchStarterTape(tape);
-      if (room?.slug) {
-        void router.push(`/room/${room.slug}?mood=${encodeURIComponent(tape.mood)}`);
-      }
-    } catch (err: unknown) {
-      setLaunchError(
-        err instanceof Error ? err.message : 'Could not launch this room right now. Please try again.'
-      );
-    } finally {
-      setLaunchingTapeId(null);
-    }
+    guardRoomAction({
+      targetSlugOrId: tape.id,
+      onProceed: async () => {
+        setLaunchingTapeId(tape.id);
+        setLaunchError(null);
+        try {
+          const room = await launchStarterTape(tape);
+          if (room?.slug) {
+            void router.push(`/room/${room.slug}?mood=${encodeURIComponent(tape.mood)}`);
+          }
+        } catch (err: unknown) {
+          setLaunchError(
+            err instanceof Error ? err.message : 'Could not launch this room right now. Please try again.'
+          );
+        } finally {
+          setLaunchingTapeId(null);
+        }
+      },
+    });
   };
 
   return (
@@ -134,6 +141,15 @@ export const SpinningRoomsList: React.FC<SpinningRoomsListProps> = ({
               <Link
                 key={room.id}
                 href={`/room/${encodeURIComponent(room.slug)}`}
+                onClick={(e) => {
+                  e.preventDefault();
+                  guardRoomAction({
+                    targetSlugOrId: room.slug || room.id,
+                    onProceed: () => {
+                      void router.push(`/room/${encodeURIComponent(room.slug)}`);
+                    },
+                  });
+                }}
                 className="group/row flex items-center justify-between gap-4 py-3.5 px-2 -mx-2 rounded-[2px] hover:bg-[var(--kissa-hover)] md:group-hover/list:opacity-55 md:hover:!opacity-100 transition-[background-color,opacity] duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kissa-ink)]"
               >
                 <div className="flex items-center gap-3.5 min-w-0 flex-1 sm:flex-none sm:w-[42%]">

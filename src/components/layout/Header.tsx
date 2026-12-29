@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { motion } from 'framer-motion';
 import { useLounge } from '@/context/LoungeContext';
+import { useActiveRoomGuard } from '@/context/ActiveRoomGuardContext';
 import { Tooltip } from '@/components/ui/Tooltip';
 import { LetterSwap } from '@/components/ui/LetterSwap';
 import { TactileLetterSwap } from '@/components/ui/tactile/TactileLetterSwap';
@@ -23,6 +24,7 @@ export const Header: React.FC = () => {
     listenerPass,
     adoptListenerPass,
   } = useLounge();
+  const { guardRoomAction } = useActiveRoomGuard();
 
   const [isMounted, setIsMounted] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
@@ -402,7 +404,9 @@ export const Header: React.FC = () => {
             aria-disabled={isCreateRoomPending || undefined}
             onClick={() => {
               playClick();
-              setIsCreateRoomOpen(true);
+              guardRoomAction({
+                onProceed: () => setIsCreateRoomOpen(true),
+              });
             }}
             className="nocturne-hw-btn-primary rounded-[4px] min-h-[40px] sm:min-h-0 sm:h-9 px-3.5 text-[13px] font-medium inline-flex items-center justify-center whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#DF4A38] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--kissa-canvas)]"
           >

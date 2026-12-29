@@ -10,6 +10,7 @@ import { useLounge } from '@/context/LoungeContext';
 import { Tooltip } from '@/components/ui/Tooltip';
 import { ListenerAvatarGroup } from '@/components/lounge/ListenerAvatarGroup';
 import { KeyboardShortcutsModal } from '@/components/lounge/KeyboardShortcutsModal';
+import { ActiveRoomGuardModal } from '@/components/lounge/ActiveRoomGuardModal';
 import { VinylStage } from '@/components/lounge/VinylStage';
 import { QueueDock } from '@/components/lounge/QueueDock';
 import { SocialDock } from '@/components/lounge/SocialDock';
@@ -177,6 +178,8 @@ export default function RoomPage() {
   const [mobileTab, setMobileTab] = useState<'queue' | 'chat' | 'people'>('chat');
   const [hasUnreadChat, setHasUnreadChat] = useState(false);
   const [isLookupTimedOut, setIsLookupTimedOut] = useState(false);
+  const [blockedTargetSlug, setBlockedTargetSlug] = useState<string | null>(null);
+  const [guardBusyAction, setGuardBusyAction] = useState<'leave' | 'end' | null>(null);
   const [isRetryingConnection, setIsRetryingConnection] = useState(false);
   const [retrySlugInput, setRetrySlugInput] = useState('');
   const [retrySlugError, setRetrySlugError] = useState<string | null>(null);
@@ -481,10 +484,24 @@ export default function RoomPage() {
   useEffect(() => {
     if (isLeavingRef.current) return;
     if (router.isReady && typeof id === 'string') {
+      const normalizedTarget = id.trim().toLowerCase();
+      const activeId = (currentRoom?.id || '').trim().toLowerCase();
+      const activeSlug = (currentRoom?.slug || '').trim().toLowerCase();
+      if (
+        activeId &&
+        activeSlug &&
+        normalizedTarget &&
+        normalizedTarget !== activeId &&
+        normalizedTarget !== activeSlug
+      ) {
+        setBlockedTargetSlug(id);
+        return;
+      }
+      setBlockedTargetSlug(null);
       setIsLookupTimedOut(false);
       void resolveAndSetRoom(id);
     }
-  }, [router.isReady, id, resolveAndSetRoom]);
+  }, [router.isReady, id, currentRoom?.id, currentRoom?.slug, resolveAndSetRoom]);
 
   useEffect(() => {
     if (roomLoadState !== 'loading') {
@@ -2923,6 +2940,57 @@ export default function RoomPage() {
         open={isShortcutsOpen}
         onOpenChange={setIsShortcutsOpen}
         finalFocus={shortcutsBtnRef}
+      />
+
+      <ActiveRoomGuardModal
+        open={Boolean(blockedTargetSlug && currentRoom?.id && currentRoom?.slug)}
+        activeRoomTitle={currentRoom?.title || currentRoom?.slug || 'your current room'}
+        isHost={isHost}
+        busyAction={guardBusyAction}
+        onReturn={() => {
+          setBlockedTargetSlug(null);
+          if (currentRoom?.slug) {
+            void router.replace(`/room/${encodeURIComponent(currentRoom.slug)}`);
+          }
+        }}
+        onLeave={async () => {
+          if (guardBusyAction || !blockedTargetSlug) return;
+          setGuardBusyAction('leave');
+          const nextSlug = blockedTargetSlug;
+          try {
+            await leaveRoom();
+            setBlockedTargetSlug(null);
+            setIsLookupTimedOut(false);
+            void resolveAndSetRoom(nextSlug);
+          } finally {
+            setGuardBusyAction(null);
+          }
+        }}
+        onEnd={
+          isHost
+            ? async () => {
+                if (guardBusyAction || !blockedTargetSlug) return;
+                setGuardBusyAction('end');
+                const nextSlug = blockedTargetSlug;
+                try {
+                  const ended = await endRoom();
+                  if (ended) {
+                    setBlockedTargetSlug(null);
+                    setIsLookupTimedOut(false);
+                    void resolveAndSetRoom(nextSlug);
+                  }
+                } finally {
+                  setGuardBusyAction(null);
+                }
+              }
+            : undefined
+        }
+        onClose={() => {
+          setBlockedTargetSlug(null);
+          if (currentRoom?.slug) {
+            void router.replace(`/room/${encodeURIComponent(currentRoom.slug)}`);
+          }
+        }}
       />
 
       <SessionRecapModal

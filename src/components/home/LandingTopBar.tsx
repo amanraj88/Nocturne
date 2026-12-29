@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { Sun, Moon } from 'lucide-react';
 import { useLounge } from '@/context/LoungeContext';
+import { useActiveRoomGuard } from '@/context/ActiveRoomGuardContext';
 import { playClick } from '@/lib/tactileAudio';
 import { LetterSwap } from '@/components/ui/LetterSwap';
 import { TactileLetterSwap } from '@/components/ui/tactile/TactileLetterSwap';
@@ -9,6 +10,7 @@ import { NocturneWordmark } from '@/components/ui/NocturneWordmark';
 
 export const LandingTopBar: React.FC = () => {
   const { theme, toggleTheme, setIsCreateRoomOpen } = useLounge();
+  const { guardRoomAction } = useActiveRoomGuard();
   const [isMounted, setIsMounted] = useState(false);
 
   useEffect(() => {
@@ -89,7 +91,9 @@ export const LandingTopBar: React.FC = () => {
             type="button"
             onClick={() => {
               playClick();
-              setIsCreateRoomOpen(true);
+              guardRoomAction({
+                onProceed: () => setIsCreateRoomOpen(true),
+              });
             }}
             className="nocturne-hw-btn-primary rounded-[4px] min-h-[40px] sm:min-h-0 sm:h-9 px-3.5 text-[13px] font-medium inline-flex items-center justify-center whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#DF4A38] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--kissa-canvas)]"
           >
