@@ -21,13 +21,85 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       try {
         const admin = getServiceRoleClient();
         if (admin) {
+          const hydrateRoomTracks = async (rooms: Room[]): Promise<Room[]> => {
+            const roomIds = rooms.map((r) => r.id).filter(Boolean);
+            if (roomIds.length === 0) return rooms;
+            try {
+              const [playbackRes, tracksRes] = await Promise.all([
+                admin
+                  .from('room_playback')
+                  .select('room_id,current_track_id,is_playing')
+                  .in('room_id', roomIds),
+                admin
+                  .from('tracks')
+                  .select('id,room_id,title,artist,album_art,youtube_id,position')
+                  .in('room_id', roomIds)
+                  .order('position', { ascending: true }),
+              ]);
+
+              const playbackByRoom = new Map<string, { current_track_id?: string | null }>();
+              if (Array.isArray(playbackRes.data)) {
+                for (const pb of playbackRes.data) {
+                  if (pb?.room_id) playbackByRoom.set(pb.room_id, pb);
+                }
+              }
+
+              const tracksByRoom = new Map<string, any[]>();
+              if (Array.isArray(tracksRes.data)) {
+                for (const tr of tracksRes.data) {
+                  if (!tr?.room_id) continue;
+                  const bucket = tracksByRoom.get(tr.room_id);
+                  if (bucket) bucket.push(tr);
+                  else tracksByRoom.set(tr.room_id, [tr]);
+                }
+              }
+
+              return rooms.map((room) => {
+                const roomTracks = tracksByRoom.get(room.id) || [];
+                const playbackRow = playbackByRoom.get(room.id);
+                const activeId = playbackRow?.current_track_id || room.currentTrackId || '';
+                const resolvedTrack =
+                  (activeId ? roomTracks.find((t) => t.id === activeId) : undefined) ||
+                  roomTracks[0] ||
+                  null;
+
+                if (!resolvedTrack || !resolvedTrack.title) {
+                  return roomTracks.length > 0 ? { ...room, trackCount: roomTracks.length } : room;
+                }
+
+                const ytId = resolvedTrack.youtube_id || undefined;
+                const albumArt = resolvedTrack.album_art || undefined;
+                const thumbnailUrl = ytId
+                  ? `https://i.ytimg.com/vi/${ytId}/hqdefault.jpg`
+                  : albumArt;
+
+                return {
+                  ...room,
+                  currentTrackId: resolvedTrack.id || activeId,
+                  trackCount: roomTracks.length > 0 ? roomTracks.length : room.trackCount,
+                  currentTrack: {
+                    id: resolvedTrack.id,
+                    title: resolvedTrack.title,
+                    artist: resolvedTrack.artist || undefined,
+                    albumArt,
+                    thumbnailUrl,
+                    youtubeId: ytId,
+                  },
+                };
+              });
+            } catch {
+              return rooms;
+            }
+          };
+
           // Use active room lifecycle function (enforcing 5-min grace policy & honest presence)
           const { data: dbRooms, error } = await admin.rpc('get_active_rooms');
 
           if (!error && Array.isArray(dbRooms)) {
-            const rooms: Room[] = dbRooms.map((dbR: any) =>
+            const baseRooms: Room[] = dbRooms.map((dbR: any) =>
               mapDbRoomToRoom(dbR, Number(dbR.listener_count) || 0)
             );
+            const rooms = await hydrateRoomTracks(baseRooms);
             return res.status(200).json({ rooms });
           }
 
@@ -42,7 +114,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
             .order('created_at', { ascending: false });
 
           if (!fbError && Array.isArray(fallbackRooms)) {
-            const rooms: Room[] = fallbackRooms.map((dbR) => mapDbRoomToRoom(dbR, 0));
+            const baseRooms: Room[] = fallbackRooms.map((dbR) => mapDbRoomToRoom(dbR, 0));
+            const rooms = await hydrateRoomTracks(baseRooms);
             return res.status(200).json({ rooms });
           }
         }

@@ -67,6 +67,14 @@ export interface Room {
   isCurated?: boolean;
   mode: 'collaborative' | 'host-curated';
   currentTrackId: string;
+  currentTrack?: {
+    id?: string;
+    title: string;
+    artist?: string;
+    albumArt?: string;
+    thumbnailUrl?: string;
+    youtubeId?: string;
+  } | null;
   artworkId?: 'noc-01' | 'noc-02' | 'noc-03';
   artworkUrl?: string;
   ambientColor: string;

@@ -2633,3 +2633,67 @@ test('PASS 7G: Persistent preview audio, HeroTurntableDeck active-room mode, and
   assert.match(roomPage, /setBlockedTargetSlug\(id\)/);
   assert.match(roomPage, /<ActiveRoomGuardModal/);
 });
+
+test('PASS 7G.1: Directory track resolution shows Title, Artist instead of Waiting for first track', async () => {
+  const {
+    resolveDirectoryRoomTrack,
+    formatTrackDisplayLine,
+  } = await import('../src/lib/roomTrackDisplay.ts');
+  const roomsApi = readFileSync('src/pages/api/rooms/index.ts', 'utf8');
+  const spinning = readFileSync('src/components/home/SpinningRoomsList.tsx', 'utf8');
+  const roomsPage = readFileSync('src/pages/rooms.tsx', 'utf8');
+
+  // 1. Server API hydrates currentTrack from room_playback + tracks (read-only)
+  assert.match(roomsApi, /from\('room_playback'\)/);
+  assert.match(roomsApi, /from\('tracks'\)/);
+  assert.match(roomsApi, /currentTrack:\s*\{/);
+
+  // 2. Playing room with server-projected currentTrack resolves to "Title, Artist"
+  const playingRoom = {
+    id: 'room-1',
+    slug: 'ishq-late-nights',
+    title: 'Ishq & Late Nights',
+    currentTrackId: 'trk-1',
+    currentTrack: {
+      id: 'trk-1',
+      title: 'Maula Mere Maula',
+      artist: 'Roop Kumar Rathod',
+    },
+  };
+  assert.deepEqual(formatTrackDisplayLine(resolveDirectoryRoomTrack(playingRoom)), {
+    text: 'Maula Mere Maula, Roop Kumar Rathod',
+    isEmpty: false,
+  });
+
+  // 3. Active-room overlay wins immediately when returning from /room/[id]
+  const staleRoom = { id: 'room-2', slug: 'midnight-chai', title: 'Midnight Chai', currentTrackId: '' };
+  const liveTrack = { id: 'trk-live', title: 'Qaafirana', artist: 'Arijit Singh' };
+  assert.deepEqual(
+    formatTrackDisplayLine(resolveDirectoryRoomTrack(staleRoom, { id: 'room-2', slug: 'midnight-chai' }, liveTrack)),
+    { text: 'Qaafirana, Arijit Singh', isEmpty: false }
+  );
+
+  // 4. Queued room missing currentTrack falls back to matching/first queue item
+  const queuedRoom = {
+    id: 'room-3',
+    slug: 'study-desk',
+    title: 'Study Desk',
+    currentTrackId: '',
+    queue: [{ id: 'q-1', title: 'Kun Faya Kun' }],
+  };
+  assert.deepEqual(formatTrackDisplayLine(resolveDirectoryRoomTrack(queuedRoom)), {
+    text: 'Kun Faya Kun',
+    isEmpty: false,
+  });
+
+  // 5. Truly empty room still shows "Waiting for first track"
+  const emptyRoom = { id: 'room-4', slug: 'empty-room', title: 'Empty Room', currentTrackId: '' };
+  assert.deepEqual(formatTrackDisplayLine(resolveDirectoryRoomTrack(emptyRoom)), {
+    text: 'Waiting for first track',
+    isEmpty: true,
+  });
+
+  // 6. Both / and /rooms consume shared helper with live LoungeContext overlay
+  assert.match(spinning, /resolveDirectoryRoomTrack\(room,\s*currentRoom,\s*currentTrack\)/);
+  assert.match(roomsPage, /getLiveRoomTrackLine\(room,\s*currentRoom,\s*currentTrack\)/);
+});

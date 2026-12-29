@@ -1,11 +1,15 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
-import { Room } from '@/types';
+import { Room, Track } from '@/types';
 import { STARTER_TAPES, StarterTape } from '@/data/starterTapes';
 import { useLounge } from '@/context/LoungeContext';
 import { useActiveRoomGuard } from '@/context/ActiveRoomGuardContext';
 import { formatRoomTitle } from '@/lib/utils';
+import {
+  resolveDirectoryRoomTrack,
+  resolveDirectoryTrackThumbnail,
+} from '@/lib/roomTrackDisplay';
 import { SlidingNumber } from '@/components/ui/tactile/SlidingNumber';
 import { TactileLetterSwap } from '@/components/ui/tactile/TactileLetterSwap';
 import { VinylSleeveCard } from '@/components/ui/tactile/VinylSleeveCard';
@@ -23,17 +27,14 @@ interface RoomTrackSnapshot {
   youtubeId?: string;
 }
 
-function resolveRoomThumbnail(room: Room): string | null {
-  const roomWithTrack = room as Room & { currentTrack?: RoomTrackSnapshot; queue?: RoomTrackSnapshot[] };
-  const current = roomWithTrack.currentTrack;
-  if (current?.thumbnailUrl) return current.thumbnailUrl;
-  if (current?.albumArt) return current.albumArt;
-  if (current?.youtubeId) return `https://i.ytimg.com/vi/${current.youtubeId}/hqdefault.jpg`;
-
-  const firstQueue = roomWithTrack.queue?.[0];
-  if (firstQueue?.thumbnailUrl) return firstQueue.thumbnailUrl;
-  if (firstQueue?.albumArt) return firstQueue.albumArt;
-  if (firstQueue?.youtubeId) return `https://i.ytimg.com/vi/${firstQueue.youtubeId}/hqdefault.jpg`;
+function resolveRoomThumbnail(
+  room: Room,
+  activeRoom?: { id?: string; slug?: string } | null,
+  activeTrack?: Track | null
+): string | null {
+  const resolvedTrack = resolveDirectoryRoomTrack(room, activeRoom, activeTrack);
+  const trackThumb = resolveDirectoryTrackThumbnail(resolvedTrack);
+  if (trackThumb) return trackThumb;
 
   const matchingTape = STARTER_TAPES.find(
     (t) =>
@@ -43,15 +44,6 @@ function resolveRoomThumbnail(room: Room): string | null {
   );
   if (matchingTape?.coverImage) return matchingTape.coverImage;
 
-  return null;
-}
-
-function resolveRoomTrackSummary(room: Room): { title: string; artist?: string } | null {
-  const roomWithTrack = room as Room & { currentTrack?: RoomTrackSnapshot };
-  const current = roomWithTrack.currentTrack;
-  if (current?.title) {
-    return { title: current.title, artist: current.artist };
-  }
   return null;
 }
 
@@ -66,7 +58,7 @@ export const SpinningRoomsList: React.FC<SpinningRoomsListProps> = ({
   onPreviewTape,
 }) => {
   const router = useRouter();
-  const { rooms, currentRoom, launchStarterTape, isCreatingRoom } = useLounge();
+  const { rooms, currentRoom, currentTrack, launchStarterTape, isCreatingRoom } = useLounge();
   const { guardRoomAction } = useActiveRoomGuard();
   const [launchingTapeId, setLaunchingTapeId] = useState<string | null>(null);
   const [launchError, setLaunchError] = useState<string | null>(null);
@@ -133,8 +125,8 @@ export const SpinningRoomsList: React.FC<SpinningRoomsListProps> = ({
         <div className="group/list divide-y divide-[var(--kissa-hairline)] border-b border-[var(--kissa-hairline)] mb-10">
           {visibleRooms.map((room) => {
             const roomTitle = formatRoomTitle(room.title, room.slug, room.id);
-            const thumb = resolveRoomThumbnail(room);
-            const track = resolveRoomTrackSummary(room);
+            const thumb = resolveRoomThumbnail(room, currentRoom, currentTrack);
+            const track = resolveDirectoryRoomTrack(room, currentRoom, currentTrack);
             const count = Number.isFinite(room.listenerCount) ? room.listenerCount : 0;
 
             return (

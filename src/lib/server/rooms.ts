@@ -194,12 +194,30 @@ class RoomManager extends EventEmitter {
       const isPrivate = state.room.isPublic === false ? true : Boolean(state.room.isPrivate);
       if (!includePrivate && isPrivate) return;
       if (!state.room.isFeatured && state.room.isActive === false) return;
+      const activeTrackId = state.playback.currentTrackId || state.room.currentTrackId || '';
+      const activeTrack =
+        (activeTrackId ? state.queue.find((t) => t.id === activeTrackId) : undefined) ||
+        state.queue[0] ||
+        null;
       list.push({
         ...state.room,
         isPrivate,
         isPublic: !isPrivate,
         trackCount: state.queue.length,
         listenerCount: state.participants.size,
+        currentTrackId: activeTrack?.id || activeTrackId,
+        currentTrack: activeTrack
+          ? {
+              id: activeTrack.id,
+              title: activeTrack.title,
+              artist: activeTrack.artist || undefined,
+              albumArt: activeTrack.albumArt || undefined,
+              thumbnailUrl: activeTrack.youtubeId
+                ? `https://i.ytimg.com/vi/${activeTrack.youtubeId}/hqdefault.jpg`
+                : activeTrack.albumArt || undefined,
+              youtubeId: activeTrack.youtubeId || undefined,
+            }
+          : null,
       });
     });
     return list;
@@ -683,12 +701,30 @@ class RoomManager extends EventEmitter {
       );
       if (!matchesUser && !matchesPass) return;
       const isPrivate = state.room.isPublic === false ? true : Boolean(state.room.isPrivate);
+      const activeTrackId = state.playback.currentTrackId || state.room.currentTrackId || '';
+      const activeTrack =
+        (activeTrackId ? state.queue.find((t) => t.id === activeTrackId) : undefined) ||
+        state.queue[0] ||
+        null;
       list.push({
         ...state.room,
         isPrivate,
         isPublic: !isPrivate,
         trackCount: state.queue.length,
         listenerCount: state.participants.size,
+        currentTrackId: activeTrack?.id || activeTrackId,
+        currentTrack: activeTrack
+          ? {
+              id: activeTrack.id,
+              title: activeTrack.title,
+              artist: activeTrack.artist || undefined,
+              albumArt: activeTrack.albumArt || undefined,
+              thumbnailUrl: activeTrack.youtubeId
+                ? `https://i.ytimg.com/vi/${activeTrack.youtubeId}/hqdefault.jpg`
+                : activeTrack.albumArt || undefined,
+              youtubeId: activeTrack.youtubeId || undefined,
+            }
+          : null,
       });
     });
     return list;

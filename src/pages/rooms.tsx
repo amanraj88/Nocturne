@@ -10,6 +10,11 @@ import { VinylSlipcover } from '@/components/ui/VinylSlipcover';
 import { TrackArtwork } from '@/components/shared/TrackArtwork';
 import { formatRoomTitle, getAppOrigin } from '@/lib/utils';
 import { extractRoomCode } from '@/lib/roomCode';
+import {
+  formatTrackDisplayLine,
+  resolveDirectoryRoomTrack,
+  resolveDirectoryTrackThumbnail,
+} from '@/lib/roomTrackDisplay';
 import { playClick } from '@/lib/tactileAudio';
 import { Search, RefreshCw, AlertCircle, Bookmark, Link as LinkIcon, Check, Trash2, Disc, X } from 'lucide-react';
 import { Footer } from '@/components/layout/Footer';
@@ -61,19 +66,13 @@ const getLiveRoomCover = (room: Room): string | null => {
   return null;
 };
 
-const getLiveRoomTrackLine = (room: Room): { text: string; isEmpty: boolean } => {
-  const roomWithTrack = room as Room & { currentTrack?: RoomTrackSnapshot };
-  const current = roomWithTrack.currentTrack;
-  if (current?.title) {
-    return {
-      text: current.artist ? `${current.title}, ${current.artist}` : current.title,
-      isEmpty: false,
-    };
-  }
-  return {
-    text: 'Waiting for first track',
-    isEmpty: true,
-  };
+const getLiveRoomTrackLine = (
+  room: Room,
+  activeRoom?: { id?: string; slug?: string } | null,
+  activeTrack?: import('@/types').Track | null
+): { text: string; isEmpty: boolean } => {
+  const resolved = resolveDirectoryRoomTrack(room, activeRoom, activeTrack);
+  return formatTrackDisplayLine(resolved);
 };
 
 const formatRelativeTime = (isoDate?: string): string => {
@@ -1394,7 +1393,11 @@ export default function RoomsPage() {
                                 const isMinimizedHere = Boolean(
                                   currentRoom?.id && (currentRoom.id === room.id || currentRoom.slug === room.slug)
                                 );
-                                const trackInfo = getLiveRoomTrackLine(room);
+                                const trackInfo = getLiveRoomTrackLine(room, currentRoom, currentTrack);
+                                const resolvedThumb =
+                                  resolveDirectoryTrackThumbnail(
+                                    resolveDirectoryRoomTrack(room, currentRoom, currentTrack)
+                                  ) || getLiveRoomCover(room);
                                 return (
                                   <RoomIndexRow
                                     key={room.id}
@@ -1402,7 +1405,7 @@ export default function RoomsPage() {
                                     subtitle={`Hosted by ${room.host?.name || 'Curator'}${room.vibeTag ? `, ${room.vibeTag}` : ''}`}
                                     trackLine={trackInfo.text}
                                     isTrackEmpty={trackInfo.isEmpty}
-                                    coverUrl={getLiveRoomCover(room)}
+                                    coverUrl={resolvedThumb}
                                     isLive
                                     listenerCount={room.listenerCount}
                                     showSlidingListenerCount
