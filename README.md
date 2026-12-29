@@ -1,83 +1,87 @@
-
 <div align="center">
 
-# NOCTURNE
+<h1>NOCTURNE</h1>
 
-Watch and listen to YouTube together in real time. Create a room, paste a link or playlist, and stay locked to the exact same second with live chat and background playback built in.
+<p>Put on a YouTube link or Spotify playlist, share one room, hear the same second together</p>
 
-[![Live Demo](https://img.shields.io/badge/Live-nocturne--listen.vercel.app-7c3aed?style=flat-square)](https://nocturne-listen.vercel.app/)
-[![Next.js](https://img.shields.io/badge/Next.js-Pages_Router-000000?style=flat-square&logo=next.js)](https://nextjs.org/)
-[![TypeScript](https://img.shields.io/badge/TypeScript-Strict-3178c6?style=flat-square&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
-[![Tests](https://img.shields.io/badge/Tests-79_Passing-10b981?style=flat-square)](#tests--benchmarks)
+<p>
+  <a href="https://nocturne-listen.vercel.app/">Live app</a> |
+  <a href="https://nocturne-listen.vercel.app/rooms">Rooms</a> |
+  <a href="#run-it-locally">Local setup</a>
+</p>
 
-[Live App](https://nocturne-listen.vercel.app/) · [How Sync Works](#how-the-sync-works) · [Drift Benchmarks](#measured-sync-drift) · [Local Setup](#running-it-locally)
+<img src="docs/screenshots/desktop-home.png" alt="NOCTURNE desktop homepage with turntable preview deck and curated vinyl sleeves" width="100%" />
 
 </div>
-<img width="1903" height="1105" alt="image" src="https://github.com/user-attachments/assets/a8c9819a-a6f1-40c1-b289-544e2563448e" />
 
----
+NOCTURNE is a shared listening room built around a single YouTube stream so friends can listen together without signing up just to join. Paste a link or drop into an open room, and playback stays aligned across desktop and mobile. On desktop it uses a warm Jazz Kissa turntable and vinyl crate layout, while phones get a separate, faster mobile interface.
 
-## Why I built this
+## What's inside
 
-Most watch-party sites feel bloated, force everyone through a login wall, or lose sync the moment someone scrubs or switches tabs on their phone. I wanted something fast that works off a single shareable link—built with **Next.js**, **Supabase Realtime**, and the **YouTube IFrame API**.
+- **Synced rooms:** one root-mounted YouTube player (`PersistentMediaHost.tsx`) stays alive across routes so audio doesn't drop when moving around or switching between vinyl and video views
+- **Persistent preview deck:** the homepage turntable plays real YouTube previews through `PersistentPreviewHost.tsx` and keeps going across `/`, `/rooms`, and `/rooms?tab=my`
+- **Active room turntable and guard:** returning to `/` while inside a room hands the hero turntable straight to your live room with a `Return to room` control, and `ActiveRoomGuardContext.tsx` blocks joining a second room until you leave or end the current one
+- **Spotify and YouTube imports:** paste a single link, playlist, album, or search query from either the desktop queue dock or the mobile Add drawer (`playlistImport.ts` shares preview fetching and chunked batch resolution)
+- **Persistent rooms and directory:** public and private rooms live in Supabase, with live `Title, Artist` track hydration so active rooms don't show empty placeholder text
+- **Two real layouts:** desktop (`>= 768px`) pairs `Newsreader` and `DM Sans` with the turntable deck, vinyl sleeves, Listener Pass keycard, and tear-off session receipt, while mobile (`< 768px`) uses a compact bottom-nav layout
+- **Locked wordmark:** uppercase `NOCTURNE` in `Syne` 800 stays identical on desktop and mobile (`NocturneWordmark.tsx` and `.nocturne-wordmark-locked`)
+- **Tab-return stability:** switching to another app and coming back while audio is actively playing won't trigger an unnecessary rewind seek
 
-## What it does
+## How it's built
 
-- **Tight playback sync:** Play, pause, scrub, and track changes stay aligned across desktop and mobile without anyone needing to create an account.
-- **Playlist imports from Spotify, YouTube & YT Music:** Paste a public playlist, album, or track link directly into the room search bar. Large playlists (up to 250 tracks) import in progressive chunks so playback starts in a few seconds instead of timing out.
-- **Saved playlists without duplicates:** Save any room queue locally and load it into another room in one click. Each saved playlist tracks its tracklist fingerprint, so editing a playlist updates it in place rather than creating copies.
-- **Persistent rooms & mini-player:** Minimize a room to keep audio running while browsing the lobby, switch between **Public** and **Private** visibility, or bookmark rooms in **My Rooms** to reopen them later.
-- **Host & co-host controls:** Promote listeners to **Admin** to share queue and playback control, lock the queue when needed, and chat in real time with server-ordered timestamps.
+| Part | Stack | What it handles |
+| --- | --- | --- |
+| App framework | Next.js `14.2.15` (Pages Router), React `18.3.1`, TypeScript `5.6.3` | Routing, SSR shell, API routes |
+| Styling and motion | Tailwind CSS `3.4.14`, Framer Motion `11.11.11` | Responsive desktop and mobile layouts, spring physics |
+| UI primitives | Base UI, Lucide icons, Sonner, `@number-flow/react`, `react-hotkeys-hook` | Drawers, dialogs, toasts, rolling timers, room hotkeys |
+| Playback | YouTube IFrame API, Web Audio API | Synced room stream, homepage preview deck, tactile audio cues |
+| Backend and sync | Supabase (Postgres, Realtime, Anonymous Auth) | Room persistence, memberships, presence, broadcast events |
+| Hosting | Vercel | Production builds and scheduled room cleanup cron |
+| Tests | Node built-in test runner (`node --test`), Playwright (dev) | Unit, sync math, RLS security, and live browser benchmarks |
 
-## How the sync works
+## Architecture at a glance
 
-Syncing two YouTube embeds sounds straightforward until network lag and player events get in the way. If you just broadcast the host's current timestamp every few seconds, listeners fall behind by the WebSocket delay—and when a listener's player fires `onStateChange` after seeking, it echoes that event back to the room and triggers an infinite seek loop.
+| File | Role |
+| --- | --- |
+| `src/pages/_app.tsx` | Mounts `LoungeProvider`, `PreviewAudioProvider`, `ActiveRoomGuardProvider`, and both persistent media hosts once at the root |
+| `src/components/layout/PersistentMediaHost.tsx` | Keeps the single active-room YouTube iframe alive and aligns it over the video slot without reparenting |
+| `src/components/layout/PersistentPreviewHost.tsx` | Pins the isolated homepage preview iframe so preview audio survives route changes |
+| `src/context/LoungeContext.tsx` | Manages active room state, Realtime broadcasts, queue mutations, chat, roles, and Listener Pass sync |
+| `src/context/PreviewAudioContext.tsx` | Lazy-loads preview audio on Play, polls progress, handles auto-skip, and destroys itself when a room becomes active |
+| `src/context/ActiveRoomGuardContext.tsx` | Intercepts room switches and launches with a single modal offering `Return to room`, `Leave room`, or host `End room` |
+| `src/lib/playbackSync.ts` | Handles monotonic sequence filtering, timeline anchor math, accumulated seeks, and soft `1.06x` / `0.94x` drift catch-up |
+| `src/lib/roomTrackDisplay.ts` | Resolves `Title, Artist` for directory rows with live active-room overlay and clean empty fallback |
+| `src/lib/playlistImport.ts` | Shared Spotify and YouTube playlist preview and progressive batch importer used by mobile Add |
+| `src/pages/api/rooms/index.ts` | Lists active public rooms with batched `room_playback` and `tracks` hydration, and creates rooms via RPC |
+| `src/pages/api/rooms/[id]/state.ts` | Returns room metadata, queue, playback anchor, recent chat, and active participants |
+| `src/pages/api/playlists/fetch.ts` | Parses Spotify, YouTube, and YouTube Music playlist, album, and track links |
+| `src/pages/api/playlists/resolve-batch.ts` | Resolves imported Spotify tracks to playable YouTube video IDs in bounded batches |
+| `src/pages/api/youtube/search.ts` | Cached YouTube keyword search with 2 to 100 character query bounds |
 
-```text
-Host Action (Play / Pause / Scrub)
-  │
-  ├─► Broadcasts { basePositionSeconds, revision, updatedAt } via Supabase Realtime
-  │
-  ▼
-Listener Client
-  ├─► 1. Drops stale packets (packet.revision <= currentRevision)
-  ├─► 2. Computes target = basePositionSeconds + (Date.now() - updatedAt) / 1000
-  ├─► 3. Nudges playback rate (1.06x / 0.94x) for minor drift, or seeks if > 1.5s
-  └─► 4. Suppresses echo events during seek deadband (lastSeekTimestampRef)
-```
+## Hard bugs fixed along the way
 
-- **Latency math instead of blind timestamps:** Every playback event sends `basePositionSeconds`, a `revision` counter, and the wall-clock `updatedAt` timestamp. Listeners compute `basePositionSeconds + (now - updatedAt) / 1000`, so a 300 ms WebSocket delay doesn't leave them 300 ms behind.
-- **Echo suppression & rate nudging:** Small drift gets absorbed smoothly by nudging playback speed (`1.06x` / `0.94x`), while larger jumps use a 1.5-second deadband (`lastSeekTimestampRef`) and host-only broadcast guards to stop listener buffer events from bouncing back.
-- **Out-of-order packet filtering:** If the host toggles play and pause three times in a second, listeners discard any packet carrying an older `revision` number.
-- **Mobile tab recovery:** Mobile browsers pause background tabs and block unmuted autoplay when you switch back. Listening to `visibilitychange` jumps mobile listeners straight to the live elapsed second and surfaces a one-tap unmute button if the browser blocks audio.
+<details>
+<summary>Five real issues that bit during development</summary>
 
-## Measured sync drift
+- **Active rooms showing `Waiting for first track`:** `GET /api/rooms` mapped rows through `mapDbRoomToRoom` with `currentTrackId: ''` and never queried `room_playback` or `tracks`. Fixed with a batched read-only lookup on the server plus `roomTrackDisplay.ts` so both other visitors and the active listener see `Title, Artist` right away
+- **Roughly 1s rewind when switching back to Brave:** `PersistentMediaHost.tsx` ran `seekToRef.current(Math.floor(targetSec), true)` on every `visibilitychange` after `> 300ms`, truncating fractional seconds even when audio was playing cleanly. Fixed so actively playing tabs only seek when drift actually exceeds `4.5s`
+- **Mobile Add rejecting Spotify playlists (`between 2 and 100 characters`):** `SearchModal.tsx` only checked `parseYouTubeVideoId()` and forwarded long Spotify playlist URLs straight to `/api/youtube/search`. Fixed by running `detectPlaylistUrl()` first and sharing `playlistImport.ts` with the same endpoints `QueueDock.tsx` uses
+- **Audio cutting out on route changes:** earlier versions mounted the iframe inside the page view, so navigating dropped the stream. Hoisting `PersistentMediaHost.tsx` and `PersistentPreviewHost.tsx` to `_app.tsx` stopped reloads and let the hero turntable take over active rooms without creating a second iframe
+- **Seek echoes and small-drift jitter:** buffering callbacks from listeners used to bounce back as competing seeks. Adding monotonic `seq` checks, a cooldown window, and soft `1.06x` / `0.94x` playback-rate catch-up in `playbackSync.ts` keeps rooms steady without constant hard seeks
 
-To see how tight the sync actually is outside local testing, I wrote a Playwright benchmark (`tests/live-browser-sync-benchmark.mjs`) that launches two separate Chromium instances connected over Supabase Realtime with real YouTube embeds playing ($N = 10$ samples per scenario):
+</details>
 
-| Scenario | Lowest Drift | Average Drift | Highest Drift | Time to Settle |
-| --- | --- | --- | --- | --- |
-| **Joining mid-track (+15s)** | 1,115 ms | 1,128 ms | 1,131 ms | 6.0 s |
-| **Host scrubbing (+30s)** | 120 ms | 129 ms | 206 ms | 530 ms |
-| **Rapid play/pause burst (3x in 1.5s)** | 109 ms | 504 ms | 1,629 ms | 179 ms |
-| **Skipping to next track** | 79 ms | 662 ms | 1,008 ms | 1.07 s |
-| **Mobile tab switch (5s hidden)** | 0 ms | 543 ms | 568 ms | 3.5 s |
-| **300 ms simulated network lag** | 340 ms | 1,055 ms | 2,458 ms | 455 ms |
-| **Host refreshing the page** | 439 ms | 655 ms | 661 ms | 3.5 s |
+## Run it locally
 
-*(YouTube streams video in ~2-second HLS/DASH keyframe chunks, so sub-second drift on seeks and tab returns is about as tight as the IFrame API allows.)*
-
-## Running it locally
-
-1. Clone the repo and install dependencies:
+1. Clone and install:
 
 ```bash
-git clone [https://github.com/amanraj88/NOCTURNE.git](https://github.com/amanraj88/NOCTURNE.git)
-cd NOCTURNE
+git clone https://github.com/amanraj88/Nocturne.git
+cd Nocturne
 npm install
 ```
 
-2. Create a `.env.local` file in the root directory:
+2. Copy `.env.example` to `.env.local` and fill in your keys:
 
 ```env
 NEXT_PUBLIC_SUPABASE_URL=
@@ -85,44 +89,29 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=
 SUPABASE_SERVICE_ROLE_KEY=
 CRON_SECRET=
 
-# Optional: higher YouTube search quota & 101-200 track Spotify pagination
+# Optional
+NEXT_PUBLIC_APP_URL=
 YOUTUBE_API_KEY=
 SPOTIFY_CLIENT_ID=
 SPOTIFY_CLIENT_SECRET=
 ```
 
-3. Apply the SQL migrations in `supabase/migrations/` to your Supabase project, then start the dev server:
+3. Apply the 22 SQL migrations in `supabase/migrations/` to your Supabase project, then start the app:
 
 ```bash
 npm run dev
 ```
 
-<details>
-<summary><strong>Environment variables breakdown</strong></summary>
-
-| Variable | Required | What it does |
-| --- | --- | --- |
-| `NEXT_PUBLIC_SUPABASE_URL` | Yes | Supabase project URL for Realtime channels and Postgres |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Yes | Public client key for anonymous room sessions |
-| `SUPABASE_SERVICE_ROLE_KEY` | Yes | Server-side key for role promotion and room cleanup |
-| `CRON_SECRET` | Yes | Auth token for scheduled inactive-room cleanup |
-| `YOUTUBE_API_KEY` | Optional | Uses YouTube Data API for search and playlist pagination (falls back to InnerTube) |
-| `SPOTIFY_CLIENT_ID` / `SECRET` | Optional | Unlocks 101–200 track Spotify pagination (falls back to the public embed parser) |
-
-</details>
-
-## Tests & benchmarks
+4. Check types and run the test suites:
 
 ```bash
-# Type check + 79 unit, RLS security, playlist, and sync tests
 npx tsc --noEmit
-node --test tests/targeted-fixes.test.mjs tests/playback-sync.test.mjs tests/permissions-regressions.test.mjs tests/cleanup-security.test.mjs
-
-# Fast Monte Carlo sync simulation (50 trials/scenario)
-node tests/sync-telemetry-benchmark.mjs
-
-# Live two-browser Chromium + Supabase benchmark
-node tests/live-browser-sync-benchmark.mjs
+node --test tests/targeted-fixes.test.mjs tests/playback-sync.test.mjs tests/cleanup-security.test.mjs
+node --test tests/permissions-regressions.test.mjs
 ```
 
+If you want to run the sync benchmarks as well, check `tests/sync-telemetry-benchmark.mjs` and `tests/live-browser-sync-benchmark.mjs`.
 
+## Notes
+
+Built and maintained by [amanraj88](https://github.com/amanraj88/Nocturne). Live at [nocturne-listen.vercel.app](https://nocturne-listen.vercel.app/).
