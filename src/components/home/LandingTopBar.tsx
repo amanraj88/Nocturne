@@ -5,6 +5,7 @@ import { useLounge } from '@/context/LoungeContext';
 import { playClick } from '@/lib/tactileAudio';
 import { LetterSwap } from '@/components/ui/LetterSwap';
 import { TactileLetterSwap } from '@/components/ui/tactile/TactileLetterSwap';
+import { NocturneWordmark } from '@/components/ui/NocturneWordmark';
 
 export const LandingTopBar: React.FC = () => {
   const { theme, toggleTheme, setIsCreateRoomOpen } = useLounge();
@@ -17,13 +18,13 @@ export const LandingTopBar: React.FC = () => {
   return (
     <header className="nocturne-kissa-header sticky top-0 z-50 w-full border-b border-[var(--kissa-hairline)] bg-[var(--kissa-canvas)] transition-colors duration-200">
       <div className="max-w-[1160px] mx-auto px-5 sm:px-8 h-16 flex items-center justify-between gap-4">
-        {/* Left Zone: Lowercase editorial serif wordmark + borderless underline nav (unified with Header.tsx) */}
+        {/* Left Zone: Locked NOCTURNE wordmark + borderless underline nav (unified with Header.tsx) */}
         <div className="flex items-center gap-6 min-w-0 shrink-0">
           <Link
             href="/"
-            className="font-serif text-[21px] leading-none tracking-[-0.02em] text-[var(--kissa-ink)] hover:opacity-85 transition-opacity shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kissa-ink)] rounded-[2px]"
+            className="nocturne-pressable inline-flex items-center hover:opacity-90 transition-opacity shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kissa-ink)] rounded-[2px]"
           >
-            nocturne
+            <NocturneWordmark />
           </Link>
 
           <nav

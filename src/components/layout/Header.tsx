@@ -7,6 +7,7 @@ import { useLounge } from '@/context/LoungeContext';
 import { Tooltip } from '@/components/ui/Tooltip';
 import { LetterSwap } from '@/components/ui/LetterSwap';
 import { TactileLetterSwap } from '@/components/ui/tactile/TactileLetterSwap';
+import { NocturneWordmark } from '@/components/ui/NocturneWordmark';
 import { playClick } from '@/lib/tactileAudio';
 import { Sun, Moon, KeyRound, Copy, Check, RefreshCw, X, ChevronDown, Pencil, ArrowLeftRight } from 'lucide-react';
 
@@ -259,13 +260,13 @@ export const Header: React.FC = () => {
       {router.pathname !== '/' && (
       <header className="nocturne-kissa-header hidden md:block sticky top-0 z-50 w-full border-b border-[var(--kissa-hairline)] bg-[var(--kissa-canvas)] transition-colors duration-200">
       <div className="max-w-[1160px] mx-auto px-5 sm:px-8 h-16 flex items-center justify-between gap-4">
-        {/* Left Zone: Lowercase editorial serif wordmark + borderless underline nav */}
+        {/* Left Zone: Locked NOCTURNE wordmark + borderless underline nav */}
         <div className="flex items-center gap-6 min-w-0 shrink-0">
           <Link
             href="/"
-            className="font-serif text-[21px] leading-none tracking-[-0.02em] text-[var(--kissa-ink)] hover:opacity-85 transition-opacity shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kissa-ink)] rounded-[2px]"
+            className="nocturne-pressable inline-flex items-center hover:opacity-90 transition-opacity shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kissa-ink)] rounded-[2px]"
           >
-            nocturne
+            <NocturneWordmark />
           </Link>
 
           <nav

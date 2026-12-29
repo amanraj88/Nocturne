@@ -3054,3 +3054,17 @@ html.light .nocturne-hw-key:hover,
     transform: none !important;
   }
 }
+
+/* ================================================================
+   LOCKED BRAND WORDMARK — commit 037ac50 (outside desktop serif scope)
+   Do NOT change font, casing, tracking, weight, or style unless requested.
+   ================================================================ */
+.nocturne-wordmark-locked {
+  font-family: 'Syne', sans-serif !important;
+  font-weight: 800 !important;
+  letter-spacing: -0.03em !important;
+  text-transform: uppercase !important;
+  font-style: normal !important;
+  line-height: 1 !important;
+  font-variant: normal !important;
+}

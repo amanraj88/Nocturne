@@ -2563,3 +2563,26 @@ test('PHASE 4B REDESIGN: Archival Paper Thermal Receipt + Bidirectional Rip-to-S
   assert.match(roomPage, /scope === 'played' \? `\$\{baseTitle\} \(Played\)` : baseTitle/);
   assert.match(roomPage, /getCapturedListenedSeconds/);
 });
+
+test('PASS 7F.4: Locked NOCTURNE wordmark matches commit 037ac50 on desktop Header, LandingTopBar, and LandingFooter', () => {
+  const wordmark = readFileSync('src/components/ui/NocturneWordmark.tsx', 'utf8');
+  const globalsCss = readFileSync('src/styles/globals.css', 'utf8');
+  const header = readFileSync('src/components/layout/Header.tsx', 'utf8');
+  const topBar = readFileSync('src/components/home/LandingTopBar.tsx', 'utf8');
+  const landingFooter = readFileSync('src/components/home/LandingFooter.tsx', 'utf8');
+
+  assert.match(wordmark, /nocturne-wordmark-locked/);
+  assert.match(wordmark, />[\s\n]*NOCTURNE[\s\n]*</);
+  assert.match(globalsCss, /\.nocturne-wordmark-locked\s*\{[\s\S]*?'Syne',\s*sans-serif/);
+  assert.match(globalsCss, /\.nocturne-wordmark-locked\s*\{[\s\S]*?font-weight:\s*800/);
+  assert.match(globalsCss, /\.nocturne-wordmark-locked\s*\{[\s\S]*?letter-spacing:\s*-0\.03em/);
+  assert.match(globalsCss, /\.nocturne-wordmark-locked\s*\{[\s\S]*?text-transform:\s*uppercase/);
+
+  assert.match(header, /<NocturneWordmark\b/);
+  assert.match(topBar, /<NocturneWordmark\b/);
+  assert.match(landingFooter, /<NocturneWordmark\b/);
+
+  assert.doesNotMatch(header, /font-serif[^>]*>\s*nocturne\s*</);
+  assert.doesNotMatch(topBar, /font-serif[^>]*>\s*nocturne\s*</);
+  assert.doesNotMatch(landingFooter, /font-serif[^>]*>\s*nocturne\s*</);
+});

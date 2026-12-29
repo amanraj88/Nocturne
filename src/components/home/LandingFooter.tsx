@@ -1,11 +1,12 @@
 import React from 'react';
+import { NocturneWordmark } from '@/components/ui/NocturneWordmark';
 
 export const LandingFooter: React.FC = () => {
   return (
     <footer className="w-full border-t border-[var(--kissa-hairline)] bg-transparent py-6 text-[12.5px] text-[var(--kissa-muted)] transition-colors duration-200">
       <div className="max-w-[1160px] mx-auto px-5 sm:px-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
         <p className="font-sans flex items-baseline gap-2.5">
-          <span className="font-serif text-[14px] text-[var(--kissa-ink)]">nocturne</span>
+          <NocturneWordmark size="footer" />
           <span>Made for late-night listening</span>
         </p>
 

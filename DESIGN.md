@@ -62,12 +62,17 @@ Never use `#DF4A38` for decorative gradients, neon outer glows, or secondary pil
 Loaded via `next/font/google` in `src/pages/_app.tsx` and mapped to Tailwind `3.4.14` variables `--font-serif` and `--font-sans`:
 
 - **Editorial Serif (`Newsreader`, weights 400 / 500, normal & italic — `font-serif`):**
-  - Lowercase brand wordmark (`nocturne`).
   - Page headlines, room titles, and current track titles.
 - **Humanist Sans (`DM Sans`, weights 400 / 500 / 600 — `font-sans`):**
   - UI controls, body copy, navigation links, and calm sentence-case section headings (`Spinning right now`, `Up next`, `Room chat`).
 - **Monospace (`JetBrains Mono`, `font-mono tabular-nums`):**
   - **ONLY** for real numerical data: durations, timestamps, listener counts, track indices, and room codes.
+
+### Locked Elements (Do Not Restyle)
+
+- **`NOCTURNE` Brand Wordmark (`src/components/ui/NocturneWordmark.tsx` + `.nocturne-wordmark-locked` in `src/styles/globals.css`):**
+  - Permanently frozen to the pre-Pass-7 mobile design at commit `037ac50`: uppercase `NOCTURNE` in `'Syne', sans-serif`, weight `800`, tracking `-0.03em`, normal style.
+  - Must **never** be restyled to `Newsreader`, `DM Sans`, or lowercase `nocturne` unless the user explicitly instructs it.
 
 ---
 
