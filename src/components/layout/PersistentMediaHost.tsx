@@ -1346,31 +1346,59 @@ export const PersistentMediaHost: React.FC = () => {
         if (player && isPlayingRef.current && currentRoomIdRef.current) {
           try {
             const rate = playbackRateRef.current || 1;
+            const liveState =
+              typeof player.getPlayerState === 'function'
+                ? player.getPlayerState()
+                : playerStateRef.current;
+            const isActivelyPlaying = liveState === window.YT?.PlayerState?.PLAYING;
             const livePlayerTime =
               typeof player.getCurrentTime === 'function'
                 ? player.getCurrentTime()
                 : progressSecondsRef.current;
             let targetSec = getExpectedPlaybackTimeRef.current() || progressSecondsRef.current || 0;
-            if (isHostRef.current && hiddenAt && Date.now() - hiddenAt > 300) {
+            const hasRealHideGap = Boolean(hiddenAt && Date.now() - hiddenAt > 300);
+
+            if (isHostRef.current && hasRealHideGap && hiddenAt !== null) {
               const elapsedSec = ((Date.now() - hiddenAt) / 1000) * rate;
-              targetSec = Math.min(
+              const projectedFromHide = Math.min(
                 durationSecondsRef.current > 0 ? durationSecondsRef.current : Infinity,
                 hiddenProgress + elapsedSec
               );
-              seekToRef.current(Math.floor(targetSec), true);
+              const driftFromLive =
+                typeof livePlayerTime === 'number' && Number.isFinite(livePlayerTime)
+                  ? Math.abs(livePlayerTime - projectedFromHide)
+                  : Infinity;
+              // If audio kept playing smoothly while hidden (Brave/desktop tab switch), do NOT
+              // call seekTo(Math.floor(...)) — flooring truncates up to ~1s and rewinds playback.
+              if (!isActivelyPlaying || driftFromLive > 4.5) {
+                targetSec = projectedFromHide;
+                seekToRef.current(targetSec, true);
+              } else {
+                targetSec = livePlayerTime;
+              }
             }
-            if (typeof livePlayerTime === 'number' && Math.abs(livePlayerTime - targetSec) > 1.8) {
+
+            const shouldSeekOnReturn =
+              typeof livePlayerTime === 'number' &&
+              Number.isFinite(livePlayerTime) &&
+              (isActivelyPlaying
+                ? Math.abs(livePlayerTime - targetSec) > 4.5
+                : Math.abs(livePlayerTime - targetSec) > 1.8);
+            if (shouldSeekOnReturn) {
               const nowMs = Date.now();
               lastProgrammaticSeekAtRef.current = nowMs;
               lastDriftSeekAtRef.current = nowMs;
               inFlightSeekRef.current = { target: targetSec, issuedAt: nowMs };
               player.seekTo?.(targetSec, true);
             }
-            if (!isMutedRef.current && volumeRef.current > 0) {
+
+            if (!isMutedRef.current && volumeRef.current > 0 && player.isMuted?.()) {
               player.unMute?.();
               player.setVolume?.(Math.round(volumeRef.current || 80));
             }
-            player.playVideo?.();
+            if (!isActivelyPlaying) {
+              player.playVideo?.();
+            }
           } catch {}
 
           hiddenAt = null;
