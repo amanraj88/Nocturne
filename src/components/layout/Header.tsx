@@ -2,7 +2,8 @@ import React, { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
-import { motion } from 'framer-motion';
+import { motion, LayoutGroup } from 'framer-motion';
+import { NOCTURNE_SPRING_TAB } from '@/lib/motion';
 import { useLounge } from '@/context/LoungeContext';
 import { useActiveRoomGuard } from '@/context/ActiveRoomGuardContext';
 import { Tooltip } from '@/components/ui/Tooltip';
@@ -271,6 +272,7 @@ export const Header: React.FC = () => {
             <NocturneWordmark />
           </Link>
 
+          <LayoutGroup id="kissa-header-nav">
           <nav
             aria-label="Main Navigation"
             className="hidden md:flex items-center gap-1 shrink-0"
@@ -280,18 +282,20 @@ export const Header: React.FC = () => {
               aria-current={isHomeActive ? 'page' : undefined}
               className={`relative px-2.5 py-1.5 text-[13.5px] font-medium transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kissa-ink)] rounded-[5px] ${
                 isHomeActive
-                  ? 'text-[var(--kissa-ink)] bg-[#181512]/[0.06] dark:bg-[#EFECE4]/[0.06]'
+                  ? 'text-[var(--kissa-ink)]'
                   : 'text-[var(--kissa-muted)] hover:text-[var(--kissa-ink)] hover:bg-[#181512]/[0.04] dark:hover:bg-[#EFECE4]/[0.04]'
               }`}
             >
               <LetterSwap label="Home" className="relative z-10" />
               {isHomeActive && (
                 <motion.span
-                  layoutId="nav-active-underline"
-                  transition={{ duration: 0.22, ease: [0.23, 1, 0.32, 1] }}
+                  layoutId="kissa-header-active-tab"
+                  transition={NOCTURNE_SPRING_TAB}
                   aria-hidden="true"
-                  className="pointer-events-none absolute left-2.5 right-2.5 bottom-0 h-[1.5px] bg-[#181512] dark:bg-[#EFECE4]"
-                />
+                  className="pointer-events-none absolute inset-0 rounded-[5px] bg-[#181512]/[0.06] dark:bg-[#EFECE4]/[0.06]"
+                >
+                  <span className="absolute left-2.5 right-2.5 bottom-0 h-[1.5px] bg-[#181512] dark:bg-[#EFECE4]" />
+                </motion.span>
               )}
             </Link>
             <Link
@@ -299,18 +303,20 @@ export const Header: React.FC = () => {
               aria-current={isDiscoverActive ? 'page' : undefined}
               className={`relative px-2.5 py-1.5 text-[13.5px] font-medium transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kissa-ink)] rounded-[5px] ${
                 isDiscoverActive
-                  ? 'text-[var(--kissa-ink)] bg-[#181512]/[0.06] dark:bg-[#EFECE4]/[0.06]'
+                  ? 'text-[var(--kissa-ink)]'
                   : 'text-[var(--kissa-muted)] hover:text-[var(--kissa-ink)] hover:bg-[#181512]/[0.04] dark:hover:bg-[#EFECE4]/[0.04]'
               }`}
             >
               <LetterSwap label="Rooms" className="relative z-10" />
               {isDiscoverActive && (
                 <motion.span
-                  layoutId="nav-active-underline"
-                  transition={{ duration: 0.22, ease: [0.23, 1, 0.32, 1] }}
+                  layoutId="kissa-header-active-tab"
+                  transition={NOCTURNE_SPRING_TAB}
                   aria-hidden="true"
-                  className="pointer-events-none absolute left-2.5 right-2.5 bottom-0 h-[1.5px] bg-[#181512] dark:bg-[#EFECE4]"
-                />
+                  className="pointer-events-none absolute inset-0 rounded-[5px] bg-[#181512]/[0.06] dark:bg-[#EFECE4]/[0.06]"
+                >
+                  <span className="absolute left-2.5 right-2.5 bottom-0 h-[1.5px] bg-[#181512] dark:bg-[#EFECE4]" />
+                </motion.span>
               )}
             </Link>
             <Link
@@ -318,21 +324,24 @@ export const Header: React.FC = () => {
               aria-current={isMyRoomsActive ? 'page' : undefined}
               className={`relative px-2.5 py-1.5 text-[13.5px] font-medium transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kissa-ink)] rounded-[5px] ${
                 isMyRoomsActive
-                  ? 'text-[var(--kissa-ink)] bg-[#181512]/[0.06] dark:bg-[#EFECE4]/[0.06]'
+                  ? 'text-[var(--kissa-ink)]'
                   : 'text-[var(--kissa-muted)] hover:text-[var(--kissa-ink)] hover:bg-[#181512]/[0.04] dark:hover:bg-[#EFECE4]/[0.04]'
               }`}
             >
               <LetterSwap label="My rooms" className="relative z-10" />
               {isMyRoomsActive && (
                 <motion.span
-                  layoutId="nav-active-underline"
-                  transition={{ duration: 0.22, ease: [0.23, 1, 0.32, 1] }}
+                  layoutId="kissa-header-active-tab"
+                  transition={NOCTURNE_SPRING_TAB}
                   aria-hidden="true"
-                  className="pointer-events-none absolute left-2.5 right-2.5 bottom-0 h-[1.5px] bg-[#181512] dark:bg-[#EFECE4]"
-                />
+                  className="pointer-events-none absolute inset-0 rounded-[5px] bg-[#181512]/[0.06] dark:bg-[#EFECE4]/[0.06]"
+                >
+                  <span className="absolute left-2.5 right-2.5 bottom-0 h-[1.5px] bg-[#181512] dark:bg-[#EFECE4]" />
+                </motion.span>
               )}
             </Link>
           </nav>
+          </LayoutGroup>
         </div>
 
         {/* Right Zone: Listener Pass + Theme Toggle + Open a room */}

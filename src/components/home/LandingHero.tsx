@@ -2,6 +2,8 @@ import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { Loader2 } from 'lucide-react';
+import { motion } from 'framer-motion';
+import { NOCTURNE_EASE, NOCTURNE_DURATION } from '@/lib/motion';
 import { useLounge } from '@/context/LoungeContext';
 import { useActiveRoomGuard } from '@/context/ActiveRoomGuardContext';
 import { extractRoomCode } from '@/lib/roomCode';
@@ -156,7 +158,12 @@ export const LandingHero: React.FC<LandingHeroProps> = ({
     <section className="w-full max-w-[1480px] mx-auto px-5 sm:px-8 lg:px-10 xl:px-12 pt-5 pb-6 lg:py-6">
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 xl:gap-12 items-center">
         {/* Left Column */}
-        <div className="lg:col-span-7 min-w-0">
+        <motion.div
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: NOCTURNE_DURATION.slow, ease: NOCTURNE_EASE }}
+          className="lg:col-span-7 min-w-0"
+        >
           <h1 className="font-serif font-normal text-4xl sm:text-5xl lg:text-[56px] xl:text-[64px] leading-[1.02] tracking-[-0.025em] text-[var(--kissa-ink)] max-w-[14ch]">
             Listen together, in exact time
           </h1>
@@ -222,7 +229,7 @@ export const LandingHero: React.FC<LandingHeroProps> = ({
               </Link>
             </div>
           )}
-        </div>
+        </motion.div>
 
         {/* Right Column — Physical Interactive Turntable Deck */}
         <div className="lg:col-span-5 flex justify-center lg:justify-end min-w-0">

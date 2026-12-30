@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { Sun, Moon } from 'lucide-react';
+import { LayoutGroup } from 'framer-motion';
 import { useLounge } from '@/context/LoungeContext';
 import { useActiveRoomGuard } from '@/context/ActiveRoomGuardContext';
 import { playClick } from '@/lib/tactileAudio';
@@ -29,6 +30,7 @@ export const LandingTopBar: React.FC = () => {
             <NocturneWordmark />
           </Link>
 
+          <LayoutGroup id="landing-topbar">
           <nav
             aria-label="Main Navigation"
             className="hidden md:flex items-center gap-1 shrink-0"
@@ -59,6 +61,7 @@ export const LandingTopBar: React.FC = () => {
               <LetterSwap label="My rooms" className="relative z-10" />
             </Link>
           </nav>
+          </LayoutGroup>
         </div>
 
         {/* Right Zone: Borderless Theme Toggle + Open a room */}

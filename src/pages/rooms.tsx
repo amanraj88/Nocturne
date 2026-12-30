@@ -1,7 +1,8 @@
 import React, { useState, useEffect, useRef } from 'react';
 import Head from 'next/head';
 import { useRouter } from 'next/router';
-import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import { AnimatePresence, LayoutGroup, motion, useReducedMotion } from 'framer-motion';
+import { NOCTURNE_EASE, NOCTURNE_DURATION, NOCTURNE_SPRING_TAB, NOCTURNE_VIEWPORT } from '@/lib/motion';
 import { useLounge } from '@/context/LoungeContext';
 import { usePreviewAudio } from '@/context/PreviewAudioContext';
 import { useActiveRoomGuard } from '@/context/ActiveRoomGuardContext';
@@ -597,7 +598,7 @@ export default function RoomsPage() {
                 <button
                   type="button"
                   onClick={() => void fetchRooms()}
-                  className="btn-nocturne-glass mt-2 px-4 py-2 rounded-full text-xs font-medium transition-all"
+                  className="btn-nocturne-glass mt-2 px-4 py-2 rounded-full text-xs font-medium transition-[background-color,border-color,color,transform] duration-150"
                 >
                   Try Again
                 </button>
@@ -1074,6 +1075,7 @@ export default function RoomsPage() {
               </button>
             </div>
 
+            <LayoutGroup id="rooms-mood-filter">
             <div
               aria-label="Filter by mood"
               className="nocturne-scroll-fade flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5 px-1 -mx-1 shrink-0"
@@ -1094,11 +1096,11 @@ export default function RoomsPage() {
                   >
                     {isActive && (
                       <motion.span
-                        layoutId="mood-key-active"
+                        layoutId="rooms-mood-active-pill"
                         transition={
                           shouldReduceMotion
                             ? { duration: 0.01 }
-                            : { type: 'spring', stiffness: 380, damping: 30 }
+                            : NOCTURNE_SPRING_TAB
                         }
                         aria-hidden="true"
                         className="nocturne-hw-key-vermilion absolute inset-0 rounded-[4px]"
@@ -1109,6 +1111,7 @@ export default function RoomsPage() {
                 );
               })}
             </div>
+            </LayoutGroup>
           </div>
 
           {activeTab === 'my' && (
@@ -1496,28 +1499,40 @@ export default function RoomsPage() {
                             </div>
 
                             <div className="mt-4 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-6 xl:gap-x-7 gap-y-5 xl:gap-y-6 items-stretch">
-                              {filteredTapes.map((tape) => {
+                              {filteredTapes.map((tape, idx) => {
                                 const isMinimizedHere = Boolean(
                                   currentRoom?.id &&
                                     (currentRoom.slug === tape.id ||
                                       currentRoom.title?.trim().toLowerCase() === tape.title.trim().toLowerCase())
                                 );
                                 return (
-                                  <VinylSleeveCard
+                                  <motion.div
                                     key={tape.id}
-                                    tape={tape}
-                                    variant="directory"
-                                    isActive={isMinimizedHere}
-                                    isLoading={launchingTapeId === tape.id}
-                                    disabled={Boolean(launchingTapeId) || Boolean(launchingPlaylistId) || isCreatingRoom}
-                                    onLaunch={() => {
-                                      if (isMinimizedHere && currentRoom?.slug) {
-                                        void router.push(`/room/${currentRoom.slug}`);
-                                      } else {
-                                        void handleLaunchTape(tape);
-                                      }
+                                    initial={{ opacity: 0, y: 12 }}
+                                    whileInView={{ opacity: 1, y: 0 }}
+                                    viewport={NOCTURNE_VIEWPORT}
+                                    transition={{
+                                      duration: NOCTURNE_DURATION.base,
+                                      delay: Math.min(idx * 0.035, 0.175),
+                                      ease: NOCTURNE_EASE,
                                     }}
-                                  />
+                                    className="w-full min-w-0 flex"
+                                  >
+                                    <VinylSleeveCard
+                                      tape={tape}
+                                      variant="directory"
+                                      isActive={isMinimizedHere}
+                                      isLoading={launchingTapeId === tape.id}
+                                      disabled={Boolean(launchingTapeId) || Boolean(launchingPlaylistId) || isCreatingRoom}
+                                      onLaunch={() => {
+                                        if (isMinimizedHere && currentRoom?.slug) {
+                                          void router.push(`/room/${currentRoom.slug}`);
+                                        } else {
+                                          void handleLaunchTape(tape);
+                                        }
+                                      }}
+                                    />
+                                  </motion.div>
                                 );
                               })}
                             </div>

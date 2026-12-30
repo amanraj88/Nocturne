@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
+import { NOCTURNE_SPRING_TACTILE } from '@/lib/motion';
 import { Loader2 } from 'lucide-react';
 import { StarterTape } from '@/data/starterTapes';
 import { playNeedleDrop } from '@/lib/tactileAudio';
@@ -15,11 +16,7 @@ export interface VinylSleeveCardProps {
   onPreview?: (tape: StarterTape) => void;
 }
 
-const DISC_SPRING = {
-  type: 'spring' as const,
-  stiffness: 320,
-  damping: 28,
-};
+const DISC_SPRING = NOCTURNE_SPRING_TACTILE;
 
 export const VinylSleeveCard: React.FC<VinylSleeveCardProps> = ({
   tape,
@@ -153,7 +150,7 @@ export const VinylSleeveCard: React.FC<VinylSleeveCardProps> = ({
 
           {/* Compact Machined Launch Pill near bottom edge */}
           <span
-            className={`absolute z-20 bottom-2 left-2 right-2 flex items-center justify-between gap-1.5 px-2 py-1 rounded-[4px] bg-[#141210]/90 text-[#EFECE4] border border-[#EFECE4]/15 shadow-lg backdrop-blur-sm transition-all duration-200 ${
+            className={`absolute z-20 bottom-2 left-2 right-2 flex items-center justify-between gap-1.5 px-2 py-1 rounded-[4px] bg-[#141210]/90 text-[#EFECE4] border border-[#EFECE4]/15 shadow-lg backdrop-blur-sm transition-[transform,opacity] duration-[180ms] ease-[var(--nocturne-ease)] ${
               isLoading || isActive || isHovered
                 ? 'opacity-100 translate-y-0'
                 : 'opacity-0 translate-y-1.5 group-focus-within/sleeve:opacity-100 group-focus-within/sleeve:translate-y-0'

@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { motion } from 'framer-motion';
+import { LayoutGroup, motion } from 'framer-motion';
+import { NOCTURNE_SPRING_TAB } from '@/lib/motion';
 import NumberFlow from '@number-flow/react';
 import { Popover } from '@base-ui/react/popover';
 import { useLounge } from '@/context/LoungeContext';
@@ -1247,7 +1248,7 @@ export const VinylStage: React.FC<VinylStageProps> = ({
         {/* Mood-Tailored Full Stage Atmosphere Tint + Optional Sad Rain Bokeh (Artwork mode only) */}
         {!isFullscreen && !isVideoVisible && resolvedMood && (
           <div
-            className="absolute inset-0 pointer-events-none transition-all duration-700 -z-0 opacity-65"
+            className="absolute inset-0 pointer-events-none transition-opacity duration-700 -z-0 opacity-65"
             style={{ background: resolvedMood.backdropGradient }}
           />
         )}
@@ -1256,7 +1257,7 @@ export const VinylStage: React.FC<VinylStageProps> = ({
         )}
 
         <div
-          className={`absolute w-[360px] h-[360px] sm:w-[440px] sm:h-[440px] rounded-full blur-[80px] opacity-20 dark:opacity-25 pointer-events-none transition-all duration-700 -z-0 ${
+          className={`absolute w-[360px] h-[360px] sm:w-[440px] sm:h-[440px] rounded-full blur-[80px] opacity-20 dark:opacity-25 pointer-events-none transition-opacity duration-700 -z-0 ${
             isFullscreen || isVideoVisible ? 'hidden' : ''
           }`}
           style={{
@@ -1566,6 +1567,7 @@ export const VinylStage: React.FC<VinylStageProps> = ({
             >
               <div
                 ref={vinylDiscRef}
+                style={{ backfaceVisibility: 'hidden' }}
                 className={`w-full h-full rounded-full vinyl-grooves border border-black/15 dark:border-white/15 flex items-center justify-center shadow-[0_14px_38px_rgba(0,0,0,0.65)] will-change-transform ${
                   resolvedMood?.accentRimClass || ''
                 } ${resolvedMood?.id === 'Party' && isPlaying ? 'nocturne-beat-pulse' : ''}`}
@@ -1739,7 +1741,7 @@ export const VinylStage: React.FC<VinylStageProps> = ({
               type="button"
               onClick={toggleFullscreen}
               aria-label="Exit fullscreen"
-              className={`absolute top-4 left-4 z-40 h-9 px-3 rounded-full bg-black/50 hover:bg-black/70 text-white border border-white/15 backdrop-blur-md text-xs font-medium inline-flex items-center gap-1.5 transition-all duration-300 active:scale-95 ${
+              className={`absolute top-4 left-4 z-40 h-9 px-3 rounded-full bg-black/50 hover:bg-black/70 text-white border border-white/15 backdrop-blur-md text-xs font-medium inline-flex items-center gap-1.5 transition-[opacity,background-color,transform] duration-300 active:scale-95 ${
                 controlsVisible ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
               }`}
             >
@@ -1750,7 +1752,7 @@ export const VinylStage: React.FC<VinylStageProps> = ({
             <button
               type="button"
               onClick={toggleFsChatOverlay}
-              className={`absolute top-4 right-4 z-40 h-9 px-3 rounded-full bg-black/45 hover:bg-black/65 text-white/85 hover:text-white border border-white/15 backdrop-blur-md text-[11px] font-medium inline-flex items-center gap-1.5 transition-all duration-300 ${
+              className={`absolute top-4 right-4 z-40 h-9 px-3 rounded-full bg-black/45 hover:bg-black/65 text-white/85 hover:text-white border border-white/15 backdrop-blur-md text-[11px] font-medium inline-flex items-center gap-1.5 transition-[opacity,background-color,color] duration-300 ${
                 controlsVisible ? 'opacity-100' : 'opacity-25 hover:opacity-100'
               }`}
               title={isFsChatOverlayEnabled ? 'Mute fullscreen chat overlay' : 'Show fullscreen chat overlay'}
@@ -1774,7 +1776,7 @@ export const VinylStage: React.FC<VinylStageProps> = ({
                 {fsOverlayMessages.map((item) => (
                   <p
                     key={item.id}
-                    className={`text-white/85 text-xs sm:text-sm font-medium [text-shadow:0_1px_8px_rgba(0,0,0,0.92),0_0_2px_rgba(0,0,0,0.98)] transition-all duration-500 break-words ${
+                    className={`text-white/85 text-xs sm:text-sm font-medium [text-shadow:0_1px_8px_rgba(0,0,0,0.92),0_0_2px_rgba(0,0,0,0.98)] transition-[opacity,transform] duration-500 break-words ${
                       item.fading ? 'opacity-0 translate-y-1' : 'opacity-100 translate-y-0'
                     }`}
                   >
@@ -1798,7 +1800,7 @@ export const VinylStage: React.FC<VinylStageProps> = ({
         onTouchStart={isArtworkFullscreen ? resetFullscreenIdleTimer : undefined}
         className={`w-full mx-auto flex flex-col justify-between shrink-0 ${
           isArtworkFullscreen
-            ? `absolute bottom-0 inset-x-0 z-[9998] bg-gradient-to-t from-black/90 via-black/60 to-transparent px-6 pb-5 pt-12 max-w-none gap-2 transition-all duration-300 ${
+            ? `absolute bottom-0 inset-x-0 z-[9998] bg-gradient-to-t from-black/90 via-black/60 to-transparent px-6 pb-5 pt-12 max-w-none gap-2 transition-[opacity,transform] duration-300 ${
                 controlsVisible
                   ? 'opacity-100 translate-y-0 pointer-events-auto'
                   : 'opacity-0 translate-y-2 pointer-events-none'
@@ -1882,6 +1884,7 @@ export const VinylStage: React.FC<VinylStageProps> = ({
 
           <div className="flex items-center justify-between sm:justify-end gap-2 sm:gap-3 shrink-0 w-full sm:w-auto">
             {/* Understated Borderless [ Video / Artwork ] Text Toggle with Active Ink Underline */}
+            <LayoutGroup id="vinyl-stage-mode">
             <div className="inline-flex items-center gap-4 border-b border-[var(--kissa-hairline)] text-[13px] shrink-0">
               <button
                 type="button"
@@ -1899,7 +1902,7 @@ export const VinylStage: React.FC<VinylStageProps> = ({
                 {viewMode === 'video' && (
                   <motion.span
                     layoutId="stage-mode-pill"
-                    transition={{ duration: 0.22, ease: [0.23, 1, 0.32, 1] }}
+                    transition={NOCTURNE_SPRING_TAB}
                     aria-hidden="true"
                     className={`pointer-events-none absolute left-0 right-0 bottom-0 h-[1.5px] ${
                       isFullscreen ? 'bg-white' : 'bg-[#181512] dark:bg-[#EFECE4]'
@@ -1923,7 +1926,7 @@ export const VinylStage: React.FC<VinylStageProps> = ({
                 {viewMode === 'artwork' && (
                   <motion.span
                     layoutId="stage-mode-pill"
-                    transition={{ duration: 0.22, ease: [0.23, 1, 0.32, 1] }}
+                    transition={NOCTURNE_SPRING_TAB}
                     aria-hidden="true"
                     className={`pointer-events-none absolute left-0 right-0 bottom-0 h-[1.5px] ${
                       isFullscreen ? 'bg-white' : 'bg-[#181512] dark:bg-[#EFECE4]'
@@ -1933,6 +1936,7 @@ export const VinylStage: React.FC<VinylStageProps> = ({
                 <span>Artwork</span>
               </button>
             </div>
+            </LayoutGroup>
 
             {/* Collectible Vinyl Sleeve Stamp Trigger (Reserved slot so toggle never shifts) */}
             {!isFullscreen && (
@@ -2484,11 +2488,11 @@ export const VinylStage: React.FC<VinylStageProps> = ({
               {/* Slim Warm Volume Track (Hidden on < md) */}
               <div className="hidden md:flex w-20 md:w-24 h-1 bg-[#181512]/[0.20] dark:bg-[#EFECE4]/[0.20] rounded-full relative items-center cursor-pointer group">
                 <div
-                  className="h-full bg-[#181512] dark:bg-[#EFECE4] rounded-full transition-all"
+                  className="h-full bg-[#181512] dark:bg-[#EFECE4] rounded-full transition-[width] duration-100"
                   style={{ width: `${isMuted ? 0 : volume}%` }}
                 />
                 <div
-                  className="w-2.5 h-2.5 rounded-full bg-[#181512] dark:bg-[#EFECE4] absolute -translate-x-1/2 shadow transition-all"
+                  className="w-2.5 h-2.5 rounded-full bg-[#181512] dark:bg-[#EFECE4] absolute -translate-x-1/2 shadow transition-[left] duration-100"
                   style={{ left: `${isMuted ? 0 : volume}%` }}
                 />
                 <input

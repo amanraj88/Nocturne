@@ -1354,7 +1354,7 @@ test('DEVICE-AWARE MICRO-TRANSITIONS: toggle squash, hold-to-clear, desktop magn
   // 1. Toggle squash & Header nav underline glide
   assert.match(css, /cubic-bezier\(0\.22,\s*1,\s*0\.36,\s*1\)/);
   assert.match(css, /\.nocturne-switch-thumb/);
-  assert.match(header, /layoutId="nav-active-underline"/);
+  assert.match(header, /layoutId="kissa-header-active-tab"/);
   assert.doesNotMatch(recapModal, /nocturne-segment-pill/);
 
   // 2. Hold-to-confirm for Clear Queue (850ms)
@@ -1820,8 +1820,8 @@ test('STEP 4 LISTENING BAR & PRESS: warm tokens, 4-tier keycaps, pill parity, no
   assert.doesNotMatch(rooms, /<main[\s>]/);
   assert.doesNotMatch(card, /role="button"/);
 
-  // 3. Hardware mood filter keys with gliding layoutId="mood-key-active" on /rooms + motion pill on /
-  assert.match(rooms, /layoutId="mood-key-active"/);
+  // 3. Hardware mood filter keys with gliding layoutId="rooms-mood-active-pill" on /rooms + motion pill on /
+  assert.match(rooms, /layoutId="rooms-mood-active-pill"/);
   assert.match(rooms, /nocturne-hw-key-vermilion/);
   assert.match(rooms, /nocturne-hw-key/);
   assert.match(grid, /layoutId="home-mood-pill"/);
@@ -1929,7 +1929,7 @@ test('STEP 7 MOTION & RECEIPT PNG: PlayingEqualizer, sliding pills, ambient wash
   assert.match(miniPlayer, /<PlayingEqualizer isPlaying=\{isActivelySpinning\}/);
 
   // 2. Sliding indicators across segmented controls & header nav underline
-  assert.match(header, /layoutId="nav-active-underline"/);
+  assert.match(header, /layoutId="kissa-header-active-tab"/);
   assert.match(vinylStage, /nocturne-segment-pill/);
   assert.match(roomPage, /nocturne-segment-pill/);
 
@@ -2345,7 +2345,7 @@ test('PHASE 2A: MotionConfig, circular theme transition, LetterSwap, secure room
   assert.match(letterSwap, /aria-hidden="true"/);
 
   // 4. Header/Footer/Homepage wiring
-  assert.match(header, /layoutId="nav-active-underline"/);
+  assert.match(header, /layoutId="kissa-header-active-tab"/);
   assert.match(header, /window\.scrollY > 12/);
   assert.match(header, /<Tooltip\b/);
   assert.match(footer, /<LetterSwap\b/);
@@ -2878,4 +2878,52 @@ test('PASS 7L: 3-plane surface tokens, vinyl rim lighting, ambient pools, and hi
   assert.match(socialDock, /text-\[#3D352D\] hover:text-\[#181512\] dark:text-\[#C8C2B9\]/);
   assert.match(socialDock, /lg:bg-\[#181512\] lg:text-\[#F3EFE6\] lg:dark:bg-\[#EFECE4\] lg:dark:text-\[#12100E\]/);
   assert.doesNotMatch(socialDock, /opacity-50 cursor-not-allowed/);
+});
+
+test('PASS 7M: Static noise PNG replaces feTurbulence, unified motion tokens, scoped layoutId pills, and vinyl compositor isolation', () => {
+  const css = readFileSync('src/styles/globals.css', 'utf8');
+  const motionMod = readFileSync('src/lib/motion.ts', 'utf8');
+  const app = readFileSync('src/pages/_app.tsx', 'utf8');
+  const header = readFileSync('src/components/layout/Header.tsx', 'utf8');
+  const topBar = readFileSync('src/components/home/LandingTopBar.tsx', 'utf8');
+  const hero = readFileSync('src/components/home/LandingHero.tsx', 'utf8');
+  const turntable = readFileSync('src/components/ui/tactile/HeroTurntableDeck.tsx', 'utf8');
+  const spinningList = readFileSync('src/components/home/SpinningRoomsList.tsx', 'utf8');
+  const roomsPage = readFileSync('src/pages/rooms.tsx', 'utf8');
+  const createModal = readFileSync('src/components/lounge/CreateRoomModal.tsx', 'utf8');
+  const vinylStage = readFileSync('src/components/lounge/VinylStage.tsx', 'utf8');
+
+  // 1. Live feTurbulence eliminated from grain classes and replaced by static PNG texture at z-index 35
+  assert.doesNotMatch(css, /feTurbulence/);
+  assert.ok(existsSync('public/textures/nocturne-grain.png'), 'public/textures/nocturne-grain.png must exist');
+  assert.match(css, /\.nocturne-grain\s*\{[\s\S]*?url\('\/textures\/nocturne-grain\.png'\)[\s\S]*?background-repeat:\s*repeat;/);
+  assert.match(css, /\.nocturne-film-grain\s*\{[\s\S]*?url\('\/textures\/nocturne-grain\.png'\)[\s\S]*?background-repeat:\s*repeat;/);
+  assert.match(css, /\.nocturne-grain\s*\{[\s\S]*?z-index:\s*35;/);
+
+  // 2. Shared motion tokens & CSS variables + root MotionConfig
+  for (const symbol of ['NOCTURNE_EASE', 'NOCTURNE_SPRING_TAB', 'NOCTURNE_SPRING_TACTILE', 'NOCTURNE_VIEWPORT']) {
+    assert.ok(motionMod.includes(symbol), `src/lib/motion.ts must export ${symbol}`);
+  }
+  assert.match(css, /--nocturne-ease:\s*cubic-bezier\(0\.22,\s*1,\s*0\.36,\s*1\)/);
+  assert.match(app, /<MotionConfig\s+reducedMotion="user">/);
+
+  // 3. Scoped LayoutGroup + layoutId sliding indicators (zero cross-route collision)
+  assert.match(header, /<LayoutGroup id="kissa-header-nav">/);
+  assert.match(header, /layoutId="kissa-header-active-tab"/);
+  assert.match(topBar, /<LayoutGroup id="landing-topbar">/);
+  assert.match(roomsPage, /<LayoutGroup id="rooms-mood-filter">/);
+  assert.match(roomsPage, /layoutId="rooms-mood-active-pill"/);
+  assert.match(createModal, /<LayoutGroup id="create-room-modal">/);
+  assert.match(createModal, /layoutId="create-modal-tab-pill"/);
+  assert.match(createModal, /<LayoutGroup id="create-room-modal-mood">/);
+  assert.match(createModal, /layoutId="create-modal-mood-pill"/);
+  assert.match(vinylStage, /<LayoutGroup id="vinyl-stage-mode">/);
+
+  // 4. GPU-only mount/viewport reveals + vinyl compositor layer isolation + transition-all cleanup
+  assert.match(hero, /initial=\{\{\s*opacity:\s*0,\s*y:\s*12\s*\}\}/);
+  assert.match(spinningList, /whileInView=\{\{\s*opacity:\s*1,\s*y:\s*0\s*\}\}/);
+  assert.match(roomsPage, /whileInView=\{\{\s*opacity:\s*1,\s*y:\s*0\s*\}\}/);
+  assert.match(turntable, /backfaceVisibility:\s*'hidden'/);
+  assert.match(vinylStage, /backfaceVisibility:\s*'hidden'/);
+  assert.doesNotMatch(vinylStage, /transition-all/);
 });

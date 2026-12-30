@@ -1,6 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { motion, useReducedMotion } from 'framer-motion';
+import { NOCTURNE_EASE, NOCTURNE_DURATION } from '@/lib/motion';
 import {
   Play,
   Pause,
@@ -158,7 +159,12 @@ export const HeroTurntableDeck: React.FC<HeroTurntableDeckProps> = ({
   const progressPct = Math.min(100, Math.max(0, (elapsedSeconds / totalSeconds) * 100));
 
   return (
-    <div className="relative w-full max-w-[440px] xl:max-w-[476px] flex flex-col items-center gap-3 select-none">
+    <motion.div
+      initial={shouldReduceMotion ? false : { opacity: 0, y: 12 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: NOCTURNE_DURATION.slow, delay: 0.06, ease: NOCTURNE_EASE }}
+      className="relative w-full max-w-[440px] xl:max-w-[476px] flex flex-col items-center gap-3 select-none"
+    >
       {/* 1. Un-Boxed Platter Breathing Directly on Warm Canvas (Single Media Host — Zero Duplicate Iframe) */}
       <div className="relative w-full flex items-center justify-center py-1">
         <div
@@ -179,6 +185,8 @@ export const HeroTurntableDeck: React.FC<HeroTurntableDeckProps> = ({
               style={{
                 animationDuration: '12s',
                 animationPlayState: isPlaying && !shouldReduceMotion ? 'running' : 'paused',
+                willChange: isPlaying && !shouldReduceMotion ? 'transform' : 'auto',
+                backfaceVisibility: 'hidden',
               }}
             >
               <div className="w-[40%] h-[40%] rounded-full bg-gradient-to-br from-[#F4EAD8] to-[#DFCFAF] border border-[#181512]/25 flex flex-col items-center justify-center text-center px-2 shadow-inner">
@@ -430,6 +438,6 @@ export const HeroTurntableDeck: React.FC<HeroTurntableDeckProps> = ({
           </div>
         )}
       </div>
-    </div>
+    </motion.div>
   );
 };

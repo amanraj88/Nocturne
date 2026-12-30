@@ -6,6 +6,8 @@ import { RadioGroup } from '@base-ui/react/radio-group';
 import { Radio } from '@base-ui/react/radio';
 import { Switch } from '@base-ui/react/switch';
 import { toast } from 'sonner';
+import { LayoutGroup, motion } from 'framer-motion';
+import { NOCTURNE_SPRING_TAB } from '@/lib/motion';
 import { useLounge } from '@/context/LoungeContext';
 import type { MoodAtmosphereId } from '@/lib/moodAtmospheres';
 import { extractRoomCode } from '@/lib/roomCode';
@@ -472,6 +474,7 @@ export const CreateRoomModal: React.FC<CreateRoomModalProps> = ({ initialTab = '
         <span id="create-room-mood-label" className="text-xs font-medium text-[#181512] dark:text-[#EFECE4] mb-1.5 block">
           Mood
         </span>
+        <LayoutGroup id="create-room-modal-mood">
         <RadioGroup
           value={selectedMood}
           onValueChange={(val) => setSelectedMood(val as MoodAtmosphereId)}
@@ -479,13 +482,6 @@ export const CreateRoomModal: React.FC<CreateRoomModalProps> = ({ initialTab = '
           data-base-ui-swipe-ignore
           className="relative grid grid-cols-5 p-1 rounded-[12px] bg-[#E8E1D3] dark:bg-[#12100E] border border-[rgba(24,21,18,0.14)] dark:border-[rgba(239,236,228,0.12)]"
         >
-          <span
-            aria-hidden="true"
-            style={{
-              transform: `translateX(${Math.max(0, MOOD_OPTIONS.indexOf(selectedMood)) * 100}%)`,
-            }}
-            className="pointer-events-none absolute left-1 top-1 bottom-1 w-[calc((100%-8px)/5)] rounded-[9px] bg-[#FFFDF9] dark:bg-[#2D2823] border border-[rgba(24,21,18,0.12)] dark:border-[rgba(239,236,228,0.14)] shadow-[0_1px_3px_rgba(32,24,16,0.10),inset_0_1px_0_rgba(255,255,255,0.85)] dark:shadow-[0_2px_6px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(255,244,226,0.14)] will-change-transform transition-transform duration-150 ease-out motion-reduce:transition-none"
-          />
           {MOOD_OPTIONS.map((mood) => {
             const isActive = selectedMood === mood;
             return (
@@ -503,11 +499,20 @@ export const CreateRoomModal: React.FC<CreateRoomModalProps> = ({ initialTab = '
                   />
                 }
               >
+                {isActive && (
+                  <motion.span
+                    layoutId="create-modal-mood-pill"
+                    transition={prefersReducedMotion ? { duration: 0.01 } : NOCTURNE_SPRING_TAB}
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0 rounded-[9px] bg-[#FFFDF9] dark:bg-[#2D2823] border border-[rgba(24,21,18,0.12)] dark:border-[rgba(239,236,228,0.14)] shadow-[0_1px_3px_rgba(32,24,16,0.10),inset_0_1px_0_rgba(255,255,255,0.85)] dark:shadow-[0_2px_6px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(255,244,226,0.14)]"
+                  />
+                )}
                 <span className="relative z-10 truncate">{mood}</span>
               </Radio.Root>
             );
           })}
         </RadioGroup>
+        </LayoutGroup>
       </div>
 
       {/* Field 3: Public / Private Room Toggle Row (ON = Public, thumb right) */}
@@ -661,18 +666,13 @@ export const CreateRoomModal: React.FC<CreateRoomModalProps> = ({ initialTab = '
   );
 
   const tabSwitcher = (
+    <LayoutGroup id="create-room-modal">
     <div
       role="tablist"
       aria-label="Enter room mode"
       data-base-ui-swipe-ignore
       className="relative grid grid-cols-2 h-[44px] p-1 rounded-[12px] bg-[#E8E1D3] dark:bg-[#12100E] border border-[rgba(24,21,18,0.14)] dark:border-[rgba(239,236,228,0.12)]"
     >
-      <span
-        aria-hidden="true"
-        className={`pointer-events-none absolute left-1 top-1 bottom-1 w-[calc(50%-4px)] rounded-[9px] bg-[#FFFDF9] dark:bg-[#2D2823] border border-[rgba(24,21,18,0.12)] dark:border-[rgba(239,236,228,0.14)] shadow-[0_1px_3px_rgba(32,24,16,0.10),inset_0_1px_0_rgba(255,255,255,0.85)] dark:shadow-[0_2px_6px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(255,244,226,0.14)] will-change-transform transition-transform duration-150 ease-out motion-reduce:transition-none ${
-          activeTab === 'create' ? 'translate-x-0' : 'translate-x-full'
-        }`}
-      />
       <button
         type="button"
         role="tab"
@@ -687,7 +687,15 @@ export const CreateRoomModal: React.FC<CreateRoomModalProps> = ({ initialTab = '
             : 'text-[#5E574F] dark:text-[#9E978E] hover:text-[#181512] dark:hover:text-[#EFECE4]'
         }`}
       >
-        <span>Create Room</span>
+        {activeTab === 'create' && (
+          <motion.span
+            layoutId="create-modal-tab-pill"
+            transition={prefersReducedMotion ? { duration: 0.01 } : NOCTURNE_SPRING_TAB}
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 rounded-[9px] bg-[#FFFDF9] dark:bg-[#2D2823] border border-[rgba(24,21,18,0.12)] dark:border-[rgba(239,236,228,0.14)] shadow-[0_1px_3px_rgba(32,24,16,0.10),inset_0_1px_0_rgba(255,255,255,0.85)] dark:shadow-[0_2px_6px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(255,244,226,0.14)]"
+          />
+        )}
+        <span className="relative z-10">Create Room</span>
       </button>
 
       <button
@@ -704,9 +712,18 @@ export const CreateRoomModal: React.FC<CreateRoomModalProps> = ({ initialTab = '
             : 'text-[#5E574F] dark:text-[#9E978E] hover:text-[#181512] dark:hover:text-[#EFECE4]'
         }`}
       >
-        <span>Join by Code</span>
+        {activeTab === 'join' && (
+          <motion.span
+            layoutId="create-modal-tab-pill"
+            transition={prefersReducedMotion ? { duration: 0.01 } : NOCTURNE_SPRING_TAB}
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 rounded-[9px] bg-[#FFFDF9] dark:bg-[#2D2823] border border-[rgba(24,21,18,0.12)] dark:border-[rgba(239,236,228,0.14)] shadow-[0_1px_3px_rgba(32,24,16,0.10),inset_0_1px_0_rgba(255,255,255,0.85)] dark:shadow-[0_2px_6px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(255,244,226,0.14)]"
+          />
+        )}
+        <span className="relative z-10">Join by Code</span>
       </button>
     </div>
+    </LayoutGroup>
   );
 
   const joinFields = (

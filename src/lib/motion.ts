@@ -1,0 +1,40 @@
+/**
+ * Unified Phase 3 (Pass 7M) Motion Tokens for NOCTURNE.
+ * GPU-compositor safe (transform / opacity only) with zero-wobble springs.
+ */
+
+export const NOCTURNE_EASE = [0.22, 1, 0.36, 1] as const;
+export const NOCTURNE_EASE_OUT = [0.16, 1, 0.3, 1] as const;
+
+export const NOCTURNE_SPRING_TAB = {
+  type: 'spring' as const,
+  stiffness: 460,
+  damping: 38,
+  mass: 0.7,
+};
+
+export const NOCTURNE_SPRING_TACTILE = {
+  type: 'spring' as const,
+  stiffness: 420,
+  damping: 32,
+  mass: 0.8,
+};
+
+export const NOCTURNE_SPRING_DETENT = {
+  type: 'spring' as const,
+  stiffness: 520,
+  damping: 40,
+  mass: 0.6,
+};
+
+export const NOCTURNE_DURATION = {
+  instant: 0.12,
+  fast: 0.18,
+  base: 0.28,
+  slow: 0.45,
+} as const;
+
+export const NOCTURNE_VIEWPORT = {
+  once: true,
+  amount: 0.15,
+} as const;
