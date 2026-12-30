@@ -2729,3 +2729,28 @@ test('PASS 7H: Mobile Add (SearchModal) supports Spotify/YouTube playlists via s
   assert.match(playlistImport, /\/api\/playlists\/fetch/);
   assert.match(playlistImport, /\/api\/playlists\/resolve-batch/);
 });
+
+test('PASS 7I: Desktop top bars share Home surface token and stay above grain overlays across /, /rooms, and /room/[id]', () => {
+  const topBar = readFileSync('src/components/home/LandingTopBar.tsx', 'utf8');
+  const header = readFileSync('src/components/layout/Header.tsx', 'utf8');
+  const roomPage = readFileSync('src/pages/room/[id].tsx', 'utf8');
+  const css = readFileSync('src/styles/globals.css', 'utf8');
+
+  // 1. All three desktop top bars reuse the exact same header class and kissa surface tokens
+  for (const src of [topBar, header, roomPage]) {
+    assert.match(src, /<header[^>]*nocturne-kissa-header/);
+    assert.match(src, /var\(--kissa-canvas\)/);
+    assert.match(src, /var\(--kissa-hairline\)/);
+  }
+
+  // 2. Desktop room header matches z-50 stacking of LandingTopBar and Header
+  assert.match(roomPage, /<header className="nocturne-kissa-header[^"]*z-30 md:z-50"/);
+  assert.match(topBar, /<header className="nocturne-kissa-header[^"]*z-50/);
+  assert.match(header, /<header className="nocturne-kissa-header[^"]*z-50/);
+
+  // 3. Explicit dark and light surface parity + unblurred header in globals.css, with desktop grain below z-50 headers
+  assert.match(css, /header\.nocturne-kissa-header\s*\{[\s\S]*?background-color:\s*var\(--kissa-canvas\);[\s\S]*?border-color:\s*var\(--kissa-hairline\);[\s\S]*?backdrop-filter:\s*none;/);
+  assert.match(css, /html\.dark header\.nocturne-kissa-header[\s\S]*?background-color:\s*var\(--kissa-canvas\)\s*!important;/);
+  assert.match(css, /html\.light header\.nocturne-kissa-header[\s\S]*?background-color:\s*var\(--kissa-canvas\)\s*!important;/);
+  assert.match(css, /\.nocturne-grain\s*\{[\s\S]*?z-index:\s*35;/);
+});

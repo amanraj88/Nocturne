@@ -1254,7 +1254,7 @@ export default function RoomPage() {
           {/* ============================================================== */}
           {/* 1. DEDICATED ROOM TOP BAR (48px mobile / 52px desktop)         */}
           {/* ============================================================== */}
-          <header className="nocturne-kissa-header h-[48px] lg:h-[52px] w-full bg-[var(--bg-canvas)] border-b border-[var(--border-subtle)] md:bg-[var(--kissa-canvas)] md:border-[var(--kissa-hairline)] px-2.5 sm:px-4 lg:px-6 flex items-center justify-between gap-1.5 sm:gap-3.5 shrink-0 z-30">
+          <header className="nocturne-kissa-header h-[48px] lg:h-[52px] w-full bg-[var(--bg-canvas)] border-b border-[var(--border-subtle)] md:bg-[var(--kissa-canvas)] md:border-[var(--kissa-hairline)] px-2.5 sm:px-4 lg:px-6 flex items-center justify-between gap-1.5 sm:gap-3.5 shrink-0 z-30 md:z-50">
             {/* Mobile (< md) Minimal 48px Bar (Exact PRE_7C): Minimize Chevron | Title + Listening Pill | Share + Overflow */}
             <div className="flex md:hidden w-full items-center justify-between gap-2">
               <button
