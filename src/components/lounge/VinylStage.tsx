@@ -40,7 +40,6 @@ import {
   Timer,
   EyeOff,
   Eye,
-  Sparkles,
   Sticker,
   MessageSquare,
   MessageSquareOff,
@@ -850,6 +849,7 @@ export const VinylStage: React.FC<VinylStageProps> = ({
   };
 
   const displayTitle = currentTrack?.title || 'Nothing spinning yet';
+  const deckDisplayTitle = currentTrack?.title || 'No track loaded';
   const adderName = currentTrack?.addedBy?.name?.trim() || '';
   const displaySubtitle = currentTrack
     ? `${currentTrack.artist || 'NOCTURNE Selection'} · queued by ${adderName || 'Curator'}`
@@ -919,16 +919,7 @@ export const VinylStage: React.FC<VinylStageProps> = ({
       {/* MOOD ATMOSPHERE RIBBON (Desktop only; mobile uses Room Options ⋯)  */}
       {/* ================================================================== */}
       {!isFullscreen && (
-        <div className="hidden md:flex w-full px-5 pt-2.5 pb-1 flex-wrap items-center justify-between gap-2 z-20 shrink-0">
-          <div className="flex items-center gap-2 min-w-0 flex-wrap">
-            {resolvedMood && (
-              <span className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-mono font-medium tracking-wide shrink-0 ${resolvedMood.badgeClass}`}>
-                <Sparkles className="w-3 h-3" />
-                {resolvedMood.id}
-              </span>
-            )}
-          </div>
-
+        <div className="hidden md:flex w-full px-5 pt-2.5 pb-1 flex-wrap items-center justify-end gap-2 z-20 shrink-0">
           <div className="flex items-center gap-1.5 flex-wrap shrink-0">
             {/* Sad Mood: Optional Web Audio Rain Ambience Toggle */}
             {resolvedMood?.id === 'Sad' && (
@@ -1812,7 +1803,7 @@ export const VinylStage: React.FC<VinylStageProps> = ({
         <div className="flex md:hidden items-center justify-between gap-3">
           <div className="min-w-0 flex-1">
             <h2 className="font-sans text-[17px] font-semibold tracking-[-0.02em] leading-tight truncate text-[var(--text-primary)]">
-              {displayTitle}
+              {deckDisplayTitle}
             </h2>
             {currentTrack ? (
               <p className="flex items-center min-w-0 text-[12px] text-[var(--text-muted)] mt-0.5 font-inter">
@@ -1872,7 +1863,7 @@ export const VinylStage: React.FC<VinylStageProps> = ({
                 transition={{ duration: 0.28, ease: [0.23, 1, 0.32, 1] }}
                 className="truncate"
               >
-                {displayTitle}
+                {deckDisplayTitle}
               </motion.span>
             </h2>
             <p className={`text-[13px] truncate mt-0.5 font-sans ${

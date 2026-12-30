@@ -57,11 +57,12 @@ export default function App({ Component, pageProps }: AppProps) {
             <HotkeysProvider initiallyActiveScopes={['*']}>
               <NocturneTooltipProvider>
                 <Head>
-                  <title>NOCTURNE | Listen to YouTube together</title>
+                  <title>NOCTURNE | Synced listening rooms</title>
                   <meta
                     name="description"
-                    content="Independent electronic music culture-inspired social listening room."
+                    content="A synced hi-fi listening lounge with shared queues, YouTube and Spotify playlist imports, artwork or video stage switching, Listener Passes, and session receipts"
                   />
+                  <meta property="og:site_name" content="NOCTURNE" />
                   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
                   <style
                     dangerouslySetInnerHTML={{

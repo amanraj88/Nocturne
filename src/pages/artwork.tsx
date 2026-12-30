@@ -8,10 +8,10 @@ export default function ArtworkPreview() {
   return (
     <>
       <Head>
-        <title>NOCTURNE: Abstract Artwork Prototypes (Refined Edition)</title>
+        <title>Artwork prototypes | NOCTURNE</title>
         <meta
           name="description"
-          content="Refined experimental electronic music release covers for NOCTURNE: Shibuya, Reykjavik, and Kreuzberg."
+          content="Release cover artwork prototypes for NOCTURNE: Shibuya, Reykjavik, and Kreuzberg"
         />
       </Head>
 

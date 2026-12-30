@@ -1372,7 +1372,7 @@ test('DEVICE-AWARE MICRO-TRANSITIONS: toggle squash, hold-to-clear, desktop magn
 
   // 4. Unified search/code input on /rooms
   assert.match(roomsPage, /aria-label="Search rooms or paste a code"/);
-  assert.match(roomsPage, /Search rooms or paste a code\.\.\./);
+  assert.match(roomsPage, /placeholder="Search rooms or paste a code"/);
   assert.match(roomsPage, /aria-label="Clear search"/);
 
   // 5. Button-to-progress morphs
@@ -2996,4 +2996,42 @@ test('PASS 7O: Pure CSS dual-track crate marquee & 3 artifact-driven showcase ba
     assert.doesNotMatch(src, /transition-all/);
     assert.doesNotMatch(src, /[—–→·•]/);
   }
+});
+
+test('PASS 7P: Uppercase NOCTURNE titles, refreshed SSR metadata, micro-copy cleanup, and Band 3 Pass mood parity', () => {
+  const app = readFileSync('src/pages/_app.tsx', 'utf8');
+  const doc = readFileSync('src/pages/_document.tsx', 'utf8');
+  const home = readFileSync('src/pages/index.tsx', 'utf8');
+  const rooms = readFileSync('src/pages/rooms.tsx', 'utf8');
+  const artwork = readFileSync('src/pages/artwork.tsx', 'utf8');
+  const specimen = readFileSync('src/pages/specimen.tsx', 'utf8');
+  const vinylStage = readFileSync('src/components/lounge/VinylStage.tsx', 'utf8');
+  const socialDock = readFileSync('src/components/lounge/SocialDock.tsx', 'utf8');
+  const bands = readFileSync('src/components/home/LandingShowcaseBands.tsx', 'utf8');
+  const spinningList = readFileSync('src/components/home/SpinningRoomsList.tsx', 'utf8');
+
+  // 1. Consistent uppercase NOCTURNE titles & refreshed Jazz Kissa descriptions
+  assert.match(home, /NOCTURNE \| Listen to the same song, at the same second/);
+  assert.doesNotMatch(home, /nocturne \| Listen/);
+  assert.match(rooms, /<title>Listening rooms \| NOCTURNE<\/title>/);
+  assert.doesNotMatch(rooms, /Listening rooms \| nocturne/);
+  assert.match(artwork, /<title>Artwork prototypes \| NOCTURNE<\/title>/);
+  assert.match(specimen, /<title>Typography specimen \| NOCTURNE<\/title>/);
+  for (const src of [app, doc, home, rooms]) {
+    assert.match(src, /property="og:site_name" content="NOCTURNE"/);
+  }
+  assert.match(home, /YouTube and Spotify playlist imports/);
+  assert.doesNotMatch(app, /Independent electronic music culture-inspired/);
+
+  // 2. Micro-copy & single empty headline on VinylStage
+  assert.match(rooms, /placeholder="Search rooms or paste a code"/);
+  assert.doesNotMatch(rooms, /Search rooms or paste a code\.\.\./);
+  assert.match(socialDock, /placeholder="Say something"/);
+  assert.doesNotMatch(socialDock, /Say something\.\.\./);
+  assert.match(vinylStage, /const deckDisplayTitle = currentTrack\?\.title \|\| 'No track loaded';/);
+
+  // 3. Band 3 Pass mood derives from STARTER_TAPES[1] + active room row shows Return
+  assert.match(bands, /const RECEIPT_TAPE = STARTER_TAPES\[1\];/);
+  assert.match(bands, /\{RECEIPT_TAPE\.mood\}/);
+  assert.match(spinningList, /\? 'Return'\s*:\s*'Join'/);
 });

@@ -200,7 +200,14 @@ export const SpinningRoomsList: React.FC<SpinningRoomsListProps> = ({
                     <span>listening</span>
                   </span>
                   <span className="w-[56px] text-right text-[13px] font-medium text-[var(--kissa-muted)] group-hover/row:text-[var(--kissa-ink)] transition-colors">
-                    <TactileLetterSwap label="Join" />
+                    <TactileLetterSwap
+                      label={
+                        currentRoom?.id &&
+                        (currentRoom.id === room.id || currentRoom.slug === room.slug)
+                          ? 'Return'
+                          : 'Join'
+                      }
+                    />
                   </span>
                 </div>
               </Link>

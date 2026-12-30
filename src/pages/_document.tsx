@@ -6,6 +6,7 @@ export default function Document() {
       <Head>
         <meta name="color-scheme" content="dark light" />
         <meta name="theme-color" content="#000000" id="theme-color-meta" />
+        <meta property="og:site_name" content="NOCTURNE" />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
         <link rel="preconnect" href="https://i.ytimg.com" />

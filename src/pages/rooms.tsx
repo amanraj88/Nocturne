@@ -400,19 +400,25 @@ export default function RoomsPage() {
   return (
     <>
       <Head>
-        <title>Listening rooms | nocturne</title>
+        <title>Listening rooms | NOCTURNE</title>
         <meta
           name="description"
-          content="Explore open listening rooms, return to your saved rooms, or start a curated session."
+          content="Explore open synced listening rooms, return to saved sessions, or drop a curated record on the platter"
         />
-        <meta property="og:title" content="Listening rooms | nocturne" />
+        <meta property="og:site_name" content="NOCTURNE" />
+        <meta property="og:title" content="Listening rooms | NOCTURNE" />
         <meta
           property="og:description"
-          content="Explore open listening rooms, return to your saved rooms, or start a curated session."
+          content="Explore open synced listening rooms, return to saved sessions, or drop a curated record on the platter"
         />
         <meta property="og:type" content="website" />
         <meta property="og:url" content={`${getAppOrigin()}/rooms`} />
         <meta name="twitter:card" content="summary" />
+        <meta name="twitter:title" content="Listening rooms | NOCTURNE" />
+        <meta
+          name="twitter:description"
+          content="Explore open synced listening rooms, return to saved sessions, or drop a curated record on the platter"
+        />
       </Head>
 
       {/* ==================================================================== */}
@@ -1025,7 +1031,7 @@ export default function RoomsPage() {
                   enterKeyHint="search"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Search rooms or paste a code..."
+                  placeholder="Search rooms or paste a code"
                   aria-label="Search rooms or paste a code"
                   className="nocturne-kissa-input w-full h-10 px-2.5 bg-transparent border-0 text-[16px] md:text-[13.5px] text-[var(--kissa-ink)] placeholder:text-[var(--kissa-muted)] focus:outline-none focus:ring-0"
                 />

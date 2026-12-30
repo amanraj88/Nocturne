@@ -988,6 +988,7 @@ export default function RoomPage() {
               : 'NOCTURNE shared listening room.'
           }
         />
+        <meta property="og:site_name" content="NOCTURNE" />
         <meta property="og:title" content={pageTitle} />
         <meta
           property="og:description"

@@ -27,8 +27,8 @@ export default function TypographySpecimen() {
   return (
     <>
       <Head>
-        <title>NOCTURNE: Typography Specimen (Creative Direction v1.0)</title>
-        <meta name="description" content="Dedicated typography specimen demonstrating Syne, Inter and JetBrains Mono." />
+        <title>Typography specimen | NOCTURNE</title>
+        <meta name="description" content="Typography specimen demonstrating Syne, Inter, and JetBrains Mono for NOCTURNE" />
       </Head>
 
       <div className="min-h-screen bg-deep-ink text-warm-bone py-12 px-6 sm:px-10 lg:px-16 max-w-6xl mx-auto space-y-16">

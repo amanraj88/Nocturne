@@ -589,7 +589,7 @@ export const SocialDock: React.FC<{ insideDrawer?: boolean }> = ({ insideDrawer 
             </div>
           )}
 
-          <div className="min-h-[44px] lg:min-h-0 lg:h-9 rounded-full lg:rounded-[5px] bg-[var(--bg-recessed)] dark:bg-[#080809] border border-black/[0.12] dark:border-[#222225] focus-within:bg-white dark:focus-within:bg-[#080809] focus-within:border-[#141416] focus-within:ring-2 focus-within:ring-black/[0.06] dark:focus-within:border-[#52525B] dark:focus-within:ring-0 lg:bg-[#FAF7F1] lg:dark:bg-[#110F0D] lg:border lg:border-[#181512]/[0.16] lg:dark:border-[#EFECE4]/[0.14] lg:focus-within:bg-[#FCF9F4] lg:dark:focus-within:bg-[#141210] lg:focus-within:border-[#181512]/50 lg:dark:focus-within:border-[#EFECE4]/42 lg:focus-within:ring-0 px-3.5 lg:px-2.5 flex items-center gap-1.5 transition-all">
+          <div className="min-h-[44px] lg:min-h-0 lg:h-9 rounded-full lg:rounded-[5px] bg-[var(--bg-recessed)] dark:bg-[#080809] border border-black/[0.12] dark:border-[#222225] focus-within:bg-white dark:focus-within:bg-[#080809] focus-within:border-[#141416] focus-within:ring-2 focus-within:ring-black/[0.06] dark:focus-within:border-[#52525B] dark:focus-within:ring-0 lg:bg-[#FAF7F1] lg:dark:bg-[#110F0D] lg:border lg:border-[#181512]/[0.16] lg:dark:border-[#EFECE4]/[0.14] lg:focus-within:bg-[#FCF9F4] lg:dark:focus-within:bg-[#141210] lg:focus-within:border-[#181512]/50 lg:dark:focus-within:border-[#EFECE4]/42 lg:focus-within:ring-0 px-3.5 lg:pl-2.5 lg:pr-2 flex items-center gap-1.5 transition-all">
             <input
               ref={chatInputRef}
               type="text"
@@ -620,7 +620,7 @@ export const SocialDock: React.FC<{ insideDrawer?: boolean }> = ({ insideDrawer 
                 }
               }}
               enterKeyHint="send"
-              placeholder="Say something..."
+              placeholder="Say something"
               className="flex-1 bg-transparent border-0 p-0 text-base lg:text-xs text-[var(--text-primary)] lg:text-[var(--kissa-ink)] placeholder:text-[var(--text-muted)] lg:placeholder:text-[var(--kissa-muted)] focus:ring-0 focus:outline-none outline-none min-w-0"
             />
             <button

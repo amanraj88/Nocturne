@@ -45,8 +45,9 @@ export default function Home({ spiderAssetSrc = null }: HomeProps) {
     currentRoom?.id && currentRoom?.slug && currentTrack && router.pathname !== '/room/[id]'
   );
   const origin = getAppOrigin();
-  const title = 'nocturne | Listen to the same song, at the same second.';
-  const description = 'Drop a YouTube link, send the URL, and hear every chorus together.';
+  const title = 'NOCTURNE | Listen to the same song, at the same second';
+  const description =
+    'A synced hi-fi listening lounge with shared queues, YouTube and Spotify playlist imports, artwork or video stage switching, Listener Passes, and session receipts';
 
   const focusHeroInput = () => {
     heroInputRef.current?.focus();
@@ -74,6 +75,7 @@ export default function Home({ spiderAssetSrc = null }: HomeProps) {
       <Head>
         <title>{title}</title>
         <meta name="description" content={description} />
+        <meta property="og:site_name" content="NOCTURNE" />
         <meta property="og:title" content={title} />
         <meta property="og:description" content={description} />
         <meta property="og:type" content="website" />
