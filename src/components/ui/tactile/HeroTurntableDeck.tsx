@@ -271,12 +271,12 @@ export const HeroTurntableDeck: React.FC<HeroTurntableDeckProps> = ({
             </div>
           </div>
 
-          {/* Static Armrest Cradle mounted on plinth beneath parked tonearm */}
+          {/* Static Armrest Cradle mounted directly beneath the paused S-arm shaft */}
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute right-[58px] sm:right-[74px] xl:right-[80px] bottom-[44px] w-4 h-3 rounded-[2px] bg-[#2D2823] border border-[#EFECE4]/18 shadow-[0_2px_4px_rgba(0,0,0,0.55)] z-[15]"
+            className="pointer-events-none absolute top-[110px] right-[43px] sm:right-[55px] xl:right-[59px] w-4 h-3 rounded-[2px] bg-[#2B2622] border border-[#EFECE4]/[0.18] shadow-[0_2px_4px_rgba(0,0,0,0.55)] z-[15]"
           >
-            <div className="mx-auto w-1.5 h-full bg-[#171411] border-x border-[#EFECE4]/10" />
+            <div className="mx-auto w-2 h-full bg-[#151210] border-x border-[#EFECE4]/[0.10]" />
           </div>
 
           {/* Multi-Layered Machined Metallic S-Shaped Tonearm + Cast Shadow */}
@@ -290,22 +290,22 @@ export const HeroTurntableDeck: React.FC<HeroTurntableDeckProps> = ({
             <svg viewBox="0 0 118 192" fill="none" className="w-full h-full">
               <defs>
                 <linearGradient id="kissa-arm-metal" x1="0" y1="0" x2="1" y2="0">
-                  <stop offset="0%" stopColor="#6D665D" />
-                  <stop offset="32%" stopColor="#EAE5DB" />
-                  <stop offset="56%" stopColor="#B8B0A4" />
-                  <stop offset="85%" stopColor="#5B544C" />
-                  <stop offset="100%" stopColor="#2A2622" />
+                  <stop offset="0%" stopColor="#2B2622" />
+                  <stop offset="28%" stopColor="#7F7970" />
+                  <stop offset="48%" stopColor="#D8D3C9" />
+                  <stop offset="68%" stopColor="#7F7970" />
+                  <stop offset="100%" stopColor="#2B2622" />
                 </linearGradient>
                 <radialGradient id="kissa-gimbal-cap" cx="35%" cy="32%" r="68%">
-                  <stop offset="0%" stopColor="#D8D1C6" />
-                  <stop offset="48%" stopColor="#7A736A" />
-                  <stop offset="100%" stopColor="#24201C" />
+                  <stop offset="0%" stopColor="#B8B1A6" />
+                  <stop offset="50%" stopColor="#666058" />
+                  <stop offset="100%" stopColor="#211D1A" />
                 </radialGradient>
                 <linearGradient id="kissa-counterweight" x1="0" y1="0" x2="1" y2="0">
-                  <stop offset="0%" stopColor="#221E1B" />
-                  <stop offset="34%" stopColor="#6F6860" />
-                  <stop offset="68%" stopColor="#3B3530" />
-                  <stop offset="100%" stopColor="#191613" />
+                  <stop offset="0%" stopColor="#1D1A17" />
+                  <stop offset="36%" stopColor="#5E5850" />
+                  <stop offset="68%" stopColor="#35302B" />
+                  <stop offset="100%" stopColor="#171411" />
                 </linearGradient>
               </defs>
 
@@ -324,14 +324,14 @@ export const HeroTurntableDeck: React.FC<HeroTurntableDeckProps> = ({
 
               {/* Recessed Gimbal Base Housing & Collar */}
               <circle cx="92" cy="40" r="20" fill="#181512" stroke="rgba(239,236,228,0.16)" strokeWidth="1" />
-              <circle cx="92" cy="40" r="16" fill="#2B2622" stroke="rgba(239,236,228,0.22)" strokeWidth="1" />
+              <circle cx="92" cy="40" r="16" fill="#2B2622" stroke="rgba(239,236,228,0.20)" strokeWidth="1" />
 
               {/* Rear Counterweight Barrel with Tracking-Force Ring */}
-              <rect x="83" y="8" width="18" height="20" rx="2.5" fill="url(#kissa-counterweight)" stroke="rgba(239,236,228,0.24)" strokeWidth="0.9" />
-              <line x1="84" y1="15" x2="100" y2="15" stroke="rgba(239,236,228,0.42)" strokeWidth="0.9" />
-              <line x1="84" y1="21" x2="100" y2="21" stroke="rgba(0,0,0,0.45)" strokeWidth="0.8" />
+              <rect x="83" y="8" width="18" height="20" rx="2.5" fill="url(#kissa-counterweight)" stroke="rgba(239,236,228,0.22)" strokeWidth="0.9" />
+              <line x1="84" y1="15" x2="100" y2="15" stroke="rgba(216,211,201,0.38)" strokeWidth="0.9" />
+              <line x1="84" y1="21" x2="100" y2="21" stroke="rgba(0,0,0,0.48)" strokeWidth="0.8" />
 
-              {/* Tubular Shaded S-Shaped Tonearm + Specular Rim */}
+              {/* Tubular Brushed Smoked-Silver S-Shaped Tonearm */}
               <path
                 d="M92 40 C93 74, 73 84, 75 112 C76 128, 66 140, 56 151"
                 stroke="#181512"
@@ -345,9 +345,9 @@ export const HeroTurntableDeck: React.FC<HeroTurntableDeckProps> = ({
                 strokeLinecap="round"
               />
               <path
-                d="M91 40 C92 74, 72 84, 74 112 C75 128, 65 140, 55 151"
-                stroke="rgba(255,253,249,0.52)"
-                strokeWidth="1"
+                d="M91.4 40 C92.4 74, 72.4 84, 74.4 112 C75.4 128, 65.4 140, 55.4 151"
+                stroke="rgba(216,211,201,0.32)"
+                strokeWidth="0.85"
                 strokeLinecap="round"
               />
 
@@ -372,14 +372,14 @@ export const HeroTurntableDeck: React.FC<HeroTurntableDeckProps> = ({
         {/* Milled Horizontal Seam Separating Plinth & Transport Faceplate */}
         <div
           aria-hidden="true"
-          className="h-px w-full bg-[#181512]/16 dark:bg-black/75 shadow-[0_1px_0_rgba(255,252,244,0.65)] dark:shadow-[0_1px_0_rgba(239,236,228,0.09)]"
+          className="nocturne-deck-seam w-full"
         />
 
-        {/* Bottom Recessed Transport Faceplate (Full Chassis Width, Zero Dead Gap) */}
-        <div className="px-3.5 py-2.5 flex flex-col gap-2 bg-[#E3DBCC]/55 dark:bg-[#12100E]/82">
+        {/* Bottom Recessed Transport Faceplate (Unified Anodized Block, High Contrast) */}
+        <div className="nocturne-deck-faceplate px-3.5 py-2.5 flex flex-col gap-2">
           {/* Row 1: Mini Recessed Sleeve Thumbnail + Track Meta + Status & Time */}
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-10 h-10 rounded-[4px] overflow-hidden shrink-0 bg-[#1B1815] border border-[#181512]/20 dark:border-[#EFECE4]/16 shadow-[inset_0_1px_2px_rgba(0,0,0,0.45),0_1px_2px_rgba(0,0,0,0.22)]">
+            <div className="w-10 h-10 rounded-[4px] overflow-hidden shrink-0 bg-[#1B1815] border border-[#181512]/20 dark:border-[#EFECE4]/[0.16] shadow-[inset_0_1px_2px_rgba(0,0,0,0.45),0_1px_2px_rgba(0,0,0,0.22)]">
               <img
                 src={displayThumb}
                 alt=""
@@ -390,28 +390,28 @@ export const HeroTurntableDeck: React.FC<HeroTurntableDeckProps> = ({
             </div>
 
             <div className="min-w-0 flex-1">
-              <p className="font-serif text-[14.5px] leading-tight text-[var(--kissa-ink)] truncate">
+              <p className="font-serif text-[14.5px] leading-tight text-[#181512] dark:text-[#EFECE4] truncate">
                 {displayTitle}
               </p>
-              <p className="text-[11.5px] leading-tight text-[var(--kissa-muted)] truncate mt-0.5">
+              <p className="text-[11.5px] leading-tight text-[#4E473F] dark:text-[#B5AEA3] truncate mt-0.5">
                 {displayArtist}
               </p>
             </div>
 
             <div className="flex flex-col items-end gap-1 shrink-0">
-              <span className="inline-flex items-center gap-1.5 font-mono text-[9px] uppercase tracking-[0.12em] px-1.5 py-0.5 rounded-[3px] border border-[#181512]/16 dark:border-[#EFECE4]/14 bg-[#EFECE4]/65 dark:bg-[#1E1A17] text-[#4C453D] dark:text-[#BFB8AE]">
+              <span className="inline-flex items-center gap-1.5 font-mono text-[9px] uppercase tracking-[0.12em] px-1.5 py-0.5 rounded-[3px] border border-[#181512]/[0.16] dark:border-[#EFECE4]/[0.14] bg-[#EFE8DB] dark:bg-[#0F0D0B] text-[#3F3831] dark:text-[#DFD9CE]">
                 <span
                   aria-hidden="true"
                   className={`w-1.5 h-1.5 rounded-full ${
-                    isPlaying ? 'bg-[#E55343]' : 'bg-[#8A8278]/70'
+                    isPlaying ? 'bg-[#E55343]' : 'bg-[#7A7268]'
                   }`}
                 />
                 {statusChipLabel}
               </span>
-              <span className="inline-flex items-baseline font-mono text-[10.5px] tabular-nums text-[var(--kissa-muted)]">
+              <span className="inline-flex items-baseline font-mono text-[10.5px] tabular-nums text-[#4E473F] dark:text-[#C8C2B9]">
                 <SlidingNumber value={elapsedMins} padStart={2} />:
                 <SlidingNumber value={elapsedSecs} padStart={2} />
-                <span className="opacity-55">
+                <span className="opacity-70">
                   /{String(totalMins).padStart(2, '0')}:{String(totalSecs).padStart(2, '0')}
                 </span>
               </span>
@@ -426,7 +426,7 @@ export const HeroTurntableDeck: React.FC<HeroTurntableDeckProps> = ({
                   type="button"
                   onClick={() => stepPreviewTrack(-1)}
                   aria-label="Previous preview track"
-                  className="nocturne-hw-btn w-7 h-7 rounded-[5px] inline-flex items-center justify-center text-[#3D352D] dark:text-[#CFC8BE] shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#DF4A38]"
+                  className="nocturne-deck-keycap w-7 h-7 rounded-[5px] inline-flex items-center justify-center shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#DF4A38]"
                 >
                   <SkipBack className="w-3.5 h-3.5" aria-hidden="true" />
                 </button>
@@ -462,7 +462,7 @@ export const HeroTurntableDeck: React.FC<HeroTurntableDeckProps> = ({
                   type="button"
                   onClick={() => stepPreviewTrack(1)}
                   aria-label="Next preview track"
-                  className="nocturne-hw-btn w-7 h-7 rounded-[5px] inline-flex items-center justify-center text-[#3D352D] dark:text-[#CFC8BE] shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#DF4A38]"
+                  className="nocturne-deck-keycap w-7 h-7 rounded-[5px] inline-flex items-center justify-center shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#DF4A38]"
                 >
                   <SkipForward className="w-3.5 h-3.5" aria-hidden="true" />
                 </button>
@@ -474,7 +474,7 @@ export const HeroTurntableDeck: React.FC<HeroTurntableDeckProps> = ({
                     skipRoomTrack(true);
                   }}
                   aria-label="Next room track"
-                  className="nocturne-hw-btn w-7 h-7 rounded-[5px] inline-flex items-center justify-center text-[#3D352D] dark:text-[#CFC8BE] shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#DF4A38]"
+                  className="nocturne-deck-keycap w-7 h-7 rounded-[5px] inline-flex items-center justify-center shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#DF4A38]"
                 >
                   <SkipForward className="w-3.5 h-3.5" aria-hidden="true" />
                 </button>
@@ -501,7 +501,7 @@ export const HeroTurntableDeck: React.FC<HeroTurntableDeckProps> = ({
                     }
                     style={{ transformOrigin: 'bottom' }}
                     className={`w-[2px] h-full rounded-full ${
-                      isPlaying ? 'bg-[#DF4A38]' : 'bg-[#6E675E]/60 dark:bg-[#9E978E]/50'
+                      isPlaying ? 'bg-[#E55343]' : 'bg-[#5A5248]/75 dark:bg-[#8F8A82]'
                     }`}
                   />
                 ))}
@@ -513,7 +513,7 @@ export const HeroTurntableDeck: React.FC<HeroTurntableDeckProps> = ({
                 <Link
                   href={`/room/${encodeURIComponent(currentRoom.slug)}`}
                   aria-label={`Return to ${activeRoomTitle}`}
-                  className="nocturne-hw-btn h-7 px-2.5 rounded-[5px] inline-flex items-center gap-1.5 text-[11px] font-medium whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#DF4A38]"
+                  className="nocturne-deck-keycap h-7 px-2.5 rounded-[5px] inline-flex items-center gap-1.5 text-[11px] font-medium whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#DF4A38]"
                 >
                   <Maximize2 className="w-3 h-3" aria-hidden="true" />
                   <span>Return to room</span>
@@ -525,7 +525,7 @@ export const HeroTurntableDeck: React.FC<HeroTurntableDeckProps> = ({
                 onClick={handleToggleMute}
                 aria-label={isMuted ? 'Unmute audio' : 'Mute audio'}
                 title={isMuted ? 'Unmute audio' : 'Mute audio'}
-                className="nocturne-hw-btn min-h-[28px] min-w-[28px] w-7 h-7 rounded-[5px] inline-flex items-center justify-center text-[#3D352D] dark:text-[#CFC8BE] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kissa-ink)]"
+                className="nocturne-deck-keycap min-h-[28px] min-w-[28px] w-7 h-7 rounded-[5px] inline-flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#EFECE4]"
               >
                 {isMuted ? (
                   <VolumeX className="w-3.5 h-3.5" aria-hidden="true" />
@@ -539,13 +539,13 @@ export const HeroTurntableDeck: React.FC<HeroTurntableDeckProps> = ({
           {/* Row 3: Recessed Groove Scrub Rail / Error Row */}
           {!isRoomMode && previewStatus === 'error' ? (
             <div className="flex items-center justify-between gap-2 pt-0.5">
-              <span className="text-[11.5px] text-[var(--kissa-muted)]">
+              <span className="text-[11.5px] text-[#4E473F] dark:text-[#B5AEA3]">
                 Preview unavailable
               </span>
               <button
                 type="button"
                 onClick={() => onLaunchPreview?.(deckTape)}
-                className="text-[11.5px] font-medium text-[#DF4A38] hover:underline focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#DF4A38] rounded-[2px]"
+                className="text-[11.5px] font-medium text-[#E55343] hover:underline focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#DF4A38] rounded-[2px]"
               >
                 Open room
               </button>
@@ -581,7 +581,7 @@ export const HeroTurntableDeck: React.FC<HeroTurntableDeckProps> = ({
                   : 'cursor-default'
               }`}
             >
-              <div className="w-full h-[3px] rounded-full bg-[#181512]/[0.16] dark:bg-black/75 shadow-[inset_0_1px_2px_rgba(0,0,0,0.45),0_1px_0_rgba(255,255,255,0.08)] relative">
+              <div className="w-full h-[3px] rounded-full bg-[#181512]/[0.16] dark:bg-[#EFECE4]/[0.14] shadow-[inset_0_1px_2px_rgba(0,0,0,0.45)] relative">
                 <div
                   className="absolute inset-y-0 left-0 rounded-full bg-[#E55343]"
                   style={{ width: `${progressPct}%` }}

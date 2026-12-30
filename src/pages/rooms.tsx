@@ -970,40 +970,32 @@ export default function RoomsPage() {
         <div aria-hidden="true" className="nocturne-grain" />
 
         <div
-          className={`flex-1 w-full max-w-[1480px] mx-auto px-5 sm:px-8 lg:px-10 xl:px-12 pt-5 ${
+          className={`flex-1 w-full max-w-[1480px] mx-auto px-5 sm:px-8 lg:px-10 xl:px-12 pt-4 ${
             hasDesktopMiniPlayer ? 'pb-20' : 'pb-6'
           }`}
         >
-          {/* 1. Compact Editorial Heading Band */}
-          <div className="flex flex-col gap-1 pb-3">
-            <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-              <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 min-w-0">
-                <h1 className="font-serif font-normal text-[28px] sm:text-[32px] tracking-[-0.02em] text-[var(--kissa-ink)] leading-[1.1]">
-                  {activeTab === 'my' ? 'My rooms' : 'Listening rooms'}
-                </h1>
-                <h2 className="sr-only">Rooms directory</h2>
-                <p className="text-[14px] text-[var(--kissa-muted)] leading-snug max-w-[60ch]">
-                  {activeTab === 'my'
-                    ? 'Reopen rooms you saved or return to a live session'
-                    : 'Drop into an open session or put a curated record on the platter'}
-                </p>
-              </div>
-              <span className="inline-flex items-center gap-3 text-[12px] font-mono tabular-nums text-[var(--kissa-muted)] shrink-0">
-                <span className="inline-flex items-center gap-1">
+          {/* 1. Unified Editorial Header Row: Title + Quiet Live Count | Search + Refresh */}
+          <div className="flex flex-wrap items-center justify-between gap-3 pb-3">
+            <div className="flex items-baseline gap-3 min-w-0">
+              <h1 className="font-serif font-normal text-[28px] sm:text-[32px] tracking-[-0.02em] text-[var(--kissa-ink)] leading-[1.1]">
+                {activeTab === 'my' ? 'My rooms' : 'Listening rooms'}
+              </h1>
+              <h2 className="sr-only">Rooms directory</h2>
+              {activeTab !== 'my' && (
+                <span className="inline-flex items-center gap-1.5 font-mono text-[12px] tabular-nums text-[var(--kissa-muted)] shrink-0">
+                  <span
+                    aria-hidden="true"
+                    className={`w-1.5 h-1.5 rounded-full ${
+                      activeUserRooms.length > 0 ? 'bg-[#E55343]' : 'bg-[var(--kissa-muted)]/50'
+                    }`}
+                  />
                   <SlidingNumber value={activeUserRooms.length} />
-                  <span>open</span>
+                  <span>live</span>
                 </span>
-                <span className="inline-flex items-center gap-1">
-                  <SlidingNumber value={totalListeners} />
-                  <span>listening</span>
-                </span>
-              </span>
+              )}
             </div>
-          </div>
 
-          {/* 2. Unified Single-Row Toolbar: Search + Refresh + Mood Filter Keys */}
-          <div className="border-b border-[var(--kissa-hairline)] pb-3 flex flex-wrap xl:flex-nowrap items-center justify-between gap-3">
-            <div className="flex items-center gap-2.5 w-full sm:w-auto min-w-0 flex-1 max-w-[440px]">
+            <div className="flex items-center gap-2 w-full sm:w-auto shrink-0">
               <form
                 onSubmit={(e) => {
                   e.preventDefault();
@@ -1018,7 +1010,7 @@ export default function RoomsPage() {
                     });
                   }
                 }}
-                className="nocturne-hw-well relative flex-1 min-w-0 rounded-[6px] flex items-center"
+                className="nocturne-hw-well relative w-full sm:w-[270px] lg:w-[300px] rounded-[6px] flex items-center"
               >
                 <Search
                   className="w-3.5 h-3.5 text-[var(--kissa-muted)] ml-3 shrink-0 pointer-events-none"
@@ -1080,53 +1072,60 @@ export default function RoomsPage() {
                 <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} aria-hidden="true" />
               </button>
             </div>
-
-            <LayoutGroup id="rooms-mood-filter">
-            <div
-              aria-label="Filter by mood"
-              className="nocturne-scroll-fade flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5 px-1 -mx-1 shrink-0"
-            >
-              {MOOD_FILTERS.map((mood) => {
-                const isActive = activeMood === mood;
-                return (
-                  <button
-                    key={mood}
-                    type="button"
-                    onClick={() => {
-                      playClick();
-                      setActiveMood(mood);
-                    }}
-                    className={`relative min-h-[32px] h-8 px-3 rounded-[4px] text-[12.5px] font-medium whitespace-nowrap shrink-0 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#DF4A38] ${
-                      isActive ? 'text-[#FAF8F4]' : 'nocturne-hw-key'
-                    }`}
-                  >
-                    {isActive && (
-                      <motion.span
-                        layoutId="rooms-mood-active-pill"
-                        transition={
-                          shouldReduceMotion
-                            ? { duration: 0.01 }
-                            : NOCTURNE_SPRING_TAB
-                        }
-                        aria-hidden="true"
-                        className="nocturne-hw-key-vermilion absolute inset-0 rounded-[4px]"
-                      />
-                    )}
-                    <span className="relative z-10">{mood}</span>
-                  </button>
-                );
-              })}
-            </div>
-            </LayoutGroup>
           </div>
 
-          {activeTab === 'my' && (
-            <div className="pt-3 pb-1 flex items-center justify-between gap-4 border-b border-[var(--kissa-hairline)]">
-              <p className="text-[13px] font-medium text-[var(--kissa-ink)]">
+          {/* 2. Minimal Underline Mood Tabs + Filtered Count */}
+          <div className="border-b border-[var(--kissa-hairline)] mb-5 flex items-center justify-between gap-4">
+            <LayoutGroup id="rooms-mood-filter">
+              <div
+                aria-label="Filter by mood"
+                className="nocturne-scroll-fade flex items-center gap-5 overflow-x-auto no-scrollbar shrink-0"
+              >
+                {MOOD_FILTERS.map((mood) => {
+                  const isActive = activeMood === mood;
+                  return (
+                    <button
+                      key={mood}
+                      type="button"
+                      onClick={() => {
+                        playClick();
+                        setActiveMood(mood);
+                      }}
+                      className={`relative min-h-[40px] px-0.5 text-[13.5px] font-medium whitespace-nowrap shrink-0 inline-flex items-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#DF4A38] rounded-[2px] ${
+                        isActive
+                          ? 'text-[#181512] dark:text-[#EFECE4]'
+                          : 'text-[var(--kissa-muted)] hover:text-[#181512] dark:hover:text-[#EFECE4]'
+                      }`}
+                    >
+                      <span className="relative z-10">{mood}</span>
+                      {isActive && (
+                        <motion.span
+                          layoutId="rooms-mood-active-pill"
+                          transition={
+                            shouldReduceMotion
+                              ? { duration: 0.01 }
+                              : NOCTURNE_SPRING_TAB
+                          }
+                          aria-hidden="true"
+                          className="pointer-events-none absolute left-0 right-0 -bottom-px h-[2px] bg-[#E55343]"
+                        />
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            </LayoutGroup>
+
+            {activeTab !== 'my' ? (
+              <span className="hidden sm:inline-flex font-mono text-[12px] tabular-nums text-[var(--kissa-muted)] shrink-0">
+                {filteredTapes.length} {filteredTapes.length === 1 ? 'mix' : 'mixes'}
+              </span>
+            ) : (
+              <span className="hidden sm:inline-flex font-mono text-[12px] tabular-nums text-[var(--kissa-muted)] shrink-0">
                 Saved rooms &amp; setlists
-              </p>
-            </div>
-          )}
+              </span>
+            )}
+          </div>
 
           {launchError && (
             <div
@@ -1145,7 +1144,7 @@ export default function RoomsPage() {
           )}
 
           {/* 3. Desktop Directory Content */}
-          <div className="mt-3">
+          <div>
             {loading && (
               <div aria-busy="true" aria-label="Loading rooms" className="divide-y divide-[var(--kissa-hairline)] border-b border-[var(--kissa-hairline)]">
                 {[1, 2, 3, 4, 5].map((i) => (
@@ -1409,7 +1408,7 @@ export default function RoomsPage() {
                       </div>
                     ) : (
                       <>
-                        {filteredRooms.length > 0 ? (
+                        {filteredRooms.length > 0 && (
                           <div className="mb-6">
                             <div className="flex items-baseline justify-between gap-4 pb-2 border-b border-[var(--kissa-hairline)]">
                               <h2 className="text-[13px] font-medium text-[var(--kissa-ink)]">
@@ -1461,50 +1460,25 @@ export default function RoomsPage() {
                               </div>
                             )}
                           </div>
-                        ) : (
-                          <div className="nocturne-plane-tray mb-4 h-10 px-3.5 rounded-[6px] border flex items-center justify-between gap-3">
-                            <div className="flex items-center gap-2.5 min-w-0">
-                              <span
-                                aria-hidden="true"
-                                className="w-1.5 h-1.5 rounded-full bg-[var(--kissa-muted)]/60 shrink-0"
-                              />
-                              <span className="text-[12.5px] font-medium text-[var(--kissa-ink)] shrink-0">
-                                Spinning now
-                              </span>
-                              <span className="text-[12.5px] text-[var(--kissa-muted)] truncate">
-                                No live rooms right now, launch a curated mix below or start your own
-                              </span>
-                            </div>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                playClick();
-                                guardRoomAction({
-                                  onProceed: () => setIsCreateRoomOpen(true),
-                                });
-                              }}
-                              className="text-[12.5px] font-medium text-[var(--kissa-ink)] hover:text-[#DF4A38] transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#DF4A38] rounded-[2px]"
-                            >
-                              Open a room
-                            </button>
-                          </div>
                         )}
 
                         {filteredTapes.length > 0 && (
-                          <section aria-labelledby="curated-mixes-heading" className="pt-1">
-                            <div className="flex items-baseline justify-between gap-4 pb-2 border-b border-[var(--kissa-hairline)]">
-                              <h2
-                                id="curated-mixes-heading"
-                                className="font-serif text-[21px] font-normal tracking-[-0.015em] text-[var(--kissa-ink)]"
-                              >
-                                Curated mixes
-                              </h2>
-                              <span className="font-mono text-[12px] tabular-nums text-[var(--kissa-muted)]">
-                                {filteredTapes.length} {filteredTapes.length === 1 ? 'mix' : 'mixes'}
-                              </span>
-                            </div>
+                          <section aria-label="Curated mixes">
+                            {filteredRooms.length > 0 && (
+                              <div className="flex items-baseline justify-between gap-4 pb-2 mb-4 border-b border-[var(--kissa-hairline)]">
+                                <h2
+                                  id="curated-mixes-heading"
+                                  className="font-serif text-[21px] font-normal tracking-[-0.015em] text-[var(--kissa-ink)]"
+                                >
+                                  Curated mixes
+                                </h2>
+                                <span className="font-mono text-[12px] tabular-nums text-[var(--kissa-muted)]">
+                                  {filteredTapes.length} {filteredTapes.length === 1 ? 'mix' : 'mixes'}
+                                </span>
+                              </div>
+                            )}
 
-                            <div className="mt-4 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-6 xl:gap-x-7 gap-y-5 xl:gap-y-6 items-stretch">
+                            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-8 xl:gap-x-10 gap-y-6 xl:gap-y-7 items-start">
                               {filteredTapes.map((tape, idx) => {
                                 const isMinimizedHere = Boolean(
                                   currentRoom?.id &&
@@ -1522,7 +1496,7 @@ export default function RoomsPage() {
                                       delay: Math.min(idx * 0.035, 0.175),
                                       ease: NOCTURNE_EASE,
                                     }}
-                                    className="w-full min-w-0 flex"
+                                    className="w-full min-w-0"
                                   >
                                     <VinylSleeveCard
                                       tape={tape}

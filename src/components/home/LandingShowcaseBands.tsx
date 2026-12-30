@@ -39,7 +39,7 @@ export const LandingShowcaseBands: React.FC<LandingShowcaseBandsProps> = ({
           whileInView={{ opacity: 1, y: 0 }}
           viewport={NOCTURNE_VIEWPORT}
           transition={{ duration: 0.42, ease: NOCTURNE_EASE }}
-          className="w-full max-w-[1480px] mx-auto px-5 sm:px-8 lg:px-10 xl:px-12 py-14 lg:py-20 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center"
+          className="w-full max-w-[1480px] mx-auto px-5 sm:px-8 lg:px-10 xl:px-12 pt-10 pb-14 lg:pt-12 lg:pb-16 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center"
         >
           <div className="lg:col-span-5 min-w-0">
             <h2 className="font-serif font-normal text-3xl sm:text-4xl lg:text-[40px] leading-[1.08] tracking-[-0.02em] text-[var(--kissa-ink)] max-w-[18ch]">
@@ -202,7 +202,7 @@ export const LandingShowcaseBands: React.FC<LandingShowcaseBandsProps> = ({
           whileInView={{ opacity: 1, y: 0 }}
           viewport={NOCTURNE_VIEWPORT}
           transition={{ duration: 0.42, ease: NOCTURNE_EASE }}
-          className="w-full max-w-[1480px] mx-auto px-5 sm:px-8 lg:px-10 xl:px-12 py-14 lg:py-20 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center"
+          className="w-full max-w-[1480px] mx-auto px-5 sm:px-8 lg:px-10 xl:px-12 pt-10 pb-14 lg:pt-12 lg:pb-16 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center"
         >
           <div className="lg:col-span-7 order-2 lg:order-1 min-w-0">
             <div className="nocturne-plane-tray rounded-[12px] border p-4 sm:p-5 space-y-3">
@@ -285,7 +285,7 @@ export const LandingShowcaseBands: React.FC<LandingShowcaseBandsProps> = ({
           whileInView={{ opacity: 1, y: 0 }}
           viewport={NOCTURNE_VIEWPORT}
           transition={{ duration: 0.42, ease: NOCTURNE_EASE }}
-          className="w-full max-w-[1480px] mx-auto px-5 sm:px-8 lg:px-10 xl:px-12 py-14 lg:py-20 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center"
+          className="w-full max-w-[1480px] mx-auto px-5 sm:px-8 lg:px-10 xl:px-12 pt-10 pb-14 lg:pt-12 lg:pb-16 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center"
         >
           <div className="lg:col-span-5 min-w-0">
             <h2 className="font-serif font-normal text-3xl sm:text-4xl lg:text-[40px] leading-[1.08] tracking-[-0.02em] text-[var(--kissa-ink)] max-w-[18ch]">

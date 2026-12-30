@@ -1768,12 +1768,12 @@ test('STEP 3 CURATED SLEEVE SYSTEM: starter mix catalogNumber, coverImage, no mi
   const slipcover = readFileSync('src/components/ui/VinylSlipcover.tsx', 'utf8');
   const ytSearch = readFileSync('src/lib/server/youtubeSearch.ts', 'utf8');
 
-  // 1. All 6 mixes have NO. 01..NO. 06, explicit maxres coverImage, and zero middots in totalDurationLabel
+  // 1. All 6 mixes have NO. 01..NO. 06, cohesive local 1:1 /artwork/mix-*.jpg coverImage, and zero middots in totalDurationLabel
   assert.equal(STARTER_TAPES.length, 6);
   STARTER_TAPES.forEach((tape, idx) => {
     const expectedCatalog = `NO. ${String(idx + 1).padStart(2, '0')}`;
     assert.equal(tape.catalogNumber, expectedCatalog);
-    assert.match(tape.coverImage, /^https:\/\/i\.ytimg\.com\/vi\/[a-zA-Z0-9_-]{11}\/maxresdefault\.jpg$/);
+    assert.match(tape.coverImage, /^\/artwork\/mix-[a-z0-9-]+\.jpg$/);
     assert.equal(tape.coverAspect, '16:9');
     assert.doesNotMatch(tape.totalDurationLabel, /·/);
   });
@@ -2811,13 +2811,13 @@ test('PASS 7K: Unified desktop fluid frame, symmetric /rooms crate, collapsed em
   }
   assert.match(footer, /\bmt-auto\b/);
 
-  // 2. Symmetric 3-column desktop Curated mixes grid + unified toolbar + collapsed empty Spinning now strip
-  assert.match(roomsPage, /grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-6 xl:gap-x-7/);
+  // 2. Symmetric 3-column desktop Curated mixes grid + unified header + conditional Spinning now
+  assert.match(roomsPage, /grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-8 xl:gap-x-10/);
   assert.doesNotMatch(roomsPage, /lg:grid-cols-4/);
-  assert.match(roomsPage, /flex-wrap xl:flex-nowrap items-center justify-between gap-3/);
-  assert.match(roomsPage, /No live rooms right now, launch a curated mix below or start your own/);
-  assert.match(sleeveCard, /sm:flex-row sm:items-center/);
-  assert.match(sleeveCard, /sm:w-\[54%\] sm:max-w-\[232px\]/);
+  assert.match(roomsPage, /filteredRooms\.length > 0 &&/);
+  assert.doesNotMatch(roomsPage, /No live rooms right now, launch a curated mix below or start your own/);
+  assert.match(sleeveCard, /max-w-\[304px\] mb-2\.5/);
+  assert.match(sleeveCard, /w-\[66%\]/);
 
   // 3. Conditional desktop MiniPlayer clearance on /rooms (no permanent dead pb-16)
   assert.match(roomsPage, /usePreviewAudio/);
@@ -2859,7 +2859,7 @@ test('PASS 7L: 3-plane surface tokens, vinyl rim lighting, ambient pools, and hi
   // 2. Vinyl disc rim highlight, satin sheen cones, and sleeve pocket shadow
   assert.match(css, /\.nocturne-vinyl-disc\s*\{[\s\S]*?rgba\(239,\s*236,\s*228,\s*0\.24\)/);
   assert.match(css, /\.vinyl-grooves\s*\{[\s\S]*?rgba\(239,\s*236,\s*228,\s*0\.20\)/);
-  assert.match(sleeveCard, /nocturne-plane-card/);
+  assert.doesNotMatch(sleeveCard, /nocturne-plane-card/);
   assert.match(sleeveCard, /linear-gradient\(90deg,\s*rgba\(0,0,0,0\.82\)/);
   assert.match(sleeveCard, /nocturne-vinyl-disc/);
   assert.doesNotMatch(sleeveCard, /md:light:/);
@@ -2867,7 +2867,6 @@ test('PASS 7L: 3-plane surface tokens, vinyl rim lighting, ambient pools, and hi
   // 3. Ambient pools & stepped surfaces on /, /rooms, and /room/[id] (zero overlay in video mode)
   assert.match(turntable, /rgba\(239,\s*236,\s*228,\s*0\.14\)/);
   assert.match(roomsPage, /nocturne-rooms-ambient/);
-  assert.match(roomsPage, /nocturne-plane-tray/);
   assert.match(roomPage, /<aside className="nocturne-plane-rail/);
   assert.match(vinylStage, /!isFullscreen && !isVideoVisible && \([\s\S]*?rgba\(239,\s*236,\s*228,\s*0\.065\)/);
 
@@ -2976,7 +2975,8 @@ test('PASS 7O: Pure CSS dual-track crate marquee & 3 artifact-driven showcase ba
   assert.match(css, /\.nocturne-marquee-shell:hover \.nocturne-marquee-track[\s\S]*?animation-play-state:\s*paused/);
   assert.match(css, /@media \(prefers-reduced-motion: reduce\)[\s\S]*?\.nocturne-marquee-track/);
   assert.match(marquee, /aria-hidden="true"[\s\S]*?nocturne-marquee-duplicate/);
-  assert.match(marquee, /STARTER_TAPES/);
+  assert.match(marquee, /PROPERTY_ITEMS/);
+  assert.match(marquee, /USE_CASE_ITEMS/);
   assert.doesNotMatch(marquee, /requestAnimationFrame\(|setInterval\(|setTimeout\(/);
 
   // 2. 3 real-feature artifact bands using shared motion tokens, scoped demo LayoutGroup, zero iframes
@@ -3067,4 +3067,61 @@ test('PASS 7Q: Visible NOCTURNE web, unbroken silk dragline origin, hi-fi deck c
   // 3. Clean hero placeholder copy (no trailing ellipsis)
   assert.match(hero, /placeholder="Name a room or paste a code"/);
   assert.doesNotMatch(hero, /placeholder="Name a room or paste a code\.\.\."/);
+});
+
+test('PASS 7R: Unified HeroTurntableDeck anodized faceplate, dual-row opposing marquee, 6 local 1:1 covers, and open /rooms crate', async () => {
+  const { STARTER_TAPES } = await import('../src/data/starterTapes.ts');
+  const css = readFileSync('src/styles/globals.css', 'utf8');
+  const turntable = readFileSync('src/components/ui/tactile/HeroTurntableDeck.tsx', 'utf8');
+  const marquee = readFileSync('src/components/home/CrateMarqueeStrip.tsx', 'utf8');
+  const bands = readFileSync('src/components/home/LandingShowcaseBands.tsx', 'utf8');
+  const roomsPage = readFileSync('src/pages/rooms.tsx', 'utf8');
+  const sleeveCard = readFileSync('src/components/ui/tactile/VinylSleeveCard.tsx', 'utf8');
+  const spider = readFileSync('src/components/home/NocturneSpider.tsx', 'utf8');
+  const wordmark = readFileSync('src/components/ui/NocturneWordmark.tsx', 'utf8');
+
+  // 1. Unified dark/light anodized HeroTurntableDeck faceplate (no broken Tailwind /82 putty leak) + tonearm rest alignment
+  assert.doesNotMatch(turntable, /dark:bg-\[#12100E\]\/82|bg-\[#E3DBCC\]\/55/);
+  assert.match(turntable, /nocturne-deck-seam/);
+  assert.match(turntable, /nocturne-deck-faceplate/);
+  assert.match(turntable, /nocturne-deck-keycap/);
+  assert.match(turntable, /dark:text-\[#B5AEA3\]/);
+  assert.match(turntable, /dark:text-\[#C8C2B9\]/);
+  assert.match(turntable, /top-\[110px\] right-\[43px\]/);
+  assert.match(css, /\.nocturne-deck-faceplate\s*\{[\s\S]*?#13100E/);
+  assert.match(css, /html\.light \.nocturne-deck-faceplate[\s\S]*?#DED6C6/);
+  assert.match(css, /\.nocturne-hw-btn-primary\s*\{[\s\S]*?#E3DCD0/);
+
+  // 2. Dual-row opposing editorial marquee (properties left, use cases right, zero mix titles) + tighter Band 1 top spacing
+  assert.match(css, /@keyframes nocturne-marquee-reverse/);
+  assert.match(css, /\.nocturne-marquee-track-reverse/);
+  assert.match(marquee, /Exact second sync/);
+  assert.match(marquee, /LONG-DISTANCE NIGHTS/);
+  assert.match(marquee, /nocturne-marquee-track-reverse/);
+  assert.doesNotMatch(marquee, /STARTER_TAPES|Raat Bhar Padhai|Udd Gaye|[—–→·•]/);
+  assert.match(bands, /pt-10 pb-14 lg:pt-12 lg:pb-16/);
+
+  // 3. All 6 local 1:1 sleeve covers exist on disk and are wired in starterTapes.ts; track thumbnails stay on YouTube
+  const expectedCovers = [
+    'mix-ishq-late-nights.jpg',
+    'mix-toote-dil-rain.jpg',
+    'mix-desi-house-party.jpg',
+    'mix-raat-bhar-padhai.jpg',
+    'mix-2000s-bollywood-gold.jpg',
+    'mix-midnight-english-hits.jpg',
+  ];
+  for (let i = 0; i < expectedCovers.length; i++) {
+    assert.ok(existsSync(`public/artwork/${expectedCovers[i]}`), `missing public/artwork/${expectedCovers[i]}`);
+    assert.equal(STARTER_TAPES[i].coverImage, `/artwork/${expectedCovers[i]}`);
+    assert.match(STARTER_TAPES[i].tracks[0].thumbnailUrl, /^https:\/\/i\.ytimg\.com\/vi\//);
+  }
+
+  // 4. Open borderless /rooms crate, conditional Spinning now, underline mood tabs, and locked assets intact
+  assert.match(roomsPage, /filteredRooms\.length > 0 &&/);
+  assert.doesNotMatch(roomsPage, /No live rooms right now, launch a curated mix below or start your own/);
+  assert.match(roomsPage, /layoutId="rooms-mood-active-pill"[\s\S]*?-bottom-px h-\[2px\] bg-\[#E55343\]/);
+  assert.doesNotMatch(sleeveCard, /nocturne-plane-card/);
+  assert.match(sleeveCard, /aria-hidden="true"[\s\S]*?opacity-100 scale-100/);
+  assert.match(wordmark, /nocturne-wordmark-locked/);
+  assert.doesNotMatch(spider, /invert\(|hue-rotate\(|brightness\(|contrast\(|dark:src|\bfilter:/);
 });

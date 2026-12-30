@@ -31,7 +31,7 @@ export const STARTER_TAPES: StarterTape[] = [
     "category": "Romantic",
     "subtitle": "Arijit Singh, Mohit Chauhan, Atif Aslam, Pritam & Shreya Ghoshal",
     "totalDurationLabel": "60m  12 tracks (from 24 vault)",
-    "coverImage": "https://i.ytimg.com/vi/vKDsAB1ccn0/maxresdefault.jpg",
+    "coverImage": "/artwork/mix-ishq-late-nights.jpg",
     "coverAspect": "16:9",
     "tracks": [
       {
@@ -236,7 +236,7 @@ export const STARTER_TAPES: StarterTape[] = [
     "category": "Sad",
     "subtitle": "Arijit Singh, Mohit Chauhan, B Praak, KK & The Local Train",
     "totalDurationLabel": "59m  12 tracks (from 24 vault)",
-    "coverImage": "https://i.ytimg.com/vi/1poXN3jF3Bw/maxresdefault.jpg",
+    "coverImage": "/artwork/mix-toote-dil-rain.jpg",
     "coverAspect": "16:9",
     "tracks": [
       {
@@ -441,7 +441,7 @@ export const STARTER_TAPES: StarterTape[] = [
     "category": "Party",
     "subtitle": "Yo Yo Honey Singh, Diljit Dosanjh, AP Dhillon, Badshah & Karan Aujla",
     "totalDurationLabel": "51m  12 tracks (from 24 vault)",
-    "coverImage": "https://i.ytimg.com/vi/FRWYs1sKfms/maxresdefault.jpg",
+    "coverImage": "/artwork/mix-desi-house-party.jpg",
     "coverAspect": "16:9",
     "tracks": [
       {
@@ -646,7 +646,7 @@ export const STARTER_TAPES: StarterTape[] = [
     "category": "Study",
     "subtitle": "Anuv Jain, The Local Train, Prateek Kuhad, Ritviz & Amit Trivedi",
     "totalDurationLabel": "51m  12 tracks (from 24 vault)",
-    "coverImage": "https://i.ytimg.com/vi/U77d9912lrw/maxresdefault.jpg",
+    "coverImage": "/artwork/mix-raat-bhar-padhai.jpg",
     "coverAspect": "16:9",
     "tracks": [
       {
@@ -851,7 +851,7 @@ export const STARTER_TAPES: StarterTape[] = [
     "category": "Romantic",
     "subtitle": "KK, Atif Aslam, Mohit Chauhan, Sonu Nigam, Shaan & Pritam",
     "totalDurationLabel": "56m  12 tracks (from 24 vault)",
-    "coverImage": "https://i.ytimg.com/vi/-kI769Xigik/maxresdefault.jpg",
+    "coverImage": "/artwork/mix-2000s-bollywood-gold.jpg",
     "coverAspect": "16:9",
     "tracks": [
       {
@@ -1056,7 +1056,7 @@ export const STARTER_TAPES: StarterTape[] = [
     "category": "English",
     "subtitle": "The Weeknd, Coldplay, Cigarettes After Sex, Tame Impala & Arctic Monkeys",
     "totalDurationLabel": "53m  12 tracks (from 24 vault)",
-    "coverImage": "https://i.ytimg.com/vi/XXYlFuWEuKI/maxresdefault.jpg",
+    "coverImage": "/artwork/mix-midnight-english-hits.jpg",
     "coverAspect": "16:9",
     "tracks": [
       {

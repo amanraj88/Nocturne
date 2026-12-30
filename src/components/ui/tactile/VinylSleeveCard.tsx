@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 import { NOCTURNE_SPRING_TACTILE } from '@/lib/motion';
-import { Loader2 } from 'lucide-react';
+import { Loader2, Play } from 'lucide-react';
 import { StarterTape } from '@/data/starterTapes';
 import { playNeedleDrop } from '@/lib/tactileAudio';
 import { TactileLetterSwap } from '@/components/ui/tactile/TactileLetterSwap';
@@ -44,10 +44,10 @@ export const VinylSleeveCard: React.FC<VinylSleeveCardProps> = ({
 
   return (
     <div
-      className={`group/sleeve relative flex w-full min-w-0 ${
+      className={`group/sleeve relative flex flex-col w-full min-w-0 ${
         isDirectory
-          ? 'nocturne-plane-card flex-col sm:flex-row sm:items-center sm:gap-3.5 xl:gap-4 rounded-[8px] p-3 sm:p-2.5'
-          : 'flex-col max-w-[268px] rounded-[8px] md:p-2 md:-m-2 md:hover:bg-[#FAF7F1]/80 md:dark:hover:bg-[#1E1A16]/60 md:border md:border-transparent md:hover:border-[#181512]/[0.12] md:dark:hover:border-[#EFECE4]/[0.12] transition-colors duration-200'
+          ? 'rounded-[8px]'
+          : 'max-w-[268px] rounded-[8px] md:p-2 md:-m-2 md:hover:bg-[#FAF7F1]/80 md:dark:hover:bg-[#1E1A16]/60 md:border md:border-transparent md:hover:border-[#181512]/[0.12] md:dark:hover:border-[#EFECE4]/[0.12] transition-colors duration-200'
       }`}
       onPointerEnter={() => {
         setIsHovered(true);
@@ -55,7 +55,7 @@ export const VinylSleeveCard: React.FC<VinylSleeveCardProps> = ({
       }}
       onPointerLeave={() => setIsHovered(false)}
     >
-      {/* Sleeve + Separated CSS-Grooved Vinyl Disc */}
+      {/* Sleeve + Separated Glossy Pressed Vinyl Disc (Open directly on warm stage) */}
       <button
         type="button"
         disabled={disabled || isLoading}
@@ -65,10 +65,8 @@ export const VinylSleeveCard: React.FC<VinylSleeveCardProps> = ({
           onPreview?.(tape);
         }}
         onBlur={() => setIsHovered(false)}
-        className={`relative isolate text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#DF4A38] focus-visible:ring-offset-4 focus-visible:ring-offset-[var(--kissa-canvas)] rounded-[2px] disabled:opacity-60 disabled:cursor-not-allowed ${
-          isDirectory
-            ? 'w-full sm:w-[54%] sm:max-w-[232px] shrink-0 mb-3 sm:mb-0'
-            : 'w-full mb-2.5'
+        className={`relative isolate w-full text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#DF4A38] focus-visible:ring-offset-4 focus-visible:ring-offset-[var(--kissa-canvas)] rounded-[2px] disabled:opacity-60 disabled:cursor-not-allowed ${
+          isDirectory ? 'max-w-[304px] mb-2.5' : 'mb-2.5'
         }`}
         aria-label={
           isActive
@@ -91,7 +89,7 @@ export const VinylSleeveCard: React.FC<VinylSleeveCardProps> = ({
         <div
           aria-hidden="true"
           className={`pointer-events-none absolute z-0 top-1/2 -translate-y-1/2 aspect-square ${
-            isDirectory ? 'left-[22%] w-[68%]' : 'left-[24%] w-[66%]'
+            isDirectory ? 'left-[26%] w-[64%]' : 'left-[24%] w-[66%]'
           }`}
         >
           <motion.div
@@ -99,7 +97,7 @@ export const VinylSleeveCard: React.FC<VinylSleeveCardProps> = ({
               shouldReduceMotion
                 ? { x: '0%', rotate: 0 }
                 : isHovered
-                ? { x: isDirectory ? '13%' : '14%', rotate: 18 }
+                ? { x: '14%', rotate: 18 }
                 : { x: '0%', rotate: 0 }
             }
             transition={DISC_SPRING}
@@ -131,7 +129,7 @@ export const VinylSleeveCard: React.FC<VinylSleeveCardProps> = ({
           }
           transition={DISC_SPRING}
           className={`relative z-10 aspect-square overflow-hidden rounded-[2px] bg-[#14110F] shadow-[0_14px_30px_rgba(0,0,0,0.58),0_2px_6px_rgba(0,0,0,0.38)] ring-1 ring-inset ring-white/10 ${
-            isDirectory ? 'w-[74%]' : 'w-[68%]'
+            isDirectory ? 'w-[66%]' : 'w-[68%]'
           }`}
         >
           <img
@@ -165,6 +163,20 @@ export const VinylSleeveCard: React.FC<VinylSleeveCardProps> = ({
             }}
           />
 
+          {/* Subtle frosted hover preview cue on corner */}
+          {isDirectory && (
+            <span
+              aria-hidden="true"
+              className={`absolute top-2 right-2 z-20 inline-flex items-center justify-center w-7 h-7 rounded-full bg-[#141210]/80 text-[#EFECE4] border border-[#EFECE4]/20 backdrop-blur-sm transition-[transform,opacity] duration-[180ms] ease-[var(--nocturne-ease)] ${
+                isHovered && !isLoading
+                  ? 'opacity-100 scale-100'
+                  : 'opacity-0 scale-90'
+              }`}
+            >
+              <Play className="w-3 h-3 fill-current translate-x-[0.5px]" />
+            </span>
+          )}
+
           {/* Compact Machined Launch Pill near bottom edge */}
           <span
             className={`absolute z-20 bottom-2 left-2 right-2 flex items-center justify-between gap-1.5 px-2 py-1 rounded-[4px] bg-[#141210]/90 text-[#EFECE4] border border-[#EFECE4]/15 shadow-lg backdrop-blur-sm transition-[transform,opacity] duration-[180ms] ease-[var(--nocturne-ease)] ${
@@ -192,36 +204,28 @@ export const VinylSleeveCard: React.FC<VinylSleeveCardProps> = ({
         </motion.div>
       </button>
 
-      {/* Unboxed Canvas Metadata (3 Clean Lines, Zero Track-Count Truncation) */}
-      <div
-        className={`relative z-20 min-w-0 ${
-          isDirectory
-            ? 'flex-1 flex flex-col justify-center space-y-1 sm:py-1'
-            : 'w-full space-y-0.5'
-        }`}
-      >
-        {isDirectory && (
-          <p className="font-mono text-[10.5px] uppercase tracking-[0.08em] text-[var(--kissa-muted)]">
-            {tape.mood}
-          </p>
-        )}
+      {/* Open Full-Width Canvas Metadata (Single Straight Baseline Per Card) */}
+      <div className="relative z-20 w-full min-w-0 space-y-0.5">
         <h3
-          className={`font-serif font-normal leading-snug tracking-[-0.01em] text-[var(--kissa-ink)] ${
-            isDirectory ? 'text-[18px] xl:text-[19px] line-clamp-2' : 'text-[16px] truncate'
+          className={`font-serif font-normal leading-snug tracking-[-0.01em] text-[var(--kissa-ink)] truncate ${
+            isDirectory ? 'text-[18px] xl:text-[19px]' : 'text-[16px]'
           }`}
         >
           {tape.title}
         </h3>
-        <p
-          className={`text-[12.5px] text-[var(--kissa-muted)] ${
-            isDirectory ? 'line-clamp-2 leading-snug' : 'truncate'
-          }`}
-        >
+        <p className="text-[12.5px] text-[var(--kissa-muted)] truncate">
           {openingTrack ? `${openingTrack.title}, ${openingTrack.artist}` : tape.mood}
         </p>
-        <p className="font-mono tabular-nums text-[11.5px] text-[var(--kissa-muted)] pt-0.5">
-          {tape.tracks.length} tracks, {durationLabel}
-        </p>
+        <div className="flex items-center gap-2.5 pt-0.5 min-w-0">
+          <span className="font-mono tabular-nums text-[11.5px] text-[var(--kissa-muted)] whitespace-nowrap">
+            {tape.tracks.length} tracks, {durationLabel}
+          </span>
+          {isDirectory && (
+            <span className="font-mono text-[10px] uppercase tracking-[0.1em] text-[var(--kissa-muted)] opacity-75 whitespace-nowrap">
+              {tape.mood}
+            </span>
+          )}
+        </div>
       </div>
     </div>
   );
