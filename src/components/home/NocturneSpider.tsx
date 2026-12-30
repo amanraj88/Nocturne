@@ -12,9 +12,10 @@ import {
   NOCTURNE_SPIDER_SWAY_MAX_DEG,
 } from '@/lib/motion';
 
-const REST_DROP_PX = 52;
+const REST_DROP_PX = 48;
 const MAX_DROP_PX = 324;
 const REST_SCALE_Y = REST_DROP_PX / MAX_DROP_PX;
+const SPINNERET_Y_PCT = '16.27%';
 
 export interface NocturneWordmarkSilkProps {
   visible?: boolean;
@@ -137,7 +138,7 @@ export const NocturneHangingSpider: React.FC<NocturneHangingSpiderProps> = ({
   return (
     <div
       aria-hidden="true"
-      className="hidden md:block pointer-events-none select-none absolute top-full left-0 w-0 h-[324px] z-[38]"
+      className="hidden md:block pointer-events-none select-none absolute top-full left-0 lg:left-[-6px] xl:left-[-12px] w-0 h-[324px] z-[38]"
     >
       {/* Static centering wrapper so Framer Motion transform never clobbers -translate-x-1/2 */}
       <div className="absolute top-0 left-0 -translate-x-1/2 w-px h-[324px]">
@@ -159,12 +160,16 @@ export const NocturneHangingSpider: React.FC<NocturneHangingSpiderProps> = ({
         style={{
           y: shouldReduceMotion ? REST_DROP_PX : spiderY,
           rotate: shouldReduceMotion ? 0 : swayRotate,
-          transformOrigin: 'top center',
+          transformOrigin: '0px 0px',
         }}
         className="absolute top-0 left-0 will-change-transform"
       >
-        <div className="-translate-x-1/2 -mt-[2px]">
+        {/* Pull spider upward by measured spinneret Y ratio so thread plugs into spinneret between raised rear legs */}
+        <div
+          style={{ transform: `translate(-50%, -${SPINNERET_Y_PCT})` }}
+        >
           <div
+            style={{ transformOrigin: `50% ${SPINNERET_Y_PCT}` }}
             className={
               shouldReduceMotion
                 ? 'drop-shadow-[0_5px_10px_rgba(24,21,18,0.18)] dark:drop-shadow-[0_6px_14px_rgba(0,0,0,0.52)]'
