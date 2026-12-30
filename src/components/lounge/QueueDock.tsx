@@ -2085,7 +2085,7 @@ export const QueueDock: React.FC<{ embeddedMobileTab?: boolean }> = ({ embeddedM
   return (
     <>
       {/* Desktop Locked Right Dock Architecture (hidden on mobile < lg) */}
-      <div className="hidden lg:flex flex-col w-full bg-[var(--kissa-canvas)] border-b border-[var(--kissa-hairline)] shrink-0 relative z-20">
+      <div className="hidden lg:flex flex-col w-full bg-transparent border-b border-[var(--kissa-hairline)] shrink-0 relative z-20">
       {/* ================================================================== */}
       {/* ROW 1 (44px): Unified Composer Capsule                              */}
       {/* Invariant: Add YouTube URL                                         */}
@@ -2093,9 +2093,9 @@ export const QueueDock: React.FC<{ embeddedMobileTab?: boolean }> = ({ embeddedM
       {/* Invariant: bg-mineral                                              */}
       {/* ================================================================== */}
       <div ref={searchContainerRef} className="relative shrink-0">
-      <div className="h-[46px] px-3.5 flex items-center gap-1.5 border-b border-[var(--kissa-hairline)] bg-[var(--kissa-canvas)] shrink-0">
+      <div className="h-[46px] px-3.5 flex items-center gap-1.5 border-b border-[var(--kissa-hairline)] bg-transparent shrink-0">
         <form onSubmit={handleInlineAddYouTube} className="flex-1 min-w-0">
-          <div className="w-full h-8 rounded-[4px] bg-transparent border border-[var(--kissa-hairline)] focus-within:bg-[#181512]/[0.03] dark:focus-within:bg-[#EFECE4]/[0.04] focus-within:border-[#181512]/40 dark:focus-within:border-[#EFECE4]/35 px-2.5 flex items-center gap-2 transition-colors">
+          <div className="w-full h-8 rounded-[5px] bg-[#FAF7F1] dark:bg-[#110F0D] border border-[#181512]/[0.16] dark:border-[#EFECE4]/[0.14] focus-within:border-[#181512]/45 dark:focus-within:border-[#EFECE4]/40 px-2.5 flex items-center gap-2 transition-colors shadow-[inset_0_1px_2px_rgba(42,34,25,0.06)] dark:shadow-[inset_0_1px_3px_rgba(0,0,0,0.45)]">
             <Youtube className="w-3.5 h-3.5 text-rose-500 shrink-0" />
             <input
               ref={desktopSearchInputRef}
@@ -2373,14 +2373,14 @@ export const QueueDock: React.FC<{ embeddedMobileTab?: boolean }> = ({ embeddedM
       {/* EXPANDABLE FIFO QUEUE SHEET (Opens directly below Row 2)           */}
       {/* ================================================================== */}
       {isQueueExpanded && (
-        <div className="max-h-[260px] overflow-y-auto bg-[var(--kissa-canvas)] border-t border-[var(--kissa-hairline)] z-30 transition-all">
+        <div className="max-h-[260px] overflow-y-auto bg-transparent border-t border-[var(--kissa-hairline)] z-30 transition-all">
           {renderQueueControlBar(false)}
           {upcomingQueue.length === 0 ? (
             <div className="nocturne-empty-rise p-5 text-center flex flex-col items-center gap-2">
               <svg
                 aria-hidden="true"
                 viewBox="0 0 40 40"
-                className="w-8 h-8 text-[var(--kissa-muted)]"
+                className="w-8 h-8 text-[#4A4239] dark:text-[#B5AEA3]"
                 fill="none"
                 stroke="currentColor"
                 strokeWidth="1.4"
@@ -2396,7 +2396,7 @@ export const QueueDock: React.FC<{ embeddedMobileTab?: boolean }> = ({ embeddedM
               <button
                 type="button"
                 onClick={focusQueueSearchInput}
-                className="nocturne-pressable h-7 px-3 rounded-[4px] border border-[var(--kissa-hairline)] hover:bg-[#181512]/[0.04] dark:hover:bg-[#EFECE4]/[0.045] text-[11px] font-medium text-[var(--kissa-ink)] inline-flex items-center gap-1.5"
+                className="nocturne-plane-key nocturne-pressable h-7 px-3 rounded-[5px] text-[11px] font-medium inline-flex items-center gap-1.5"
               >
                 <Plus className="w-3 h-3" />
                 <span>Paste a YouTube link</span>

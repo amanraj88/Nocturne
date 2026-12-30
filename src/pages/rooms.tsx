@@ -959,7 +959,7 @@ export default function RoomsPage() {
       {/* ==================================================================== */}
       {/* DESKTOP (>= 768px): Pass 7D Warm Listening Bar + Vinyl Crate         */}
       {/* ==================================================================== */}
-      <div className="hidden md:flex nocturne-kissa-stage relative w-full min-h-[100dvh] flex-col justify-between overflow-x-clip">
+      <div className="hidden md:flex nocturne-kissa-stage nocturne-rooms-ambient relative w-full min-h-[100dvh] flex-col justify-between overflow-x-clip">
         <div aria-hidden="true" className="nocturne-grain" />
 
         <div
@@ -1453,7 +1453,7 @@ export default function RoomsPage() {
                             )}
                           </div>
                         ) : (
-                          <div className="mb-4 h-10 px-3.5 rounded-[5px] border border-[var(--kissa-hairline)] bg-[#181512]/[0.025] dark:bg-[#EFECE4]/[0.025] flex items-center justify-between gap-3">
+                          <div className="nocturne-plane-tray mb-4 h-10 px-3.5 rounded-[6px] border flex items-center justify-between gap-3">
                             <div className="flex items-center gap-2.5 min-w-0">
                               <span
                                 aria-hidden="true"

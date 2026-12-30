@@ -208,7 +208,7 @@ export const SocialDock: React.FC<{ insideDrawer?: boolean }> = ({ insideDrawer 
   }, [chatMessages]);
 
   return (
-    <div className="h-full flex-1 min-h-0 min-w-0 w-full max-w-full overflow-hidden flex flex-col bg-[var(--bg-panel)] md:bg-[var(--kissa-canvas)]">
+    <div className="h-full flex-1 min-h-0 min-w-0 w-full max-w-full overflow-hidden flex flex-col bg-[var(--bg-panel)] md:bg-transparent">
       {/* Calm editorial section header (desktop >= md) */}
       <div className="hidden md:flex px-3.5 py-2.5 border-b border-[var(--kissa-hairline)] items-center justify-between gap-2 shrink-0">
         <span className="font-serif text-[17px] leading-none font-normal text-[var(--kissa-ink)]">
@@ -472,7 +472,7 @@ export const SocialDock: React.FC<{ insideDrawer?: boolean }> = ({ insideDrawer 
       <div
         data-base-ui-swipe-ignore
         style={!insideDrawer && keyboardBottom > 80 ? { bottom: `${keyboardBottom}px` } : undefined}
-        className={`shrink-0 p-3 pb-[max(0.5rem,env(safe-area-inset-bottom))] border-t border-black/10 dark:border-white/10 bg-[#FCFBF8]/95 dark:bg-[#0E0E10]/95 md:backdrop-blur-md lg:border-[var(--kissa-hairline)] lg:bg-[var(--kissa-canvas)] ${
+        className={`shrink-0 p-3 pb-[max(0.5rem,env(safe-area-inset-bottom))] border-t border-black/10 dark:border-white/10 bg-[#FCFBF8]/95 dark:bg-[#0E0E10]/95 md:backdrop-blur-md lg:border-[var(--kissa-plane-1-border)] lg:bg-transparent ${
           !insideDrawer && keyboardBottom > 80
             ? 'max-lg:fixed max-lg:inset-x-0 max-lg:z-50 max-lg:pb-2.5 nocturne-bottom-dock max-lg:shadow-2xl'
             : ''
@@ -589,7 +589,7 @@ export const SocialDock: React.FC<{ insideDrawer?: boolean }> = ({ insideDrawer 
             </div>
           )}
 
-          <div className="min-h-[44px] lg:min-h-0 lg:h-9 rounded-full lg:rounded-none bg-[var(--bg-recessed)] dark:bg-[#080809] border border-black/[0.12] dark:border-[#222225] focus-within:bg-white dark:focus-within:bg-[#080809] focus-within:border-[#141416] focus-within:ring-2 focus-within:ring-black/[0.06] dark:focus-within:border-[#52525B] dark:focus-within:ring-0 lg:bg-transparent lg:dark:bg-transparent lg:border-0 lg:border-b lg:border-[var(--kissa-hairline)] lg:focus-within:bg-transparent lg:dark:focus-within:bg-transparent lg:focus-within:border-[#181512]/55 lg:dark:focus-within:border-[#EFECE4]/50 lg:focus-within:ring-0 px-3.5 lg:px-1 flex items-center gap-1.5 transition-all">
+          <div className="min-h-[44px] lg:min-h-0 lg:h-9 rounded-full lg:rounded-[5px] bg-[var(--bg-recessed)] dark:bg-[#080809] border border-black/[0.12] dark:border-[#222225] focus-within:bg-white dark:focus-within:bg-[#080809] focus-within:border-[#141416] focus-within:ring-2 focus-within:ring-black/[0.06] dark:focus-within:border-[#52525B] dark:focus-within:ring-0 lg:bg-[#FAF7F1] lg:dark:bg-[#110F0D] lg:border lg:border-[#181512]/[0.16] lg:dark:border-[#EFECE4]/[0.14] lg:focus-within:bg-[#FCF9F4] lg:dark:focus-within:bg-[#141210] lg:focus-within:border-[#181512]/50 lg:dark:focus-within:border-[#EFECE4]/42 lg:focus-within:ring-0 px-3.5 lg:px-2.5 flex items-center gap-1.5 transition-all">
             <input
               ref={chatInputRef}
               type="text"
@@ -628,10 +628,10 @@ export const SocialDock: React.FC<{ insideDrawer?: boolean }> = ({ insideDrawer 
               onClick={() => setIsEmojiPickerOpen((open) => !open)}
               aria-expanded={isEmojiPickerOpen}
               aria-label="Toggle emoji picker"
-              className={`min-h-[40px] min-w-[40px] w-10 h-10 lg:min-h-0 lg:min-w-0 lg:w-auto lg:h-auto inline-flex items-center justify-center transition-colors p-1 rounded-full lg:rounded-[4px] shrink-0 ${
+              className={`min-h-[40px] min-w-[40px] w-10 h-10 lg:min-h-0 lg:min-w-0 lg:w-7 lg:h-7 inline-flex items-center justify-center transition-colors p-1 rounded-full lg:rounded-[4px] shrink-0 ${
                 isEmojiPickerOpen
                   ? 'text-[#B53024] dark:text-[#E55343] bg-[#B53024]/10 dark:bg-[#E55343]/15 lg:text-[#DF4A38] lg:bg-[#DF4A38]/10'
-                  : 'text-[var(--text-muted)] hover:text-[var(--text-primary)] lg:text-[var(--kissa-muted)] lg:hover:text-[var(--kissa-ink)]'
+                  : 'text-[#3D352D] hover:text-[#181512] dark:text-[#C8C2B9] dark:hover:text-[#EFECE4] hover:bg-[#181512]/[0.06] dark:hover:bg-[#EFECE4]/[0.07]'
               }`}
               title="Emoji picker"
             >
@@ -642,8 +642,8 @@ export const SocialDock: React.FC<{ insideDrawer?: boolean }> = ({ insideDrawer 
               disabled={!chatInput.trim()}
               className={`min-h-[36px] min-w-[36px] w-9 h-9 lg:min-h-0 lg:min-w-0 lg:w-7 lg:h-7 rounded-full lg:rounded-[4px] flex items-center justify-center shrink-0 transition-transform duration-150 active:scale-95 ${
                 chatInput.trim()
-                  ? 'bg-[#141312] text-[#F5F2EB] dark:bg-[#E8E8E6] dark:text-[#0A0A0B] lg:bg-[#181512] lg:text-[#F3EFE6] shadow-sm'
-                  : 'bg-black/[0.05] dark:bg-white/[0.06] border border-[var(--border-subtle)] text-[var(--text-muted)] lg:bg-transparent lg:dark:bg-transparent lg:border-0 lg:text-[var(--kissa-muted)] opacity-50 cursor-not-allowed'
+                  ? 'bg-[#141312] text-[#F5F2EB] dark:bg-[#E8E8E6] dark:text-[#0A0A0B] lg:bg-[#181512] lg:text-[#F3EFE6] lg:dark:bg-[#EFECE4] lg:dark:text-[#12100E] shadow-sm'
+                  : 'bg-[#181512]/[0.07] dark:bg-[#EFECE4]/[0.07] border border-[#181512]/[0.16] dark:border-[#EFECE4]/[0.14] text-[#4A4239] dark:text-[#B5AEA3] cursor-not-allowed'
               }`}
               title="Send Message"
               aria-label="Send message"

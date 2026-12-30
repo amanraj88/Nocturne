@@ -2834,3 +2834,48 @@ test('PASS 7K: Unified desktop fluid frame, symmetric /rooms crate, collapsed em
   assert.match(css, /html\.dark header\.nocturne-kissa-header[\s\S]*?rgba\(14,\s*12,\s*10,\s*0\.84\)/);
   assert.match(css, /html\.light header\.nocturne-kissa-header[\s\S]*?rgba\(235,\s*229,\s*217,\s*0\.86\)/);
 });
+
+test('PASS 7L: 3-plane surface tokens, vinyl rim lighting, ambient pools, and high-contrast room controls', () => {
+  const css = readFileSync('src/styles/globals.css', 'utf8');
+  const sleeveCard = readFileSync('src/components/ui/tactile/VinylSleeveCard.tsx', 'utf8');
+  const turntable = readFileSync('src/components/ui/tactile/HeroTurntableDeck.tsx', 'utf8');
+  const roomsPage = readFileSync('src/pages/rooms.tsx', 'utf8');
+  const roomPage = readFileSync('src/pages/room/[id].tsx', 'utf8');
+  const vinylStage = readFileSync('src/components/lounge/VinylStage.tsx', 'utf8');
+  const queueDock = readFileSync('src/components/lounge/QueueDock.tsx', 'utf8');
+  const socialDock = readFileSync('src/components/lounge/SocialDock.tsx', 'utf8');
+
+  // 1. Three-plane surface tokens and reusable classes (no card backdrop-filter blur)
+  for (const token of ['--kissa-plane-0', '--kissa-plane-1', '--kissa-plane-2', '--kissa-plane-2-top', '--kissa-ink-control']) {
+    assert.ok(css.includes(token), `globals.css must define ${token}`);
+  }
+  assert.match(css, /\.nocturne-plane-tray\s*\{/);
+  assert.match(css, /\.nocturne-plane-rail\s*\{/);
+  const planeCardBlock = css.match(/\.nocturne-plane-card\s*\{[^}]*\}/)?.[0] || '';
+  assert.ok(planeCardBlock.length > 0, '.nocturne-plane-card must exist');
+  assert.doesNotMatch(planeCardBlock, /backdrop-filter/);
+  assert.match(css, /\.nocturne-rooms-ambient\s*\{/);
+
+  // 2. Vinyl disc rim highlight, satin sheen cones, and sleeve pocket shadow
+  assert.match(css, /\.nocturne-vinyl-disc\s*\{[\s\S]*?rgba\(239,\s*236,\s*228,\s*0\.22\)/);
+  assert.match(css, /\.vinyl-grooves\s*\{[\s\S]*?rgba\(239,\s*236,\s*228,\s*0\.20\)/);
+  assert.match(sleeveCard, /nocturne-plane-card/);
+  assert.match(sleeveCard, /linear-gradient\(90deg,\s*rgba\(0,0,0,0\.62\)/);
+  assert.match(sleeveCard, /nocturne-vinyl-disc/);
+  assert.doesNotMatch(sleeveCard, /md:light:/);
+
+  // 3. Ambient pools & stepped surfaces on /, /rooms, and /room/[id] (zero overlay in video mode)
+  assert.match(turntable, /rgba\(239,\s*236,\s*228,\s*0\.14\)/);
+  assert.match(roomsPage, /nocturne-rooms-ambient/);
+  assert.match(roomsPage, /nocturne-plane-tray/);
+  assert.match(roomPage, /<aside className="nocturne-plane-rail/);
+  assert.match(vinylStage, /!isFullscreen && !isVideoVisible && \([\s\S]*?rgba\(239,\s*236,\s*228,\s*0\.065\)/);
+
+  // 4. High-contrast light/dark transport, empty state, composer, and chat footer controls
+  assert.match(vinylStage, /text-\[#2C2620\] dark:text-\[#DFD9CE\][\s\S]*?-10s/);
+  assert.match(vinylStage, /nocturne-plane-key[\s\S]*?track\.title/);
+  assert.match(queueDock, /nocturne-plane-key[\s\S]*?Paste a YouTube link/);
+  assert.match(socialDock, /text-\[#3D352D\] hover:text-\[#181512\] dark:text-\[#C8C2B9\]/);
+  assert.match(socialDock, /lg:bg-\[#181512\] lg:text-\[#F3EFE6\] lg:dark:bg-\[#EFECE4\] lg:dark:text-\[#12100E\]/);
+  assert.doesNotMatch(socialDock, /opacity-50 cursor-not-allowed/);
+});

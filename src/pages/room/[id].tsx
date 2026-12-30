@@ -1342,7 +1342,7 @@ export default function RoomPage() {
                     className={`nocturne-icon-blur-swap hidden sm:inline-flex items-center justify-center gap-1 h-6 rounded-[4px] px-1.5 text-[11px] font-mono shrink-0 border transition-colors ${
                       isCopied
                         ? 'border-emerald-700/30 bg-emerald-500/10 text-emerald-700 dark:border-emerald-400/30 dark:text-emerald-400'
-                        : 'border-[#181512]/[0.12] dark:border-[#EFECE4]/[0.14] bg-[#181512]/[0.03] dark:bg-[#EFECE4]/[0.04] text-[#4E4841] dark:text-[#C8C2B9] group-hover:text-[var(--kissa-ink)] group-hover:border-[#181512]/[0.24] dark:group-hover:border-[#EFECE4]/[0.26]'
+                        : 'border-[#181512]/[0.20] dark:border-[#EFECE4]/[0.18] bg-[#FAF7F1]/80 dark:bg-[#1E1A16]/85 text-[#2C2620] dark:text-[#DFD9CE] group-hover:text-[var(--kissa-ink)] group-hover:border-[#181512]/[0.32] dark:group-hover:border-[#EFECE4]/[0.30]'
                     }`}
                   >
                     {isCopied ? (
@@ -2903,8 +2903,8 @@ export default function RoomPage() {
               );
             })()}
 
-            {/* Right Desktop Column (>= lg): Responsive Studio Rail (360–420px) with 1px warm hairline divider */}
-            <aside className="hidden lg:flex w-[360px] xl:w-[390px] 2xl:w-[420px] h-full shrink-0 bg-[var(--kissa-canvas)] border-l border-[var(--kissa-hairline)] flex-col overflow-hidden relative">
+            {/* Right Desktop Column (>= lg): Responsive Studio Rail (360–420px) with Plane 1 stepped surface */}
+            <aside className="nocturne-plane-rail hidden lg:flex w-[360px] xl:w-[390px] 2xl:w-[420px] h-full shrink-0 border-l flex-col overflow-hidden relative">
               <QueueDock />
               {isFocusChatHidden ? (
                 <div className="flex-1 flex flex-col items-center justify-center p-6 text-center bg-[var(--kissa-canvas)]">

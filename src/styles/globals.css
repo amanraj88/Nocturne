@@ -851,25 +851,38 @@ html.light .btn-nocturne-ghost:hover:not(:disabled),
    Pressed Vinyl Disc Surface & Light Sheen
    ================================================================ */
 .vinyl-grooves {
-  background-color: #0B0B10;
+  background-color: #151311;
   background-image:
     conic-gradient(
-      from 35deg at 50% 50%,
-      rgba(255, 255, 255, 0.06) 0deg,
-      rgba(255, 255, 255, 0.01) 55deg,
-      transparent 110deg,
-      rgba(255, 255, 255, 0.05) 180deg,
-      rgba(255, 255, 255, 0.01) 235deg,
-      transparent 300deg,
-      rgba(255, 255, 255, 0.06) 360deg
+      from 38deg at 50% 50%,
+      rgba(239, 236, 228, 0.14) 0deg,
+      rgba(239, 236, 228, 0.03) 48deg,
+      transparent 108deg,
+      rgba(220, 214, 204, 0.11) 182deg,
+      rgba(239, 236, 228, 0.025) 232deg,
+      transparent 296deg,
+      rgba(239, 236, 228, 0.14) 360deg
     ),
     repeating-radial-gradient(
       circle at center,
-      rgba(255, 255, 255, 0.035) 0px,
-      rgba(255, 255, 255, 0.035) 1px,
-      transparent 1px,
-      transparent 4px
+      rgba(239, 236, 228, 0.065) 0px,
+      rgba(239, 236, 228, 0.065) 1px,
+      rgba(20, 18, 16, 0.55) 2px,
+      rgba(20, 18, 16, 0.55) 3.5px
     );
+  box-shadow:
+    inset 0 0 0 1px rgba(239, 236, 228, 0.20),
+    inset 0 0 18px rgba(0, 0, 0, 0.42),
+    0 0 0 1px rgba(0, 0, 0, 0.55),
+    0 18px 40px -10px rgba(0, 0, 0, 0.72);
+}
+
+html.light .vinyl-grooves,
+[data-theme='light'] .vinyl-grooves {
+  box-shadow:
+    inset 0 0 0 1px rgba(239, 236, 228, 0.18),
+    0 0 0 1px rgba(24, 21, 18, 0.28),
+    0 16px 34px -10px rgba(42, 34, 25, 0.30);
 }
 
 /* Mood Atmosphere Subtle Stage Effects */
@@ -2739,10 +2752,17 @@ html.dark,
 [data-theme='dark'] {
   --kissa-canvas: #12100E;
   --kissa-surface: #1A1714;
+  --kissa-plane-0: #12100E;
+  --kissa-plane-1: #171411;
+  --kissa-plane-1-border: rgba(239, 236, 228, 0.10);
+  --kissa-plane-2: #1E1A16;
+  --kissa-plane-2-top: rgba(239, 236, 228, 0.15);
+  --kissa-plane-2-border: rgba(239, 236, 228, 0.11);
+  --kissa-ink-control: #DFD9CE;
   --kissa-hover: rgba(239, 236, 228, 0.045);
   --kissa-hairline: rgba(239, 236, 228, 0.09);
   --kissa-ink: #EFECE4;
-  --kissa-muted: #9E978E;
+  --kissa-muted: #A69F95;
   --kissa-accent: #DF4A38;
   --kissa-accent-hover: #C93E2D;
 }
@@ -2751,12 +2771,123 @@ html.light,
 [data-theme='light'] {
   --kissa-canvas: #F3EFE6;
   --kissa-surface: #EAE4D7;
+  --kissa-plane-0: #F3EFE6;
+  --kissa-plane-1: #EBE4D6;
+  --kissa-plane-1-border: rgba(24, 21, 18, 0.13);
+  --kissa-plane-2: #FAF7F1;
+  --kissa-plane-2-top: rgba(255, 253, 249, 0.85);
+  --kissa-plane-2-border: rgba(24, 21, 18, 0.15);
+  --kissa-ink-control: #2C2620;
   --kissa-hover: rgba(24, 21, 18, 0.04);
-  --kissa-hairline: rgba(24, 21, 18, 0.10);
+  --kissa-hairline: rgba(24, 21, 18, 0.11);
   --kissa-ink: #181512;
-  --kissa-muted: #6E675E;
+  --kissa-muted: #5C554D;
   --kissa-accent: #DF4A38;
   --kissa-accent-hover: #C93E2D;
+}
+
+/* Pass 7L: 3-Plane Material System (Zero heavy card blur, warm ivory / archival linen) */
+.nocturne-plane-tray {
+  background-color: var(--kissa-plane-1);
+  border-color: var(--kissa-plane-1-border);
+  box-shadow:
+    inset 0 1px 0 rgba(239, 236, 228, 0.06),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.25);
+}
+
+html.light .nocturne-plane-tray,
+[data-theme='light'] .nocturne-plane-tray {
+  background-color: var(--kissa-plane-1);
+  border-color: var(--kissa-plane-1-border);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 253, 249, 0.60),
+    0 1px 2px rgba(42, 34, 25, 0.05);
+}
+
+.nocturne-plane-rail {
+  background-color: var(--kissa-plane-1);
+  border-color: var(--kissa-plane-1-border);
+  box-shadow: inset 1px 0 0 rgba(239, 236, 228, 0.06);
+}
+
+html.light .nocturne-plane-rail,
+[data-theme='light'] .nocturne-plane-rail {
+  background-color: var(--kissa-plane-1);
+  border-color: var(--kissa-plane-1-border);
+  box-shadow: inset 1px 0 0 rgba(255, 253, 249, 0.65);
+}
+
+.nocturne-plane-card {
+  background-color: rgba(30, 26, 22, 0.72);
+  border: 1px solid var(--kissa-plane-2-border);
+  border-top-color: var(--kissa-plane-2-top);
+  box-shadow:
+    inset 0 1px 0 rgba(239, 236, 228, 0.08),
+    0 10px 28px -12px rgba(0, 0, 0, 0.65);
+  transition: background-color 180ms var(--ease-out), border-color 180ms var(--ease-out), box-shadow 180ms var(--ease-out);
+}
+
+.nocturne-plane-card:hover {
+  background-color: rgba(36, 31, 27, 0.88);
+  border-color: rgba(239, 236, 228, 0.17);
+  border-top-color: rgba(239, 236, 228, 0.24);
+  box-shadow:
+    inset 0 1px 0 rgba(239, 236, 228, 0.12),
+    0 14px 32px -12px rgba(0, 0, 0, 0.72);
+}
+
+html.light .nocturne-plane-card,
+[data-theme='light'] .nocturne-plane-card {
+  background-color: var(--kissa-plane-2);
+  border: 1px solid var(--kissa-plane-2-border);
+  border-top-color: var(--kissa-plane-2-top);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 253, 249, 0.90),
+    0 10px 26px -14px rgba(42, 34, 25, 0.18);
+}
+
+html.light .nocturne-plane-card:hover,
+[data-theme='light'] .nocturne-plane-card:hover {
+  background-color: #FCF9F4;
+  border-color: rgba(24, 21, 18, 0.22);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 253, 249, 0.96),
+    0 14px 30px -14px rgba(42, 34, 25, 0.24);
+}
+
+.nocturne-plane-key {
+  background-color: var(--kissa-plane-2);
+  border: 1px solid var(--kissa-plane-2-border);
+  border-top-color: var(--kissa-plane-2-top);
+  color: var(--kissa-ink-control);
+  box-shadow:
+    inset 0 1px 0 rgba(239, 236, 228, 0.09),
+    0 2px 6px -2px rgba(0, 0, 0, 0.45);
+  transition: background-color 150ms var(--ease-out), border-color 150ms var(--ease-out), color 150ms var(--ease-out);
+}
+
+.nocturne-plane-key:hover:not(:disabled) {
+  background-color: #27221D;
+  border-color: rgba(239, 236, 228, 0.22);
+  color: #EFECE4;
+}
+
+html.light .nocturne-plane-key,
+[data-theme='light'] .nocturne-plane-key {
+  background-color: var(--kissa-plane-2);
+  border: 1px solid rgba(24, 21, 18, 0.16);
+  border-top-color: var(--kissa-plane-2-top);
+  color: #2C2620;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 253, 249, 0.85),
+    0 2px 5px -2px rgba(42, 34, 25, 0.14);
+}
+
+html.light .nocturne-plane-key:hover:not(:disabled),
+[data-theme='light'] .nocturne-plane-key:hover:not(:disabled) {
+  background-color: #FCF9F4;
+  border-color: rgba(24, 21, 18, 0.28);
+  color: #181512;
 }
 
 /* Pass 7A/7D desktop-only (>= 768px) warm kissa surface, stage, and grain */
@@ -2986,19 +3117,30 @@ html.light,
     --text-secondary: var(--kissa-muted);
     --text-muted: var(--kissa-muted);
     --accent-signal: var(--kissa-accent);
-    background-color: #0E0D0C;
+    background-color: #12100E;
     background-image:
-      radial-gradient(62% 48% at 78% 18%, rgba(198, 128, 66, 0.10) 0%, rgba(198, 128, 66, 0) 70%),
-      radial-gradient(46% 42% at 22% 12%, rgba(223, 74, 56, 0.05) 0%, rgba(223, 74, 56, 0) 72%);
+      radial-gradient(56% 42% at 76% 18%, rgba(239, 236, 228, 0.065) 0%, rgba(168, 152, 134, 0.035) 38%, rgba(18, 16, 14, 0) 72%),
+      radial-gradient(42% 38% at 22% 10%, rgba(190, 174, 154, 0.045) 0%, rgba(18, 16, 14, 0) 70%);
     color: var(--kissa-ink);
+  }
+
+  .nocturne-rooms-ambient {
+    background-image:
+      radial-gradient(64% 180px at 50% 0%, rgba(239, 236, 228, 0.055) 0%, rgba(18, 16, 14, 0) 76%);
+  }
+
+  html.light .nocturne-rooms-ambient,
+  [data-theme='light'] .nocturne-rooms-ambient {
+    background-image:
+      radial-gradient(64% 180px at 50% 0%, rgba(255, 253, 249, 0.55) 0%, rgba(243, 239, 230, 0) 76%);
   }
 
   html.light .nocturne-kissa-stage,
   [data-theme='light'] .nocturne-kissa-stage {
     background-color: #F3EFE6;
     background-image:
-      radial-gradient(62% 48% at 78% 18%, rgba(160, 122, 82, 0.09) 0%, rgba(160, 122, 82, 0) 70%),
-      radial-gradient(44% 38% at 20% 8%, rgba(223, 74, 56, 0.035) 0%, rgba(223, 74, 56, 0) 70%);
+      radial-gradient(58% 44% at 76% 18%, rgba(255, 253, 249, 0.62) 0%, rgba(235, 228, 214, 0.25) 45%, rgba(243, 239, 230, 0) 74%),
+      radial-gradient(44% 38% at 20% 8%, rgba(120, 104, 84, 0.055) 0%, rgba(243, 239, 230, 0) 72%);
     color: #181512;
   }
 
@@ -3169,30 +3311,40 @@ html.light .nocturne-hw-key:hover,
   border-color: rgba(24, 21, 18, 0.22);
 }
 
-/* CSS Micro-Grooved Vinyl Disc */
+/* CSS Micro-Grooved Vinyl Disc (Pass 7L: Smoked Ivory Rim Highlight + Dual Satin Cones) */
 .nocturne-vinyl-disc {
   border-radius: 9999px;
-  background-color: #11100F;
+  background-color: #171513;
   background-image:
     conic-gradient(
       from 38deg,
-      rgba(255, 245, 230, 0.08) 0deg,
-      rgba(255, 245, 230, 0) 42deg,
-      rgba(255, 245, 230, 0.02) 150deg,
-      rgba(255, 245, 230, 0.09) 215deg,
-      rgba(255, 245, 230, 0) 265deg,
-      rgba(255, 245, 230, 0.08) 360deg
+      rgba(239, 236, 228, 0.16) 0deg,
+      rgba(239, 236, 228, 0.025) 44deg,
+      rgba(239, 236, 228, 0.01) 140deg,
+      rgba(222, 216, 206, 0.13) 210deg,
+      rgba(239, 236, 228, 0.02) 262deg,
+      rgba(239, 236, 228, 0.16) 360deg
     ),
     repeating-radial-gradient(
       circle at 50% 50%,
-      #141210 0px,
-      #141210 1.5px,
-      #221F1C 2.2px,
-      #171513 3.2px
+      #161412 0px,
+      #161412 1.4px,
+      #2E2A26 2.1px,
+      #1C1917 3.1px
     );
   box-shadow:
-    inset 0 0 0 1px rgba(239, 236, 228, 0.10),
-    0 14px 28px rgba(0, 0, 0, 0.52);
+    inset 0 0 0 1px rgba(239, 236, 228, 0.22),
+    inset 0 1px 0 rgba(239, 236, 228, 0.28),
+    0 0 0 1px rgba(0, 0, 0, 0.55),
+    0 12px 26px -6px rgba(0, 0, 0, 0.65);
+}
+
+html.light .nocturne-vinyl-disc,
+[data-theme='light'] .nocturne-vinyl-disc {
+  box-shadow:
+    inset 0 0 0 1px rgba(239, 236, 228, 0.16),
+    0 0 0 1px rgba(24, 21, 18, 0.28),
+    0 12px 24px -8px rgba(42, 34, 25, 0.30);
 }
 
 /* Progressive Horizontal Scroll Feather */

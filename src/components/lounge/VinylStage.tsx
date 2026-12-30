@@ -1213,12 +1213,23 @@ export const VinylStage: React.FC<VinylStageProps> = ({
                 style={{
                   background:
                     resolvedMood?.backdropGradient ||
-                    'radial-gradient(circle at 50% 40%, rgba(139, 92, 246, 0.25), rgba(244, 63, 94, 0.14), transparent 72%)',
+                    'radial-gradient(circle at 50% 42%, rgba(239, 236, 228, 0.14), rgba(164, 154, 140, 0.08), transparent 72%)',
                 }}
               />
             )}
-            <div className="absolute inset-0 bg-gradient-to-b from-white/75 via-white/65 to-white/85 dark:from-[#0B0B0C]/65 dark:via-[#0B0B0C]/55 dark:to-[#000000]/85 md:from-[#F3EFE6]/78 md:via-[#F3EFE6]/68 md:to-[#F3EFE6]/88 md:dark:from-[#12100E]/70 md:dark:via-[#12100E]/60 md:dark:to-[#12100E]/88" />
+            <div className="absolute inset-0 bg-gradient-to-b from-white/75 via-white/65 to-white/85 dark:from-[#0B0B0C]/65 dark:via-[#0B0B0C]/55 dark:to-[#000000]/85 md:from-[#F3EFE6]/78 md:via-[#F3EFE6]/68 md:to-[#F3EFE6]/88 md:dark:from-[#12100E]/68 md:dark:via-[#12100E]/56 md:dark:to-[#12100E]/86" />
           </div>
+        )}
+        {/* Desktop Top-Lit Smoked-Ivory Spotlight Pool Behind Stage Focal Point (Artwork mode only) */}
+        {!isFullscreen && !isVideoVisible && (
+          <div
+            aria-hidden="true"
+            className="pointer-events-none hidden md:block absolute inset-0 -z-0"
+            style={{
+              background:
+                'radial-gradient(46% 52% at 50% 42%, rgba(239, 236, 228, 0.065) 0%, rgba(164, 154, 140, 0.03) 44%, transparent 74%)',
+            }}
+          />
         )}
         {/* Live Vibe Presence Pill (Top-Left, non-stacking, fades out after 2.8s) */}
         {!isFullscreen && activeVibePill && (
@@ -1459,10 +1470,10 @@ export const VinylStage: React.FC<VinylStageProps> = ({
         {/* Artwork Mode Assembly: Calm Empty Onboarding OR Active Vinyl Sleeve + Turntable Spin Inertia */}
         {viewMode === 'artwork' && !currentTrack && (
           <div className="w-full max-w-md mx-auto flex flex-col items-center text-center relative z-10 py-1 sm:py-4 px-2">
-            {/* Quiet matte empty sleeve (zero neon glow, zero blank video iframe) */}
-            <div className="w-20 h-20 sm:w-28 sm:h-28 rounded-[6px] bg-[#EAE5DC] dark:bg-[#1D1B18] ring-1 ring-inset ring-black/[0.11] dark:ring-white/[0.10] shadow-[0_1px_3px_rgba(24,21,18,0.12)] dark:shadow-none flex flex-col items-center justify-center gap-1 mb-3 sm:mb-4">
-              <Disc3 className="w-7 h-7 sm:w-9 sm:h-9 text-[#625C54] dark:text-[#968F86] opacity-75" strokeWidth={1.4} />
-              <span className="font-mono text-[11px] sm:text-[12px] tracking-wider text-[#625C54] dark:text-[#968F86] tabular-nums">
+            {/* Quiet matte empty sleeve (Plane 2 top-lit card, zero neon glow, zero blank video iframe) */}
+            <div className="nocturne-plane-card w-20 h-20 sm:w-28 sm:h-28 rounded-[8px] flex flex-col items-center justify-center gap-1 mb-3 sm:mb-4">
+              <Disc3 className="w-7 h-7 sm:w-9 sm:h-9 text-[#3F3830] dark:text-[#CFC8BD] opacity-85" strokeWidth={1.5} />
+              <span className="font-mono text-[11px] sm:text-[12px] tracking-wider text-[#4A4239] dark:text-[#B5AEA3] tabular-nums">
                 NO. 00
               </span>
             </div>
@@ -1493,10 +1504,10 @@ export const VinylStage: React.FC<VinylStageProps> = ({
                     type="button"
                     disabled={Boolean(quickAddingId) || isLoadingQuickMix}
                     onClick={() => void handleQuickAddStarterTrack(track)}
-                    className="btn-nocturne-glass min-h-[40px] h-10 sm:min-h-[34px] sm:h-[34px] px-3 rounded-full text-[12px] font-medium inline-flex items-center gap-1.5 disabled:opacity-45 disabled:cursor-not-allowed"
+                    className="nocturne-plane-key nocturne-pressable min-h-[40px] h-10 sm:min-h-[34px] sm:h-[34px] px-3 rounded-full text-[12px] font-medium inline-flex items-center gap-1.5 disabled:opacity-55 disabled:cursor-not-allowed"
                     title={`Queue ${track.title} (${mood})`}
                   >
-                    <Plus className="w-3 h-3 text-[#625C54] dark:text-[#968F86]" />
+                    <Plus className="w-3 h-3 text-[#3D352D] dark:text-[#CFC8BD]" />
                     <span className="max-w-[140px] truncate">{track.title}</span>
                   </button>
                 ))}
@@ -2290,7 +2301,7 @@ export const VinylStage: React.FC<VinylStageProps> = ({
               }}
               disabled={!isHost || !currentTrack}
               aria-label="Previous track"
-              className="btn-nocturne-ghost min-h-[44px] min-w-[40px] sm:min-h-0 sm:min-w-0 w-9 h-10 sm:w-8 sm:h-8 rounded-full flex items-center justify-center text-[#181512] dark:text-[#F5F2EB] hover:bg-black/[0.05] dark:hover:bg-white/[0.06] disabled:opacity-45 disabled:cursor-not-allowed"
+              className="btn-nocturne-ghost min-h-[44px] min-w-[40px] sm:min-h-0 sm:min-w-0 w-9 h-10 sm:w-8 sm:h-8 rounded-full flex items-center justify-center text-[#2C2620] dark:text-[#DFD9CE] hover:text-[#181512] dark:hover:text-[#EFECE4] hover:bg-[#181512]/[0.07] dark:hover:bg-[#EFECE4]/[0.08] disabled:opacity-55 disabled:cursor-not-allowed"
               title={isHost ? 'Previous / Restart Track' : 'Host controls playback'}
             >
               <SkipBack className="w-4 h-4 fill-current" />
@@ -2302,7 +2313,7 @@ export const VinylStage: React.FC<VinylStageProps> = ({
               onClick={() => handleDeltaSeek(-10)}
               disabled={!isHost || !currentTrack}
               aria-label="-10s, seek back"
-              className="nocturne-pressable btn-nocturne-ghost relative min-h-[44px] sm:min-h-0 px-2 sm:px-1.5 h-10 sm:h-8 rounded-lg flex items-center justify-center text-[12px] font-mono tabular-nums font-medium text-[#181512] dark:text-[#F5F2EB] hover:bg-black/[0.05] dark:hover:bg-white/[0.06] disabled:opacity-45 disabled:cursor-not-allowed"
+              className="nocturne-pressable btn-nocturne-ghost relative min-h-[44px] sm:min-h-0 px-2 sm:px-1.5 h-10 sm:h-8 rounded-lg flex items-center justify-center text-[12px] font-mono tabular-nums font-medium text-[#2C2620] dark:text-[#DFD9CE] hover:text-[#181512] dark:hover:text-[#EFECE4] hover:bg-[#181512]/[0.07] dark:hover:bg-[#EFECE4]/[0.08] disabled:opacity-55 disabled:cursor-not-allowed"
               title={isHost ? 'Seek back 10s (Left Arrow)' : 'Host controls playback'}
             >
               <span
@@ -2325,7 +2336,7 @@ export const VinylStage: React.FC<VinylStageProps> = ({
               }}
               disabled={!isHost || !currentTrack}
               aria-label={isPlaying ? 'Pause' : 'Play'}
-              className={`btn-nocturne-primary relative z-10 w-[44px] h-[44px] rounded-full flex items-center justify-center active:scale-[0.94] transition-transform duration-[140ms] disabled:opacity-45 shrink-0 cursor-pointer disabled:cursor-not-allowed ${
+              className={`btn-nocturne-primary relative z-10 w-[44px] h-[44px] rounded-full flex items-center justify-center active:scale-[0.94] transition-transform duration-[140ms] disabled:opacity-55 shrink-0 cursor-pointer disabled:cursor-not-allowed ${
                 playDetentFlash ? 'scale-[0.94]' : ''
               }`}
               title={isHost ? (isPlaying ? 'Pause' : 'Play') : 'Host controls playback'}
@@ -2345,7 +2356,7 @@ export const VinylStage: React.FC<VinylStageProps> = ({
               onClick={() => handleDeltaSeek(10)}
               disabled={!isHost || !currentTrack}
               aria-label="+10s, seek forward"
-              className="nocturne-pressable btn-nocturne-ghost relative min-h-[44px] sm:min-h-0 px-2 sm:px-1.5 h-10 sm:h-8 rounded-lg flex items-center justify-center text-[12px] font-mono tabular-nums font-medium text-[#181512] dark:text-[#F5F2EB] hover:bg-black/[0.05] dark:hover:bg-white/[0.06] disabled:opacity-45 disabled:cursor-not-allowed"
+              className="nocturne-pressable btn-nocturne-ghost relative min-h-[44px] sm:min-h-0 px-2 sm:px-1.5 h-10 sm:h-8 rounded-lg flex items-center justify-center text-[12px] font-mono tabular-nums font-medium text-[#2C2620] dark:text-[#DFD9CE] hover:text-[#181512] dark:hover:text-[#EFECE4] hover:bg-[#181512]/[0.07] dark:hover:bg-[#EFECE4]/[0.08] disabled:opacity-55 disabled:cursor-not-allowed"
               title={isHost ? 'Seek forward 10s (Right Arrow)' : 'Host controls playback'}
             >
               <span
@@ -2367,7 +2378,7 @@ export const VinylStage: React.FC<VinylStageProps> = ({
               }}
               disabled={!isHost || !currentTrack}
               aria-label="Skip track"
-              className="btn-nocturne-ghost min-h-[44px] min-w-[40px] sm:min-h-0 sm:min-w-0 w-9 h-10 sm:w-8 sm:h-8 rounded-full flex items-center justify-center text-[#181512] dark:text-[#F5F2EB] hover:bg-black/[0.05] dark:hover:bg-white/[0.06] disabled:opacity-45 disabled:cursor-not-allowed"
+              className="btn-nocturne-ghost min-h-[44px] min-w-[40px] sm:min-h-0 sm:min-w-0 w-9 h-10 sm:w-8 sm:h-8 rounded-full flex items-center justify-center text-[#2C2620] dark:text-[#DFD9CE] hover:text-[#181512] dark:hover:text-[#EFECE4] hover:bg-[#181512]/[0.07] dark:hover:bg-[#EFECE4]/[0.08] disabled:opacity-55 disabled:cursor-not-allowed"
               title={isHost ? 'Skip Track' : 'Host controls playback'}
             >
               <SkipForward className="w-4 h-4 fill-current" />
@@ -2453,7 +2464,7 @@ export const VinylStage: React.FC<VinylStageProps> = ({
                 type="button"
                 onClick={toggleMute}
                 aria-label={isMuted ? 'Unmute' : 'Mute'}
-                className="min-h-[40px] min-w-[40px] w-10 h-10 sm:min-h-0 sm:min-w-0 sm:w-7 sm:h-7 flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors shrink-0"
+                className="min-h-[40px] min-w-[40px] w-10 h-10 sm:min-h-0 sm:min-w-0 sm:w-7 sm:h-7 flex items-center justify-center text-[#3D352D] dark:text-[#C8C2B9] hover:text-[#181512] dark:hover:text-[#EFECE4] transition-colors shrink-0"
                 title={isMuted ? 'Unmute' : 'Mute'}
               >
                 <span
@@ -2471,7 +2482,7 @@ export const VinylStage: React.FC<VinylStageProps> = ({
               </button>
 
               {/* Slim Warm Volume Track (Hidden on < md) */}
-              <div className="hidden md:flex w-20 md:w-24 h-1 bg-[#181512]/[0.14] dark:bg-[#EFECE4]/[0.14] rounded-full relative items-center cursor-pointer group">
+              <div className="hidden md:flex w-20 md:w-24 h-1 bg-[#181512]/[0.20] dark:bg-[#EFECE4]/[0.20] rounded-full relative items-center cursor-pointer group">
                 <div
                   className="h-full bg-[#181512] dark:bg-[#EFECE4] rounded-full transition-all"
                   style={{ width: `${isMuted ? 0 : volume}%` }}
@@ -2491,7 +2502,7 @@ export const VinylStage: React.FC<VinylStageProps> = ({
                 />
               </div>
 
-              <span className="hidden sm:inline font-mono text-xs text-[var(--text-muted)] tabular-nums w-10 whitespace-nowrap shrink-0 text-right">
+              <span className="hidden sm:inline font-mono text-xs text-[#3D352D] dark:text-[#C8C2B9] tabular-nums w-10 whitespace-nowrap shrink-0 text-right">
                 {isMuted ? '0%' : `${volume}%`}
               </span>
             </div>

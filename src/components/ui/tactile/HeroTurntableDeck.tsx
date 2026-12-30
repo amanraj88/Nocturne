@@ -163,16 +163,16 @@ export const HeroTurntableDeck: React.FC<HeroTurntableDeckProps> = ({
       <div className="relative w-full flex items-center justify-center py-1">
         <div
           aria-hidden="true"
-          className={`pointer-events-none absolute inset-4 rounded-full blur-2xl transition-opacity duration-500 ${
-            isPlaying ? 'opacity-100' : 'opacity-60'
+          className={`pointer-events-none hidden md:block absolute -inset-2 rounded-full blur-2xl transition-opacity duration-500 ${
+            isPlaying ? 'opacity-100' : 'opacity-75'
           }`}
           style={{
             background:
-              'radial-gradient(circle at 46% 52%, rgba(223, 74, 56, 0.18), rgba(198, 128, 66, 0.12) 48%, transparent 72%)',
+              'radial-gradient(circle at 48% 36%, rgba(239, 236, 228, 0.14), rgba(164, 154, 140, 0.08) 44%, transparent 72%)',
           }}
         />
 
-        <div className="relative z-10 w-[236px] h-[236px] sm:w-[248px] sm:h-[248px] xl:w-[258px] xl:h-[258px] rounded-full p-2.5 bg-gradient-to-b from-[#EDE6D8] to-[#D8CFC0] dark:from-[#26211D] dark:to-[#151210] border border-[#181512]/[0.14] dark:border-[#EFECE4]/[0.12] shadow-[inset_0_1px_0_rgba(255,255,255,0.75),0_20px_44px_rgba(24,21,18,0.16)] dark:shadow-[inset_0_1px_0_rgba(239,236,228,0.15),0_24px_48px_rgba(0,0,0,0.58)] flex items-center justify-center">
+        <div className="relative z-10 w-[236px] h-[236px] sm:w-[248px] sm:h-[248px] xl:w-[258px] xl:h-[258px] rounded-full p-2.5 bg-gradient-to-b from-[#F2ECE0] to-[#DAD0C0] dark:from-[#2C2621] dark:to-[#161310] border border-[#181512]/[0.18] dark:border-[#EFECE4]/[0.16] border-t-[#FAF7F1] dark:border-t-[#EFECE4]/[0.28] shadow-[inset_0_1px_0_rgba(255,253,249,0.85),0_20px_44px_-8px_rgba(42,34,25,0.22)] dark:shadow-[inset_0_1px_0_rgba(239,236,228,0.22),0_24px_52px_-8px_rgba(0,0,0,0.72)] flex items-center justify-center">
           <div className="w-full h-full rounded-full p-1.5 bg-[#12100E] shadow-[inset_0_3px_10px_rgba(0,0,0,0.85)] flex items-center justify-center">
             <div
               className="nocturne-vinyl-disc w-full h-full flex items-center justify-center animate-spin"

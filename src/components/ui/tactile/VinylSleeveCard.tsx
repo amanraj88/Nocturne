@@ -49,8 +49,8 @@ export const VinylSleeveCard: React.FC<VinylSleeveCardProps> = ({
     <div
       className={`group/sleeve relative flex w-full min-w-0 ${
         isDirectory
-          ? 'flex-col sm:flex-row sm:items-center sm:gap-3.5 xl:gap-4 rounded-[6px] sm:p-2 sm:-m-2 sm:hover:bg-[var(--kissa-hover)] transition-colors duration-200'
-          : 'flex-col max-w-[292px]'
+          ? 'nocturne-plane-card flex-col sm:flex-row sm:items-center sm:gap-3.5 xl:gap-4 rounded-[8px] p-3 sm:p-2.5'
+          : 'flex-col max-w-[292px] rounded-[8px] md:p-2.5 md:-m-2.5 md:hover:bg-[#FAF7F1]/80 md:dark:hover:bg-[#1E1A16]/60 md:border md:border-transparent md:hover:border-[#181512]/[0.12] md:dark:hover:border-[#EFECE4]/[0.12] transition-colors duration-200'
       }`}
       onPointerEnter={() => {
         setIsHovered(true);
@@ -79,15 +79,15 @@ export const VinylSleeveCard: React.FC<VinylSleeveCardProps> = ({
             : `Launch ${tape.title}, ${tape.mood} mix`
         }
       >
-        {/* Soft warm tungsten glow behind the sleeve on hover */}
+        {/* Soft smoked-ivory ambient halo behind the sleeve on hover (desktop only) */}
         <span
           aria-hidden="true"
-          className={`pointer-events-none absolute -inset-2 rounded-[8px] transition-opacity duration-300 ${
+          className={`pointer-events-none hidden md:block absolute -inset-2 rounded-[8px] transition-opacity duration-300 ${
             isHovered ? 'opacity-100' : 'opacity-0'
           }`}
           style={{
             background:
-              'radial-gradient(circle at 38% 52%, rgba(223, 74, 56, 0.16), rgba(198, 128, 66, 0.10) 48%, transparent 74%)',
+              'radial-gradient(circle at 42% 50%, rgba(239, 236, 228, 0.12), rgba(182, 172, 158, 0.05) 48%, transparent 74%)',
           }}
         />
 
@@ -107,11 +107,19 @@ export const VinylSleeveCard: React.FC<VinylSleeveCardProps> = ({
                 : { x: '0%', rotate: 0 }
             }
             transition={DISC_SPRING}
-            className="nocturne-vinyl-disc w-full h-full rounded-full overflow-hidden flex items-center justify-center"
+            className="nocturne-vinyl-disc relative w-full h-full rounded-full overflow-hidden flex items-center justify-center"
           >
+            {/* Pocket shadow cast by sleeve onto emerging left half of disc */}
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-y-0 left-0 w-[34%]"
+              style={{
+                background: 'linear-gradient(90deg, rgba(0,0,0,0.62) 0%, rgba(0,0,0,0) 100%)',
+              }}
+            />
             {/* Warm bronze-paper center label + dark spindle hole */}
-            <div className="w-[34%] h-[34%] rounded-full overflow-hidden bg-gradient-to-br from-[#D9C3A3] to-[#C89B6E] border border-[#141210]/25 flex items-center justify-center shadow-inner">
-              <span className="w-2 h-2 rounded-full bg-[#12100E] border border-[#EFECE4]/35" />
+            <div className="relative z-10 w-[34%] h-[34%] rounded-full overflow-hidden bg-gradient-to-br from-[#DFCFC0] to-[#C3A88A] border border-[#141210]/30 flex items-center justify-center shadow-inner">
+              <span className="w-2 h-2 rounded-full bg-[#12100E] border border-[#EFECE4]/45" />
             </div>
           </motion.div>
         </div>
