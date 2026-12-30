@@ -1914,30 +1914,60 @@ html.dark .nocturne-create-backdrop,
 }
 
 .nocturne-create-shell {
-  background: #FCFBF8;
-  border: 1px solid rgba(20, 19, 18, 0.12);
-  box-shadow: 0 24px 64px rgba(20, 19, 18, 0.16);
+  background: #F5F0E6;
+  border: 1px solid rgba(24, 21, 18, 0.14);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.72),
+    0 26px 64px -12px rgba(32, 24, 16, 0.24);
 }
 
 html.dark .nocturne-create-shell,
 [data-theme='dark'] .nocturne-create-shell {
-  background: #0B0B0C;
-  border: 1px solid #222225;
+  background: #1A1714;
+  border: 1px solid rgba(255, 238, 214, 0.13);
   box-shadow:
-    inset 0 1px 0 #52525B,
-    0 24px 64px rgba(0, 0, 0, 0.88);
+    inset 0 1px 0 rgba(255, 244, 226, 0.10),
+    0 28px 68px rgba(0, 0, 0, 0.82);
 }
 
 html.dark .nocturne-create-shell:focus-within,
 [data-theme='dark'] .nocturne-create-shell:focus-within {
   box-shadow:
-    inset 0 1px 0 #71717A,
-    0 24px 64px rgba(0, 0, 0, 0.88);
+    inset 0 1px 0 rgba(255, 244, 226, 0.16),
+    0 28px 68px rgba(0, 0, 0, 0.86);
+}
+
+.nocturne-input-autofill:-webkit-autofill,
+.nocturne-input-autofill:-webkit-autofill:hover,
+.nocturne-input-autofill:-webkit-autofill:focus,
+.nocturne-input-autofill:-webkit-autofill:active {
+  -webkit-box-shadow: 0 0 0 1000px #EFE9DC inset !important;
+  box-shadow: 0 0 0 1000px #EFE9DC inset !important;
+  -webkit-text-fill-color: #181512 !important;
+  caret-color: #181512;
+  border-radius: 0;
+  transition: background-color 9999s ease-in-out 0s;
+}
+
+html.dark .nocturne-input-autofill:-webkit-autofill,
+html.dark .nocturne-input-autofill:-webkit-autofill:hover,
+html.dark .nocturne-input-autofill:-webkit-autofill:focus,
+html.dark .nocturne-input-autofill:-webkit-autofill:active,
+[data-theme='dark'] .nocturne-input-autofill:-webkit-autofill,
+[data-theme='dark'] .nocturne-input-autofill:-webkit-autofill:hover,
+[data-theme='dark'] .nocturne-input-autofill:-webkit-autofill:focus,
+[data-theme='dark'] .nocturne-input-autofill:-webkit-autofill:active {
+  -webkit-box-shadow: 0 0 0 1000px #12100E inset !important;
+  box-shadow: 0 0 0 1000px #12100E inset !important;
+  -webkit-text-fill-color: #EFECE4 !important;
+  caret-color: #EFECE4;
+  border-radius: 0;
+  transition: background-color 9999s ease-in-out 0s;
 }
 
 .nocturne-create-switch-track {
-  background: #EAE5DC;
-  border: 1px solid rgba(20, 19, 18, 0.15);
+  background: #DFD8CA;
+  border: 1px solid rgba(24, 21, 18, 0.16);
   transition:
     background-color 200ms var(--ease-out),
     border-color 200ms var(--ease-out),
@@ -1946,33 +1976,30 @@ html.dark .nocturne-create-shell:focus-within,
 
 html.dark .nocturne-create-switch-track,
 [data-theme='dark'] .nocturne-create-switch-track {
-  background: #141416;
-  border-color: #2E2E32;
+  background: #221F1B;
+  border-color: rgba(239, 236, 228, 0.14);
 }
 
 .nocturne-create-switch-track[data-checked] {
-  background: #DDD7CC;
-  border-color: #B53024;
-  box-shadow:
-    0 0 10px rgba(181, 48, 36, 0.22),
-    inset 0 0 6px rgba(181, 48, 36, 0.10);
+  background: #2E624C;
+  border-color: #244F3D;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.22);
 }
 
 html.dark .nocturne-create-switch-track[data-checked],
 [data-theme='dark'] .nocturne-create-switch-track[data-checked] {
-  background: #27272A;
-  border-color: #E55343;
-  box-shadow:
-    0 0 10px rgba(229, 83, 67, 0.30),
-    inset 0 0 6px rgba(229, 83, 67, 0.14);
+  background: #2F6850;
+  border-color: #468F70;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.35);
 }
 
 .nocturne-create-switch-thumb {
   width: 18px;
   height: 18px;
   border-radius: 9999px;
-  background: #5C564E;
+  background: #6E675E;
   transform: translateX(2px);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.24);
   transition:
     transform 240ms cubic-bezier(0.23, 1, 0.32, 1),
     width 160ms cubic-bezier(0.23, 1, 0.32, 1),
@@ -1981,17 +2008,17 @@ html.dark .nocturne-create-switch-track[data-checked],
 
 html.dark .nocturne-create-switch-thumb,
 [data-theme='dark'] .nocturne-create-switch-thumb {
-  background: #A1A1AA;
+  background: #9E978E;
 }
 
 .nocturne-create-switch-thumb[data-checked] {
-  background: #141312;
+  background: #FFFDF9;
   transform: translateX(20px);
 }
 
 html.dark .nocturne-create-switch-thumb[data-checked],
 [data-theme='dark'] .nocturne-create-switch-thumb[data-checked] {
-  background: #F5F5F4;
+  background: #F6F2EA;
 }
 
 .nocturne-create-switch-track:active .nocturne-create-switch-thumb {
@@ -2753,22 +2780,156 @@ html.light,
   }
 
   header.nocturne-kissa-header {
-    background-color: var(--kissa-canvas);
-    border-color: var(--kissa-hairline);
+    background-color: rgba(14, 12, 10, 0.84);
+    border-color: rgba(255, 238, 214, 0.13);
     color: var(--kissa-ink);
-    backdrop-filter: none;
+    backdrop-filter: blur(14px) saturate(1.15);
+    -webkit-backdrop-filter: blur(14px) saturate(1.15);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 244, 226, 0.08),
+      0 8px 24px -10px rgba(0, 0, 0, 0.65);
   }
 
   html.dark header.nocturne-kissa-header,
   [data-theme='dark'] header.nocturne-kissa-header {
-    background-color: var(--kissa-canvas) !important;
-    border-color: var(--kissa-hairline) !important;
+    background-color: rgba(14, 12, 10, 0.84) !important;
+    border-color: rgba(255, 238, 214, 0.13) !important;
+    backdrop-filter: blur(14px) saturate(1.15);
+    -webkit-backdrop-filter: blur(14px) saturate(1.15);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 244, 226, 0.08),
+      0 8px 24px -10px rgba(0, 0, 0, 0.65);
   }
 
   html.light header.nocturne-kissa-header,
   [data-theme='light'] header.nocturne-kissa-header {
-    background-color: var(--kissa-canvas) !important;
-    border-color: var(--kissa-hairline) !important;
+    background-color: rgba(235, 229, 217, 0.86) !important;
+    border-color: rgba(24, 21, 18, 0.14) !important;
+    backdrop-filter: blur(14px) saturate(1.08);
+    -webkit-backdrop-filter: blur(14px) saturate(1.08);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.65),
+      0 8px 22px -12px rgba(45, 36, 26, 0.18) !important;
+  }
+
+  /* Tactile Desktop Header Control Groups (Room / Home / Rooms) */
+  .nocturne-header-tray {
+    background-color: rgba(239, 236, 228, 0.04);
+    border: 1px solid rgba(255, 238, 214, 0.11);
+    box-shadow: inset 0 1px 0 rgba(255, 244, 226, 0.05);
+  }
+
+  html.light .nocturne-header-tray,
+  [data-theme='light'] .nocturne-header-tray {
+    background-color: rgba(24, 21, 18, 0.045);
+    border: 1px solid rgba(24, 21, 18, 0.12);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55);
+  }
+
+  .nocturne-header-chip {
+    background-color: rgba(239, 236, 228, 0.045);
+    border: 1px solid rgba(255, 238, 214, 0.12);
+    color: #D7D1C8;
+    box-shadow: inset 0 1px 0 rgba(255, 244, 226, 0.06);
+    transition: background-color 150ms var(--ease-out), border-color 150ms var(--ease-out), color 150ms var(--ease-out), transform 140ms var(--ease-out);
+  }
+
+  .nocturne-header-chip:hover:not(:disabled) {
+    background-color: rgba(239, 236, 228, 0.09);
+    border-color: rgba(255, 238, 214, 0.22);
+    color: #EFECE4;
+  }
+
+  html.light .nocturne-header-chip,
+  [data-theme='light'] .nocturne-header-chip {
+    background-color: rgba(255, 253, 249, 0.62);
+    border: 1px solid rgba(24, 21, 18, 0.13);
+    color: #3F3933;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.72), 0 1px 2px rgba(45, 36, 26, 0.06);
+  }
+
+  html.light .nocturne-header-chip:hover:not(:disabled),
+  [data-theme='light'] .nocturne-header-chip:hover:not(:disabled) {
+    background-color: rgba(255, 253, 249, 0.92);
+    border-color: rgba(24, 21, 18, 0.24);
+    color: #181512;
+  }
+
+  .nocturne-header-status-public {
+    background-color: rgba(16, 185, 129, 0.10);
+    border: 1px solid rgba(52, 211, 153, 0.28);
+    color: #D7F5EA;
+  }
+
+  .nocturne-header-status-public:hover:not(:disabled) {
+    background-color: rgba(16, 185, 129, 0.16);
+    border-color: rgba(52, 211, 153, 0.42);
+  }
+
+  html.light .nocturne-header-status-public,
+  [data-theme='light'] .nocturne-header-status-public {
+    background-color: rgba(4, 120, 87, 0.08);
+    border: 1px solid rgba(4, 120, 87, 0.26);
+    color: #065F46;
+  }
+
+  html.light .nocturne-header-status-public:hover:not(:disabled),
+  [data-theme='light'] .nocturne-header-status-public:hover:not(:disabled) {
+    background-color: rgba(4, 120, 87, 0.14);
+    border-color: rgba(4, 120, 87, 0.38);
+  }
+
+  .nocturne-header-status-private {
+    background-color: rgba(217, 119, 6, 0.11);
+    border: 1px solid rgba(251, 191, 36, 0.28);
+    color: #FDE68A;
+  }
+
+  .nocturne-header-status-private:hover:not(:disabled) {
+    background-color: rgba(217, 119, 6, 0.18);
+    border-color: rgba(251, 191, 36, 0.42);
+  }
+
+  html.light .nocturne-header-status-private,
+  [data-theme='light'] .nocturne-header-status-private {
+    background-color: rgba(180, 83, 9, 0.08);
+    border: 1px solid rgba(180, 83, 9, 0.28);
+    color: #92400E;
+  }
+
+  html.light .nocturne-header-status-private:hover:not(:disabled),
+  [data-theme='light'] .nocturne-header-status-private:hover:not(:disabled) {
+    background-color: rgba(180, 83, 9, 0.14);
+    border-color: rgba(180, 83, 9, 0.40);
+  }
+
+  .nocturne-header-leave {
+    background-color: rgba(239, 236, 228, 0.055);
+    border: 1px solid rgba(255, 238, 214, 0.16);
+    color: #EFECE4;
+    box-shadow: inset 0 1px 0 rgba(255, 244, 226, 0.08);
+    transition: background-color 150ms var(--ease-out), border-color 150ms var(--ease-out), color 150ms var(--ease-out), transform 140ms var(--ease-out);
+  }
+
+  .nocturne-header-leave:hover:not(:disabled) {
+    background-color: rgba(223, 74, 56, 0.14);
+    border-color: rgba(223, 74, 56, 0.42);
+    color: #FBD3CE;
+  }
+
+  html.light .nocturne-header-leave,
+  [data-theme='light'] .nocturne-header-leave {
+    background-color: rgba(255, 253, 249, 0.72);
+    border: 1px solid rgba(24, 21, 18, 0.18);
+    color: #181512;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8), 0 1px 2px rgba(45, 36, 26, 0.08);
+  }
+
+  html.light .nocturne-header-leave:hover:not(:disabled),
+  [data-theme='light'] .nocturne-header-leave:hover:not(:disabled) {
+    background-color: rgba(181, 48, 36, 0.10);
+    border-color: rgba(181, 48, 36, 0.36);
+    color: #9A261B;
   }
 
   html.light header.nocturne-kissa-header nav a,

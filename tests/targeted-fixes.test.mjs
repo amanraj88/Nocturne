@@ -237,7 +237,7 @@ test('YOUTUBE SEARCH: cached /api/youtube/search endpoint & QueueDock unified se
   assert.match(searchCombined, /youtubei\/v1\/search/);
   assert.match(searchApi, /res\.status\(400\)/);
 
-  assert.match(queueDock, /Search a song on YouTube or paste URL\.\.\./);
+  assert.match(queueDock, /Search, YouTube, or Spotify/);
   assert.match(queueDock, /\/api\/youtube\/search\?q=/);
   assert.match(queueDock, /400\);/);
   assert.match(queueDock, /aria-label="YouTube search results"/);
@@ -1859,7 +1859,7 @@ test('STEP 5 LIVE ROOM CRAFT: empty onboarding, semantic vermilion, Artwork pari
   assert.match(header, /Keeps your name and saved rooms synced across devices\./);
 
   // 3. Single-listener invite nudge in Hardware Listener Pass & Mobile People tab
-  assert.match(roomPage, /Awaiting sync · Tap to invite/);
+  assert.match(roomPage, /Awaiting sync, tap to invite/);
   assert.match(roomPage, /You&apos;re listening solo — invite friends to listen in sync/);
 
   // 4. Touch-safe muted vermilion destructive actions at rest
@@ -2748,9 +2748,45 @@ test('PASS 7I: Desktop top bars share Home surface token and stay above grain ov
   assert.match(topBar, /<header className="nocturne-kissa-header[^"]*z-50/);
   assert.match(header, /<header className="nocturne-kissa-header[^"]*z-50/);
 
-  // 3. Explicit dark and light surface parity + unblurred header in globals.css, with desktop grain below z-50 headers
-  assert.match(css, /header\.nocturne-kissa-header\s*\{[\s\S]*?background-color:\s*var\(--kissa-canvas\);[\s\S]*?border-color:\s*var\(--kissa-hairline\);[\s\S]*?backdrop-filter:\s*none;/);
-  assert.match(css, /html\.dark header\.nocturne-kissa-header[\s\S]*?background-color:\s*var\(--kissa-canvas\)\s*!important;/);
-  assert.match(css, /html\.light header\.nocturne-kissa-header[\s\S]*?background-color:\s*var\(--kissa-canvas\)\s*!important;/);
+  // 3. Elevated dark and light header surfaces in globals.css, with desktop grain below z-50 headers
+  assert.match(css, /header\.nocturne-kissa-header\s*\{[\s\S]*?backdrop-filter:\s*blur\(14px\)/);
+  assert.match(css, /html\.dark header\.nocturne-kissa-header[\s\S]*?rgba\(14,\s*12,\s*10,\s*0\.84\)/);
+  assert.match(css, /html\.light header\.nocturne-kissa-header[\s\S]*?rgba\(235,\s*229,\s*217,\s*0\.86\)/);
   assert.match(css, /\.nocturne-grain\s*\{[\s\S]*?z-index:\s*35;/);
+});
+
+test('PASS 7J: Elevated top bar depth, locked NOCTURNE wordmark on /room/[id], and Enter a Room modal fixes', () => {
+  const css = readFileSync('src/styles/globals.css', 'utf8');
+  const roomPage = readFileSync('src/pages/room/[id].tsx', 'utf8');
+  const createModal = readFileSync('src/components/lounge/CreateRoomModal.tsx', 'utf8');
+  const vinylStage = readFileSync('src/components/lounge/VinylStage.tsx', 'utf8');
+
+  // 1. Elevated header surfaces & shadows (dark + light)
+  assert.match(css, /header\.nocturne-kissa-header[\s\S]*?box-shadow:/);
+  assert.match(css, /html\.dark header\.nocturne-kissa-header[\s\S]*?rgba\(255,\s*238,\s*214,\s*0\.13\)/);
+  assert.match(css, /html\.light header\.nocturne-kissa-header[\s\S]*?rgba\(45,\s*36,\s*26,\s*0\.18\)/);
+
+  // 2. Room header uses locked NocturneWordmark (no lowercase serif nocturne) + 3-tier hardware groups + Ticket icon
+  assert.match(roomPage, /import\s+\{\s*NocturneWordmark\s*\}\s+from\s+'@\/components\/ui\/NocturneWordmark'/);
+  assert.match(roomPage, /<NocturneWordmark\s*\/>/);
+  assert.doesNotMatch(roomPage, /nocturne-back-link[^>]*>\s*nocturne\s*</);
+  assert.match(roomPage, /nocturne-header-tray/);
+  assert.match(roomPage, /nocturne-header-chip/);
+  assert.match(roomPage, /nocturne-header-status-public/);
+  assert.match(roomPage, /nocturne-header-leave/);
+  assert.match(roomPage, /<Ticket\b/);
+
+  // 3. CreateRoomModal autofill clipping, warm surface, Public toggle alignment, & copy polish
+  assert.match(css, /\.nocturne-create-shell\s*\{[\s\S]*?background:\s*#F5F0E6;/);
+  assert.match(css, /html\.dark \.nocturne-create-shell[\s\S]*?background:\s*#1A1714;/);
+  assert.match(css, /\.nocturne-input-autofill:-webkit-autofill/);
+  assert.match(createModal, /overflow-hidden rounded-\[12px\][\s\S]*?id="room-title-input"/);
+  assert.match(createModal, /autoComplete="off"/);
+  assert.match(createModal, /checked=\{isPublic\}/);
+  assert.match(createModal, /onCheckedChange=\{\(checked\)\s*=>\s*setIsPublic\(checked\)\}/);
+  assert.match(createModal, /placeholder="YouTube video link"/);
+  assert.match(createModal, /\/\{slugPreview\}-xxxx/);
+
+  // 4. Volume readout fits 100% cleanly without clipping
+  assert.match(vinylStage, /w-10 whitespace-nowrap shrink-0 text-right/);
 });

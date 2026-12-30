@@ -2390,7 +2390,7 @@ export const VinylStage: React.FC<VinylStageProps> = ({
                     const nextRate = rates[(idx + 1) % rates.length] ?? 1;
                     setPlaybackRate(Number(nextRate));
                   }}
-                  className="nocturne-pressable nocturne-tabular hidden md:inline-flex items-center justify-center min-w-[54px] h-7 px-2 rounded-md bg-[var(--bg-recessed)] border border-[var(--border-subtle)] text-xs font-mono text-[var(--text-primary)] cursor-pointer hover:border-black/[0.22] dark:hover:border-white/[0.22]"
+                  className="nocturne-pressable nocturne-tabular hidden md:inline-flex items-center justify-center min-w-[54px] h-7 px-2.5 whitespace-nowrap shrink-0 rounded-md bg-[var(--bg-recessed)] border border-[var(--border-subtle)] text-xs font-mono text-[var(--text-primary)] cursor-pointer hover:border-black/[0.22] dark:hover:border-white/[0.22]"
                   title="Cycle synced playback speed"
                 >
                   <NumberFlow
@@ -2491,7 +2491,7 @@ export const VinylStage: React.FC<VinylStageProps> = ({
                 />
               </div>
 
-              <span className="hidden sm:inline font-mono text-xs text-[var(--text-muted)] tabular-nums w-8 text-right">
+              <span className="hidden sm:inline font-mono text-xs text-[var(--text-muted)] tabular-nums w-10 whitespace-nowrap shrink-0 text-right">
                 {isMuted ? '0%' : `${volume}%`}
               </span>
             </div>

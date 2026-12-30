@@ -425,12 +425,12 @@ export const CreateRoomModal: React.FC<CreateRoomModalProps> = ({ initialTab = '
 
   const formFields = (
     <div className="flex flex-col gap-4">
-      {/* Field 1: Room Title + Live /slug */}
+      {/* Field 1: Room Title + Live /slug-xxxx */}
       <div>
-        <label htmlFor="room-title-input" className="text-xs font-medium text-[#141312] dark:text-[#F5F5F4] mb-1.5 block">
+        <label htmlFor="room-title-input" className="text-xs font-medium text-[#181512] dark:text-[#EFECE4] mb-1.5 block">
           Room Title
         </label>
-        <div className="relative flex items-center rounded-[12px] bg-[#F5F2EB] dark:bg-[#080809] border border-[rgba(20,19,18,0.14)] dark:border-[#222225] focus-within:border-[rgba(20,19,18,0.40)] dark:focus-within:border-[#71717A] transition-colors">
+        <div className="relative flex items-center overflow-hidden rounded-[12px] bg-[#EFE9DC] dark:bg-[#12100E] border border-[rgba(24,21,18,0.16)] dark:border-[rgba(239,236,228,0.14)] focus-within:border-[rgba(24,21,18,0.44)] dark:focus-within:border-[rgba(239,236,228,0.36)] focus-within:ring-2 focus-within:ring-[rgba(24,21,18,0.10)] dark:focus-within:ring-[rgba(239,236,228,0.12)] transition-colors">
           <div className="relative flex-1 min-w-0">
             <input
               id="room-title-input"
@@ -440,16 +440,17 @@ export const CreateRoomModal: React.FC<CreateRoomModalProps> = ({ initialTab = '
                 setTitle(e.target.value);
                 if (createError) setCreateError(null);
               }}
+              autoComplete="off"
               minLength={activeTab === 'create' ? 2 : undefined}
               maxLength={60}
               required={activeTab === 'create'}
               aria-label="Room Title"
-              className="w-full min-h-[44px] h-11 sm:h-10 pl-3.5 pr-2 bg-transparent focus:outline-none text-base sm:text-sm text-[#141312] dark:text-[#F5F5F4]"
+              className="nocturne-input-autofill w-full min-h-[44px] h-11 sm:h-10 pl-3.5 pr-2 bg-transparent border-0 outline-none ring-0 focus:outline-none focus:ring-0 focus:border-0 text-base sm:text-sm text-[#181512] dark:text-[#EFECE4]"
             />
             {!title && (
               <span
                 aria-hidden="true"
-                className="pointer-events-none absolute inset-y-0 left-3.5 right-2 flex items-center text-base sm:text-sm text-[#5C564E] dark:text-[#7A7A82] truncate"
+                className="pointer-events-none absolute inset-y-0 left-3.5 right-2 flex items-center text-base sm:text-sm text-[#6E675E] dark:text-[#8E877E] truncate"
               >
                 <span className="truncate">
                   {prefersReducedMotion ? TITLE_HINTS[0] : TITLE_HINTS[hintIndex]}
@@ -457,15 +458,18 @@ export const CreateRoomModal: React.FC<CreateRoomModalProps> = ({ initialTab = '
               </span>
             )}
           </div>
-          <span className="pr-3.5 pl-1 font-mono text-[12px] text-[#5C564E] dark:text-[#7A7A82] nocturne-tabular max-w-[42%] truncate shrink-0">
-            /{slugPreview}
+          <span
+            title="A unique 4-character code is added on creation"
+            className="pr-3.5 pl-1 font-mono text-[11.5px] text-[#6E675E] dark:text-[#8E877E] nocturne-tabular max-w-[46%] truncate shrink-0"
+          >
+            /{slugPreview}-xxxx
           </span>
         </div>
       </div>
 
       {/* Field 2: Uniform Mood Segmented Bar */}
       <div>
-        <span id="create-room-mood-label" className="text-xs font-medium text-[#141312] dark:text-[#F5F5F4] mb-1.5 block">
+        <span id="create-room-mood-label" className="text-xs font-medium text-[#181512] dark:text-[#EFECE4] mb-1.5 block">
           Mood
         </span>
         <RadioGroup
@@ -473,14 +477,14 @@ export const CreateRoomModal: React.FC<CreateRoomModalProps> = ({ initialTab = '
           onValueChange={(val) => setSelectedMood(val as MoodAtmosphereId)}
           aria-labelledby="create-room-mood-label"
           data-base-ui-swipe-ignore
-          className="relative grid grid-cols-5 p-1 rounded-[12px] bg-[#F5F2EB] dark:bg-[#080809] border border-[rgba(20,19,18,0.14)] dark:border-[#222225]"
+          className="relative grid grid-cols-5 p-1 rounded-[12px] bg-[#E8E1D3] dark:bg-[#12100E] border border-[rgba(24,21,18,0.14)] dark:border-[rgba(239,236,228,0.12)]"
         >
           <span
             aria-hidden="true"
             style={{
               transform: `translateX(${Math.max(0, MOOD_OPTIONS.indexOf(selectedMood)) * 100}%)`,
             }}
-            className="pointer-events-none absolute left-1 top-1 bottom-1 w-[calc((100%-8px)/5)] rounded-[8px] bg-[#EAE5DC] dark:bg-[#27272A] shadow-[inset_0_1px_0_rgba(255,255,255,0.5)] dark:shadow-[inset_0_1px_0_#3F3F46] will-change-transform transition-transform duration-150 ease-out motion-reduce:transition-none"
+            className="pointer-events-none absolute left-1 top-1 bottom-1 w-[calc((100%-8px)/5)] rounded-[9px] bg-[#FFFDF9] dark:bg-[#2D2823] border border-[rgba(24,21,18,0.12)] dark:border-[rgba(239,236,228,0.14)] shadow-[0_1px_3px_rgba(32,24,16,0.10),inset_0_1px_0_rgba(255,255,255,0.85)] dark:shadow-[0_2px_6px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(255,244,226,0.14)] will-change-transform transition-transform duration-150 ease-out motion-reduce:transition-none"
           />
           {MOOD_OPTIONS.map((mood) => {
             const isActive = selectedMood === mood;
@@ -491,10 +495,10 @@ export const CreateRoomModal: React.FC<CreateRoomModalProps> = ({ initialTab = '
                 render={
                   <button
                     type="button"
-                    className={`relative z-10 min-h-[38px] h-9 px-1 rounded-[8px] text-[12px] font-medium transition-colors duration-150 active:scale-[0.97] flex items-center justify-center truncate focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B53024] dark:focus-visible:ring-[#E55343] ${
+                    className={`relative z-10 min-h-[38px] h-9 px-1 rounded-[9px] text-[12px] font-medium transition-colors duration-150 active:scale-[0.97] flex items-center justify-center truncate focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B53024] dark:focus-visible:ring-[#E55343] ${
                       isActive
-                        ? 'text-[#141312] dark:text-[#F4F4F5] font-semibold'
-                        : 'text-[#5C564E] dark:text-[#8A8A91] hover:text-[#141312] dark:hover:text-[#F5F5F4]'
+                        ? 'text-[#181512] dark:text-[#EFECE4] font-semibold'
+                        : 'text-[#5E574F] dark:text-[#9E978E] hover:text-[#181512] dark:hover:text-[#EFECE4]'
                     }`}
                   />
                 }
@@ -506,22 +510,22 @@ export const CreateRoomModal: React.FC<CreateRoomModalProps> = ({ initialTab = '
         </RadioGroup>
       </div>
 
-      {/* Field 3: Compact Private Room Toggle Row */}
+      {/* Field 3: Public / Private Room Toggle Row (ON = Public, thumb right) */}
       <div className="flex items-center justify-between gap-3 py-1">
         <div className="flex items-center gap-2.5 min-w-0">
           {isPublic ? (
-            <Globe className="w-4 h-4 text-[#5C564E] dark:text-[#A1A1AA] shrink-0" aria-hidden="true" />
+            <Globe className="w-4 h-4 text-[#2E624C] dark:text-[#66B491] shrink-0" aria-hidden="true" />
           ) : (
-            <Lock className="w-4 h-4 text-[#5C564E] dark:text-[#A1A1AA] shrink-0" aria-hidden="true" />
+            <Lock className="w-4 h-4 text-[#6E675E] dark:text-[#9E978E] shrink-0" aria-hidden="true" />
           )}
           <div className="min-w-0">
             <label
               htmlFor="private-room-switch"
-              className="text-xs font-medium text-[#141312] dark:text-[#F5F5F4] block cursor-pointer"
+              className="text-xs font-medium text-[#181512] dark:text-[#EFECE4] block cursor-pointer"
             >
               {isPublic ? 'Public room' : 'Private room'}
             </label>
-            <p className="text-[12px] text-[#5C564E] dark:text-[#8A8A91] truncate">
+            <p className="text-[12px] text-[#6E675E] dark:text-[#9E978E] truncate">
               {isPublic ? 'Listed in directory' : 'Invite link only'}
             </p>
           </div>
@@ -530,10 +534,10 @@ export const CreateRoomModal: React.FC<CreateRoomModalProps> = ({ initialTab = '
         <div data-base-ui-swipe-ignore className="min-h-[40px] flex items-center justify-end shrink-0">
           <Switch.Root
             id="private-room-switch"
-            aria-label="Private room"
-            checked={!isPublic}
-            onCheckedChange={(checked) => setIsPublic(!checked)}
-            className="nocturne-create-switch-track relative inline-flex items-center h-[24px] w-[42px] rounded-full cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B53024] dark:focus-visible:ring-[#E55343] focus-visible:ring-offset-2 focus-visible:ring-offset-[#FCFBF8] dark:focus-visible:ring-offset-[#0B0B0C]"
+            aria-label={isPublic ? 'Public room' : 'Private room'}
+            checked={isPublic}
+            onCheckedChange={(checked) => setIsPublic(checked)}
+            className="nocturne-create-switch-track relative inline-flex items-center h-[24px] w-[42px] rounded-full cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2E624C] dark:focus-visible:ring-[#66B491] focus-visible:ring-offset-2 focus-visible:ring-offset-[#F5F0E6] dark:focus-visible:ring-offset-[#1A1714]"
           >
             <Switch.Thumb className="nocturne-create-switch-thumb block pointer-events-none" />
           </Switch.Root>
@@ -554,10 +558,10 @@ export const CreateRoomModal: React.FC<CreateRoomModalProps> = ({ initialTab = '
         </div>
 
         <div
-          className={`flex items-center gap-2 rounded-[12px] bg-[#F5F2EB] dark:bg-[#080809] border transition-colors pr-1.5 ${
+          className={`flex items-center gap-2 overflow-hidden rounded-[12px] bg-[#EFE9DC] dark:bg-[#12100E] border transition-colors pr-1.5 ${
             isStarterUrlInvalid
               ? 'border-[#B53024] dark:border-[#E55343] ring-1 ring-[#B53024] dark:ring-[#E55343]'
-              : 'border-[rgba(20,19,18,0.14)] dark:border-[#222225] focus-within:border-[rgba(20,19,18,0.40)] dark:focus-within:border-[#71717A]'
+              : 'border-[rgba(24,21,18,0.16)] dark:border-[rgba(239,236,228,0.14)] focus-within:border-[rgba(24,21,18,0.44)] dark:focus-within:border-[rgba(239,236,228,0.36)] focus-within:ring-2 focus-within:ring-[rgba(24,21,18,0.10)] dark:focus-within:ring-[rgba(239,236,228,0.12)]'
           }`}
         >
           <input
@@ -571,14 +575,14 @@ export const CreateRoomModal: React.FC<CreateRoomModalProps> = ({ initialTab = '
             }}
             spellCheck={false}
             autoComplete="off"
-            placeholder="youtube.com/watch?v=..."
+            placeholder="YouTube video link"
             aria-invalid={isStarterUrlInvalid || undefined}
-            className="flex-1 min-w-0 min-h-[44px] h-11 sm:h-10 pl-3.5 bg-transparent focus:outline-none text-base sm:text-sm text-[#141312] dark:text-[#F5F5F4] placeholder:text-[#5C564E] dark:placeholder:text-[#7A7A82]"
+            className="nocturne-input-autofill flex-1 min-w-0 min-h-[44px] h-11 sm:h-10 pl-3.5 bg-transparent border-0 outline-none ring-0 focus:outline-none focus:ring-0 focus:border-0 text-base sm:text-sm text-[#181512] dark:text-[#EFECE4] placeholder:text-[#6E675E] dark:placeholder:text-[#8E877E]"
           />
           <button
             type="button"
             onClick={() => void handlePasteStarter()}
-            className="min-h-[32px] h-8 px-2.5 rounded-[8px] bg-white/80 dark:bg-[#1C1C1F] border border-[rgba(20,19,18,0.16)] dark:border-[#323236] text-[11px] font-medium text-[#141312] dark:text-[#F5F5F4] hover:border-[rgba(20,19,18,0.35)] dark:hover:border-[#52525B] transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B53024] dark:focus-visible:ring-[#E55343]"
+            className="min-h-[32px] h-8 px-2.5 rounded-[8px] bg-[#FFFDF9] dark:bg-[#26221D] border border-[rgba(24,21,18,0.16)] dark:border-[rgba(239,236,228,0.16)] text-[11px] font-medium text-[#181512] dark:text-[#EFECE4] hover:border-[rgba(24,21,18,0.34)] dark:hover:border-[rgba(239,236,228,0.30)] transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B53024] dark:focus-visible:ring-[#E55343]"
           >
             {pasteNotice === 'pasted' ? 'Pasted ✓' : 'Paste'}
           </button>
@@ -661,11 +665,11 @@ export const CreateRoomModal: React.FC<CreateRoomModalProps> = ({ initialTab = '
       role="tablist"
       aria-label="Enter room mode"
       data-base-ui-swipe-ignore
-      className="relative grid grid-cols-2 h-[44px] p-1 rounded-full bg-[#F5F2EB] dark:bg-[#080809] border border-[rgba(20,19,18,0.14)] dark:border-[#222225]"
+      className="relative grid grid-cols-2 h-[44px] p-1 rounded-[12px] bg-[#E8E1D3] dark:bg-[#12100E] border border-[rgba(24,21,18,0.14)] dark:border-[rgba(239,236,228,0.12)]"
     >
       <span
         aria-hidden="true"
-        className={`pointer-events-none absolute left-1 top-1 bottom-1 w-[calc(50%-4px)] rounded-full bg-[#EAE5DC] dark:bg-[#27272A] shadow-[inset_0_1px_0_rgba(255,255,255,0.6)] dark:shadow-[inset_0_1px_0_#3F3F46] will-change-transform transition-transform duration-150 ease-out motion-reduce:transition-none ${
+        className={`pointer-events-none absolute left-1 top-1 bottom-1 w-[calc(50%-4px)] rounded-[9px] bg-[#FFFDF9] dark:bg-[#2D2823] border border-[rgba(24,21,18,0.12)] dark:border-[rgba(239,236,228,0.14)] shadow-[0_1px_3px_rgba(32,24,16,0.10),inset_0_1px_0_rgba(255,255,255,0.85)] dark:shadow-[0_2px_6px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(255,244,226,0.14)] will-change-transform transition-transform duration-150 ease-out motion-reduce:transition-none ${
           activeTab === 'create' ? 'translate-x-0' : 'translate-x-full'
         }`}
       />
@@ -677,10 +681,10 @@ export const CreateRoomModal: React.FC<CreateRoomModalProps> = ({ initialTab = '
           setActiveTab('create');
           setJoinError(null);
         }}
-        className={`relative z-10 rounded-full text-[13px] font-medium transition-colors flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B53024] dark:focus-visible:ring-[#E55343] ${
+        className={`relative z-10 rounded-[9px] text-[13px] font-medium transition-colors flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B53024] dark:focus-visible:ring-[#E55343] ${
           activeTab === 'create'
-            ? 'text-[#141312] dark:text-[#F5F5F4] font-semibold'
-            : 'text-[#5C564E] dark:text-[#8A8A91] hover:text-[#141312] dark:hover:text-[#F5F5F4]'
+            ? 'text-[#181512] dark:text-[#EFECE4] font-semibold'
+            : 'text-[#5E574F] dark:text-[#9E978E] hover:text-[#181512] dark:hover:text-[#EFECE4]'
         }`}
       >
         <span>Create Room</span>
@@ -694,10 +698,10 @@ export const CreateRoomModal: React.FC<CreateRoomModalProps> = ({ initialTab = '
           setActiveTab('join');
           setCreateError(null);
         }}
-        className={`relative z-10 rounded-full text-[13px] font-medium transition-colors flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B53024] dark:focus-visible:ring-[#E55343] ${
+        className={`relative z-10 rounded-[9px] text-[13px] font-medium transition-colors flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B53024] dark:focus-visible:ring-[#E55343] ${
           activeTab === 'join'
-            ? 'text-[#141312] dark:text-[#F5F5F4] font-semibold'
-            : 'text-[#5C564E] dark:text-[#8A8A91] hover:text-[#141312] dark:hover:text-[#F5F5F4]'
+            ? 'text-[#181512] dark:text-[#EFECE4] font-semibold'
+            : 'text-[#5E574F] dark:text-[#9E978E] hover:text-[#181512] dark:hover:text-[#EFECE4]'
         }`}
       >
         <span>Join by Code</span>
@@ -723,10 +727,10 @@ export const CreateRoomModal: React.FC<CreateRoomModalProps> = ({ initialTab = '
         </div>
 
         <div
-          className={`flex items-center gap-2 rounded-full min-h-[48px] bg-[#F5F2EB] dark:bg-[#080809] border transition-colors pr-2 ${
+          className={`flex items-center gap-2 overflow-hidden rounded-[12px] min-h-[46px] bg-[#EFE9DC] dark:bg-[#12100E] border transition-colors pr-1.5 ${
             isJoinInputInvalid || joinLookupStatus === 'not-found' || joinLookupStatus === 'closed'
               ? 'border-[#B53024] dark:border-[#E55343]'
-              : 'border-[rgba(20,19,18,0.14)] dark:border-[#222225] focus-within:border-[rgba(20,19,18,0.40)] dark:focus-within:border-[#52525B]'
+              : 'border-[rgba(24,21,18,0.16)] dark:border-[rgba(239,236,228,0.14)] focus-within:border-[rgba(24,21,18,0.44)] dark:focus-within:border-[rgba(239,236,228,0.36)] focus-within:ring-2 focus-within:ring-[rgba(24,21,18,0.10)] dark:focus-within:ring-[rgba(239,236,228,0.12)]'
           }`}
         >
           <input
@@ -738,18 +742,19 @@ export const CreateRoomModal: React.FC<CreateRoomModalProps> = ({ initialTab = '
               setJoinInput(e.target.value);
               if (joinError) setJoinError(null);
             }}
+            autoComplete="off"
             autoCapitalize="characters"
             autoCorrect="off"
             spellCheck={false}
             enterKeyHint="go"
             placeholder="NOCT-842K or /room/..."
             aria-invalid={isJoinInputInvalid || undefined}
-            className="flex-1 min-w-0 min-h-[48px] pl-4 bg-transparent focus:outline-none font-mono text-[16px] text-[#141312] dark:text-[#F5F5F4] placeholder:text-[#5C564E] dark:placeholder:text-[#7A7A82]"
+            className="nocturne-input-autofill flex-1 min-w-0 min-h-[46px] pl-3.5 bg-transparent border-0 outline-none ring-0 focus:outline-none focus:ring-0 focus:border-0 font-mono text-[15px] text-[#181512] dark:text-[#EFECE4] placeholder:text-[#6E675E] dark:placeholder:text-[#8E877E]"
           />
           <button
             type="button"
             onClick={() => void handlePasteJoinCode()}
-            className="min-h-[34px] h-[34px] px-3 rounded-full bg-white/80 dark:bg-[#1C1C1F] border border-[rgba(20,19,18,0.16)] dark:border-[#323236] text-[12px] font-medium text-[#141312] dark:text-[#F5F5F4] hover:border-[rgba(20,19,18,0.35)] dark:hover:border-[#52525B] transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B53024] dark:focus-visible:ring-[#E55343]"
+            className="min-h-[32px] h-8 px-2.5 rounded-[8px] bg-[#FFFDF9] dark:bg-[#26221D] border border-[rgba(24,21,18,0.16)] dark:border-[rgba(239,236,228,0.16)] text-[11.5px] font-medium text-[#181512] dark:text-[#EFECE4] hover:border-[rgba(24,21,18,0.34)] dark:hover:border-[rgba(239,236,228,0.30)] transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B53024] dark:focus-visible:ring-[#E55343]"
           >
             {joinPasteNotice === 'pasted' ? 'Pasted ✓' : 'Paste'}
           </button>
@@ -800,8 +805,8 @@ export const CreateRoomModal: React.FC<CreateRoomModalProps> = ({ initialTab = '
               />
               <span className="nocturne-tabular truncate">
                 {matchedRoom.isLive
-                  ? `LIVE · ${matchedRoom.listenerCount} listening`
-                  : 'SAVED · READY TO WAKE'}
+                  ? `Live, ${matchedRoom.listenerCount} listening`
+                  : 'Saved, ready to wake'}
               </span>
             </div>
             <p className="mt-0.5 text-sm font-semibold text-[#141312] dark:text-[#F5F5F4] truncate">
@@ -841,10 +846,10 @@ export const CreateRoomModal: React.FC<CreateRoomModalProps> = ({ initialTab = '
             }
           }
         }}
-        className={`w-full h-[48px] rounded-full text-sm font-semibold inline-flex items-center justify-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B53024] dark:focus-visible:ring-[#E55343] focus-visible:ring-offset-2 focus-visible:ring-offset-[#FCFBF8] dark:focus-visible:ring-offset-[#0B0B0C] ${
+        className={`w-full h-[46px] rounded-[12px] text-sm font-semibold inline-flex items-center justify-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B53024] dark:focus-visible:ring-[#E55343] focus-visible:ring-offset-2 focus-visible:ring-offset-[#F5F0E6] dark:focus-visible:ring-offset-[#1A1714] ${
           canJoin
             ? 'nocturne-pearl-cta'
-            : 'bg-black/[0.06] dark:bg-white/[0.08] border border-black/10 dark:border-white/10 text-[#5C564E] dark:text-[#8A8A91] cursor-not-allowed'
+            : 'bg-[#E5DEC9]/70 dark:bg-[#24201C] border border-[rgba(24,21,18,0.12)] dark:border-[rgba(239,236,228,0.10)] text-[#6E675E] dark:text-[#8E877E] cursor-not-allowed'
         }`}
       >
         <span>Join Room</span>
@@ -862,10 +867,10 @@ export const CreateRoomModal: React.FC<CreateRoomModalProps> = ({ initialTab = '
             }
           }
         }}
-        className={`w-full h-[48px] rounded-full text-sm font-semibold inline-flex items-center justify-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B53024] dark:focus-visible:ring-[#E55343] focus-visible:ring-offset-2 focus-visible:ring-offset-[#FCFBF8] dark:focus-visible:ring-offset-[#0B0B0C] ${
+        className={`w-full h-[46px] rounded-[12px] text-sm font-semibold inline-flex items-center justify-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B53024] dark:focus-visible:ring-[#E55343] focus-visible:ring-offset-2 focus-visible:ring-offset-[#F5F0E6] dark:focus-visible:ring-offset-[#1A1714] ${
           canSubmit
             ? 'nocturne-pearl-cta'
-            : 'bg-black/[0.06] dark:bg-white/[0.08] border border-black/10 dark:border-white/10 text-[#5C564E] dark:text-[#8A8A91] cursor-not-allowed'
+            : 'bg-[#E5DEC9]/70 dark:bg-[#24201C] border border-[rgba(24,21,18,0.12)] dark:border-[rgba(239,236,228,0.10)] text-[#6E675E] dark:text-[#8E877E] cursor-not-allowed'
         }`}
       >
         {createDone ? (
@@ -922,18 +927,12 @@ export const CreateRoomModal: React.FC<CreateRoomModalProps> = ({ initialTab = '
               finalFocus={triggerRef}
               className="nocturne-create-popup nocturne-create-shell w-full max-w-[440px] rounded-[20px] p-5 overflow-hidden outline-none"
             >
-              <div className="pb-4 border-b border-[rgba(20,19,18,0.10)] dark:border-[#222225] flex items-start justify-between gap-3">
+              <div className="pb-4 border-b border-[rgba(24,21,18,0.10)] dark:border-[rgba(239,236,228,0.10)] flex items-start justify-between gap-3">
                 <div className="min-w-0">
-                  <div className="flex items-center gap-2">
-                    <span
-                      aria-hidden="true"
-                      className="w-1.5 h-1.5 rounded-full bg-[#B53024] dark:bg-[#E55343] shrink-0"
-                    />
-                    <Dialog.Title className="font-sans text-[19px] font-semibold tracking-[-0.02em] text-[#141312] dark:text-[#F5F5F4] truncate">
-                      Enter a Room
-                    </Dialog.Title>
-                  </div>
-                  <Dialog.Description className="text-xs text-[#5C564E] dark:text-[#A1A1AA] mt-0.5 pl-3.5 truncate">
+                  <Dialog.Title className="font-sans text-[19px] font-semibold tracking-[-0.02em] text-[#181512] dark:text-[#EFECE4] truncate">
+                    Enter a Room
+                  </Dialog.Title>
+                  <Dialog.Description className="text-xs text-[#6E675E] dark:text-[#9E978E] mt-0.5 truncate">
                     Synced playback with a shared queue
                   </Dialog.Description>
                 </div>
@@ -944,7 +943,7 @@ export const CreateRoomModal: React.FC<CreateRoomModalProps> = ({ initialTab = '
                       type="button"
                       aria-disabled={creating || undefined}
                       aria-label="Close dialog"
-                      className="w-8 h-8 rounded-full bg-[#F5F2EB] dark:bg-[#18181B] border border-[rgba(20,19,18,0.14)] dark:border-[#27272A] flex items-center justify-center text-[#5C564E] dark:text-[#A1A1AA] hover:text-[#141312] dark:hover:text-[#F5F5F4] transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B53024] dark:focus-visible:ring-[#E55343]"
+                      className="w-8 h-8 rounded-[10px] bg-[#EFE9DC] dark:bg-[#24201C] border border-[rgba(24,21,18,0.14)] dark:border-[rgba(239,236,228,0.14)] flex items-center justify-center text-[#5E574F] dark:text-[#9E978E] hover:text-[#181512] dark:hover:text-[#EFECE4] transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B53024] dark:focus-visible:ring-[#E55343]"
                     />
                   }
                 >
@@ -990,18 +989,12 @@ export const CreateRoomModal: React.FC<CreateRoomModalProps> = ({ initialTab = '
               </div>
 
               {/* Fixed Header outside Drawer.Content */}
-              <div className="shrink-0 px-4 pb-3 border-b border-[rgba(20,19,18,0.10)] dark:border-[#222225] flex items-start justify-between gap-3">
+              <div className="shrink-0 px-4 pb-3 border-b border-[rgba(24,21,18,0.10)] dark:border-[rgba(239,236,228,0.10)] flex items-start justify-between gap-3">
                 <div className="min-w-0">
-                  <div className="flex items-center gap-2">
-                    <span
-                      aria-hidden="true"
-                      className="w-1.5 h-1.5 rounded-full bg-[#B53024] dark:bg-[#E55343] shrink-0"
-                    />
-                    <Drawer.Title className="font-sans text-[19px] font-semibold tracking-[-0.02em] text-[#141312] dark:text-[#F5F5F4] truncate">
-                      Enter a Room
-                    </Drawer.Title>
-                  </div>
-                  <Drawer.Description className="text-xs text-[#5C564E] dark:text-[#A1A1AA] mt-0.5 pl-3.5 truncate">
+                  <Drawer.Title className="font-sans text-[19px] font-semibold tracking-[-0.02em] text-[#181512] dark:text-[#EFECE4] truncate">
+                    Enter a Room
+                  </Drawer.Title>
+                  <Drawer.Description className="text-xs text-[#6E675E] dark:text-[#9E978E] mt-0.5 truncate">
                     Synced playback with a shared queue
                   </Drawer.Description>
                 </div>
@@ -1012,7 +1005,7 @@ export const CreateRoomModal: React.FC<CreateRoomModalProps> = ({ initialTab = '
                       type="button"
                       aria-disabled={creating || undefined}
                       aria-label="Close drawer"
-                      className="min-h-[44px] min-w-[44px] w-11 h-11 rounded-full bg-[#F5F2EB] dark:bg-[#18181B] border border-[rgba(20,19,18,0.14)] dark:border-[#27272A] flex items-center justify-center text-[#5C564E] dark:text-[#A1A1AA] shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B53024] dark:focus-visible:ring-[#E55343]"
+                      className="min-h-[44px] min-w-[44px] w-11 h-11 rounded-[10px] bg-[#EFE9DC] dark:bg-[#24201C] border border-[rgba(24,21,18,0.14)] dark:border-[rgba(239,236,228,0.14)] flex items-center justify-center text-[#5E574F] dark:text-[#9E978E] shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B53024] dark:focus-visible:ring-[#E55343]"
                     />
                   }
                 >

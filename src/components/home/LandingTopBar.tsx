@@ -31,30 +31,30 @@ export const LandingTopBar: React.FC = () => {
 
           <nav
             aria-label="Main Navigation"
-            className="hidden md:flex items-center gap-5 shrink-0"
+            className="hidden md:flex items-center gap-1 shrink-0"
           >
             <Link
               href="/"
               aria-current="page"
-              className="relative py-1.5 text-[13.5px] font-medium text-[var(--kissa-ink)] transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kissa-ink)] rounded-[2px]"
+              className="relative px-2.5 py-1.5 text-[13.5px] font-medium text-[var(--kissa-ink)] bg-[#181512]/[0.06] dark:bg-[#EFECE4]/[0.06] transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kissa-ink)] rounded-[5px]"
             >
               <LetterSwap label="Home" className="relative z-10" />
               <span
                 aria-hidden="true"
-                className="pointer-events-none absolute left-0 right-0 -bottom-[1px] h-[1.5px] bg-[#181512] dark:bg-[#EFECE4]"
+                className="pointer-events-none absolute left-2.5 right-2.5 bottom-0 h-[1.5px] bg-[#181512] dark:bg-[#EFECE4]"
               />
             </Link>
 
             <Link
               href="/rooms"
-              className="relative py-1.5 text-[13.5px] font-medium text-[var(--kissa-muted)] hover:text-[var(--kissa-ink)] transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kissa-ink)] rounded-[2px]"
+              className="relative px-2.5 py-1.5 text-[13.5px] font-medium text-[var(--kissa-muted)] hover:text-[var(--kissa-ink)] hover:bg-[#181512]/[0.04] dark:hover:bg-[#EFECE4]/[0.04] transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kissa-ink)] rounded-[5px]"
             >
               <LetterSwap label="Rooms" className="relative z-10" />
             </Link>
 
             <Link
               href="/rooms?tab=my"
-              className="relative py-1.5 text-[13.5px] font-medium text-[var(--kissa-muted)] hover:text-[var(--kissa-ink)] transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kissa-ink)] rounded-[2px]"
+              className="relative px-2.5 py-1.5 text-[13.5px] font-medium text-[var(--kissa-muted)] hover:text-[var(--kissa-ink)] hover:bg-[#181512]/[0.04] dark:hover:bg-[#EFECE4]/[0.04] transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kissa-ink)] rounded-[5px]"
             >
               <LetterSwap label="My rooms" className="relative z-10" />
             </Link>

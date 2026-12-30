@@ -60,7 +60,7 @@ export const ListenerAvatarGroup = React.forwardRef<HTMLButtonElement, ListenerA
             const isSelf = (Boolean(selfAuthUid) && p.id === selfAuthUid) || p.id === selfClientId;
             const isHostUser = p.role === 'host' || (Boolean(hostId) && p.id === hostId);
             const discTone = isHostUser
-              ? 'bg-gradient-to-b from-[#3A3530] to-[#171513] text-[#F5F2EB] border border-black/25 dark:from-[#303037] dark:to-[#131317] dark:text-[#F5F5F4] dark:border-white/25 md:from-[#3A342E] md:to-[#171411] md:text-[#EFECE4] md:border-[#181512]/25 md:dark:from-[#3A342E] md:dark:to-[#171411] md:dark:text-[#EFECE4] md:dark:border-[#EFECE4]/25'
+              ? 'bg-gradient-to-b from-[#3A3530] to-[#171513] text-[#F5F2EB] border border-black/25 dark:from-[#303037] dark:to-[#131317] dark:text-[#F5F5F4] dark:border-white/25 md:from-[#6A6156] md:to-[#4A433B] md:text-[#F6F2EA] md:border-[#181512]/20 md:dark:from-[#4E463E] md:dark:to-[#302A24] md:dark:text-[#EFECE4] md:dark:border-[#EFECE4]/22'
               : 'bg-gradient-to-b from-[#ECE7DC] to-[#D6CFC1] text-[#2A2622] border border-black/15 dark:from-[#26262C] dark:to-[#16161A] dark:text-[#E4E4E7] dark:border-white/15 md:from-[#EAE3D5] md:to-[#D9D0BF] md:text-[#181512] md:border-[#181512]/15 md:dark:from-[#2B2621] md:dark:to-[#171411] md:dark:text-[#EFECE4] md:dark:border-[#EFECE4]/15';
 
             return (

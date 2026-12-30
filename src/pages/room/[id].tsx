@@ -8,6 +8,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { toast } from 'sonner';
 import { useLounge } from '@/context/LoungeContext';
 import { Tooltip } from '@/components/ui/Tooltip';
+import { NocturneWordmark } from '@/components/ui/NocturneWordmark';
 import { ListenerAvatarGroup } from '@/components/lounge/ListenerAvatarGroup';
 import { KeyboardShortcutsModal } from '@/components/lounge/KeyboardShortcutsModal';
 import { ActiveRoomGuardModal } from '@/components/lounge/ActiveRoomGuardModal';
@@ -59,6 +60,7 @@ import {
   LogOut,
   Power,
   Share2,
+  Ticket,
   Receipt,
   Search,
   Crown,
@@ -1313,50 +1315,47 @@ export default function RoomPage() {
 
             {/* Desktop & Tablet (>= md) Card-Free Editorial Top Bar */}
             <div className="hidden md:flex flex-1 min-w-0 items-center justify-between gap-3.5">
-            {/* Left Zone: Wordmark Back Link + Hairline + Room Title (click-to-copy) + Calm Mood */}
+            {/* Left Zone: Locked NOCTURNE Wordmark + Divider + Room Title + Copy Icon */}
             <div className="flex-1 min-w-0 flex items-center gap-2.5 sm:gap-3">
               <Link
                 href="/rooms"
                 aria-label="Back to rooms"
-                className="nocturne-pressable nocturne-back-link min-h-[40px] min-w-[40px] sm:min-h-0 sm:min-w-0 justify-center sm:justify-start font-serif text-[20px] leading-none tracking-[-0.02em] text-[var(--kissa-ink)] hover:opacity-75 flex items-center transition-opacity shrink-0"
+                className="nocturne-pressable nocturne-back-link min-h-[40px] min-w-[40px] sm:min-h-0 sm:min-w-0 justify-center sm:justify-start hover:opacity-80 flex items-center transition-opacity shrink-0 rounded-[4px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kissa-ink)]"
               >
-                nocturne
+                <NocturneWordmark />
               </Link>
 
-              <span className="hidden sm:inline-block h-3.5 w-[1px] bg-[var(--kissa-hairline)] shrink-0" />
+              <span aria-hidden="true" className="hidden sm:inline-block h-4 w-[1px] bg-[#181512]/[0.18] dark:bg-[#EFECE4]/[0.18] shrink-0" />
 
               <Tooltip content={isCopied ? 'Invite link copied' : 'Copy invite link'} side="bottom">
                 <button
                   type="button"
                   onClick={() => void handleCopyInvite()}
                   aria-label={`Copy invite link for ${currentRoom.title}`}
-                  className="nocturne-pressable inline-flex items-center gap-1.5 min-w-0 flex-1 sm:flex-initial sm:max-w-[260px] lg:max-w-[360px] rounded-[4px] px-1.5 py-0.5 -ml-1 hover:bg-[#181512]/[0.05] dark:hover:bg-[#EFECE4]/[0.05] transition-colors text-left"
+                  className="group nocturne-pressable inline-flex items-center gap-2 min-w-0 flex-1 sm:flex-initial sm:max-w-[260px] lg:max-w-[360px] rounded-[6px] px-2 py-1 -ml-1 hover:bg-[#181512]/[0.06] dark:hover:bg-[#EFECE4]/[0.07] transition-colors text-left"
                 >
                   <h1 className="font-serif text-[16px] sm:text-[17px] font-normal text-[var(--kissa-ink)] tracking-[-0.015em] truncate min-w-[60px]">
                     {currentRoom.title}
                   </h1>
                   <span
                     key={isCopied ? 'title-copied' : 'title-copy'}
-                    className="nocturne-icon-blur-swap hidden sm:inline-flex items-center gap-1 min-w-[62px] text-[11px] font-mono shrink-0"
+                    className={`nocturne-icon-blur-swap hidden sm:inline-flex items-center justify-center gap-1 h-6 rounded-[4px] px-1.5 text-[11px] font-mono shrink-0 border transition-colors ${
+                      isCopied
+                        ? 'border-emerald-700/30 bg-emerald-500/10 text-emerald-700 dark:border-emerald-400/30 dark:text-emerald-400'
+                        : 'border-[#181512]/[0.12] dark:border-[#EFECE4]/[0.14] bg-[#181512]/[0.03] dark:bg-[#EFECE4]/[0.04] text-[#4E4841] dark:text-[#C8C2B9] group-hover:text-[var(--kissa-ink)] group-hover:border-[#181512]/[0.24] dark:group-hover:border-[#EFECE4]/[0.26]'
+                    }`}
                   >
                     {isCopied ? (
                       <>
-                        <Check className="w-3 h-3 text-emerald-700 dark:text-emerald-400" aria-hidden="true" />
-                        <span className="text-emerald-700 dark:text-emerald-400">Copied</span>
+                        <Check className="w-3 h-3" aria-hidden="true" />
+                        <span>Copied</span>
                       </>
                     ) : (
-                      <Copy className="w-3 h-3 text-[var(--kissa-muted)] opacity-60" aria-hidden="true" />
+                      <Copy className="w-3 h-3" aria-hidden="true" />
                     )}
                   </span>
                 </button>
               </Tooltip>
-
-              {/* Calm Mood Label (Desktop & Tablet sm+) */}
-              {resolvedMobileMood && (
-                <span className="hidden sm:inline-flex items-center text-[11.5px] text-[var(--kissa-muted)] shrink-0">
-                  · {resolvedMobileMood}
-                </span>
-              )}
 
               <AnimatePresence>
                 {arrivalFlashName && (
@@ -1564,7 +1563,7 @@ export default function RoomPage() {
                                         p.role === 'cohost' || p.role === 'admin';
                                       const subCaption =
                                         userIsAdmin && isSelf
-                                          ? 'Co-host · You'
+                                          ? 'Co-host, You'
                                           : userIsAdmin
                                           ? 'Co-host'
                                           : isSelf
@@ -1709,7 +1708,7 @@ export default function RoomPage() {
                                       <Plus className="w-4 h-4 opacity-65" aria-hidden="true" />
                                     </button>
                                     <p className="text-[11px] opacity-55 mt-2">
-                                      Awaiting sync · Tap to invite
+                                      Awaiting sync, tap to invite
                                     </p>
                                   </div>
                                 )}
@@ -1731,7 +1730,7 @@ export default function RoomPage() {
                                     <rect x="21" y="5.5" width="2" height="3" rx="1" fill="currentColor" />
                                   </svg>
                                   <div className="min-w-0 text-[10px] font-mono opacity-55 leading-tight">
-                                    <p className="truncate">Pass · {roomSerialSlug}</p>
+                                    <p className="truncate">Pass {roomSerialSlug}</p>
                                     <p>Synced session</p>
                                   </div>
                                 </div>
@@ -1765,90 +1764,90 @@ export default function RoomPage() {
                 </Popover.Root>
               </div>
 
-              {/* In-Room Theme Toggle (Desktop & Tablet >= md) */}
-              <Tooltip
-                content={isMounted ? (theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode') : 'Switch theme'}
-                side="bottom"
-              >
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    const rect = e.currentTarget.getBoundingClientRect();
-                    const isKeyboard = e.clientX === 0 && e.clientY === 0;
-                    const x = isKeyboard ? rect.left + rect.width / 2 : e.clientX;
-                    const y = isKeyboard ? rect.top + rect.height / 2 : e.clientY;
-                    toggleTheme({ x, y });
-                  }}
-                  className="nocturne-pressable hidden md:inline-flex w-8 h-8 rounded-[4px] items-center justify-center text-[var(--kissa-muted)] hover:text-[var(--kissa-ink)] hover:bg-[#181512]/[0.06] dark:hover:bg-[#EFECE4]/[0.06] transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#181512] dark:focus-visible:ring-[#EFECE4]"
-                  aria-label="Switch theme"
+              {/* Utility Icon Tray: Theme + Keyboard Shortcuts (>= md) */}
+              <div className="nocturne-header-tray hidden md:inline-flex items-center p-0.5 rounded-[7px] gap-0.5 shrink-0">
+                <Tooltip
+                  content={isMounted ? (theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode') : 'Switch theme'}
+                  side="bottom"
                 >
-                  <span className="nocturne-icon-blur-swap inline-flex items-center justify-center">
-                    <Moon className="w-3.5 h-3.5 inline-block dark:hidden" aria-hidden="true" />
-                    <Sun className="w-3.5 h-3.5 hidden dark:inline-block" aria-hidden="true" />
-                  </span>
-                </button>
-              </Tooltip>
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      const rect = e.currentTarget.getBoundingClientRect();
+                      const isKeyboard = e.clientX === 0 && e.clientY === 0;
+                      const x = isKeyboard ? rect.left + rect.width / 2 : e.clientX;
+                      const y = isKeyboard ? rect.top + rect.height / 2 : e.clientY;
+                      toggleTheme({ x, y });
+                    }}
+                    className="nocturne-pressable inline-flex w-7 h-7 rounded-[5px] items-center justify-center text-[#4E4841] dark:text-[#C8C2B9] hover:text-[var(--kissa-ink)] hover:bg-[#181512]/[0.07] dark:hover:bg-[#EFECE4]/[0.08] transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#181512] dark:focus-visible:ring-[#EFECE4]"
+                    aria-label="Switch theme"
+                  >
+                    <span className="nocturne-icon-blur-swap inline-flex items-center justify-center">
+                      <Moon className="w-3.5 h-3.5 inline-block dark:hidden" aria-hidden="true" />
+                      <Sun className="w-3.5 h-3.5 hidden dark:inline-block" aria-hidden="true" />
+                    </span>
+                  </button>
+                </Tooltip>
 
-              {/* Keyboard Shortcuts Cheat-Sheet Trigger (>= md) */}
-              <Tooltip content="Keyboard shortcuts (?)" side="bottom">
-                <button
-                  ref={shortcutsBtnRef}
-                  type="button"
-                  onClick={() => setIsShortcutsOpen(true)}
-                  aria-label="Keyboard shortcuts"
-                  className="nocturne-pressable hidden md:inline-flex w-8 h-8 rounded-[4px] items-center justify-center text-[var(--kissa-muted)] hover:text-[var(--kissa-ink)] hover:bg-[#181512]/[0.06] dark:hover:bg-[#EFECE4]/[0.06] transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#181512] dark:focus-visible:ring-[#EFECE4]"
-                >
-                  <Keyboard className="w-3.5 h-3.5" aria-hidden="true" />
-                </button>
-              </Tooltip>
+                <span aria-hidden="true" className="h-3.5 w-[1px] bg-[#181512]/[0.12] dark:bg-[#EFECE4]/[0.12]" />
 
-              {/* Setlist Recap Receipt Trigger (>= md header when track active or played) */}
+                <Tooltip content="Keyboard shortcuts (?)" side="bottom">
+                  <button
+                    ref={shortcutsBtnRef}
+                    type="button"
+                    onClick={() => setIsShortcutsOpen(true)}
+                    aria-label="Keyboard shortcuts"
+                    className="nocturne-pressable inline-flex w-7 h-7 rounded-[5px] items-center justify-center text-[#4E4841] dark:text-[#C8C2B9] hover:text-[var(--kissa-ink)] hover:bg-[#181512]/[0.07] dark:hover:bg-[#EFECE4]/[0.08] transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#181512] dark:focus-visible:ring-[#EFECE4]"
+                  >
+                    <Keyboard className="w-3.5 h-3.5" aria-hidden="true" />
+                  </button>
+                </Tooltip>
+              </div>
+
+              {/* Room Tools Tier: Recap + Pass + Bookmark + Public/Private (>= md) */}
               {(playedHistory.length > 0 || Boolean(currentTrack)) && (
                 <Tooltip content="Tonight's Setlist Receipt" side="bottom">
                   <button
                     ref={recapBtnRef}
                     type="button"
                     onClick={openMidSessionRecap}
-                    className="nocturne-pressable hidden md:inline-flex min-h-[38px] md:min-h-0 h-8 px-2.5 rounded-[4px] text-xs font-medium items-center gap-1.5 text-[var(--kissa-muted)] hover:text-[var(--kissa-ink)] hover:bg-[#181512]/[0.06] dark:hover:bg-[#EFECE4]/[0.06] transition-colors shrink-0"
+                    className="nocturne-pressable nocturne-header-chip hidden md:inline-flex min-h-[38px] md:min-h-0 h-8 px-2.5 rounded-[6px] text-xs font-medium items-center gap-1.5 shrink-0"
                   >
-                    <Receipt className="w-3.5 h-3.5 text-[#DF4A38]" />
+                    <Receipt className="w-3.5 h-3.5 text-[#DF4A38]" aria-hidden="true" />
                     <span>Recap</span>
                   </button>
                 </Tooltip>
               )}
 
-              {/* Single Consolidated Listening Pass Button (Desktop & Tablet >= md) */}
               <Tooltip content="Open NOCTURNE Listening Pass" side="bottom">
                 <button
                   ref={passBtnRef}
                   type="button"
                   onClick={() => setIsSharePassOpen(true)}
-                  className="nocturne-pressable hidden md:inline-flex h-8 px-2.5 rounded-[4px] text-xs font-medium items-center gap-1.5 text-[var(--kissa-muted)] hover:text-[var(--kissa-ink)] hover:bg-[#181512]/[0.06] dark:hover:bg-[#EFECE4]/[0.06] transition-colors shrink-0"
+                  className="nocturne-pressable nocturne-header-chip hidden md:inline-flex h-8 px-2.5 rounded-[6px] text-xs font-medium items-center gap-1.5 shrink-0"
                 >
-                  <Share2 className="w-3.5 h-3.5" />
+                  <Ticket className="w-3.5 h-3.5" aria-hidden="true" />
                   <span>Pass</span>
                 </button>
               </Tooltip>
 
-              {/* Compact Icon-Only Bookmark Toggle (>= md inline) */}
               {currentRoom?.slug && (
                 <Tooltip content={isRoomSaved(currentRoom.slug) ? 'Saved in My Rooms' : 'Save room'} side="bottom">
                   <button
                     type="button"
                     onClick={() => toggleSaveRoom(currentRoom)}
-                    className="nocturne-pressable hidden md:inline-flex w-8 h-8 rounded-[4px] items-center justify-center text-[var(--kissa-muted)] hover:text-[var(--kissa-ink)] hover:bg-[#181512]/[0.06] dark:hover:bg-[#EFECE4]/[0.06] transition-colors shrink-0"
-                    aria-label="Save Room"
+                    className="nocturne-pressable nocturne-header-chip hidden md:inline-flex w-8 h-8 rounded-[6px] items-center justify-center shrink-0"
+                    aria-label={isRoomSaved(currentRoom.slug) ? 'Save Room (saved)' : 'Save Room'}
                   >
                     {isRoomSaved(currentRoom.slug) ? (
-                      <BookmarkCheck className="w-4 h-4 text-[#DF4A38]" />
+                      <BookmarkCheck className="w-4 h-4 text-[#DF4A38]" aria-hidden="true" />
                     ) : (
-                      <Bookmark className="w-4 h-4" />
+                      <Bookmark className="w-4 h-4" aria-hidden="true" />
                     )}
                   </button>
                 </Tooltip>
               )}
 
-              {/* Host Public / Private Visibility Toggle (non-featured rooms, >= md inline) */}
               {isHost && currentRoom?.id && !currentRoom?.isFeatured && (
                 <Tooltip
                   content={
@@ -1871,25 +1870,31 @@ export default function RoomPage() {
                         setTimeout(() => setVisibilityNotice(null), 3500);
                       }
                     }}
-                    className="nocturne-pressable hidden md:inline-flex h-8 px-2.5 rounded-[4px] text-xs font-medium items-center gap-1.5 text-[var(--kissa-muted)] hover:text-[var(--kissa-ink)] hover:bg-[#181512]/[0.06] dark:hover:bg-[#EFECE4]/[0.06] transition-colors shrink-0 disabled:opacity-50"
+                    className={`nocturne-pressable hidden md:inline-flex h-8 px-2.5 rounded-[6px] text-xs font-medium items-center gap-1.5 transition-colors shrink-0 disabled:opacity-50 ${
+                      currentRoom.isPublic !== false && !currentRoom.isPrivate
+                        ? 'nocturne-header-status-public'
+                        : 'nocturne-header-status-private'
+                    }`}
                     aria-label={`${currentRoom.isPublic !== false && !currentRoom.isPrivate ? 'Public' : 'Private'}, toggle room visibility`}
                   >
                     {isTogglingVisibility ? (
-                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
                     ) : currentRoom.isPublic !== false && !currentRoom.isPrivate ? (
                       <>
-                        <Globe className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400" />
+                        <Globe className="w-3.5 h-3.5" aria-hidden="true" />
                         <span>Public</span>
                       </>
                     ) : (
                       <>
-                        <Lock className="w-3.5 h-3.5 text-amber-700 dark:text-amber-300" />
+                        <Lock className="w-3.5 h-3.5" aria-hidden="true" />
                         <span>Private</span>
                       </>
                     )}
                   </button>
                 </Tooltip>
               )}
+
+              <span aria-hidden="true" className="hidden md:inline-block h-4 w-[1px] bg-[#181512]/[0.16] dark:bg-[#EFECE4]/[0.16] mx-0.5 shrink-0" />
 
               {visibilityNotice && (
                 <span className="hidden lg:inline-block text-[11px] font-mono text-[#DF4A38] max-w-[200px] truncate">
@@ -1937,7 +1942,7 @@ export default function RoomPage() {
                   }}
                   aria-expanded={isHost ? isLeaveMenuOpen : undefined}
                   aria-haspopup={isHost ? 'menu' : undefined}
-                  className="nocturne-pressable min-h-[40px] h-10 md:min-h-0 md:h-8 px-2.5 rounded-[4px] text-xs font-medium text-[var(--kissa-muted)] hover:text-[var(--kissa-ink)] hover:bg-[#181512]/[0.06] dark:hover:bg-[#EFECE4]/[0.06] transition-colors inline-flex items-center gap-1 shrink-0"
+                  className="nocturne-pressable nocturne-header-leave min-h-[40px] h-10 md:min-h-0 md:h-8 px-3 rounded-[6px] text-xs font-medium inline-flex items-center gap-1 shrink-0"
                 >
                   <span>Leave</span>
                   {isHost && <ChevronDown className={`w-3 h-3 transition-transform duration-150 ${isLeaveMenuOpen ? 'rotate-180' : ''}`} />}

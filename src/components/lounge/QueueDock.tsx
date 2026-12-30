@@ -2114,7 +2114,7 @@ export const QueueDock: React.FC<{ embeddedMobileTab?: boolean }> = ({ embeddedM
                   setSearchResults([]);
                 }
               }}
-              placeholder="Search a song on YouTube or paste URL..."
+              placeholder="Search, YouTube, or Spotify"
               className="flex-1 bg-transparent border-none p-0 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:ring-0 focus:outline-none min-w-0"
               aria-label="Add YouTube URL"
             />
