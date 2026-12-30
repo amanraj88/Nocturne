@@ -178,7 +178,7 @@ export const HeroTurntableDeck: React.FC<HeroTurntableDeckProps> = ({
           }}
         />
 
-        <div className="relative z-10 w-[236px] h-[236px] sm:w-[248px] sm:h-[248px] xl:w-[258px] xl:h-[258px] rounded-full p-2.5 bg-gradient-to-b from-[#F2ECE0] to-[#DAD0C0] dark:from-[#2C2621] dark:to-[#161310] border border-[#181512]/[0.18] dark:border-[#EFECE4]/[0.16] border-t-[#FAF7F1] dark:border-t-[#EFECE4]/[0.28] shadow-[inset_0_1px_0_rgba(255,253,249,0.85),0_20px_44px_-8px_rgba(42,34,25,0.22)] dark:shadow-[inset_0_1px_0_rgba(239,236,228,0.22),0_24px_52px_-8px_rgba(0,0,0,0.72)] flex items-center justify-center">
+        <div className="relative z-10 w-[236px] h-[236px] sm:w-[248px] sm:h-[248px] xl:w-[258px] xl:h-[258px] rounded-full p-2.5 bg-gradient-to-b from-[#F2ECE0] to-[#DAD0C0] dark:from-[#2C2621] dark:to-[#161310] border border-[#181512]/[0.18] dark:border-[#EFECE4]/[0.16] border-t-[#FAF7F1] dark:border-t-[#EFECE4]/[0.28] shadow-[inset_0_1px_0_rgba(255,253,249,0.85),0_20px_44px_-8px_rgba(42,34,25,0.22)] lg:shadow-[inset_0_1px_0_rgba(255,253,249,0.88),0_26px_54px_-12px_rgba(42,34,25,0.26)] dark:shadow-[inset_0_1px_0_rgba(239,236,228,0.22),0_24px_52px_-8px_rgba(0,0,0,0.72)] lg:dark:shadow-[inset_0_1px_0_rgba(239,236,228,0.26),0_30px_62px_-12px_rgba(0,0,0,0.82)] flex items-center justify-center">
           <div className="w-full h-full rounded-full p-1.5 bg-[#12100E] shadow-[inset_0_3px_10px_rgba(0,0,0,0.85)] flex items-center justify-center">
             <div
               className="nocturne-vinyl-disc w-full h-full flex items-center justify-center animate-spin"

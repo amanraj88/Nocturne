@@ -14,6 +14,8 @@ import { LandingTopBar } from '@/components/home/LandingTopBar';
 import { LandingHero } from '@/components/home/LandingHero';
 import { SpinningRoomsList } from '@/components/home/SpinningRoomsList';
 import { LandingFooter } from '@/components/home/LandingFooter';
+import { CrateMarqueeStrip } from '@/components/home/CrateMarqueeStrip';
+import { LandingShowcaseBands } from '@/components/home/LandingShowcaseBands';
 import { ElasticLine } from '@/components/ui/tactile/ElasticLine';
 import { getAppOrigin } from '@/lib/utils';
 
@@ -34,7 +36,7 @@ export const getStaticProps: GetStaticProps<HomeProps> = async () => {
 
 export default function Home({ spiderAssetSrc = null }: HomeProps) {
   const router = useRouter();
-  const { currentRoom, currentTrack, launchStarterTape } = useLounge();
+  const { currentRoom, currentTrack, launchStarterTape, setIsCreateRoomOpen } = useLounge();
   const { guardRoomAction } = useActiveRoomGuard();
   const heroInputRef = useRef<HTMLInputElement>(null);
   const [previewTape, setPreviewTape] = useState<StarterTape>(STARTER_TAPES[0]);
@@ -111,6 +113,14 @@ export default function Home({ spiderAssetSrc = null }: HomeProps) {
             <SpinningRoomsList
               onFocusHeroInput={focusHeroInput}
               onPreviewTape={setPreviewTape}
+            />
+            <CrateMarqueeStrip />
+            <LandingShowcaseBands
+              onOpenRoom={() =>
+                guardRoomAction({
+                  onProceed: () => setIsCreateRoomOpen(true),
+                })
+              }
             />
           </div>
           <LandingFooter />

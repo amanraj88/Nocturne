@@ -2964,3 +2964,36 @@ test('PASS 7N: Dual-theme NOCTURNE spider & partial gossamer silk overlay on des
   assert.match(homePage, /nocturne-spider\.webp/);
   assert.match(homePage, /nocturne-spider\.png/);
 });
+
+test('PASS 7O: Pure CSS dual-track crate marquee & 3 artifact-driven showcase bands on /', () => {
+  const css = readFileSync('src/styles/globals.css', 'utf8');
+  const marquee = readFileSync('src/components/home/CrateMarqueeStrip.tsx', 'utf8');
+  const bands = readFileSync('src/components/home/LandingShowcaseBands.tsx', 'utf8');
+  const homePage = readFileSync('src/pages/index.tsx', 'utf8');
+
+  // 1. Pure CSS marquee keyframes, duplicate aria-hidden track, hover pause, reduced-motion fallback
+  assert.match(css, /@keyframes nocturne-marquee[\s\S]*?translate3d\(-50%,\s*0,\s*0\)/);
+  assert.match(css, /\.nocturne-marquee-shell:hover \.nocturne-marquee-track[\s\S]*?animation-play-state:\s*paused/);
+  assert.match(css, /@media \(prefers-reduced-motion: reduce\)[\s\S]*?\.nocturne-marquee-track/);
+  assert.match(marquee, /aria-hidden="true"[\s\S]*?nocturne-marquee-duplicate/);
+  assert.match(marquee, /STARTER_TAPES/);
+  assert.doesNotMatch(marquee, /requestAnimationFrame\(|setInterval\(|setTimeout\(/);
+
+  // 2. 3 real-feature artifact bands using shared motion tokens, scoped demo LayoutGroup, zero iframes
+  assert.match(bands, /One room, heard at the same second/);
+  assert.match(bands, /Paste once and queue the whole night/);
+  assert.match(bands, /Share a room pass, keep the receipt/);
+  assert.match(bands, /NOCTURNE_VIEWPORT/);
+  assert.match(bands, /NOCTURNE_EASE/);
+  assert.match(bands, /<LayoutGroup id="landing-demo-mode">/);
+  assert.match(bands, /layoutId="landing-demo-mode"/);
+  assert.doesNotMatch(bands, /<iframe|PersistentMediaHost/);
+  assert.match(homePage, /<CrateMarqueeStrip\s*\/>/);
+  assert.match(homePage, /<LandingShowcaseBands/);
+
+  // 3. Zero transition-all and zero banned AI-slop punctuation in new Phase 5 components
+  for (const src of [marquee, bands]) {
+    assert.doesNotMatch(src, /transition-all/);
+    assert.doesNotMatch(src, /[—–→·•]/);
+  }
+});
