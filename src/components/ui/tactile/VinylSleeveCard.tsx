@@ -47,7 +47,7 @@ export const VinylSleeveCard: React.FC<VinylSleeveCardProps> = ({
       className={`group/sleeve relative flex w-full min-w-0 ${
         isDirectory
           ? 'nocturne-plane-card flex-col sm:flex-row sm:items-center sm:gap-3.5 xl:gap-4 rounded-[8px] p-3 sm:p-2.5'
-          : 'flex-col max-w-[292px] rounded-[8px] md:p-2.5 md:-m-2.5 md:hover:bg-[#FAF7F1]/80 md:dark:hover:bg-[#1E1A16]/60 md:border md:border-transparent md:hover:border-[#181512]/[0.12] md:dark:hover:border-[#EFECE4]/[0.12] transition-colors duration-200'
+          : 'flex-col max-w-[268px] rounded-[8px] md:p-2 md:-m-2 md:hover:bg-[#FAF7F1]/80 md:dark:hover:bg-[#1E1A16]/60 md:border md:border-transparent md:hover:border-[#181512]/[0.12] md:dark:hover:border-[#EFECE4]/[0.12] transition-colors duration-200'
       }`}
       onPointerEnter={() => {
         setIsHovered(true);
@@ -76,15 +76,14 @@ export const VinylSleeveCard: React.FC<VinylSleeveCardProps> = ({
             : `Launch ${tape.title}, ${tape.mood} mix`
         }
       >
-        {/* Soft smoked-ivory ambient halo behind the sleeve on hover (desktop only) */}
-        <span
+        <div
           aria-hidden="true"
           className={`pointer-events-none hidden md:block absolute -inset-2 rounded-[8px] transition-opacity duration-300 ${
             isHovered ? 'opacity-100' : 'opacity-0'
           }`}
           style={{
             background:
-              'radial-gradient(circle at 42% 50%, rgba(239, 236, 228, 0.12), rgba(182, 172, 158, 0.05) 48%, transparent 74%)',
+              'radial-gradient(circle at 42% 50%, rgba(239, 236, 228, 0.14), rgba(182, 172, 158, 0.05) 48%, transparent 74%)',
           }}
         />
 
@@ -106,22 +105,22 @@ export const VinylSleeveCard: React.FC<VinylSleeveCardProps> = ({
             transition={DISC_SPRING}
             className="nocturne-vinyl-disc relative w-full h-full rounded-full overflow-hidden flex items-center justify-center"
           >
-            {/* Pocket shadow cast by sleeve onto emerging left half of disc */}
+            {/* Deep sleeve-pocket ambient occlusion shadow over emerging left side of disc */}
             <span
               aria-hidden="true"
-              className="pointer-events-none absolute inset-y-0 left-0 w-[34%]"
+              className="pointer-events-none absolute inset-y-0 left-0 w-[44%]"
               style={{
-                background: 'linear-gradient(90deg, rgba(0,0,0,0.62) 0%, rgba(0,0,0,0) 100%)',
+                background: 'linear-gradient(90deg, rgba(0,0,0,0.82) 0%, rgba(0,0,0,0.42) 48%, rgba(0,0,0,0) 100%)',
               }}
             />
-            {/* Warm bronze-paper center label + dark spindle hole */}
-            <div className="relative z-10 w-[34%] h-[34%] rounded-full overflow-hidden bg-gradient-to-br from-[#DFCFC0] to-[#C3A88A] border border-[#141210]/30 flex items-center justify-center shadow-inner">
+            {/* Warm archival paper center label + dark spindle hole */}
+            <div className="relative z-10 w-[34%] h-[34%] rounded-full overflow-hidden bg-gradient-to-br from-[#E6E0D3] to-[#C8BEB0] border border-[#141210]/35 flex items-center justify-center shadow-[inset_0_1px_2px_rgba(0,0,0,0.28)]">
               <span className="w-2 h-2 rounded-full bg-[#12100E] border border-[#EFECE4]/45" />
             </div>
           </motion.div>
         </div>
 
-        {/* Record Sleeve (z-10, isolated overflow-hidden image) */}
+        {/* Record Sleeve (z-10, matte cardboard lamination + spine crease + satin sheen sweep) */}
         <motion.div
           animate={
             shouldReduceMotion
@@ -131,7 +130,7 @@ export const VinylSleeveCard: React.FC<VinylSleeveCardProps> = ({
               : { y: 0 }
           }
           transition={DISC_SPRING}
-          className={`relative z-10 aspect-square overflow-hidden rounded-[2px] bg-[#161311] shadow-[0_12px_28px_rgba(0,0,0,0.45)] ring-1 ring-inset ring-white/10 ${
+          className={`relative z-10 aspect-square overflow-hidden rounded-[2px] bg-[#14110F] shadow-[0_14px_30px_rgba(0,0,0,0.58),0_2px_6px_rgba(0,0,0,0.38)] ring-1 ring-inset ring-white/10 ${
             isDirectory ? 'w-[74%]' : 'w-[68%]'
           }`}
         >
@@ -142,10 +141,28 @@ export const VinylSleeveCard: React.FC<VinylSleeveCardProps> = ({
             className="h-full w-full object-cover object-center"
           />
 
-          {/* Subtle folded sleeve rim & analog edge wear */}
+          {/* Matte cardboard spine crease shadow on left edge + subtle top-left lamination rim */}
           <span
             aria-hidden="true"
-            className="pointer-events-none absolute inset-0 shadow-[inset_0_1px_0_rgba(255,255,255,0.20),inset_0_0_20px_rgba(18,16,14,0.26)]"
+            className="pointer-events-none absolute inset-0"
+            style={{
+              background:
+                'linear-gradient(90deg, rgba(0,0,0,0.32) 0px, rgba(255,253,249,0.09) 3px, rgba(0,0,0,0) 11px)',
+              boxShadow:
+                'inset 0 1px 0 rgba(255,253,249,0.18), inset 1px 0 0 rgba(255,253,249,0.10), inset -1px 0 0 rgba(0,0,0,0.38), inset 0 0 22px rgba(14,12,10,0.28)',
+            }}
+          />
+
+          {/* Restrained diagonal satin sheen across matte sleeve on hover */}
+          <span
+            aria-hidden="true"
+            className={`pointer-events-none absolute inset-0 transition-opacity duration-300 ${
+              isHovered ? 'opacity-100' : 'opacity-0'
+            }`}
+            style={{
+              background:
+                'linear-gradient(125deg, rgba(255,253,249,0.12) 0%, rgba(255,253,249,0.02) 38%, rgba(255,253,249,0) 60%)',
+            }}
           />
 
           {/* Compact Machined Launch Pill near bottom edge */}

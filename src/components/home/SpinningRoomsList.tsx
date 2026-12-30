@@ -97,7 +97,7 @@ export const SpinningRoomsList: React.FC<SpinningRoomsListProps> = ({
   return (
     <section
       aria-labelledby="spinning-heading"
-      className="w-full max-w-[1480px] mx-auto px-5 sm:px-8 lg:px-10 xl:px-12 pt-4 pb-6 sm:pb-7"
+      className="w-full max-w-[1480px] mx-auto px-5 sm:px-8 lg:px-10 xl:px-12 pt-3 pb-5 sm:pb-6"
     >
       {/* Section Header */}
       <div className="flex items-baseline justify-between gap-4 pb-2.5 border-b border-[var(--kissa-hairline)]">
@@ -233,7 +233,7 @@ export const SpinningRoomsList: React.FC<SpinningRoomsListProps> = ({
       )}
 
       {/* Featured Vinyl Crate (4 Compact Physical Unboxed Sleeves) */}
-      <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-x-6 xl:gap-x-7 gap-y-6 justify-items-start">
+      <div className="mt-3.5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-x-6 xl:gap-x-7 gap-y-5 justify-items-start">
         {featuredCrate.map((tape, idx) => {
           const isMinimizedHere = Boolean(
             currentRoom?.id &&

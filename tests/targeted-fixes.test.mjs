@@ -2857,10 +2857,10 @@ test('PASS 7L: 3-plane surface tokens, vinyl rim lighting, ambient pools, and hi
   assert.match(css, /\.nocturne-rooms-ambient\s*\{/);
 
   // 2. Vinyl disc rim highlight, satin sheen cones, and sleeve pocket shadow
-  assert.match(css, /\.nocturne-vinyl-disc\s*\{[\s\S]*?rgba\(239,\s*236,\s*228,\s*0\.22\)/);
+  assert.match(css, /\.nocturne-vinyl-disc\s*\{[\s\S]*?rgba\(239,\s*236,\s*228,\s*0\.24\)/);
   assert.match(css, /\.vinyl-grooves\s*\{[\s\S]*?rgba\(239,\s*236,\s*228,\s*0\.20\)/);
   assert.match(sleeveCard, /nocturne-plane-card/);
-  assert.match(sleeveCard, /linear-gradient\(90deg,\s*rgba\(0,0,0,0\.62\)/);
+  assert.match(sleeveCard, /linear-gradient\(90deg,\s*rgba\(0,0,0,0\.82\)/);
   assert.match(sleeveCard, /nocturne-vinyl-disc/);
   assert.doesNotMatch(sleeveCard, /md:light:/);
 
@@ -3034,4 +3034,37 @@ test('PASS 7P: Uppercase NOCTURNE titles, refreshed SSR metadata, micro-copy cle
   assert.match(bands, /const RECEIPT_TAPE = STARTER_TAPES\[1\];/);
   assert.match(bands, /\{RECEIPT_TAPE\.mood\}/);
   assert.match(spinningList, /\? 'Return'\s*:\s*'Join'/);
+});
+
+test('PASS 7Q: Visible NOCTURNE web, unbroken silk dragline origin, hi-fi deck chassis, strobe platter, and glossy vinyl', () => {
+  const css = readFileSync('src/styles/globals.css', 'utf8');
+  const spider = readFileSync('src/components/home/NocturneSpider.tsx', 'utf8');
+  const turntable = readFileSync('src/components/ui/tactile/HeroTurntableDeck.tsx', 'utf8');
+  const hero = readFileSync('src/components/home/LandingHero.tsx', 'utf8');
+  const wordmark = readFileSync('src/components/ui/NocturneWordmark.tsx', 'utf8');
+
+  // 1. Raised visible silk tokens & unbroken dragline originating at web knot inside wordmark container
+  assert.match(css, /--kissa-silk-main:\s*rgba\(239,\s*236,\s*228,\s*0\.56\)/);
+  assert.match(css, /--kissa-silk-sub:\s*rgba\(239,\s*236,\s*228,\s*0\.36\)/);
+  assert.match(css, /--kissa-silk-glint:\s*rgba\(248,\s*245,\s*238,\s*0\.85\)/);
+  assert.match(spider, /ANCHOR_LEFT_PX\s*=\s*14/);
+  assert.match(spider, /ANCHOR_TOP_PX\s*=\s*24/);
+  assert.match(spider, /backgroundColor:\s*'var\(--kissa-silk-main\)'/);
+  assert.doesNotMatch(spider, /top-full/);
+  assert.doesNotMatch(spider, /invert\(|hue-rotate\(|brightness\(|contrast\(|dark:src|\bfilter:/);
+  assert.match(wordmark, /nocturne-wordmark-locked/);
+
+  // 2. Stacked hi-fi deck chassis, strobe platter rim, shaded S-tonearm + cast shadow, and full-width faceplate
+  assert.match(css, /\.nocturne-deck-chassis\s*\{/);
+  assert.match(css, /\.nocturne-platter-strobe\s*\{/);
+  assert.match(turntable, /nocturne-deck-chassis/);
+  assert.match(turntable, /nocturne-platter-strobe/);
+  assert.match(turntable, /kissa-arm-metal/);
+  assert.match(turntable, /Soft cast shadow offset down-right/);
+  assert.match(turntable, /displayThumb/);
+  assert.doesNotMatch(css, /feTurbulence/);
+
+  // 3. Clean hero placeholder copy (no trailing ellipsis)
+  assert.match(hero, /placeholder="Name a room or paste a code"/);
+  assert.doesNotMatch(hero, /placeholder="Name a room or paste a code\.\.\."/);
 });

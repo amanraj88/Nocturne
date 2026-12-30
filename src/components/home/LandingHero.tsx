@@ -155,8 +155,8 @@ export const LandingHero: React.FC<LandingHeroProps> = ({
   const busy = isSubmitting || isCreatingRoom;
 
   return (
-    <section className="w-full max-w-[1480px] mx-auto px-5 sm:px-8 lg:px-10 xl:px-12 pt-5 pb-6 lg:py-6">
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 xl:gap-12 items-center">
+    <section className="w-full max-w-[1480px] mx-auto px-5 sm:px-8 lg:px-10 xl:px-12 pt-4 pb-4 lg:py-4">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-7 lg:gap-8 xl:gap-12 items-center">
         {/* Left Column */}
         <motion.div
           initial={{ opacity: 0, y: 12 }}
@@ -185,7 +185,7 @@ export const LandingHero: React.FC<LandingHeroProps> = ({
                 setEntryValue(e.target.value);
                 if (actionError) setActionError(null);
               }}
-              placeholder="Name a room or paste a code..."
+              placeholder="Name a room or paste a code"
               aria-label="Name a room or paste a code"
               aria-invalid={Boolean(actionError) || undefined}
               className="nocturne-kissa-input flex-1 min-w-0 h-11 sm:h-10 px-3 bg-transparent border-0 text-[16px] sm:text-[14.5px] text-[var(--kissa-ink)] placeholder:text-[var(--kissa-muted)] focus:outline-none focus:ring-0"
