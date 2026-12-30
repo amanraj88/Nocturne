@@ -2927,3 +2927,40 @@ test('PASS 7M: Static noise PNG replaces feTurbulence, unified motion tokens, sc
   assert.match(vinylStage, /backfaceVisibility:\s*'hidden'/);
   assert.doesNotMatch(vinylStage, /transition-all/);
 });
+
+test('PASS 7N: Dual-theme NOCTURNE spider & partial gossamer silk overlay on desktop homepage', () => {
+  const spider = readFileSync('src/components/home/NocturneSpider.tsx', 'utf8');
+  const topBar = readFileSync('src/components/home/LandingTopBar.tsx', 'utf8');
+  const homePage = readFileSync('src/pages/index.tsx', 'utf8');
+  const motionMod = readFileSync('src/lib/motion.ts', 'utf8');
+  const css = readFileSync('src/styles/globals.css', 'utf8');
+  const wordmark = readFileSync('src/components/ui/NocturneWordmark.tsx', 'utf8');
+
+  // 1. Wordmark stays locked and untouched; silk/spider mounted externally with hidden md:block + pointer-events-none
+  assert.match(wordmark, /nocturne-wordmark-locked/);
+  assert.doesNotMatch(wordmark, /NocturneSpider|NocturneWordmarkSilk/);
+  assert.match(topBar, /<NocturneWordmarkSilk visible=\{Boolean\(spiderAssetSrc\)\}/);
+  assert.match(topBar, /<NocturneHangingSpider assetSrc=\{spiderAssetSrc\}/);
+  assert.match(spider, /hidden md:block pointer-events-none/);
+
+  // 2. Single dual-theme raster asset with zero invert / hue-rotate / dark src swap / SVG spider fallback
+  assert.doesNotMatch(spider, /invert\(|hue-rotate\(|brightness\(|contrast\(|dark:src|\bfilter:/);
+  assert.match(spider, /<img[\s\S]*?src=\{assetSrc\}/);
+  assert.match(spider, /onError=\{\(\) => setFailedSrc\(assetSrc\)\}/);
+  assert.ok(existsSync('public/assets/README.md'), 'public/assets/README.md drop-in guide must exist');
+
+  // 3. GPU-only silk physics via NOCTURNE_SPRING_SILK + reduced motion + clean centering wrapper
+  assert.match(motionMod, /NOCTURNE_SPRING_SILK/);
+  assert.match(spider, /useScroll/);
+  assert.match(spider, /useSpring/);
+  assert.match(spider, /useReducedMotion/);
+  assert.match(spider, /scaleY:/);
+  assert.doesNotMatch(spider, /animate=\{\{[^}]*\b(height|top)\b/);
+  assert.match(css, /@keyframes nocturne-spider-sway/);
+  assert.match(css, /--kissa-silk-main:/);
+
+  // 4. Zero-404 static asset detection in index.tsx getStaticProps
+  assert.match(homePage, /export const getStaticProps/);
+  assert.match(homePage, /nocturne-spider\.webp/);
+  assert.match(homePage, /nocturne-spider\.png/);
+});

@@ -38,3 +38,12 @@ export const NOCTURNE_VIEWPORT = {
   once: true,
   amount: 0.15,
 } as const;
+
+export const NOCTURNE_SPRING_SILK = {
+  type: 'spring' as const,
+  stiffness: 170,
+  damping: 24,
+  mass: 0.9,
+} as const;
+
+export const NOCTURNE_SPIDER_SWAY_MAX_DEG = 6;

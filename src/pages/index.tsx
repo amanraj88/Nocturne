@@ -1,4 +1,7 @@
 import React, { useRef, useState } from 'react';
+import type { GetStaticProps } from 'next';
+import fs from 'node:fs';
+import path from 'node:path';
 import Head from 'next/head';
 import { useRouter } from 'next/router';
 import { useLounge } from '@/context/LoungeContext';
@@ -14,7 +17,22 @@ import { LandingFooter } from '@/components/home/LandingFooter';
 import { ElasticLine } from '@/components/ui/tactile/ElasticLine';
 import { getAppOrigin } from '@/lib/utils';
 
-export default function Home() {
+interface HomeProps {
+  spiderAssetSrc: string | null;
+}
+
+export const getStaticProps: GetStaticProps<HomeProps> = async () => {
+  const assetsDir = path.join(process.cwd(), 'public', 'assets');
+  const candidates = ['nocturne-spider.webp', 'nocturne-spider.png'];
+  const found = candidates.find((name) => fs.existsSync(path.join(assetsDir, name)));
+  return {
+    props: {
+      spiderAssetSrc: found ? `/assets/${found}` : null,
+    },
+  };
+};
+
+export default function Home({ spiderAssetSrc = null }: HomeProps) {
   const router = useRouter();
   const { currentRoom, currentTrack, launchStarterTape } = useLounge();
   const { guardRoomAction } = useActiveRoomGuard();
@@ -79,7 +97,7 @@ export default function Home() {
       {/* Desktop (>= 768px): Pass 7D Tactile Homepage */}
       <div className="hidden md:flex nocturne-kissa-stage relative flex-col w-full max-w-full min-w-0 overflow-x-clip min-h-[100dvh]">
         <div aria-hidden="true" className="nocturne-grain" />
-        <LandingTopBar />
+        <LandingTopBar spiderAssetSrc={spiderAssetSrc} />
         <div className="flex-1 flex flex-col justify-between">
           <div>
             <LandingHero

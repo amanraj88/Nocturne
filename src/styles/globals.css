@@ -2770,6 +2770,9 @@ html.dark,
   --kissa-muted: #A69F95;
   --kissa-accent: #DF4A38;
   --kissa-accent-hover: #C93E2D;
+  --kissa-silk-main: rgba(239, 236, 228, 0.24);
+  --kissa-silk-sub: rgba(239, 236, 228, 0.14);
+  --kissa-silk-glint: rgba(239, 236, 228, 0.45);
 }
 
 html.light,
@@ -2789,6 +2792,9 @@ html.light,
   --kissa-muted: #5C554D;
   --kissa-accent: #DF4A38;
   --kissa-accent-hover: #C93E2D;
+  --kissa-silk-main: rgba(24, 21, 18, 0.20);
+  --kissa-silk-sub: rgba(24, 21, 18, 0.11);
+  --kissa-silk-glint: rgba(24, 21, 18, 0.30);
 }
 
 /* Pass 7L: 3-Plane Material System (Zero heavy card blur, warm ivory / archival linen) */
@@ -3404,4 +3410,28 @@ html.light .nocturne-vinyl-disc,
   font-style: normal !important;
   line-height: 1 !important;
   font-variant: normal !important;
+}
+
+/* Phase 4 (Pass 7N): Quiet idle pendulum micro-sway for homepage spider */
+@keyframes nocturne-spider-sway {
+  0%, 100% {
+    transform: rotate(-1.2deg);
+  }
+  50% {
+    transform: rotate(1.2deg);
+  }
+}
+
+.nocturne-spider-sway {
+  transform-origin: 50% 0%;
+  animation: nocturne-spider-sway 5.5s ease-in-out infinite;
+  will-change: transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nocturne-spider-sway {
+    animation: none;
+    transform: none;
+    will-change: auto;
+  }
 }

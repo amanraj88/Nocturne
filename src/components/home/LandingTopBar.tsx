@@ -8,8 +8,18 @@ import { playClick } from '@/lib/tactileAudio';
 import { LetterSwap } from '@/components/ui/LetterSwap';
 import { TactileLetterSwap } from '@/components/ui/tactile/TactileLetterSwap';
 import { NocturneWordmark } from '@/components/ui/NocturneWordmark';
+import {
+  NocturneWordmarkSilk,
+  NocturneHangingSpider,
+} from '@/components/home/NocturneSpider';
 
-export const LandingTopBar: React.FC = () => {
+export interface LandingTopBarProps {
+  spiderAssetSrc?: string | null;
+}
+
+export const LandingTopBar: React.FC<LandingTopBarProps> = ({
+  spiderAssetSrc = null,
+}) => {
   const { theme, toggleTheme, setIsCreateRoomOpen } = useLounge();
   const { guardRoomAction } = useActiveRoomGuard();
   const [isMounted, setIsMounted] = useState(false);
@@ -23,12 +33,16 @@ export const LandingTopBar: React.FC = () => {
       <div className="w-full max-w-[1480px] mx-auto px-5 sm:px-8 lg:px-10 xl:px-12 h-16 flex items-center justify-between gap-4">
         {/* Left Zone: Locked NOCTURNE wordmark + borderless underline nav (unified with Header.tsx) */}
         <div className="flex items-center gap-6 min-w-0 shrink-0">
-          <Link
-            href="/"
-            className="nocturne-pressable inline-flex items-center hover:opacity-90 transition-opacity shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kissa-ink)] rounded-[2px]"
-          >
-            <NocturneWordmark />
-          </Link>
+          <div className="relative inline-flex items-center overflow-visible shrink-0">
+            <Link
+              href="/"
+              className="nocturne-pressable relative inline-flex items-center overflow-visible hover:opacity-90 transition-opacity shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kissa-ink)] rounded-[2px]"
+            >
+              <NocturneWordmark />
+              <NocturneWordmarkSilk visible={Boolean(spiderAssetSrc)} />
+            </Link>
+            <NocturneHangingSpider assetSrc={spiderAssetSrc} />
+          </div>
 
           <LayoutGroup id="landing-topbar">
           <nav
