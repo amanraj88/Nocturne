@@ -2790,3 +2790,47 @@ test('PASS 7J: Elevated top bar depth, locked NOCTURNE wordmark on /room/[id], a
   // 4. Volume readout fits 100% cleanly without clipping
   assert.match(vinylStage, /w-10 whitespace-nowrap shrink-0 text-right/);
 });
+
+test('PASS 7K: Unified desktop fluid frame, symmetric /rooms crate, collapsed empty Spinning now, full-width /room/[id], and conditional MiniPlayer padding', () => {
+  const topBar = readFileSync('src/components/home/LandingTopBar.tsx', 'utf8');
+  const header = readFileSync('src/components/layout/Header.tsx', 'utf8');
+  const footer = readFileSync('src/components/home/LandingFooter.tsx', 'utf8');
+  const homePage = readFileSync('src/pages/index.tsx', 'utf8');
+  const hero = readFileSync('src/components/home/LandingHero.tsx', 'utf8');
+  const spinningList = readFileSync('src/components/home/SpinningRoomsList.tsx', 'utf8');
+  const roomsPage = readFileSync('src/pages/rooms.tsx', 'utf8');
+  const sleeveCard = readFileSync('src/components/ui/tactile/VinylSleeveCard.tsx', 'utf8');
+  const roomPage = readFileSync('src/pages/room/[id].tsx', 'utf8');
+  const vinylStage = readFileSync('src/components/lounge/VinylStage.tsx', 'utf8');
+  const css = readFileSync('src/styles/globals.css', 'utf8');
+
+  // 1. Shared widened desktop container across /, /rooms, top bars, and footer
+  for (const src of [topBar, header, footer, homePage, hero, spinningList, roomsPage]) {
+    assert.match(src, /max-w-\[1480px\]/);
+    assert.doesNotMatch(src, /max-w-\[1160px\]/);
+  }
+  assert.match(footer, /\bmt-auto\b/);
+
+  // 2. Symmetric 3-column desktop Curated mixes grid + unified toolbar + collapsed empty Spinning now strip
+  assert.match(roomsPage, /grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-6 xl:gap-x-7/);
+  assert.doesNotMatch(roomsPage, /lg:grid-cols-4/);
+  assert.match(roomsPage, /flex-wrap xl:flex-nowrap items-center justify-between gap-3/);
+  assert.match(roomsPage, /No live rooms right now, launch a curated mix below or start your own/);
+  assert.match(sleeveCard, /sm:flex-row sm:items-center/);
+  assert.match(sleeveCard, /sm:w-\[54%\] sm:max-w-\[232px\]/);
+
+  // 3. Conditional desktop MiniPlayer clearance on /rooms (no permanent dead pb-16)
+  assert.match(roomsPage, /usePreviewAudio/);
+  assert.match(roomsPage, /hasDesktopMiniPlayer \? 'pb-20' : 'pb-6'/);
+  assert.doesNotMatch(roomsPage, /pt-8 sm:pt-12 pb-16/);
+
+  // 4. Full-width desktop /room/[id] workspace + responsive right rail + wider stage player deck
+  assert.match(roomPage, /w-full max-w-\[1920px\] mx-auto flex flex-col lg:flex-row/);
+  assert.match(roomPage, /w-\[360px\] xl:w-\[390px\] 2xl:w-\[420px\]/);
+  assert.match(vinylStage, /lg:max-w-\[1160px\] xl:max-w-\[1280px\]/);
+
+  // 5. Pass 7J header depth rules remain intact
+  assert.match(css, /header\.nocturne-kissa-header[\s\S]*?backdrop-filter:\s*blur\(14px\)/);
+  assert.match(css, /html\.dark header\.nocturne-kissa-header[\s\S]*?rgba\(14,\s*12,\s*10,\s*0\.84\)/);
+  assert.match(css, /html\.light header\.nocturne-kissa-header[\s\S]*?rgba\(235,\s*229,\s*217,\s*0\.86\)/);
+});

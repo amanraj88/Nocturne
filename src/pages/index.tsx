@@ -87,7 +87,7 @@ export default function Home() {
               previewTape={previewTape}
               onLaunchPreview={handleLaunchPreview}
             />
-            <div className="max-w-[1160px] mx-auto px-5 sm:px-8">
+            <div className="w-full max-w-[1480px] mx-auto px-5 sm:px-8 lg:px-10 xl:px-12">
               <ElasticLine />
             </div>
             <SpinningRoomsList

@@ -1792,7 +1792,7 @@ export const VinylStage: React.FC<VinylStageProps> = ({
                   ? 'opacity-100 translate-y-0 pointer-events-auto'
                   : 'opacity-0 translate-y-2 pointer-events-none'
               }`
-            : `${isMobileSheetOpen ? 'hidden md:flex' : 'flex'} relative z-30 max-w-[840px] md:border-t md:border-[var(--kissa-hairline)] px-4 sm:px-6 pt-1 pb-3 sm:py-3.5 gap-2.5 bg-transparent`
+            : `${isMobileSheetOpen ? 'hidden md:flex' : 'flex'} relative z-30 max-w-[840px] lg:max-w-[1160px] xl:max-w-[1280px] md:border-t md:border-[var(--kissa-hairline)] px-4 sm:px-6 lg:px-8 pt-1 pb-3 sm:py-3.5 gap-2.5 bg-transparent`
         }`}
       >
         {/* Mobile (< md) Decluttered Track Meta Row: 17px Semibold Title + Artist · Added by + 44x44 Heart */}

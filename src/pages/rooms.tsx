@@ -3,6 +3,7 @@ import Head from 'next/head';
 import { useRouter } from 'next/router';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { useLounge } from '@/context/LoungeContext';
+import { usePreviewAudio } from '@/context/PreviewAudioContext';
 import { useActiveRoomGuard } from '@/context/ActiveRoomGuardContext';
 import { Room } from '@/types';
 import { STARTER_TAPES, StarterTape, TapeMood } from '@/data/starterTapes';
@@ -114,9 +115,14 @@ export default function RoomsPage() {
     clientId,
   } = useLounge();
   const { guardRoomAction } = useActiveRoomGuard();
+  const { isPreviewActive, currentTrack: previewTrack } = usePreviewAudio();
 
   const hasMiniPlayer = Boolean(
     currentRoom?.id && currentRoom?.slug && currentTrack && router.pathname !== '/room/[id]'
+  );
+  const hasDesktopMiniPlayer = Boolean(
+    (currentRoom?.id && currentRoom?.slug && currentTrack && router.pathname !== '/room/[id]') ||
+      (!currentRoom?.id && isPreviewActive && previewTrack)
   );
 
   const [error, setError] = useState<string | null>(null);
@@ -336,7 +342,7 @@ export default function RoomsPage() {
   const renderSavedSetlistsSection = () => {
     if (visibleSavedSetlists.length === 0) return null;
     return (
-      <section aria-labelledby="saved-setlists-heading" className="mt-12">
+      <section aria-labelledby="saved-setlists-heading" className="mt-8">
         <div className="flex items-baseline justify-between gap-4 pb-2.5 border-b border-[var(--kissa-hairline)]">
           <h2
             id="saved-setlists-heading"
@@ -956,34 +962,41 @@ export default function RoomsPage() {
       <div className="hidden md:flex nocturne-kissa-stage relative w-full min-h-[100dvh] flex-col justify-between overflow-x-clip">
         <div aria-hidden="true" className="nocturne-grain" />
 
-        <div className="flex-1 w-full max-w-[1160px] mx-auto px-5 sm:px-8 pt-8 sm:pt-12 pb-16">
-          {/* 1. Editorial Page Header + Recessed Search/Join Console */}
-          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-5 pb-5">
-            <div className="min-w-0">
-              <h1 className="font-serif font-normal text-3xl sm:text-4xl tracking-[-0.02em] text-[var(--kissa-ink)] leading-tight">
-                {activeTab === 'my' ? 'My rooms' : 'Listening rooms'}
-              </h1>
-              <h2 className="sr-only">Rooms directory</h2>
-              <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1.5">
-                <p className="text-[14.5px] sm:text-[15px] text-[var(--kissa-muted)] leading-relaxed">
+        <div
+          className={`flex-1 w-full max-w-[1480px] mx-auto px-5 sm:px-8 lg:px-10 xl:px-12 pt-5 ${
+            hasDesktopMiniPlayer ? 'pb-20' : 'pb-6'
+          }`}
+        >
+          {/* 1. Compact Editorial Heading Band */}
+          <div className="flex flex-col gap-1 pb-3">
+            <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+              <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 min-w-0">
+                <h1 className="font-serif font-normal text-[28px] sm:text-[32px] tracking-[-0.02em] text-[var(--kissa-ink)] leading-[1.1]">
+                  {activeTab === 'my' ? 'My rooms' : 'Listening rooms'}
+                </h1>
+                <h2 className="sr-only">Rooms directory</h2>
+                <p className="text-[14px] text-[var(--kissa-muted)] leading-snug max-w-[60ch]">
                   {activeTab === 'my'
                     ? 'Reopen rooms you saved or return to a live session'
                     : 'Drop into an open session or put a curated record on the platter'}
                 </p>
-                <span className="inline-flex items-center gap-3 text-[12.5px] font-mono tabular-nums text-[var(--kissa-muted)] shrink-0">
-                  <span className="inline-flex items-center gap-1">
-                    <SlidingNumber value={activeUserRooms.length} />
-                    <span>open</span>
-                  </span>
-                  <span className="inline-flex items-center gap-1">
-                    <SlidingNumber value={totalListeners} />
-                    <span>listening</span>
-                  </span>
-                </span>
               </div>
+              <span className="inline-flex items-center gap-3 text-[12px] font-mono tabular-nums text-[var(--kissa-muted)] shrink-0">
+                <span className="inline-flex items-center gap-1">
+                  <SlidingNumber value={activeUserRooms.length} />
+                  <span>open</span>
+                </span>
+                <span className="inline-flex items-center gap-1">
+                  <SlidingNumber value={totalListeners} />
+                  <span>listening</span>
+                </span>
+              </span>
             </div>
+          </div>
 
-            <div className="flex items-center gap-3 w-full lg:w-auto">
+          {/* 2. Unified Single-Row Toolbar: Search + Refresh + Mood Filter Keys */}
+          <div className="border-b border-[var(--kissa-hairline)] pb-3 flex flex-wrap xl:flex-nowrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5 w-full sm:w-auto min-w-0 flex-1 max-w-[440px]">
               <form
                 onSubmit={(e) => {
                   e.preventDefault();
@@ -998,7 +1011,7 @@ export default function RoomsPage() {
                     });
                   }
                 }}
-                className="nocturne-hw-well relative flex-1 lg:w-80 rounded-[6px] flex items-center"
+                className="nocturne-hw-well relative flex-1 min-w-0 rounded-[6px] flex items-center"
               >
                 <Search
                   className="w-3.5 h-3.5 text-[var(--kissa-muted)] ml-3 shrink-0 pointer-events-none"
@@ -1020,7 +1033,7 @@ export default function RoomsPage() {
                     type="button"
                     onClick={() => setSearchQuery('')}
                     aria-label="Clear search"
-                    className="min-h-[32px] min-w-[32px] w-8 h-8 mr-0.5 inline-flex items-center justify-center text-[var(--kissa-muted)] hover:text-[var(--kissa-ink)] rounded-[3px]"
+                    className="min-h-[30px] min-w-[30px] w-7 h-7 mr-0.5 inline-flex items-center justify-center text-[var(--kissa-muted)] hover:text-[var(--kissa-ink)] rounded-[3px]"
                   >
                     <X className="w-3.5 h-3.5" aria-hidden="true" />
                   </button>
@@ -1060,17 +1073,10 @@ export default function RoomsPage() {
                 <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} aria-hidden="true" />
               </button>
             </div>
-          </div>
-
-          {/* 2. Control Strip: Directory Section Label + Hardware Mood Keys */}
-          <div className="border-b border-[var(--kissa-hairline)] pb-3.5 flex flex-col md:flex-row md:items-center justify-between gap-4">
-            <p className="text-[13.5px] font-medium text-[var(--kissa-ink)] whitespace-nowrap shrink-0">
-              {activeTab === 'my' ? 'Saved rooms & setlists' : 'Spinning now'}
-            </p>
 
             <div
               aria-label="Filter by mood"
-              className="nocturne-scroll-fade flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5 px-1 -mx-1"
+              className="nocturne-scroll-fade flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5 px-1 -mx-1 shrink-0"
             >
               {MOOD_FILTERS.map((mood) => {
                 const isActive = activeMood === mood;
@@ -1082,7 +1088,7 @@ export default function RoomsPage() {
                       playClick();
                       setActiveMood(mood);
                     }}
-                    className={`relative min-h-[34px] h-8 px-3 rounded-[4px] text-[12.5px] font-medium whitespace-nowrap shrink-0 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#DF4A38] ${
+                    className={`relative min-h-[32px] h-8 px-3 rounded-[4px] text-[12.5px] font-medium whitespace-nowrap shrink-0 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#DF4A38] ${
                       isActive ? 'text-[#FAF8F4]' : 'nocturne-hw-key'
                     }`}
                   >
@@ -1105,6 +1111,14 @@ export default function RoomsPage() {
             </div>
           </div>
 
+          {activeTab === 'my' && (
+            <div className="pt-3 pb-1 flex items-center justify-between gap-4 border-b border-[var(--kissa-hairline)]">
+              <p className="text-[13px] font-medium text-[var(--kissa-ink)]">
+                Saved rooms &amp; setlists
+              </p>
+            </div>
+          )}
+
           {launchError && (
             <div
               role="alert"
@@ -1122,7 +1136,7 @@ export default function RoomsPage() {
           )}
 
           {/* 3. Desktop Directory Content */}
-          <div className="mt-4">
+          <div className="mt-3">
             {loading && (
               <div aria-busy="true" aria-label="Loading rooms" className="divide-y divide-[var(--kissa-hairline)] border-b border-[var(--kissa-hairline)]">
                 {[1, 2, 3, 4, 5].map((i) => (
@@ -1386,8 +1400,16 @@ export default function RoomsPage() {
                       </div>
                     ) : (
                       <>
-                        {filteredRooms.length > 0 && (
-                          <div className="mb-10">
+                        {filteredRooms.length > 0 ? (
+                          <div className="mb-6">
+                            <div className="flex items-baseline justify-between gap-4 pb-2 border-b border-[var(--kissa-hairline)]">
+                              <h2 className="text-[13px] font-medium text-[var(--kissa-ink)]">
+                                Spinning now
+                              </h2>
+                              <span className="font-mono text-[12px] tabular-nums text-[var(--kissa-muted)]">
+                                {filteredRooms.length} live
+                              </span>
+                            </div>
                             <div className="group/list divide-y divide-[var(--kissa-hairline)] border-b border-[var(--kissa-hairline)]">
                               {filteredRooms.map((room) => {
                                 const isMinimizedHere = Boolean(
@@ -1425,16 +1447,43 @@ export default function RoomsPage() {
                               })}
                             </div>
                             {filteredTapes.length > 0 && (
-                              <div className="mt-8">
+                              <div className="mt-5">
                                 <ElasticLine />
                               </div>
                             )}
                           </div>
+                        ) : (
+                          <div className="mb-4 h-10 px-3.5 rounded-[5px] border border-[var(--kissa-hairline)] bg-[#181512]/[0.025] dark:bg-[#EFECE4]/[0.025] flex items-center justify-between gap-3">
+                            <div className="flex items-center gap-2.5 min-w-0">
+                              <span
+                                aria-hidden="true"
+                                className="w-1.5 h-1.5 rounded-full bg-[var(--kissa-muted)]/60 shrink-0"
+                              />
+                              <span className="text-[12.5px] font-medium text-[var(--kissa-ink)] shrink-0">
+                                Spinning now
+                              </span>
+                              <span className="text-[12.5px] text-[var(--kissa-muted)] truncate">
+                                No live rooms right now, launch a curated mix below or start your own
+                              </span>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                playClick();
+                                guardRoomAction({
+                                  onProceed: () => setIsCreateRoomOpen(true),
+                                });
+                              }}
+                              className="text-[12.5px] font-medium text-[var(--kissa-ink)] hover:text-[#DF4A38] transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#DF4A38] rounded-[2px]"
+                            >
+                              Open a room
+                            </button>
+                          </div>
                         )}
 
                         {filteredTapes.length > 0 && (
-                          <section aria-labelledby="curated-mixes-heading" className="pt-2">
-                            <div className="flex items-baseline justify-between gap-4 pb-3 border-b border-[var(--kissa-hairline)]">
+                          <section aria-labelledby="curated-mixes-heading" className="pt-1">
+                            <div className="flex items-baseline justify-between gap-4 pb-2 border-b border-[var(--kissa-hairline)]">
                               <h2
                                 id="curated-mixes-heading"
                                 className="font-serif text-[21px] font-normal tracking-[-0.015em] text-[var(--kissa-ink)]"
@@ -1446,7 +1495,7 @@ export default function RoomsPage() {
                               </span>
                             </div>
 
-                            <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-8 gap-y-8 justify-items-start">
+                            <div className="mt-4 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-6 xl:gap-x-7 gap-y-5 xl:gap-y-6 items-stretch">
                               {filteredTapes.map((tape) => {
                                 const isMinimizedHere = Boolean(
                                   currentRoom?.id &&

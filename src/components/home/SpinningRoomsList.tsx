@@ -95,10 +95,10 @@ export const SpinningRoomsList: React.FC<SpinningRoomsListProps> = ({
   return (
     <section
       aria-labelledby="spinning-heading"
-      className="w-full max-w-[1160px] mx-auto px-5 sm:px-8 pt-6 pb-12 sm:pb-16"
+      className="w-full max-w-[1480px] mx-auto px-5 sm:px-8 lg:px-10 xl:px-12 pt-4 pb-6 sm:pb-7"
     >
       {/* Section Header */}
-      <div className="flex items-baseline justify-between gap-4 pb-3 border-b border-[var(--kissa-hairline)]">
+      <div className="flex items-baseline justify-between gap-4 pb-2.5 border-b border-[var(--kissa-hairline)]">
         <h2
           id="spinning-heading"
           className="font-serif text-[22px] sm:text-[24px] font-normal tracking-[-0.015em] text-[var(--kissa-ink)]"
@@ -224,7 +224,7 @@ export const SpinningRoomsList: React.FC<SpinningRoomsListProps> = ({
       )}
 
       {/* Featured Vinyl Crate (4 Compact Physical Unboxed Sleeves) */}
-      <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-x-6 gap-y-7 justify-items-start">
+      <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-x-6 xl:gap-x-7 gap-y-6 justify-items-start">
         {featuredCrate.map((tape) => {
           const isMinimizedHere = Boolean(
             currentRoom?.id &&
@@ -253,7 +253,7 @@ export const SpinningRoomsList: React.FC<SpinningRoomsListProps> = ({
         })}
       </div>
 
-      <div className="mt-8 pt-4 border-t border-[var(--kissa-hairline)] flex items-center justify-between gap-4">
+      <div className="mt-5 pt-3.5 border-t border-[var(--kissa-hairline)] flex items-center justify-between gap-4">
         <p className="text-[12.5px] text-[var(--kissa-muted)]">
           Hover any sleeve to preview on the deck, or click to open a synced room
         </p>

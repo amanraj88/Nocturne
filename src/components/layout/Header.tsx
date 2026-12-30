@@ -261,7 +261,7 @@ export const Header: React.FC = () => {
       {/* Desktop (>= 768px): Pass 7D Warm Listening Bar Header (hidden on / where LandingTopBar renders) */}
       {router.pathname !== '/' && (
       <header className="nocturne-kissa-header hidden md:block sticky top-0 z-50 w-full border-b border-[var(--kissa-hairline)] bg-[var(--kissa-canvas)] transition-colors duration-200">
-      <div className="max-w-[1160px] mx-auto px-5 sm:px-8 h-16 flex items-center justify-between gap-4">
+      <div className="w-full max-w-[1480px] mx-auto px-5 sm:px-8 lg:px-10 xl:px-12 h-16 flex items-center justify-between gap-4">
         {/* Left Zone: Locked NOCTURNE wordmark + borderless underline nav */}
         <div className="flex items-center gap-6 min-w-0 shrink-0">
           <Link
@@ -427,12 +427,12 @@ export const Header: React.FC = () => {
               className="fixed inset-0 bg-black/35 sm:bg-transparent sm:backdrop-blur-none"
               onClick={() => setIsPassOpen(false)}
             />
-            <div className="relative z-10 max-w-[1160px] mx-auto h-full px-5 sm:px-8 flex items-center justify-center sm:block pointer-events-none">
+            <div className="relative z-10 w-full max-w-[1480px] mx-auto h-full px-5 sm:px-8 lg:px-10 xl:px-12 flex items-center justify-center sm:block pointer-events-none">
               <div
                 role="dialog"
                 aria-modal="true"
                 aria-label="Listener Pass"
-                className="nocturne-popover-tr pointer-events-auto relative w-[calc(100vw-2rem)] max-w-[380px] sm:w-[370px] sm:absolute sm:right-8 sm:top-[70px]"
+                className="nocturne-popover-tr pointer-events-auto relative w-[calc(100vw-2rem)] max-w-[380px] sm:w-[370px] sm:absolute sm:right-8 lg:right-10 xl:right-12 sm:top-[70px]"
               >
                 <div
                   onPointerMove={(e) => {

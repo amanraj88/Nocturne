@@ -19,7 +19,7 @@ export const LandingTopBar: React.FC = () => {
 
   return (
     <header className="nocturne-kissa-header sticky top-0 z-50 w-full border-b border-[var(--kissa-hairline)] bg-[var(--kissa-canvas)] transition-colors duration-200">
-      <div className="max-w-[1160px] mx-auto px-5 sm:px-8 h-16 flex items-center justify-between gap-4">
+      <div className="w-full max-w-[1480px] mx-auto px-5 sm:px-8 lg:px-10 xl:px-12 h-16 flex items-center justify-between gap-4">
         {/* Left Zone: Locked NOCTURNE wordmark + borderless underline nav (unified with Header.tsx) */}
         <div className="flex items-center gap-6 min-w-0 shrink-0">
           <Link

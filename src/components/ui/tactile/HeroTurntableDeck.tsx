@@ -158,9 +158,9 @@ export const HeroTurntableDeck: React.FC<HeroTurntableDeckProps> = ({
   const progressPct = Math.min(100, Math.max(0, (elapsedSeconds / totalSeconds) * 100));
 
   return (
-    <div className="relative w-full max-w-[440px] flex flex-col items-center gap-4 select-none">
+    <div className="relative w-full max-w-[440px] xl:max-w-[476px] flex flex-col items-center gap-3 select-none">
       {/* 1. Un-Boxed Platter Breathing Directly on Warm Canvas (Single Media Host — Zero Duplicate Iframe) */}
-      <div className="relative w-full flex items-center justify-center py-2">
+      <div className="relative w-full flex items-center justify-center py-1">
         <div
           aria-hidden="true"
           className={`pointer-events-none absolute inset-4 rounded-full blur-2xl transition-opacity duration-500 ${
@@ -172,7 +172,7 @@ export const HeroTurntableDeck: React.FC<HeroTurntableDeckProps> = ({
           }}
         />
 
-        <div className="relative z-10 w-[244px] h-[244px] sm:w-[266px] sm:h-[266px] rounded-full p-2.5 bg-gradient-to-b from-[#EDE6D8] to-[#D8CFC0] dark:from-[#26211D] dark:to-[#151210] border border-[#181512]/[0.14] dark:border-[#EFECE4]/[0.12] shadow-[inset_0_1px_0_rgba(255,255,255,0.75),0_20px_44px_rgba(24,21,18,0.16)] dark:shadow-[inset_0_1px_0_rgba(239,236,228,0.15),0_24px_48px_rgba(0,0,0,0.58)] flex items-center justify-center">
+        <div className="relative z-10 w-[236px] h-[236px] sm:w-[248px] sm:h-[248px] xl:w-[258px] xl:h-[258px] rounded-full p-2.5 bg-gradient-to-b from-[#EDE6D8] to-[#D8CFC0] dark:from-[#26211D] dark:to-[#151210] border border-[#181512]/[0.14] dark:border-[#EFECE4]/[0.12] shadow-[inset_0_1px_0_rgba(255,255,255,0.75),0_20px_44px_rgba(24,21,18,0.16)] dark:shadow-[inset_0_1px_0_rgba(239,236,228,0.15),0_24px_48px_rgba(0,0,0,0.58)] flex items-center justify-center">
           <div className="w-full h-full rounded-full p-1.5 bg-[#12100E] shadow-[inset_0_3px_10px_rgba(0,0,0,0.85)] flex items-center justify-center">
             <div
               className="nocturne-vinyl-disc w-full h-full flex items-center justify-center animate-spin"
@@ -203,7 +203,7 @@ export const HeroTurntableDeck: React.FC<HeroTurntableDeckProps> = ({
           animate={{ rotate: isPlaying ? 23 : 0 }}
           transition={shouldReduceMotion ? { duration: 0.01 } : TONEARM_SPRING}
           style={{ transformOrigin: '78% 18%' }}
-          className="pointer-events-none absolute top-0 right-2 sm:right-6 w-[112px] h-[182px] z-20"
+          className="pointer-events-none absolute top-0 right-2 sm:right-6 xl:right-10 w-[112px] h-[182px] z-20"
         >
           <svg viewBox="0 0 112 182" fill="none" className="w-full h-full drop-shadow-[0_6px_12px_rgba(0,0,0,0.45)]">
             <circle cx="87" cy="32" r="14" fill="#2A2622" stroke="rgba(239,236,228,0.22)" strokeWidth="1.2" />

@@ -153,22 +153,22 @@ export const LandingHero: React.FC<LandingHeroProps> = ({
   const busy = isSubmitting || isCreatingRoom;
 
   return (
-    <section className="w-full max-w-[1160px] mx-auto px-5 sm:px-8 pt-6 pb-8 lg:py-10">
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
+    <section className="w-full max-w-[1480px] mx-auto px-5 sm:px-8 lg:px-10 xl:px-12 pt-5 pb-6 lg:py-6">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 xl:gap-12 items-center">
         {/* Left Column */}
         <div className="lg:col-span-7 min-w-0">
-          <h1 className="font-serif font-normal text-4xl sm:text-5xl lg:text-[58px] leading-[1.03] tracking-[-0.025em] text-[var(--kissa-ink)]">
+          <h1 className="font-serif font-normal text-4xl sm:text-5xl lg:text-[56px] xl:text-[64px] leading-[1.02] tracking-[-0.025em] text-[var(--kissa-ink)] max-w-[14ch]">
             Listen together, in exact time
           </h1>
 
-          <p className="mt-5 text-[15px] sm:text-[16px] leading-[1.6] text-[var(--kissa-muted)] max-w-[46ch]">
+          <p className="mt-4 text-[15px] sm:text-[16px] leading-[1.55] text-[var(--kissa-muted)] max-w-[46ch]">
             Paste a YouTube link, share one room, and hear every second in sync
           </p>
 
           {/* Machined Recessed Command Console */}
           <form
             onSubmit={handleActionSubmit}
-            className="mt-7 nocturne-hw-well rounded-[6px] p-1.5 flex flex-col sm:flex-row items-stretch sm:items-center gap-1.5 max-w-[540px]"
+            className="mt-6 nocturne-hw-well rounded-[6px] p-1.5 flex flex-col sm:flex-row items-stretch sm:items-center gap-1.5 max-w-[580px]"
           >
             <input
               ref={inputRef}

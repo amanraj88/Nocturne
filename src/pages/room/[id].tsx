@@ -1314,7 +1314,7 @@ export default function RoomPage() {
             </div>
 
             {/* Desktop & Tablet (>= md) Card-Free Editorial Top Bar */}
-            <div className="hidden md:flex flex-1 min-w-0 items-center justify-between gap-3.5">
+            <div className="hidden md:flex w-full max-w-[1920px] mx-auto flex-1 min-w-0 items-center justify-between gap-3.5">
             {/* Left Zone: Locked NOCTURNE Wordmark + Divider + Room Title + Copy Icon */}
             <div className="flex-1 min-w-0 flex items-center gap-2.5 sm:gap-3">
               <Link
@@ -2506,7 +2506,7 @@ export default function RoomPage() {
           {/* ============================================================== */}
           {/* 2. 2-ZONE MAIN WORKSPACE (Desktop 2-Column / Mobile 3-Zone)    */}
           {/* ============================================================== */}
-          <div className="flex-1 min-h-0 w-full max-w-[1600px] mx-auto flex flex-col lg:flex-row overflow-hidden lg:h-[calc(100dvh-52px)]">
+          <div className="flex-1 min-h-0 w-full max-w-[1920px] mx-auto flex flex-col lg:flex-row overflow-hidden lg:h-[calc(100dvh-52px)]">
             {/* Top / Left Zone — Mobile PRE_7C + Desktop Un-Boxed Vinyl Stage + Playback Deck */}
             <section
               className={`w-full lg:flex-1 min-w-0 flex flex-col justify-start lg:justify-between relative overflow-hidden bg-[var(--bg-canvas)] md:bg-[var(--kissa-canvas)] ${
@@ -2903,8 +2903,8 @@ export default function RoomPage() {
               );
             })()}
 
-            {/* Right Desktop Column (>= lg): Un-Boxed 370px Studio Rail with 1px warm hairline divider */}
-            <aside className="hidden lg:flex w-[370px] h-full shrink-0 bg-[var(--kissa-canvas)] border-l border-[var(--kissa-hairline)] flex-col overflow-hidden relative">
+            {/* Right Desktop Column (>= lg): Responsive Studio Rail (360–420px) with 1px warm hairline divider */}
+            <aside className="hidden lg:flex w-[360px] xl:w-[390px] 2xl:w-[420px] h-full shrink-0 bg-[var(--kissa-canvas)] border-l border-[var(--kissa-hairline)] flex-col overflow-hidden relative">
               <QueueDock />
               {isFocusChatHidden ? (
                 <div className="flex-1 flex flex-col items-center justify-center p-6 text-center bg-[var(--kissa-canvas)]">
