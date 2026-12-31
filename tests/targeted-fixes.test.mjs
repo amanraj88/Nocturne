@@ -3125,3 +3125,26 @@ test('PASS 7R: Unified HeroTurntableDeck anodized faceplate, dual-row opposing m
   assert.match(wordmark, /nocturne-wordmark-locked/);
   assert.doesNotMatch(spider, /invert\(|hue-rotate\(|brightness\(|contrast\(|dark:src|\bfilter:/);
 });
+
+test('PASS 7T: SSR-safe tactile hydration, spider/h1 clearance, and unmasked desktop /rooms mood tabs', () => {
+  const magnetic = readFileSync('src/components/ui/tactile/Magnetic.tsx', 'utf8');
+  const elastic = readFileSync('src/components/ui/tactile/ElasticLine.tsx', 'utf8');
+  const spider = readFileSync('src/components/home/NocturneSpider.tsx', 'utf8');
+  const hero = readFileSync('src/components/home/LandingHero.tsx', 'utf8');
+  const css = readFileSync('src/styles/globals.css', 'utf8');
+
+  // 1. Magnetic & ElasticLine start false on SSR and sync pointer capability in useEffect
+  assert.match(magnetic, /useState\(false\)/);
+  assert.match(magnetic, /useEffect\(\(\) => \{/);
+  assert.match(elastic, /useState\(false\)/);
+  assert.match(elastic, /useEffect\(\(\) => \{/);
+
+  // 2. Spider hangs cleanly above h1 on desktop while keeping Pass 7Q anchor knot intact
+  assert.match(spider, /ANCHOR_LEFT_PX\s*=\s*14/);
+  assert.match(spider, /ANCHOR_TOP_PX\s*=\s*24/);
+  assert.match(spider, /REST_DROP_PX\s*=\s*42/);
+  assert.match(hero, /lg:self-end lg:pb-5/);
+
+  // 3. Desktop /rooms mood tabs disable horizontal fade mask so English stays crisp
+  assert.match(css, /@media \(min-width: 768px\)\s*\{\s*\.nocturne-scroll-fade\s*\{\s*-webkit-mask-image:\s*none;\s*mask-image:\s*none;\s*\}\s*\}/);
+});

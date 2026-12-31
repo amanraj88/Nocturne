@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { motion, useMotionValue, useReducedMotion, useSpring } from 'framer-motion';
 
 export interface MagneticProps {
@@ -20,11 +20,21 @@ export const Magnetic: React.FC<MagneticProps> = ({
 }) => {
   const ref = useRef<HTMLDivElement | null>(null);
   const shouldReduceMotion = useReducedMotion();
-  const [isFinePointer] = useState(() =>
-    typeof window !== 'undefined' && typeof window.matchMedia === 'function'
-      ? window.matchMedia('(hover: hover) and (pointer: fine)').matches
-      : true
-  );
+  // Start false on SSR and first client render so hydration markup matches on both desktop and touch devices.
+  const [isFinePointer, setIsFinePointer] = useState(false);
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
+    const mediaQuery = window.matchMedia('(hover: hover) and (pointer: fine)');
+    const syncPointer = () => setIsFinePointer(mediaQuery.matches);
+    syncPointer();
+    if (typeof mediaQuery.addEventListener === 'function') {
+      mediaQuery.addEventListener('change', syncPointer);
+      return () => mediaQuery.removeEventListener('change', syncPointer);
+    }
+    mediaQuery.addListener(syncPointer);
+    return () => mediaQuery.removeListener(syncPointer);
+  }, []);
 
   const rawX = useMotionValue(0);
   const rawY = useMotionValue(0);

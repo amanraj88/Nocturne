@@ -3503,6 +3503,12 @@ html.light .nocturne-deck-keycap:hover,
     transparent 100%
   );
 }
+@media (min-width: 768px) {
+  .nocturne-scroll-fade {
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+}
 
 @media (prefers-reduced-motion: reduce) {
   .nocturne-hw-btn,

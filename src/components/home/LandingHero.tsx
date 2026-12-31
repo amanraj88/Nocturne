@@ -162,7 +162,7 @@ export const LandingHero: React.FC<LandingHeroProps> = ({
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: NOCTURNE_DURATION.slow, ease: NOCTURNE_EASE }}
-          className="lg:col-span-7 min-w-0"
+          className="lg:col-span-7 min-w-0 lg:self-end lg:pb-5"
         >
           <h1 className="font-serif font-normal text-4xl sm:text-5xl lg:text-[56px] xl:text-[64px] leading-[1.02] tracking-[-0.025em] text-[var(--kissa-ink)] max-w-[14ch]">
             Listen together, in exact time

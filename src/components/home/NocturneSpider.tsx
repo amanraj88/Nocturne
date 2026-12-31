@@ -16,7 +16,7 @@ import {
 // (viewBox 164x40 placed at -left-3 -top-2.5 => knot (26, 34) sits at CSS (14px, 24px)).
 const ANCHOR_LEFT_PX = 14;
 const ANCHOR_TOP_PX = 24;
-const REST_DROP_PX = 76;
+const REST_DROP_PX = 42;
 const MAX_DROP_PX = 340;
 const REST_SCALE_Y = REST_DROP_PX / MAX_DROP_PX;
 const SPINNERET_Y_PCT = '16.27%';
@@ -241,7 +241,7 @@ export const NocturneHangingSpider: React.FC<NocturneHangingSpiderProps> = ({
               draggable={false}
               decoding="async"
               onError={() => setFailedSrc(assetSrc)}
-              className="block w-[56px] lg:w-[58px] xl:w-[62px] max-w-none h-auto select-none pointer-events-none"
+              className="block w-[46px] lg:w-[48px] xl:w-[50px] max-w-none h-auto select-none pointer-events-none"
             />
           </div>
         </div>
