@@ -3636,3 +3636,130 @@ html.light .nocturne-deck-keycap:hover,
     mask-image: none;
   }
 }
+
+/* Pass 7V: Floating Hardware MiniPlayer (Desktop >= 768px) */
+@media (min-width: 768px) {
+  .nocturne-mini-chassis {
+    background:
+      repeating-linear-gradient(
+        90deg,
+        rgba(239, 236, 228, 0.01) 0px,
+        rgba(239, 236, 228, 0.01) 1px,
+        transparent 1px,
+        transparent 3px
+      ),
+      linear-gradient(180deg, rgba(29, 25, 22, 0.96) 0%, rgba(20, 17, 15, 0.97) 100%);
+    border: 1px solid rgba(239, 236, 228, 0.14);
+    border-top-color: rgba(239, 236, 228, 0.14);
+    box-shadow:
+      inset 0 1px 0 rgba(239, 236, 228, 0.14),
+      inset 0 -1px 0 rgba(0, 0, 0, 0.55),
+      0 14px 34px -10px rgba(0, 0, 0, 0.68),
+      0 4px 10px rgba(0, 0, 0, 0.36);
+    transition: border-top-color 180ms var(--ease-out), box-shadow 220ms var(--ease-out);
+  }
+
+  .nocturne-mini-chassis[data-dragging='true'] {
+    border-top-color: rgba(239, 236, 228, 0.26);
+    box-shadow:
+      inset 0 1px 0 rgba(239, 236, 228, 0.26),
+      inset 0 -1px 0 rgba(0, 0, 0, 0.62),
+      0 22px 48px -12px rgba(0, 0, 0, 0.72),
+      0 8px 18px rgba(0, 0, 0, 0.48);
+  }
+
+  html.light .nocturne-mini-chassis,
+  [data-theme='light'] .nocturne-mini-chassis {
+    background:
+      repeating-linear-gradient(
+        90deg,
+        rgba(24, 21, 18, 0.014) 0px,
+        rgba(24, 21, 18, 0.014) 1px,
+        transparent 1px,
+        transparent 3px
+      ),
+      linear-gradient(180deg, rgba(235, 229, 218, 0.96) 0%, rgba(223, 216, 202, 0.97) 100%);
+    border: 1px solid rgba(24, 21, 18, 0.16);
+    border-top-color: rgba(255, 253, 249, 0.78);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 253, 249, 0.8),
+      inset 0 -1px 0 rgba(24, 21, 18, 0.1),
+      0 12px 30px -12px rgba(24, 21, 18, 0.22),
+      0 4px 10px rgba(24, 21, 18, 0.1);
+  }
+
+  html.light .nocturne-mini-chassis[data-dragging='true'],
+  [data-theme='light'] .nocturne-mini-chassis[data-dragging='true'] {
+    border-top-color: rgba(255, 253, 249, 0.92);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 253, 249, 0.92),
+      inset 0 -1px 0 rgba(24, 21, 18, 0.14),
+      0 20px 44px -14px rgba(24, 21, 18, 0.28),
+      0 6px 14px rgba(24, 21, 18, 0.14);
+  }
+
+  .nocturne-mini-ghost {
+    border: 1px dashed rgba(239, 236, 228, 0.26);
+    background: rgba(239, 236, 228, 0.04);
+  }
+
+  html.light .nocturne-mini-ghost,
+  [data-theme='light'] .nocturne-mini-ghost {
+    border: 1px dashed rgba(24, 21, 18, 0.22);
+    background: rgba(24, 21, 18, 0.03);
+  }
+
+  .nocturne-mini-keycap {
+    background: linear-gradient(180deg, #25201C 0%, #1C1815 100%);
+    color: #EFECE4;
+    border: 1px solid rgba(239, 236, 228, 0.14);
+    box-shadow:
+      inset 0 1px 0 rgba(239, 236, 228, 0.14),
+      0 1px 3px rgba(0, 0, 0, 0.44);
+    transition: transform 140ms var(--ease-out), border-color 150ms var(--ease-out);
+  }
+
+  .nocturne-mini-keycap:hover {
+    border-color: rgba(239, 236, 228, 0.26);
+  }
+
+  .nocturne-mini-keycap:active {
+    transform: scale(0.95);
+  }
+
+  html.light .nocturne-mini-keycap,
+  [data-theme='light'] .nocturne-mini-keycap {
+    background: linear-gradient(180deg, #F2EDE3 0%, #E3DACB 100%);
+    color: #181512;
+    border: 1px solid rgba(24, 21, 18, 0.16);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 253, 249, 0.82),
+      0 1px 3px rgba(24, 21, 18, 0.1);
+  }
+
+  html.light .nocturne-mini-keycap:hover,
+  [data-theme='light'] .nocturne-mini-keycap:hover {
+    border-color: rgba(24, 21, 18, 0.28);
+  }
+
+  .nocturne-mini-grip-dot {
+    background-color: rgba(239, 236, 228, 0.28);
+  }
+
+  html.light .nocturne-mini-grip-dot,
+  [data-theme='light'] .nocturne-mini-grip-dot {
+    background-color: rgba(24, 21, 18, 0.28);
+  }
+
+  .nocturne-mini-grip:hover .nocturne-mini-grip-dot,
+  .nocturne-mini-grip:focus-visible .nocturne-mini-grip-dot {
+    background-color: rgba(239, 236, 228, 0.56);
+  }
+
+  html.light .nocturne-mini-grip:hover .nocturne-mini-grip-dot,
+  html.light .nocturne-mini-grip:focus-visible .nocturne-mini-grip-dot,
+  [data-theme='light'] .nocturne-mini-grip:hover .nocturne-mini-grip-dot,
+  [data-theme='light'] .nocturne-mini-grip:focus-visible .nocturne-mini-grip-dot {
+    background-color: rgba(24, 21, 18, 0.56);
+  }
+}

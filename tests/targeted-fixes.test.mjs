@@ -3181,3 +3181,36 @@ test('PASS 7U: Persistent NOCTURNE web and choreographed reel-up, perch, rappel,
   assert.doesNotMatch(spider, /invert\(|hue-rotate\(|brightness\(|contrast\(|dark:src|\bfilter:|transition-all/);
   assert.doesNotMatch(spider, /animate=\{\{[^}]*\b(height|top|left|margin)\b/);
 });
+
+test('PASS 7V: Floating draggable velocity-snapping MiniPlayer with 5 dock anchors, ghost zone, and dual-theme anodized chassis', () => {
+  const mini = readFileSync('src/components/layout/MiniPlayer.tsx', 'utf8');
+  const motionMod = readFileSync('src/lib/motion.ts', 'utf8');
+  const css = readFileSync('src/styles/globals.css', 'utf8');
+
+  // 1. Float physics tokens in motion.ts without removing existing exports
+  assert.match(motionMod, /NOCTURNE_SPRING_FLOAT_SNAP/);
+  assert.match(motionMod, /NOCTURNE_SPRING_FLOAT_LIFT/);
+  assert.match(motionMod, /NOCTURNE_SPRING_FLOAT_TILT/);
+  assert.match(motionMod, /NOCTURNE_FLOAT_TILT_MAX_DEG/);
+
+  // 2. GPU-only MotionValues, safe localStorage inside useEffect, 5 dock anchors, threshold, Escape cancel, reduced motion
+  assert.match(mini, /useMotionValue/);
+  assert.match(mini, /useReducedMotion/);
+  assert.match(mini, /localStorage\.getItem\(DOCK_STORAGE_KEY\)/);
+  assert.match(mini, /DRAG_THRESHOLD_PX\s*=\s*5/);
+  assert.match(mini, /'bottom-center'[\s\S]*?'bottom-right'[\s\S]*?'bottom-left'[\s\S]*?'top-right'[\s\S]*?'top-left'/);
+  assert.match(mini, /button, a, input, \[role="slider"\], \[data-no-drag="true"\]/);
+  assert.match(mini, /nocturne-mini-ghost/);
+  assert.match(mini, /e\.key === 'Escape'/);
+  assert.match(mini, /aria-label="Move mini player"/);
+  assert.match(mini, /isDragging \? 'z-\[45\]' : 'z-40'/);
+  assert.match(mini, /fixed bottom-\[calc\(4\.5rem\+env\(safe-area-inset-bottom\)\)\] md:bottom-4 inset-x-3 md:left-auto md:right-5 md:w-96/);
+  assert.doesNotMatch(mini, /transition-all|[—–→·•]/);
+
+  // 3. Dual-theme anodized CSS rules in globals.css scoped to desktop >= 768px
+  assert.match(css, /\.nocturne-mini-chassis\s*\{/);
+  assert.match(css, /\.nocturne-mini-chassis\[data-dragging='true'\]\s*\{/);
+  assert.match(css, /\.nocturne-mini-ghost\s*\{/);
+  assert.match(css, /\.nocturne-mini-keycap\s*\{/);
+  assert.doesNotMatch(css, /feTurbulence/);
+});

@@ -53,3 +53,26 @@ export const NOCTURNE_EASE_SILK_RAPPEL = [0.28, 0.08, 0.24, 1] as const;
 export const NOCTURNE_DURATION_SILK_REEL = 0.76;
 export const NOCTURNE_DURATION_SILK_RAPPEL = 0.88;
 export const NOCTURNE_DURATION_SILK_TUCK = 0.56;
+
+export const NOCTURNE_SPRING_FLOAT_SNAP = {
+  type: 'spring' as const,
+  stiffness: 320,
+  damping: 32,
+  mass: 0.92,
+};
+
+export const NOCTURNE_SPRING_FLOAT_LIFT = {
+  type: 'spring' as const,
+  stiffness: 460,
+  damping: 34,
+  mass: 0.65,
+};
+
+export const NOCTURNE_SPRING_FLOAT_TILT = {
+  type: 'spring' as const,
+  stiffness: 260,
+  damping: 24,
+  mass: 0.7,
+};
+
+export const NOCTURNE_FLOAT_TILT_MAX_DEG = 2.6;
