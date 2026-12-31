@@ -3148,3 +3148,36 @@ test('PASS 7T: SSR-safe tactile hydration, spider/h1 clearance, and unmasked des
   // 3. Desktop /rooms mood tabs disable horizontal fade mask so English stays crisp
   assert.match(css, /@media \(min-width: 768px\)\s*\{\s*\.nocturne-scroll-fade\s*\{\s*-webkit-mask-image:\s*none;\s*mask-image:\s*none;\s*\}\s*\}/);
 });
+
+test('PASS 7U: Persistent NOCTURNE web and choreographed reel-up, perch, rappel, and tuck spider transitions', () => {
+  const spider = readFileSync('src/components/home/NocturneSpider.tsx', 'utf8');
+  const header = readFileSync('src/components/layout/Header.tsx', 'utf8');
+  const roomPage = readFileSync('src/pages/room/[id].tsx', 'utf8');
+  const motionMod = readFileSync('src/lib/motion.ts', 'utf8');
+  const wordmark = readFileSync('src/components/ui/NocturneWordmark.tsx', 'utf8');
+
+  // 1. New silk choreography tokens exist in motion.ts without dropping prior exports
+  assert.match(motionMod, /NOCTURNE_SPRING_SILK/);
+  assert.match(motionMod, /NOCTURNE_EASE_SILK_REEL/);
+  assert.match(motionMod, /NOCTURNE_EASE_SILK_RAPPEL/);
+  assert.match(motionMod, /NOCTURNE_DURATION_SILK_REEL/);
+  assert.match(motionMod, /NOCTURNE_DURATION_SILK_RAPPEL/);
+  assert.match(motionMod, /NOCTURNE_DURATION_SILK_TUCK/);
+
+  // 2. Header mounts persistent silk and spider externally around locked wordmark
+  assert.match(wordmark, /nocturne-wordmark-locked/);
+  assert.doesNotMatch(wordmark, /NocturneSpider|NocturneWordmarkSilk/);
+  assert.match(header, /const spiderMode:\s*SpiderMode\s*=\s*isRoomsActive\s*\?\s*'perched'\s*:\s*'web-only';/);
+  assert.match(header, /<NocturneWordmarkSilk visible \/>/);
+  assert.match(header, /<NocturneHangingSpider[\s\S]*?assetSrc=\{DEFAULT_SPIDER_ASSET_SRC\}[\s\S]*?mode=\{spiderMode\}/);
+  assert.match(roomPage, /<NocturneWordmarkSilk visible \/>/);
+  assert.match(roomPage, /<NocturneHangingSpider[\s\S]*?assetSrc=\{DEFAULT_SPIDER_ASSET_SRC\}[\s\S]*?mode="web-only"/);
+
+  // 3. GPU-only live pose capture, StrictMode-safe snapshot, dew-knot glint, and zero color filters
+  assert.match(spider, /router\.events\.on\('routeChangeStart'/);
+  assert.match(spider, /initialPrevRef/);
+  assert.match(spider, /useTransform\(dropY,\s*\(val\)\s*=>\s*Math\.max\(0,\s*val \/ MAX_DROP_PX\)\)/);
+  assert.match(spider, /emitKnotPulse/);
+  assert.doesNotMatch(spider, /invert\(|hue-rotate\(|brightness\(|contrast\(|dark:src|\bfilter:|transition-all/);
+  assert.doesNotMatch(spider, /animate=\{\{[^}]*\b(height|top|left|margin)\b/);
+});

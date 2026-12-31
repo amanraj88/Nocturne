@@ -10,6 +10,12 @@ import { Tooltip } from '@/components/ui/Tooltip';
 import { LetterSwap } from '@/components/ui/LetterSwap';
 import { TactileLetterSwap } from '@/components/ui/tactile/TactileLetterSwap';
 import { NocturneWordmark } from '@/components/ui/NocturneWordmark';
+import {
+  DEFAULT_SPIDER_ASSET_SRC,
+  NocturneHangingSpider,
+  NocturneWordmarkSilk,
+  type SpiderMode,
+} from '@/components/home/NocturneSpider';
 import { playClick } from '@/lib/tactileAudio';
 import { Sun, Moon, KeyRound, Copy, Check, RefreshCw, X, ChevronDown, Pencil, ArrowLeftRight } from 'lucide-react';
 
@@ -195,6 +201,7 @@ export const Header: React.FC = () => {
     router.pathname === '/rooms' && (tabParam === 'my' || tabParam === 'my-rooms');
   const isDiscoverActive = router.pathname === '/rooms' && !isMyRoomsActive;
   const isRoomsActive = router.pathname === '/rooms';
+  const spiderMode: SpiderMode = isRoomsActive ? 'perched' : 'web-only';
 
   return (
     <>
@@ -265,12 +272,19 @@ export const Header: React.FC = () => {
       <div className="w-full max-w-[1480px] mx-auto px-5 sm:px-8 lg:px-10 xl:px-12 h-16 flex items-center justify-between gap-4">
         {/* Left Zone: Locked NOCTURNE wordmark + borderless underline nav */}
         <div className="flex items-center gap-6 min-w-0 shrink-0">
-          <Link
-            href="/"
-            className="nocturne-pressable inline-flex items-center hover:opacity-90 transition-opacity shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kissa-ink)] rounded-[2px]"
-          >
-            <NocturneWordmark />
-          </Link>
+          <div className="relative inline-flex items-center overflow-visible shrink-0">
+            <Link
+              href="/"
+              className="nocturne-pressable relative inline-flex items-center overflow-visible hover:opacity-90 transition-opacity shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kissa-ink)] rounded-[2px]"
+            >
+              <NocturneWordmark />
+              <NocturneWordmarkSilk visible />
+            </Link>
+            <NocturneHangingSpider
+              assetSrc={DEFAULT_SPIDER_ASSET_SRC}
+              mode={spiderMode}
+            />
+          </div>
 
           <LayoutGroup id="kissa-header-nav">
           <nav

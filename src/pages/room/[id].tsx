@@ -9,6 +9,11 @@ import { toast } from 'sonner';
 import { useLounge } from '@/context/LoungeContext';
 import { Tooltip } from '@/components/ui/Tooltip';
 import { NocturneWordmark } from '@/components/ui/NocturneWordmark';
+import {
+  DEFAULT_SPIDER_ASSET_SRC,
+  NocturneHangingSpider,
+  NocturneWordmarkSilk,
+} from '@/components/home/NocturneSpider';
 import { ListenerAvatarGroup } from '@/components/lounge/ListenerAvatarGroup';
 import { KeyboardShortcutsModal } from '@/components/lounge/KeyboardShortcutsModal';
 import { ActiveRoomGuardModal } from '@/components/lounge/ActiveRoomGuardModal';
@@ -1318,13 +1323,20 @@ export default function RoomPage() {
             <div className="hidden md:flex w-full max-w-[1920px] mx-auto flex-1 min-w-0 items-center justify-between gap-3.5">
             {/* Left Zone: Locked NOCTURNE Wordmark + Divider + Room Title + Copy Icon */}
             <div className="flex-1 min-w-0 flex items-center gap-2.5 sm:gap-3">
-              <Link
-                href="/rooms"
-                aria-label="Back to rooms"
-                className="nocturne-pressable nocturne-back-link min-h-[40px] min-w-[40px] sm:min-h-0 sm:min-w-0 justify-center sm:justify-start hover:opacity-80 flex items-center transition-opacity shrink-0 rounded-[4px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kissa-ink)]"
-              >
-                <NocturneWordmark />
-              </Link>
+              <div className="relative inline-flex items-center overflow-visible shrink-0">
+                <Link
+                  href="/rooms"
+                  aria-label="Back to rooms"
+                  className="nocturne-pressable nocturne-back-link relative overflow-visible min-h-[40px] min-w-[40px] sm:min-h-0 sm:min-w-0 justify-center sm:justify-start hover:opacity-80 flex items-center transition-opacity shrink-0 rounded-[4px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kissa-ink)]"
+                >
+                  <NocturneWordmark />
+                  <NocturneWordmarkSilk visible />
+                </Link>
+                <NocturneHangingSpider
+                  assetSrc={DEFAULT_SPIDER_ASSET_SRC}
+                  mode="web-only"
+                />
+              </div>
 
               <span aria-hidden="true" className="hidden sm:inline-block h-4 w-[1px] bg-[#181512]/[0.18] dark:bg-[#EFECE4]/[0.18] shrink-0" />
 

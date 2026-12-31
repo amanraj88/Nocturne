@@ -47,3 +47,9 @@ export const NOCTURNE_SPRING_SILK = {
 } as const;
 
 export const NOCTURNE_SPIDER_SWAY_MAX_DEG = 6;
+
+export const NOCTURNE_EASE_SILK_REEL = [0.22, 1, 0.36, 1] as const;
+export const NOCTURNE_EASE_SILK_RAPPEL = [0.28, 0.08, 0.24, 1] as const;
+export const NOCTURNE_DURATION_SILK_REEL = 0.76;
+export const NOCTURNE_DURATION_SILK_RAPPEL = 0.88;
+export const NOCTURNE_DURATION_SILK_TUCK = 0.56;
