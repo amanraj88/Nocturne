@@ -1,6 +1,15 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { LayoutGroup, motion } from 'framer-motion';
-import { NOCTURNE_SPRING_TAB } from '@/lib/motion';
+import { LayoutGroup, motion, useReducedMotion } from 'framer-motion';
+import {
+  NOCTURNE_DURATION_AMBIENT_SHIFT,
+  NOCTURNE_EASE,
+  NOCTURNE_SPRING_TAB,
+} from '@/lib/motion';
+import {
+  ArtworkPalette,
+  getArtworkPalette,
+  getFallbackPalette,
+} from '@/lib/artworkPalette';
 import NumberFlow from '@number-flow/react';
 import { Popover } from '@base-ui/react/popover';
 import { useLounge } from '@/context/LoungeContext';
@@ -50,6 +59,30 @@ import {
   Plus,
 } from 'lucide-react';
 
+function hslWithAlpha(hslColor: string, alpha: number): string {
+  const match = hslColor.match(/hsl\(\s*([^,]+),\s*([^,]+),\s*([^)]+)\s*\)/i);
+  if (!match) return hslColor;
+  return `hsla(${match[1].trim()}, ${match[2].trim()}, ${match[3].trim()}, ${alpha})`;
+}
+
+function buildAmbientOrbGradient(
+  colors: [string, string],
+  primaryAlpha: number,
+  secondaryAlpha: number
+): string {
+  const [c1, c2] = colors;
+  const p1 = (primaryAlpha * 0.62).toFixed(3);
+  const p2 = (primaryAlpha * 0.28).toFixed(3);
+  const p3 = (primaryAlpha * 0.08).toFixed(3);
+  const s1 = (secondaryAlpha * 0.6).toFixed(3);
+  const s2 = (secondaryAlpha * 0.26).toFixed(3);
+  const s3 = (secondaryAlpha * 0.07).toFixed(3);
+  return [
+    `radial-gradient(62% 58% at 32% 38%, ${hslWithAlpha(c1, primaryAlpha)} 0%, ${hslWithAlpha(c1, Number(p1))} 26%, ${hslWithAlpha(c1, Number(p2))} 50%, ${hslWithAlpha(c1, Number(p3))} 74%, transparent 100%)`,
+    `radial-gradient(58% 54% at 72% 62%, ${hslWithAlpha(c2, secondaryAlpha)} 0%, ${hslWithAlpha(c2, Number(s1))} 26%, ${hslWithAlpha(c2, Number(s2))} 50%, ${hslWithAlpha(c2, Number(s3))} 74%, transparent 100%)`,
+  ].join(', ');
+}
+
 const FS_CHAT_OVERLAY_KEY = 'nocturne_fs_chat_overlay_v1';
 
 export interface VinylStageProps {
@@ -75,6 +108,7 @@ export const VinylStage: React.FC<VinylStageProps> = ({
   onViewModeChange,
   isMobileSheetOpen = false,
 }) => {
+  const shouldReduceMotion = useReducedMotion();
   const {
     currentRoom,
     queue,
@@ -865,6 +899,48 @@ export const VinylStage: React.FC<VinylStageProps> = ({
     : 'Add any YouTube song or playlist';
   const trackArtworkUrl = currentTrack?.albumArt || null;
 
+  // Pass 7W: Race-free double-buffered zero-blur artwork-reactive ambient palette
+  const [slotPalettes, setSlotPalettes] = useState<[ArtworkPalette, ArtworkPalette]>(() => {
+    const initial = getFallbackPalette(null, resolvedMood?.id);
+    return [initial, initial];
+  });
+  const [activeSlot, setActiveSlot] = useState<0 | 1>(0);
+  const activeSlotRef = useRef<0 | 1>(0);
+  const requestIdRef = useRef(0);
+  const ambientKeyRef = useRef<string>('');
+
+  useEffect(() => {
+    const seed = currentTrack?.youtubeId || currentTrack?.title || currentRoom?.slug || null;
+    const moodId = resolvedMood?.id || null;
+    const nextKey = `${trackArtworkUrl || ''}|${seed || ''}|${moodId || ''}`;
+    if (ambientKeyRef.current === nextKey) return;
+    ambientKeyRef.current = nextKey;
+
+    const reqId = ++requestIdRef.current;
+    let rafId = 0;
+    let cancelled = false;
+
+    void getArtworkPalette(trackArtworkUrl, seed, moodId).then((nextPalette) => {
+      if (cancelled || reqId !== requestIdRef.current) return;
+      const nextSlot: 0 | 1 = activeSlotRef.current === 0 ? 1 : 0;
+      setSlotPalettes((prev) => {
+        const updated: [ArtworkPalette, ArtworkPalette] = [prev[0], prev[1]];
+        updated[nextSlot] = nextPalette;
+        return updated;
+      });
+      rafId = window.requestAnimationFrame(() => {
+        if (cancelled || reqId !== requestIdRef.current) return;
+        activeSlotRef.current = nextSlot;
+        setActiveSlot(nextSlot);
+      });
+    });
+
+    return () => {
+      cancelled = true;
+      if (rafId) window.cancelAnimationFrame(rafId);
+    };
+  }, [trackArtworkUrl, currentTrack?.youtubeId, currentTrack?.title, currentRoom?.slug, resolvedMood?.id]);
+
   const isArtworkFullscreen = Boolean(isFullscreen && !isVideoVisible);
 
   return (
@@ -1186,40 +1262,51 @@ export const VinylStage: React.FC<VinylStageProps> = ({
           ? 'max-md:px-0 max-md:py-0 max-md:flex-1 max-md:gap-0 md:px-4 md:py-3 md:max-lg:flex-none md:max-lg:h-[260px]'
           : 'px-4 py-3 max-md:flex-1 md:max-lg:flex-none md:max-lg:h-[260px]'
       }`}>
-        {/* Modern Thumbnail Ambient Aura (Artwork mode only — keeps Video stage pure #0B0A09/#000) */}
+        {/* Pass 7W: Double-Buffered Zero-Blur Multi-Stop Radial Ambient Backdrop (Artwork mode only, keeps Video pure) */}
         {!isFullscreen && !isVideoVisible && (
           <div
             aria-hidden="true"
-            className="pointer-events-none select-none overflow-hidden absolute inset-0 -z-10"
+            className="pointer-events-none select-none overflow-hidden absolute inset-0 z-0"
           >
-            {trackArtworkUrl ? (
-              <img
-                src={trackArtworkUrl}
-                alt=""
-                aria-hidden="true"
-                className="w-full h-full object-cover scale-125 blur-3xl saturate-150 opacity-[0.12] dark:opacity-[0.12] transform-gpu transition-opacity duration-700"
-              />
-            ) : (
-              <div
-                className="w-full h-full opacity-25 dark:opacity-30 transition-opacity duration-700"
-                style={{
-                  background:
-                    resolvedMood?.backdropGradient ||
-                    'radial-gradient(circle at 50% 42%, rgba(239, 236, 228, 0.14), rgba(164, 154, 140, 0.08), transparent 72%)',
-                }}
-              />
-            )}
-            <div className="absolute inset-0 bg-gradient-to-b from-white/75 via-white/65 to-white/85 dark:from-[#0B0B0C]/65 dark:via-[#0B0B0C]/55 dark:to-[#000000]/85 md:from-[#F3EFE6]/78 md:via-[#F3EFE6]/68 md:to-[#F3EFE6]/88 md:dark:from-[#12100E]/68 md:dark:via-[#12100E]/56 md:dark:to-[#12100E]/86" />
+            {([0, 1] as const).map((slotIndex) => {
+              const palette = slotPalettes[slotIndex];
+              const isActiveLayer = activeSlot === slotIndex;
+              return (
+                <motion.div
+                  key={slotIndex}
+                  initial={false}
+                  animate={{ opacity: isActiveLayer ? 1 : 0 }}
+                  transition={{
+                    duration: shouldReduceMotion ? 0 : NOCTURNE_DURATION_AMBIENT_SHIFT,
+                    ease: NOCTURNE_EASE,
+                  }}
+                  className="absolute inset-0 will-change-[opacity]"
+                >
+                  <div
+                    className="absolute inset-0 hidden dark:block"
+                    style={{
+                      backgroundImage: buildAmbientOrbGradient(palette.dark, 0.2, 0.14),
+                    }}
+                  />
+                  <div
+                    className="absolute inset-0 block dark:hidden"
+                    style={{
+                      backgroundImage: buildAmbientOrbGradient(palette.light, 0.11, 0.08),
+                    }}
+                  />
+                </motion.div>
+              );
+            })}
           </div>
         )}
         {/* Desktop Top-Lit Smoked-Ivory Spotlight Pool Behind Stage Focal Point (Artwork mode only) */}
         {!isFullscreen && !isVideoVisible && (
           <div
             aria-hidden="true"
-            className="pointer-events-none hidden md:block absolute inset-0 -z-0"
+            className="pointer-events-none hidden md:block absolute inset-0 z-0"
             style={{
               background:
-                'radial-gradient(46% 52% at 50% 42%, rgba(239, 236, 228, 0.065) 0%, rgba(164, 154, 140, 0.03) 44%, transparent 74%)',
+                'radial-gradient(46% 52% at 50% 42%, rgba(239, 236, 228, 0.055) 0%, rgba(164, 154, 140, 0.025) 44%, transparent 74%)',
             }}
           />
         )}
@@ -1239,24 +1326,13 @@ export const VinylStage: React.FC<VinylStageProps> = ({
         {/* Mood-Tailored Full Stage Atmosphere Tint + Optional Sad Rain Bokeh (Artwork mode only) */}
         {!isFullscreen && !isVideoVisible && resolvedMood && (
           <div
-            className="absolute inset-0 pointer-events-none transition-opacity duration-700 -z-0 opacity-65"
+            className="absolute inset-0 pointer-events-none transition-opacity duration-700 z-0 opacity-45"
             style={{ background: resolvedMood.backdropGradient }}
           />
         )}
         {!isFullscreen && !isVideoVisible && resolvedMood?.id === 'Sad' && (
-          <div className="absolute inset-0 nocturne-rain-streaks pointer-events-none -z-0 opacity-70" />
+          <div className="absolute inset-0 nocturne-rain-streaks pointer-events-none z-0 opacity-70" />
         )}
-
-        <div
-          className={`absolute w-[360px] h-[360px] sm:w-[440px] sm:h-[440px] rounded-full blur-[80px] opacity-20 dark:opacity-25 pointer-events-none transition-opacity duration-700 -z-0 ${
-            isFullscreen || isVideoVisible ? 'hidden' : ''
-          }`}
-          style={{
-            background: trackArtworkUrl
-              ? `url('${trackArtworkUrl}') center / cover no-repeat`
-              : 'radial-gradient(circle, rgba(139, 92, 246, 0.4) 0%, rgba(244, 63, 94, 0.2) 60%, transparent 100%)',
-          }}
-        />
 
         {/* Video Mode Container: YouTube IFrame displayed in 16:9 with pointer shield */}
         {/* Invariant: Room Audio • Stereo — Zero-Reparenting Video Projection Slot (PersistentMediaHost aligns #nocturne-yt-player over this rect) */}
@@ -1519,24 +1595,6 @@ export const VinylStage: React.FC<VinylStageProps> = ({
 
         {viewMode === 'artwork' && currentTrack && !(isMobileSheetOpen && !isFullscreen) && (
           <div className={`w-full flex items-center justify-center relative z-10 ${isMobileSheetOpen ? 'hidden md:flex' : ''}`}>
-          {trackArtworkUrl && (
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute -inset-24 z-0 overflow-hidden"
-              style={{
-                maskImage: 'radial-gradient(circle at center, black 25%, transparent 72%)',
-                WebkitMaskImage: 'radial-gradient(circle at center, black 25%, transparent 72%)',
-              }}
-            >
-              <img
-                key={trackArtworkUrl}
-                src={trackArtworkUrl}
-                alt=""
-                aria-hidden="true"
-                className="w-full h-full object-cover blur-[72px] saturate-[1.15] scale-125 opacity-[0.12] dark:opacity-[0.20] transition-opacity duration-500 transform-gpu"
-              />
-            </div>
-          )}
           <div className="relative z-10 flex items-center justify-center mx-auto -translate-x-[23px] sm:-translate-x-[35px] lg:-translate-x-[45px]">
             {/* Scrubbing Delta Floating Badge (Host/Admin Drag Scrubbing) */}
             {isHost && vinylScrubDelta !== null && (
@@ -2331,7 +2389,7 @@ export const VinylStage: React.FC<VinylStageProps> = ({
               }}
               disabled={!isHost || !currentTrack}
               aria-label={isPlaying ? 'Pause' : 'Play'}
-              className={`btn-nocturne-primary relative z-10 w-[44px] h-[44px] rounded-full flex items-center justify-center active:scale-[0.94] transition-transform duration-[140ms] disabled:opacity-55 shrink-0 cursor-pointer disabled:cursor-not-allowed ${
+              className={`btn-nocturne-primary nocturne-keycap-detent relative z-10 w-[44px] h-[44px] rounded-full flex items-center justify-center disabled:opacity-55 shrink-0 cursor-pointer disabled:cursor-not-allowed ${
                 playDetentFlash ? 'scale-[0.94]' : ''
               }`}
               title={isHost ? (isPlaying ? 'Pause' : 'Play') : 'Host controls playback'}

@@ -23,6 +23,7 @@ export const LandingTopBar: React.FC<LandingTopBarProps> = ({
   const { theme, toggleTheme, setIsCreateRoomOpen } = useLounge();
   const { guardRoomAction } = useActiveRoomGuard();
   const [isMounted, setIsMounted] = useState(false);
+  const [themeSwapTick, setThemeSwapTick] = useState(0);
 
   useEffect(() => {
     setIsMounted(true);
@@ -84,6 +85,7 @@ export const LandingTopBar: React.FC<LandingTopBarProps> = ({
             type="button"
             onClick={(e) => {
               playClick();
+              setThemeSwapTick((n) => n + 1);
               toggleTheme(e.currentTarget);
             }}
             aria-label={
@@ -96,8 +98,10 @@ export const LandingTopBar: React.FC<LandingTopBarProps> = ({
             className="nocturne-pressable min-h-[40px] min-w-[40px] w-10 h-10 inline-flex items-center justify-center text-[var(--kissa-muted)] hover:text-[var(--kissa-ink)] transition-colors rounded-[4px] shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kissa-ink)]"
           >
             <span
-              key={isMounted ? theme : 'ssr'}
-              className="nocturne-icon-blur-swap duration-[180ms] inline-flex items-center justify-center"
+              key={themeSwapTick > 0 ? `toggle-${themeSwapTick}` : 'ssr'}
+              className={`nocturne-icon-blur-swap duration-[180ms] inline-flex items-center justify-center ${
+                themeSwapTick > 0 ? 'nocturne-theme-icon-swap' : ''
+              }`}
             >
               <Moon className="w-[17px] h-[17px] inline-block dark:hidden" aria-hidden="true" />
               <Sun className="w-[17px] h-[17px] hidden dark:inline-block" aria-hidden="true" />

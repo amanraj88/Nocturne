@@ -34,6 +34,7 @@ export const Header: React.FC = () => {
   const { guardRoomAction } = useActiveRoomGuard();
 
   const [isMounted, setIsMounted] = useState(false);
+  const [themeSwapTick, setThemeSwapTick] = useState(0);
   const [isScrolled, setIsScrolled] = useState(false);
   const [isScrolledForCta, setIsScrolledForCta] = useState(false);
   const [isCreateRoomPending, setIsCreateRoomPending] = useState(false);
@@ -234,7 +235,10 @@ export const Header: React.FC = () => {
             >
               <button
                 type="button"
-                onClick={(e) => toggleTheme(e.currentTarget)}
+                onClick={(e) => {
+                  setThemeSwapTick((n) => n + 1);
+                  toggleTheme(e.currentTarget);
+                }}
                 className="nocturne-pressable btn-nocturne-glass btn-nocturne-chrome min-h-[44px] min-w-[44px] w-11 h-11 rounded-full flex items-center justify-center shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#181512] dark:focus-visible:ring-[#F5F2EB] focus-visible:ring-offset-2 focus-visible:ring-offset-[#F5F2EB] dark:focus-visible:ring-offset-[#000000]"
                 aria-label={
                   isMounted
@@ -245,8 +249,10 @@ export const Header: React.FC = () => {
                 }
               >
                 <span
-                  key={isMounted ? theme : 'ssr-mobile'}
-                  className="nocturne-icon-blur-swap duration-[180ms] inline-flex items-center justify-center"
+                  key={themeSwapTick > 0 ? `m-toggle-${themeSwapTick}` : 'ssr-mobile'}
+                  className={`nocturne-icon-blur-swap duration-[180ms] inline-flex items-center justify-center ${
+                    themeSwapTick > 0 ? 'nocturne-theme-icon-swap' : ''
+                  }`}
                 >
                   <Moon className="w-4 h-4 text-[#181512] inline-block dark:hidden" aria-hidden="true" />
                   <Sun className="w-4 h-4 text-[#F5F2EB] hidden dark:inline-block" aria-hidden="true" />
@@ -401,7 +407,10 @@ export const Header: React.FC = () => {
           >
             <button
               type="button"
-              onClick={(e) => toggleTheme(e.currentTarget)}
+              onClick={(e) => {
+                setThemeSwapTick((n) => n + 1);
+                toggleTheme(e.currentTarget);
+              }}
               className="nocturne-pressable min-h-[40px] min-w-[40px] w-10 h-10 rounded-[4px] flex items-center justify-center shrink-0 text-[var(--kissa-muted)] hover:text-[var(--kissa-ink)] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kissa-ink)]"
               aria-label={
                 isMounted
@@ -412,8 +421,10 @@ export const Header: React.FC = () => {
               }
             >
               <span
-                key={isMounted ? theme : 'ssr'}
-                className="nocturne-icon-blur-swap duration-[180ms] inline-flex items-center justify-center"
+                key={themeSwapTick > 0 ? `d-toggle-${themeSwapTick}` : 'ssr'}
+                className={`nocturne-icon-blur-swap duration-[180ms] inline-flex items-center justify-center ${
+                  themeSwapTick > 0 ? 'nocturne-theme-icon-swap' : ''
+                }`}
               >
                 <Moon className="w-[17px] h-[17px] inline-block dark:hidden" aria-hidden="true" />
                 <Sun className="w-[17px] h-[17px] hidden dark:inline-block" aria-hidden="true" />

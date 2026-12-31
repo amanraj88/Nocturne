@@ -76,3 +76,19 @@ export const NOCTURNE_SPRING_FLOAT_TILT = {
 };
 
 export const NOCTURNE_FLOAT_TILT_MAX_DEG = 2.6;
+
+/* Pass 7W: Signature animation tokens */
+export const NOCTURNE_DURATION_THEME_REVEAL = 460;
+export const NOCTURNE_EASE_THEME_REVEAL = 'cubic-bezier(0.22, 1, 0.36, 1)';
+export const NOCTURNE_EASE_KEYCAP_DOWN = 'cubic-bezier(0.32, 0, 0.67, 0)';
+export const NOCTURNE_EASE_KEYCAP_UP = 'cubic-bezier(0.2, 0.9, 0.3, 1)';
+export const NOCTURNE_EASE_RECEIPT_FEED = [0.22, 0.9, 0.32, 1] as const;
+
+export const NOCTURNE_SPRING_REFLOW = {
+  type: 'spring' as const,
+  stiffness: 380,
+  damping: 34,
+  mass: 0.85,
+};
+
+export const NOCTURNE_DURATION_AMBIENT_SHIFT = 1.6;

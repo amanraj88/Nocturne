@@ -1224,7 +1224,7 @@ test('TACTILE MICRO-CRAFT: ambient aura, vinyl slipcover cards, sliding tab pill
   assert.match(slipcover, /group-hover:translate-x-3 group-hover:rotate-45 group-active:translate-x-2/);
   assert.match(slipcover, /<TrackArtwork/);
 
-  assert.match(vinylStage, /blur-\[72px\] saturate-\[1\.15\]/);
+  assert.match(vinylStage, /buildAmbientOrbGradient/);
   assert.match(vinylStage, /layoutId="stage-mode-pill"/);
   assert.match(vinylStage, /h-\[44px\] flex-nowrap items-center/);
 
@@ -1934,7 +1934,7 @@ test('STEP 7 MOTION & RECEIPT PNG: PlayingEqualizer, sliding pills, ambient wash
   assert.match(roomPage, /nocturne-segment-pill/);
 
   // 3. Zero CORS canvas scraping on YouTube artwork + ambient wash is pure CSS GPU blur
-  assert.match(vinylStage, /blur-\[72px\] saturate-\[1\.15\]/);
+  assert.match(vinylStage, /buildAmbientOrbGradient/);
   assert.doesNotMatch(vinylStage, /getImageData|crossOrigin=/);
   assert.doesNotMatch(recapModal, /getImageData|drawImage|crossOrigin=/);
 
@@ -2212,7 +2212,7 @@ test('LIVE ROOM FIXES: queue touch/active contrast, Video stage pure background,
   // 2. Ambient wash & mood overlays strictly gated off in Video mode (!isVideoVisible)
   assert.match(vinylStage, /\{!isFullscreen && !isVideoVisible && \(/);
   assert.match(vinylStage, /\{!isFullscreen && !isVideoVisible && resolvedMood && \(/);
-  assert.match(vinylStage, /isFullscreen \|\| isVideoVisible \? 'hidden' : ''/);
+  assert.match(vinylStage, /!isFullscreen && !isVideoVisible && \([\s\S]*?buildAmbientOrbGradient/);
 
   // 3. Non-blocking Leave / End Room with keepalive + AbortController/timeout & isLeavingRef guard
   assert.match(roomPage, /if \(isLeavingRef\.current\) return;/);
@@ -2337,7 +2337,7 @@ test('PHASE 2A: MotionConfig, circular theme transition, LetterSwap, secure room
   assert.match(app, /<MotionConfig\s+reducedMotion="user">/);
 
   // 2. Circular View Transitions helper
-  assert.match(themeTx, /flushSync\(applyThemeSync\)/);
+  assert.match(themeTx, /flushSync\(\(\) => \{\s*applyThemeSync\(\);\s*\}\)/);
   assert.match(themeTx, /\(prefers-reduced-motion:\s*reduce\)/);
   assert.match(themeTx, /theme-switching/);
 
@@ -2868,7 +2868,7 @@ test('PASS 7L: 3-plane surface tokens, vinyl rim lighting, ambient pools, and hi
   assert.match(turntable, /rgba\(239,\s*236,\s*228,\s*0\.14\)/);
   assert.match(roomsPage, /nocturne-rooms-ambient/);
   assert.match(roomPage, /<aside className="nocturne-plane-rail/);
-  assert.match(vinylStage, /!isFullscreen && !isVideoVisible && \([\s\S]*?rgba\(239,\s*236,\s*228,\s*0\.065\)/);
+  assert.match(vinylStage, /!isFullscreen && !isVideoVisible && \([\s\S]*?rgba\(239,\s*236,\s*228,\s*0\.055\)/);
 
   // 4. High-contrast light/dark transport, empty state, composer, and chat footer controls
   assert.match(vinylStage, /text-\[#2C2620\] dark:text-\[#DFD9CE\][\s\S]*?-10s/);
@@ -2921,7 +2921,7 @@ test('PASS 7M: Static noise PNG replaces feTurbulence, unified motion tokens, sc
   // 4. GPU-only mount/viewport reveals + vinyl compositor layer isolation + transition-all cleanup
   assert.match(hero, /initial=\{\{\s*opacity:\s*0,\s*y:\s*12\s*\}\}/);
   assert.match(spinningList, /whileInView=\{\{\s*opacity:\s*1,\s*y:\s*0\s*\}\}/);
-  assert.match(roomsPage, /whileInView=\{\{\s*opacity:\s*1,\s*y:\s*0\s*\}\}/);
+  assert.match(roomsPage, /layout="position"/);
   assert.match(turntable, /backfaceVisibility:\s*'hidden'/);
   assert.match(vinylStage, /backfaceVisibility:\s*'hidden'/);
   assert.doesNotMatch(vinylStage, /transition-all/);
@@ -3213,4 +3213,80 @@ test('PASS 7V: Floating draggable velocity-snapping MiniPlayer with 5 dock ancho
   assert.match(css, /\.nocturne-mini-ghost\s*\{/);
   assert.match(css, /\.nocturne-mini-keycap\s*\{/);
   assert.doesNotMatch(css, /feTurbulence/);
+});
+
+test('PASS 7W: Hardened 5 signature animations (theme ink-drop, keycap detent, rooms reflow, receipt feed, ambient backdrop)', () => {
+  const motionMod = readFileSync('src/lib/motion.ts', 'utf8');
+  const themeTx = readFileSync('src/lib/themeTransition.ts', 'utf8');
+  const paletteMod = readFileSync('src/lib/artworkPalette.ts', 'utf8');
+  const css = readFileSync('src/styles/globals.css', 'utf8');
+  const roomsPage = readFileSync('src/pages/rooms.tsx', 'utf8');
+  const bands = readFileSync('src/components/home/LandingShowcaseBands.tsx', 'utf8');
+  const vinylStage = readFileSync('src/components/lounge/VinylStage.tsx', 'utf8');
+  const queueDock = readFileSync('src/components/lounge/QueueDock.tsx', 'utf8');
+  const topBar = readFileSync('src/components/home/LandingTopBar.tsx', 'utf8');
+  const header = readFileSync('src/components/layout/Header.tsx', 'utf8');
+
+  // 1. Motion tokens exported cleanly
+  assert.match(motionMod, /NOCTURNE_DURATION_THEME_REVEAL\s*=\s*460/);
+  assert.match(motionMod, /NOCTURNE_EASE_THEME_REVEAL/);
+  assert.match(motionMod, /NOCTURNE_EASE_KEYCAP_DOWN/);
+  assert.match(motionMod, /NOCTURNE_EASE_KEYCAP_UP/);
+  assert.match(motionMod, /NOCTURNE_EASE_RECEIPT_FEED/);
+  assert.match(motionMod, /NOCTURNE_SPRING_REFLOW/);
+  assert.match(motionMod, /NOCTURNE_DURATION_AMBIENT_SHIFT\s*=\s*1\.6/);
+
+  // 2. Circular ink-drop theme reveal hardened
+  assert.match(themeTx, /startViewTransition/);
+  assert.match(themeTx, /flushSync/);
+  assert.match(themeTx, /skipTransition/);
+  assert.match(themeTx, /data-theme-vt/);
+  assert.match(themeTx, /prefers-reduced-motion:\s*reduce/);
+  assert.match(themeTx, /\+\s*2;/);
+  assert.match(themeTx, /rect\.left \+ rect\.width \/ 2/);
+  assert.match(css, /html\[data-theme-vt='active'\]/);
+  assert.match(css, /transition-property:\s*none\s*!important/);
+  assert.match(css, /mix-blend-mode:\s*normal/);
+  assert.match(topBar, /nocturne-theme-icon-swap/);
+  assert.match(header, /nocturne-theme-icon-swap/);
+
+  // 3. Asymmetric mechanical keycap detent (zero transition-all, wide vs square scales, disabled + reduced-motion guards)
+  assert.match(css, /\.nocturne-keycap-detent\s*\{/);
+  assert.match(css, /translateY\(1\.25px\) scale\(0\.968\)/);
+  assert.match(css, /translateY\(1\.25px\) scale\(0\.986\)/);
+  assert.match(css, /transition-duration:\s*160ms/);
+  assert.match(css, /transition-duration:\s*60ms/);
+  assert.match(css, /::after[\s\S]*?rgba\(217,\s*79,\s*58,\s*0\.42\)/);
+  assert.match(vinylStage, /nocturne-keycap-detent/);
+  assert.match(queueDock, /nocturne-keycap-detent-wide/);
+
+  // 4. /rooms smooth popLayout reflow & scrollbar-gutter stability
+  assert.match(css, /scrollbar-gutter:\s*stable/);
+  assert.match(roomsPage, /relative overflow-x-clip grid/);
+  assert.match(roomsPage, /<AnimatePresence mode="popLayout" initial=\{false\}>/);
+  assert.match(roomsPage, /layout="position"/);
+  assert.match(roomsPage, /NOCTURNE_SPRING_REFLOW/);
+  assert.match(roomsPage, /zIndex:\s*0,\s*pointerEvents:\s*'none'/);
+
+  // 5. Thermal printer receipt feed (slot lip, negative-bleed clipPath, separate hover lift, reduced motion)
+  assert.match(css, /\.nocturne-receipt-slot-lip\s*\{/);
+  assert.match(css, /\.nocturne-receipt-curl-sheen\s*\{/);
+  assert.match(bands, /nocturne-receipt-slot-lip/);
+  assert.match(bands, /useInView\(receiptColumnRef/);
+  assert.match(bands, /inset\(0px -36px 100% -36px\)/);
+  assert.match(bands, /inset\(0px -36px -36px -36px\)/);
+  assert.match(bands, /whileHover=\{shouldReduceMotion \? undefined : \{ y: -4 \}\}/);
+
+  // 6. Artwork-reactive ambient backdrop (HSL clamps, 12-sector bucketing, CORS allowlist, double-buffered zero-blur A/B)
+  assert.match(paletteMod, /SECTOR_COUNT\s*=\s*12/);
+  assert.match(paletteMod, /CACHE_MAX_ENTRIES\s*=\s*100/);
+  assert.match(paletteMod, /MIN_SECONDARY_DISTANCE\s*=\s*45/);
+  assert.match(paletteMod, /https:\/\/i\.ytimg\.com/);
+  assert.match(paletteMod, /clamp\(primarySat \* 100, 22, 42\)/);
+  assert.match(paletteMod, /clamp\(primaryLight \* 100, 32, 46\)/);
+  assert.match(vinylStage, /getArtworkPalette/);
+  assert.match(vinylStage, /requestIdRef/);
+  assert.match(vinylStage, /NOCTURNE_DURATION_AMBIENT_SHIFT/);
+  assert.match(vinylStage, /buildAmbientOrbGradient/);
+  assert.doesNotMatch(vinylStage, /blur-3xl|blur-\[80px\]|blur-\[72px\]/);
 });

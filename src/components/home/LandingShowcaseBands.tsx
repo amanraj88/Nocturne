@@ -1,11 +1,12 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import Link from 'next/link';
-import { LayoutGroup, motion, AnimatePresence } from 'framer-motion';
+import { LayoutGroup, motion, AnimatePresence, useInView, useReducedMotion } from 'framer-motion';
 import { Disc3, Link2, Receipt, Ticket, Tv, Play } from 'lucide-react';
 import { STARTER_TAPES } from '@/data/starterTapes';
 import { formatTime } from '@/lib/utils';
 import {
   NOCTURNE_EASE,
+  NOCTURNE_EASE_RECEIPT_FEED,
   NOCTURNE_SPRING_TAB,
   NOCTURNE_SPRING_TACTILE,
   NOCTURNE_VIEWPORT,
@@ -28,7 +29,11 @@ const RECEIPT_TOTAL_SEC = RECEIPT_TRACKS.reduce(
 export const LandingShowcaseBands: React.FC<LandingShowcaseBandsProps> = ({
   onOpenRoom,
 }) => {
+  const shouldReduceMotion = useReducedMotion();
   const [demoMode, setDemoMode] = useState<'artwork' | 'video'>('artwork');
+  const receiptColumnRef = useRef<HTMLDivElement | null>(null);
+  const isReceiptInView = useInView(receiptColumnRef, { once: true, amount: 0.12 });
+  const receiptRevealed = Boolean(shouldReduceMotion) || isReceiptInView;
 
   return (
     <div className="w-full">
@@ -344,53 +349,111 @@ export const LandingShowcaseBands: React.FC<LandingShowcaseBandsProps> = ({
                 </div>
               </motion.div>
 
-              {/* Session Receipt Artifact */}
-              <motion.div
-                whileHover={{ rotate: 0, y: -4 }}
-                transition={NOCTURNE_SPRING_TACTILE}
-                className="rounded-t-[6px] bg-[#FAF7F1] text-[#181512] border border-b-0 border-[#181512]/[0.18] shadow-[0_14px_30px_-14px_rgba(24,21,18,0.32)] dark:shadow-[0_18px_38px_-14px_rgba(0,0,0,0.75)] w-full sm:w-[50%] lg:-ml-4 lg:rotate-[1.5deg] relative z-20"
+              {/* Session Receipt Artifact: Thermal Printer Slot + Negative-Bleed Clip Feed + Separate Hover Lift */}
+              <div
+                ref={receiptColumnRef}
+                className="relative w-full sm:w-[50%] lg:-ml-4 lg:rotate-[1.5deg] z-20 pt-1"
               >
-                <div className="p-4 sm:p-5">
-                  <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-dashed border-[#181512]/25">
-                    <span className="inline-flex items-center gap-1.5 text-[11.5px] font-mono uppercase tracking-[0.06em] text-[#181512]">
-                      <Receipt className="w-3.5 h-3.5" aria-hidden="true" />
-                      <span>Session receipt</span>
-                    </span>
-                    <span className="font-mono text-[10.5px] tabular-nums text-[#5C554D]">
-                      {RECEIPT_TAPE.catalogNumber}
-                    </span>
-                  </div>
+                {/* Machined printer slot lip strictly across the receipt column width */}
+                <div
+                  aria-hidden="true"
+                  className="nocturne-receipt-slot-lip pointer-events-none relative z-30 mx-auto w-[102%] -ml-[1%]"
+                />
 
-                  <div className="mt-3 space-y-2">
-                    {RECEIPT_TRACKS.map((track, idx) => (
-                      <div
-                        key={track.youtubeId}
-                        className="flex items-baseline justify-between gap-3 text-[12px]"
-                      >
-                        <span className="truncate text-[#181512]">
-                          <span className="font-mono text-[10.5px] text-[#5C554D] mr-1.5">
-                            {String(idx + 1).padStart(2, '0')}
-                          </span>
-                          {track.title}
+                {/* Outer scroll-reveal feed wrapper (preserves full box-shadow and bottom serrated teeth) */}
+                <motion.div
+                  initial={{
+                    clipPath: 'inset(0px -36px 100% -36px)',
+                    y: -14,
+                  }}
+                  animate={
+                    receiptRevealed
+                      ? {
+                          clipPath: 'inset(0px -36px -36px -36px)',
+                          y: 0,
+                        }
+                      : {
+                          clipPath: 'inset(0px -36px 100% -36px)',
+                          y: -14,
+                        }
+                  }
+                  transition={{
+                    duration: shouldReduceMotion ? 0 : 0.85,
+                    ease: NOCTURNE_EASE_RECEIPT_FEED,
+                  }}
+                  className="relative -mt-[2px] will-change-[clip-path,transform]"
+                >
+                  {/* Inner hover-lift wrapper decoupled from clipPath */}
+                  <motion.div
+                    whileHover={shouldReduceMotion ? undefined : { y: -4 }}
+                    transition={NOCTURNE_SPRING_TACTILE}
+                    className="relative rounded-b-[2px] bg-[#FAF7F1] text-[#181512] border border-t-0 border-b-0 border-[#181512]/[0.18] shadow-[0_14px_30px_-14px_rgba(24,21,18,0.32)] dark:shadow-[0_18px_38px_-14px_rgba(0,0,0,0.75)]"
+                  >
+                    {/* Subtle paper curl sheen directly below printer slot lip */}
+                    <div
+                      aria-hidden="true"
+                      className="nocturne-receipt-curl-sheen pointer-events-none absolute inset-0 z-10"
+                    />
+
+                    <div className="relative z-20 p-4 sm:p-5">
+                      <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-dashed border-[#181512]/25">
+                        <span className="inline-flex items-center gap-1.5 text-[11.5px] font-mono uppercase tracking-[0.06em] text-[#181512]">
+                          <Receipt className="w-3.5 h-3.5" aria-hidden="true" />
+                          <span>Session receipt</span>
                         </span>
-                        <span className="font-mono text-[11px] tabular-nums text-[#5C554D] shrink-0">
-                          {formatTime(track.durationSeconds)}
+                        <span className="font-mono text-[10.5px] tabular-nums text-[#5C554D]">
+                          {RECEIPT_TAPE.catalogNumber}
                         </span>
                       </div>
-                    ))}
-                  </div>
 
-                  <div className="mt-3 pt-2.5 border-t border-dashed border-[#181512]/25 flex items-baseline justify-between text-[11.5px] font-mono">
-                    <span className="text-[#5C554D] uppercase tracking-[0.06em]">
-                      Total
-                    </span>
-                    <span className="tabular-nums font-semibold text-[#181512]">
-                      {formatTime(RECEIPT_TOTAL_SEC)}
-                    </span>
-                  </div>
-                </div>
-                <div aria-hidden="true" className="nocturne-receipt-serrated" />
-              </motion.div>
+                      <div className="mt-3 space-y-2">
+                        {RECEIPT_TRACKS.map((track, idx) => (
+                          <motion.div
+                            key={track.youtubeId}
+                            initial={{ opacity: 0.35 }}
+                            animate={{ opacity: receiptRevealed ? 1 : 0.35 }}
+                            transition={{
+                              duration: shouldReduceMotion ? 0 : 0.32,
+                              delay: shouldReduceMotion ? 0 : 0.18 + idx * 0.06,
+                              ease: NOCTURNE_EASE,
+                            }}
+                            className="flex items-baseline justify-between gap-3 text-[12px]"
+                          >
+                            <span className="truncate text-[#181512]">
+                              <span className="font-mono text-[10.5px] text-[#5C554D] mr-1.5">
+                                {String(idx + 1).padStart(2, '0')}
+                              </span>
+                              {track.title}
+                            </span>
+                            <span className="font-mono text-[11px] tabular-nums text-[#5C554D] shrink-0">
+                              {formatTime(track.durationSeconds)}
+                            </span>
+                          </motion.div>
+                        ))}
+                      </div>
+
+                      <motion.div
+                        initial={{ opacity: 0.35 }}
+                        animate={{ opacity: receiptRevealed ? 1 : 0.35 }}
+                        transition={{
+                          duration: shouldReduceMotion ? 0 : 0.32,
+                          delay: shouldReduceMotion ? 0 : 0.48,
+                          ease: NOCTURNE_EASE,
+                        }}
+                        className="mt-3 pt-2.5 border-t border-dashed border-[#181512]/25 flex items-baseline justify-between text-[11.5px] font-mono"
+                      >
+                        <span className="text-[#5C554D] uppercase tracking-[0.06em]">
+                          Total
+                        </span>
+                        <span className="tabular-nums font-semibold text-[#181512]">
+                          {formatTime(RECEIPT_TOTAL_SEC)}
+                        </span>
+                      </motion.div>
+                    </div>
+                    <div aria-hidden="true" className="nocturne-receipt-serrated" />
+                  </motion.div>
+                </motion.div>
+              </div>
             </div>
           </div>
         </motion.div>

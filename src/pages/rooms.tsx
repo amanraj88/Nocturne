@@ -2,7 +2,11 @@ import React, { useState, useEffect, useRef } from 'react';
 import Head from 'next/head';
 import { useRouter } from 'next/router';
 import { AnimatePresence, LayoutGroup, motion, useReducedMotion } from 'framer-motion';
-import { NOCTURNE_EASE, NOCTURNE_DURATION, NOCTURNE_SPRING_TAB, NOCTURNE_VIEWPORT } from '@/lib/motion';
+import {
+  NOCTURNE_EASE,
+  NOCTURNE_SPRING_REFLOW,
+  NOCTURNE_SPRING_TAB,
+} from '@/lib/motion';
 import { useLounge } from '@/context/LoungeContext';
 import { usePreviewAudio } from '@/context/PreviewAudioContext';
 import { useActiveRoomGuard } from '@/context/ActiveRoomGuardContext';
@@ -1478,43 +1482,71 @@ export default function RoomsPage() {
                               </div>
                             )}
 
-                            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-8 xl:gap-x-10 gap-y-6 xl:gap-y-7 items-start">
-                              {filteredTapes.map((tape, idx) => {
-                                const isMinimizedHere = Boolean(
-                                  currentRoom?.id &&
-                                    (currentRoom.slug === tape.id ||
-                                      currentRoom.title?.trim().toLowerCase() === tape.title.trim().toLowerCase())
-                                );
-                                return (
-                                  <motion.div
-                                    key={tape.id}
-                                    initial={{ opacity: 0, y: 12 }}
-                                    whileInView={{ opacity: 1, y: 0 }}
-                                    viewport={NOCTURNE_VIEWPORT}
-                                    transition={{
-                                      duration: NOCTURNE_DURATION.base,
-                                      delay: Math.min(idx * 0.035, 0.175),
-                                      ease: NOCTURNE_EASE,
-                                    }}
-                                    className="w-full min-w-0"
-                                  >
-                                    <VinylSleeveCard
-                                      tape={tape}
-                                      variant="directory"
-                                      isActive={isMinimizedHere}
-                                      isLoading={launchingTapeId === tape.id}
-                                      disabled={Boolean(launchingTapeId) || Boolean(launchingPlaylistId) || isCreatingRoom}
-                                      onLaunch={() => {
-                                        if (isMinimizedHere && currentRoom?.slug) {
-                                          void router.push(`/room/${currentRoom.slug}`);
-                                        } else {
-                                          void handleLaunchTape(tape);
-                                        }
+                            <div className="relative overflow-x-clip grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-8 xl:gap-x-10 gap-y-6 xl:gap-y-7 items-start">
+                              <AnimatePresence mode="popLayout" initial={false}>
+                                {filteredTapes.map((tape) => {
+                                  const isMinimizedHere = Boolean(
+                                    currentRoom?.id &&
+                                      (currentRoom.slug === tape.id ||
+                                        currentRoom.title?.trim().toLowerCase() === tape.title.trim().toLowerCase())
+                                  );
+                                  return (
+                                    <motion.div
+                                      key={tape.id}
+                                      layout="position"
+                                      initial={
+                                        shouldReduceMotion
+                                          ? { opacity: 0 }
+                                          : { opacity: 0, scale: 0.96 }
+                                      }
+                                      animate={{
+                                        opacity: 1,
+                                        scale: 1,
+                                        zIndex: 1,
+                                        transition: {
+                                          duration: 0.22,
+                                          ease: NOCTURNE_EASE,
+                                        },
                                       }}
-                                    />
-                                  </motion.div>
-                                );
-                              })}
+                                      exit={
+                                        shouldReduceMotion
+                                          ? { opacity: 0, transition: { duration: 0.1 } }
+                                          : {
+                                              opacity: 0,
+                                              scale: 0.95,
+                                              zIndex: 0,
+                                              pointerEvents: 'none',
+                                              transition: {
+                                                duration: 0.14,
+                                                ease: [0.4, 0, 1, 1],
+                                              },
+                                            }
+                                      }
+                                      transition={{
+                                        layout: shouldReduceMotion
+                                          ? { duration: 0 }
+                                          : NOCTURNE_SPRING_REFLOW,
+                                      }}
+                                      className="relative w-full min-w-0"
+                                    >
+                                      <VinylSleeveCard
+                                        tape={tape}
+                                        variant="directory"
+                                        isActive={isMinimizedHere}
+                                        isLoading={launchingTapeId === tape.id}
+                                        disabled={Boolean(launchingTapeId) || Boolean(launchingPlaylistId) || isCreatingRoom}
+                                        onLaunch={() => {
+                                          if (isMinimizedHere && currentRoom?.slug) {
+                                            void router.push(`/room/${currentRoom.slug}`);
+                                          } else {
+                                            void handleLaunchTape(tape);
+                                          }
+                                        }}
+                                      />
+                                    </motion.div>
+                                  );
+                                })}
+                              </AnimatePresence>
                             </div>
                           </section>
                         )}

@@ -1836,7 +1836,7 @@ export const QueueDock: React.FC<{ embeddedMobileTab?: boolean }> = ({ embeddedM
               <button
                 type="submit"
                 disabled={isAddingUrl || isSearching || isFetchingPlaylist || Boolean(importProgress?.active) || !youtubeInputUrl.trim()}
-                className="btn-nocturne-primary min-h-[40px] h-10 sm:min-h-0 sm:h-7 px-3 rounded-md disabled:opacity-40 text-xs font-medium shrink-0 flex items-center gap-1"
+                className="btn-nocturne-primary nocturne-keycap-detent nocturne-keycap-detent-wide min-h-[40px] h-10 sm:min-h-0 sm:h-7 px-3 rounded-md disabled:opacity-40 text-xs font-medium shrink-0 flex items-center gap-1"
                 title="Add YouTube URL"
               >
                 {isAddingUrl ? (
