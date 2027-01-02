@@ -3290,3 +3290,14 @@ test('PASS 7W: Hardened 5 signature animations (theme ink-drop, keycap detent, r
   assert.match(vinylStage, /buildAmbientOrbGradient/);
   assert.doesNotMatch(vinylStage, /blur-3xl|blur-\[80px\]|blur-\[72px\]/);
 });
+
+test('PASS 7X: LandingFooter displays dynamic current year with visibility sync and hydration guard', () => {
+  const footer = readFileSync('src/components/home/LandingFooter.tsx', 'utf8');
+
+  assert.doesNotMatch(footer, /©\s*20\d{2}/);
+  assert.match(footer, /new Date\(\)\.getFullYear\(\)/);
+  assert.match(footer, /addEventListener\('visibilitychange',\s*syncYear\)/);
+  assert.match(footer, /removeEventListener\('visibilitychange',\s*syncYear\)/);
+  assert.match(footer, /<span suppressHydrationWarning>\{year\}<\/span>/);
+  assert.doesNotMatch(footer, /[—–→·•]/);
+});
