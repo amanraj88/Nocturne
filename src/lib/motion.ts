@@ -92,3 +92,18 @@ export const NOCTURNE_SPRING_REFLOW = {
 };
 
 export const NOCTURNE_DURATION_AMBIENT_SHIFT = 1.6;
+
+/* Pass 8A: Turntable hardware motion tokens */
+export const NOCTURNE_SPRING_TONEARM = {
+  type: 'spring' as const,
+  stiffness: 185,
+  damping: 26,
+  mass: 0.9,
+} as const;
+
+export const NOCTURNE_SPRING_VINYL_SWAP = {
+  type: 'spring' as const,
+  stiffness: 290,
+  damping: 30,
+  mass: 0.85,
+} as const;

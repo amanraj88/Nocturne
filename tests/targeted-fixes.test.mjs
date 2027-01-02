@@ -3058,7 +3058,7 @@ test('PASS 7Q: Visible NOCTURNE web, unbroken silk dragline origin, hi-fi deck c
   assert.match(css, /\.nocturne-deck-chassis\s*\{/);
   assert.match(css, /\.nocturne-platter-strobe\s*\{/);
   assert.match(turntable, /nocturne-deck-chassis/);
-  assert.match(turntable, /nocturne-platter-strobe/);
+  assert.match(turntable, /STROBE_ROWS/);
   assert.match(turntable, /kissa-arm-metal/);
   assert.match(turntable, /Soft cast shadow offset down-right/);
   assert.match(turntable, /displayThumb/);
@@ -3087,7 +3087,7 @@ test('PASS 7R: Unified HeroTurntableDeck anodized faceplate, dual-row opposing m
   assert.match(turntable, /nocturne-deck-keycap/);
   assert.match(turntable, /dark:text-\[#B5AEA3\]/);
   assert.match(turntable, /dark:text-\[#C8C2B9\]/);
-  assert.match(turntable, /top-\[110px\] right-\[43px\]/);
+  assert.match(turntable, /CRADLE_X\.toFixed\(2\)/);
   assert.match(css, /\.nocturne-deck-faceplate\s*\{[\s\S]*?#13100E/);
   assert.match(css, /html\.light \.nocturne-deck-faceplate[\s\S]*?#DED6C6/);
   assert.match(css, /\.nocturne-hw-btn-primary\s*\{[\s\S]*?#E3DCD0/);
@@ -3300,4 +3300,66 @@ test('PASS 7X: LandingFooter displays dynamic current year with visibility sync 
   assert.match(footer, /removeEventListener\('visibilitychange',\s*syncYear\)/);
   assert.match(footer, /<span suppressHydrationWarning>\{year\}<\/span>/);
   assert.doesNotMatch(footer, /[—–→·•]/);
+});
+
+test('PASS 8A: Real-spec SL-1200 HeroTurntableDeck with zero-friction animations and dual-theme hardware polish', () => {
+  const deck = readFileSync('src/components/ui/tactile/HeroTurntableDeck.tsx', 'utf8');
+  const css = readFileSync('src/styles/globals.css', 'utf8');
+  const motionMod = readFileSync('src/lib/motion.ts', 'utf8');
+
+  // 1. Hygiene: zero feTurbulence, zero transition-all, zero banned punctuation
+  assert.doesNotMatch(deck, /feTurbulence|transition-all|[—–→·•]/);
+  assert.doesNotMatch(css, /feTurbulence/);
+  assert.match(motionMod, /NOCTURNE_SPRING_TONEARM/);
+  assert.match(motionMod, /NOCTURNE_SPRING_VINYL_SWAP/);
+
+  // 2. Real SL-1200 + 12-inch LP ratios & locked SVG coordinate space
+  assert.match(deck, /0\.918 \* R_PLATTER/);
+  assert.match(deck, /0\.880 \* R_PLATTER/);
+  assert.match(deck, /0\.363 \* R_PLATTER/);
+  assert.match(deck, /0\.301 \* R_PLATTER/);
+  assert.match(deck, /0\.208 \* R_PLATTER/);
+  assert.match(deck, /1\.295 \* R_PLATTER/);
+  assert.match(deck, /1\.386 \* R_PLATTER/);
+  assert.match(deck, /HEADSHELL_OFFSET_DEG = 22/);
+
+  // 3. Hardware sub-assemblies: 4-row strobe, slanted turret, dead-wax, pressing ring, dynamic mood, cueing lever, 4-color leads, static pitch fader
+  assert.match(deck, /STROBE_ROWS/);
+  assert.match(deck, /STROBE_WEDGE_PATH/);
+  assert.match(deck, /NCT-001 A/);
+  assert.match(deck, /STEREO MASTER/);
+  assert.match(deck, /R_PRESSING_RING/);
+  assert.match(deck, /getMoodAccentColor/);
+  assert.match(deck, /NOCTURNE PRESSING  STEREO  33 1\/3 RPM/);
+  assert.match(deck, /SIDE A  SYNCED MASTER/);
+  assert.match(deck, /MK-I DIRECT DRIVE/);
+  assert.match(deck, /QUARTZ LOCK/);
+  assert.match(deck, /NO\. 0417/);
+  assert.match(deck, /Purely decorative static cueing lift lever \(pointer-events-none, no click handler\)/);
+  assert.match(deck, /#F0EDE6/);
+  assert.match(deck, /#4D84B8/);
+  assert.match(deck, /#C94B3B/);
+  assert.match(deck, /#4FA368/);
+  assert.match(deck, /PITCH %/);
+  assert.match(deck, /Set platter visual speed to \$\{rpm\} RPM/);
+
+  // 4. Friction-free animations & stationary bowtie isolation
+  assert.match(deck, /nocturne-vinyl-bowtie/);
+  assert.match(css, /\.nocturne-vinyl-bowtie[\s\S]*?--deck-mx/);
+  assert.match(deck, /setProperty\('--deck-mx'/);
+  assert.match(deck, /setProperty\('--deck-my'/);
+  assert.match(deck, /useReducedMotion\(\)/);
+  assert.match(deck, /animate\(armAngleRef\.current, armTargetDeg/);
+  assert.match(deck, /rotate\(\$\{latest\.toFixed\(3\)\} \$\{PIVOT_X\.toFixed\(2\)\} \$\{PIVOT_Y\.toFixed\(2\)\}\)/);
+  assert.match(deck, /nocturne-strobe-active/);
+  assert.match(deck, /recoilPhase/);
+  assert.match(deck, /METER_SEGMENTS/);
+  assert.match(deck, /meterPeakRefs/);
+  assert.match(deck, /NOCTURNE_SPRING_VINYL_SWAP/);
+  assert.match(deck, /handleScrubPointerMove/);
+  assert.match(deck, /nocturne-deck-readout-well/);
+  assert.match(deck, /nocturne-deck-scrub-rail/);
+  assert.match(deck, /nocturne-deck-meter-well/);
+  assert.match(css, /\.nocturne-turntable-lp\s*\{/);
+  assert.match(css, /@keyframes nocturne-strobe-warmup/);
 });
